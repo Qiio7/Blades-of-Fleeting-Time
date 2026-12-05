@@ -1,0 +1,118 @@
+{
+  "version": "1.0",
+  "dynasty": "大景朝",
+  "reign_era": "元狩",
+  "source": "Source/World Lore/Region/景国区域概览.txt（统一异名开封→汴京，并补全对称反向邻接）",
+  "provinces": {
+    "汴京": {
+      "region_macro": "中原",
+      "capital": "开封皇城",
+      "neighbors": {
+        "徐海": { "days_foot": 8, "days_horse": 4, "route": "北出官道入关东" },
+        "秦川": { "days_foot": 10, "days_horse": 5, "route": "西行驰道经潼关入关陇" },
+        "襄州": { "days_foot": 7, "days_horse": 4, "route": "南下汉水官道" }
+      }
+    },
+    "杭州": {
+      "region_macro": "东南",
+      "capital": "杭州城",
+      "neighbors": {
+        "九华": { "days_foot": 5, "days_horse": 3, "route": "西南沿江官道" },
+        "江南": { "days_foot": 3, "days_horse": 2, "route": "北循运河水路" },
+        "襄州": { "days_foot": 9, "days_horse": 5, "route": "西北溯江转官道" }
+      }
+    },
+    "江南": {
+      "region_macro": "东南",
+      "capital": "姑苏府",
+      "neighbors": {
+        "杭州": { "days_foot": 3, "days_horse": 2, "route": "南循运河水路" },
+        "九华": { "days_foot": 5, "days_horse": 3, "route": "沿江官道西上" },
+        "襄州": { "days_foot": 9, "days_horse": 5, "route": "溯大江转汉水" },
+        "东越": { "days_foot": 7, "days_horse": 4, "route": "南穿丘陵入闽越" }
+      }
+    },
+    "东越": {
+      "region_macro": "东南",
+      "capital": "福州府",
+      "neighbors": {
+        "江南": { "days_foot": 7, "days_horse": 4, "route": "北越丘陵官道" },
+        "襄州": { "days_foot": 12, "days_horse": 6, "route": "西北跨山越江" },
+        "云滇": { "days_foot": 16, "days_horse": 9, "route": "西穿南岭瘴疠山道" }
+      }
+    },
+    "九华": {
+      "region_macro": "东南",
+      "capital": "池州府",
+      "neighbors": {
+        "杭州": { "days_foot": 5, "days_horse": 3, "route": "东北往钱塘官道" },
+        "江南": { "days_foot": 5, "days_horse": 3, "route": "顺江东下" }
+      }
+    },
+    "襄州": {
+      "region_macro": "中原",
+      "capital": "襄阳府",
+      "neighbors": {
+        "汴京": { "days_foot": 7, "days_horse": 4, "route": "北上中原官道" },
+        "杭州": { "days_foot": 9, "days_horse": 5, "route": "顺江东下入浙" },
+        "江南": { "days_foot": 9, "days_horse": 5, "route": "顺江东下入吴" },
+        "东越": { "days_foot": 12, "days_horse": 6, "route": "东南穿山越泽" },
+        "荆州": { "days_foot": 5, "days_horse": 3, "route": "南下汉水入江陵" }
+      }
+    },
+    "荆州": {
+      "region_macro": "东南",
+      "capital": "江陵府",
+      "neighbors": {
+        "襄州": { "days_foot": 5, "days_horse": 3, "route": "北循汉水官道" },
+        "秦川": { "days_foot": 11, "days_horse": 6, "route": "西北翻秦岭险道" },
+        "巴蜀": { "days_foot": 8, "days_horse": 5, "route": "西溯三峡水路" },
+        "云滇": { "days_foot": 14, "days_horse": 8, "route": "西南穿武陵入云滇" }
+      }
+    },
+    "巴蜀": {
+      "region_macro": "西南",
+      "capital": "锦官城",
+      "neighbors": {
+        "秦川": { "days_foot": 9, "days_horse": 5, "route": "北出剑门古栈道" },
+        "燕云": { "days_foot": 15, "days_horse": 8, "route": "北穿陇右抵边沙" },
+        "荆州": { "days_foot": 8, "days_horse": 5, "route": "顺江东出夔门" }
+      }
+    },
+    "云滇": {
+      "region_macro": "西南",
+      "capital": "大理府",
+      "neighbors": {
+        "东越": { "days_foot": 16, "days_horse": 9, "route": "东穿百越深山" },
+        "荆州": { "days_foot": 14, "days_horse": 8, "route": "东北出山入楚地" }
+      }
+    },
+    "秦川": {
+      "region_macro": "中原",
+      "capital": "雍州府",
+      "neighbors": {
+        "汴京": { "days_foot": 10, "days_horse": 5, "route": "东出潼关官道" },
+        "荆州": { "days_foot": 11, "days_horse": 6, "route": "南越秦岭商道" },
+        "巴蜀": { "days_foot": 9, "days_horse": 5, "route": "南入剑门栈道" },
+        "燕云": { "days_foot": 10, "days_horse": 5, "route": "北出边关入大漠" }
+      }
+    },
+    "徐海": {
+      "region_macro": "西北",
+      "capital": "辽阳府",
+      "neighbors": {
+        "燕云": { "days_foot": 7, "days_horse": 4, "route": "西越长城草原线" },
+        "汴京": { "days_foot": 8, "days_horse": 4, "route": "南入中原官道" }
+      }
+    },
+    "燕云": {
+      "region_macro": "西北",
+      "capital": "苍梧边城",
+      "neighbors": {
+        "徐海": { "days_foot": 7, "days_horse": 4, "route": "东入辽阳草原" },
+        "秦川": { "days_foot": 10, "days_horse": 5, "route": "南入关陇边关" },
+        "巴蜀": { "days_foot": 15, "days_horse": 8, "route": "西南经陇右栈道" }
+      }
+    }
+  }
+}

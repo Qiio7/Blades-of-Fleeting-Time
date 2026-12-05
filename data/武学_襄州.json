@@ -1,0 +1,36 @@
+{
+  "province": "襄州",
+  "version": "2.0",
+  "skills": [
+    { "name": "起手十式剑", "faction": "真武", "branch": "招式", "sub_type": "剑", "lineage": "馆传", "qi_cost": 0 },
+    { "name": "松风长拳", "faction": "真武", "branch": "招式", "sub_type": "拳脚", "lineage": "山传", "qi_cost": 8 },
+    { "name": "绕指柔云剑", "faction": "真武", "branch": "招式", "sub_type": "剑", "lineage": "山传", "qi_cost": 10 },
+    { "name": "真武两仪剑", "faction": "真武", "branch": "招式", "sub_type": "剑", "lineage": "脉传", "qi_cost": 16, "paired_with": ["两仪运劲法", "太初无极玄经"] },
+    { "name": "太虚浩荡剑", "faction": "真武", "branch": "招式", "sub_type": "剑", "lineage": "蕴意", "qi_cost": 28, "paired_with": ["太初无极玄经"] },
+    { "name": "两仪运劲法", "faction": "真武", "branch": "运劲", "qi_cost": 0, "qi_flavor": "七八生真气离体专属，化直劲为圆转卸力" },
+    { "name": "太初无极玄经", "faction": "真武", "branch": "玄经", "rank_note": "玄经谱名列前十（大宗镇派无品级心法）", "qi_cost": 0, "qi_flavor": "阴阳交汇天地玄气，以柔克刚、绵绵无尽" },
+    { "name": "缩地移星步", "faction": "真武", "branch": "身法", "lineage": "脉传", "qi_cost": 12 },
+
+    { "name": "拂尘分花式", "faction": "玉真观", "branch": "招式", "sub_type": "奇门", "lineage": "山传", "qi_cost": 8 },
+    { "name": "青萍软剑", "faction": "玉真观", "branch": "招式", "sub_type": "剑", "lineage": "山传", "qi_cost": 10 },
+    { "name": "朝露穿林剑", "faction": "玉真观", "branch": "招式", "sub_type": "剑", "lineage": "脉传", "qi_cost": 16, "paired_with": ["冰泉运劲法", "玉真清露玄经"] },
+    { "name": "冰泉运劲法", "faction": "玉真观", "branch": "运劲", "qi_cost": 0, "qi_flavor": "清凉细密，敛息护脉、善止内伤" },
+    { "name": "玉真清露玄经", "faction": "玉真观", "branch": "玄经", "rank_note": "道门名谱传世玄经（无品级）", "qi_cost": 0, "qi_flavor": "清冷如晓露，令玄气轻灵敏锐、隐而不发" },
+    { "name": "惊鸿掠水身", "faction": "玉真观", "branch": "身法", "lineage": "山传", "qi_cost": 8 },
+    { "name": "太乙金针渡穴", "faction": "玉真观", "branch": "秘艺", "sub_type": "点穴", "lineage": "脉传", "qi_cost": 12 },
+
+    { "name": "破阵砍山刀", "faction": "伏牛黑旗", "branch": "招式", "sub_type": "刀", "lineage": "馆传", "qi_cost": 0 },
+    { "name": "黑旗断马刀", "faction": "伏牛黑旗", "branch": "招式", "sub_type": "刀", "lineage": "朝传", "qi_cost": 14 },
+    { "name": "戚家三叠重刀", "faction": "伏牛黑旗", "branch": "招式", "sub_type": "刀", "lineage": "朝传", "qi_cost": 18 },
+    { "name": "三连神臂硬弩", "faction": "伏牛黑旗", "branch": "秘艺", "sub_type": "暗器", "lineage": "朝传", "qi_cost": 0 },
+
+    { "name": "硬门长棍", "faction": "百草大药行", "branch": "招式", "sub_type": "枪棍", "lineage": "馆传", "qi_cost": 0 },
+    { "name": "铁尺锁拿", "faction": "百草大药行", "branch": "招式", "sub_type": "拳脚", "lineage": "馆传", "qi_cost": 0 },
+
+    { "name": "襄州军伍长枪", "faction": "襄州州武庠", "branch": "招式", "sub_type": "枪棍", "lineage": "朝传", "qi_cost": 12 },
+    { "name": "大景擒拿手", "faction": "襄州州武庠", "branch": "招式", "sub_type": "拳脚", "lineage": "馆传", "qi_cost": 0 },
+
+    { "name": "阴风散魂掌", "faction": "江湖黑医", "branch": "招式", "sub_type": "拳脚", "lineage": "山传", "qi_cost": 10 },
+    { "name": "九里迷魂香", "faction": "江湖黑医", "branch": "秘艺", "sub_type": "毒蛊", "lineage": "山传", "qi_cost": 6 }
+  ]
+}
