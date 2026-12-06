@@ -300,7 +300,7 @@ def parse_world_doc(path: Path, area: str) -> dict:
     raw = re.sub(r"^@@private\s*", "", raw.strip())
     raw = strip_xml_wrapper(raw)
     title = path.stem
-    for prefix in ("世界观_", "奇珍异药_", "奇珍异艺_", "世情秘闻_"):
+    for prefix in ("世界观_", "奇珍异药_", "奇珍异艺_", "世情秘闻_", "玄经详考_", "传世奇珍_"):
         if title.startswith(prefix):
             title = title[len(prefix):]
             break
@@ -390,7 +390,12 @@ def main() -> int:
         docs.append(parse_world_doc(op, "大景"))
     it_dir = SOURCE / "World Lore" / "Items"
     for ip in sorted(it_dir.glob("*.txt")):
-        tag = "世情" if ip.stem.startswith("世情秘闻_") else "奇珍"
+        if ip.stem.startswith("世情秘闻_"):
+            tag = "世情"
+        elif ip.stem.startswith("玄经详考_"):
+            tag = "玄经"
+        else:
+            tag = "奇珍"
         docs.append(parse_world_doc(ip, tag))
 
     # Serialize new data line and noscript fallback
