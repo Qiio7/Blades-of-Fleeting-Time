@@ -54,6 +54,7 @@ EXACT_STORY_THUMB = {
     "樊楼微服趣": 3,
     "锦官火锅局": 3,
     "素月看诊趣": 0,
+    "红轿冥婚夜": 0,
     "雨夜空戏楼": 4,
     "无头驼铃驿": 7,
 }
@@ -300,7 +301,7 @@ def parse_world_doc(path: Path, area: str) -> dict:
     raw = re.sub(r"^@@private\s*", "", raw.strip())
     raw = strip_xml_wrapper(raw)
     title = path.stem
-    for prefix in ("世界观_", "奇珍异药_", "奇珍异艺_", "世情秘闻_", "玄经详考_", "传世奇珍_", "传世神兵_", "运劲详考_"):
+    for prefix in ("世界观_", "奇珍异药_", "奇珍异艺_", "世情秘闻_", "玄经详考_", "传世奇珍_", "传世神兵_", "运劲详考_", "日程_", "节日_", "营生_"):
         if title.startswith(prefix):
             title = title[len(prefix):]
             break
@@ -401,6 +402,11 @@ def main() -> int:
         else:
             tag = "奇珍"
         docs.append(parse_world_doc(ip, tag))
+    for sub, tag in (("Schedules", "日程"), ("Festivals", "节日"), ("Livelihoods", "营生")):
+        sdir = SOURCE / "World Lore" / sub
+        if sdir.exists():
+            for sp in sorted(sdir.glob("*.txt")):
+                docs.append(parse_world_doc(sp, tag))
 
     # Serialize new data line and noscript fallback
     new_data_line = (

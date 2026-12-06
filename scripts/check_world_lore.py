@@ -213,7 +213,7 @@ def main() -> int:
         "燕云": ["戚承霆", "杨青缨", "安锦娘", "傅青萍", "摩诃寂", "韩破虏", "杨铁山", "巴图尔"],
         "徐海": ["阿史那昭月", "秦折玉", "徐镇东", "铁木尔巴颜", "乌日娜", "关老铁", "耿长河", "托雷"],
         "荆州": ["辛小满", "黎沅芷", "鲁大川", "曹文仲", "涂万顷", "邵伯安", "熊二愣", "邹克己"],
-        "江南": ["虞采薇", "阮惊秋", "李雾月", "虞怀瑾", "戚昭仪", "柳无尘", "范沧波", "段千尺", "董小楼"],
+        "江南": ["虞采薇", "阮惊秋", "李雾月", "苏绛雪", "虞怀瑾", "戚昭仪", "柳无尘", "范沧波", "段千尺", "董小楼"],
     }
     expected_personalities = {
         "襄州": ["冰清颐", "林青栀"],
@@ -227,7 +227,7 @@ def main() -> int:
         "燕云": ["戚承霆", "杨青缨", "安锦娘"],
         "徐海": ["阿史那昭月", "秦折玉"],
         "荆州": ["辛小满", "黎沅芷"],
-        "江南": ["虞采薇", "阮惊秋", "李雾月"],
+        "江南": ["虞采薇", "阮惊秋", "李雾月", "苏绛雪"],
     }
     mbti_name_set = {name for names in expected_personalities.values() for name in names}
     required_char_keys = ("境界:", "武道真意:", "身份:", "所属势力:", "年龄:", "性别:", "特征:", "使用武学:", "兵刃:", "护具:", "奇珍信物:")
@@ -371,21 +371,43 @@ def main() -> int:
         ("玄经详考_太虚归尘玄经.txt", "<玄经详考_太虚归尘玄经>"),
         ("传世奇珍_清心戒.txt", "<传世奇珍_清心戒>"),
         ("传世奇珍_子母同心圣蛊.txt", "<传世奇珍_子母同心圣蛊>"),
-        ("传世奇珍_无相阙与归尘.txt", "<传世奇珍_无相阙与归尘>"),
+        ("传世奇珍_无相阙.txt", "<传世奇珍_无相阙>"),
         ("传世奇珍_龟息假死散.txt", "<传世奇珍_龟息假死散>"),
-        ("传世神兵_太白与太阿.txt", "<传世神兵_太白与太阿>"),
-        ("传世神兵_玉露与素弦.txt", "<传世神兵_玉露与素弦>"),
-        ("传世神兵_龙骧与斩胡.txt", "<传世神兵_龙骧与斩胡>"),
-        ("传世神兵_雪霁与沧溟.txt", "<传世神兵_雪霁与沧溟>"),
+        ("传世奇珍_绛雪红玉簪.txt", "<传世奇珍_绛雪红玉簪>"),
+        ("传世神兵_太白.txt", "<传世神兵_太白>"),
+        ("传世神兵_太阿剑胚.txt", "<传世神兵_太阿剑胚>"),
+        ("传世神兵_玉露.txt", "<传世神兵_玉露>"),
+        ("传世神兵_素弦.txt", "<传世神兵_素弦>"),
+        ("传世神兵_龙骧.txt", "<传世神兵_龙骧>"),
+        ("传世神兵_照夜.txt", "<传世神兵_照夜>"),
+        ("传世神兵_斩胡.txt", "<传世神兵_斩胡>"),
+        ("传世神兵_雪霁.txt", "<传世神兵_雪霁>"),
+        ("传世神兵_沧溟.txt", "<传世神兵_沧溟>"),
         ("传世神兵_墨鲤与千机.txt", "<传世神兵_墨鲤与千机>"),
-        ("传世神兵_静渊与断魄.txt", "<传世神兵_静渊与断魄>"),
-        ("运劲详考_正道名门运劲录.txt", "<运劲详考_正道名门运劲录>"),
-        ("运劲详考_朝廷世家运劲录.txt", "<运劲详考_朝廷世家运劲录>"),
-        ("运劲详考_诡谲奇门运劲录.txt", "<运劲详考_诡谲奇门运劲录>"),
-        ("运劲详考_沙场外域运劲录.txt", "<运劲详考_沙场外域运劲录>"),
-        ("世情秘闻_大景江湖日程与招生考.txt", "<世情秘闻_大景江湖日程与招生考>"),
-        ("世情秘闻_大景岁时节庆志.txt", "<世情秘闻_大景岁时节庆志>"),
-        ("世情秘闻_江湖营生与生计考.txt", "<世情秘闻_江湖营生与生计考>"),
+        ("传世神兵_镇泽.txt", "<传世神兵_镇泽>"),
+        ("传世神兵_静渊.txt", "<传世神兵_静渊>"),
+        ("传世神兵_元狩.txt", "<传世神兵_元狩>"),
+        ("传世神兵_断魄.txt", "<传世神兵_断魄>"),
+        ("传世神兵_归尘.txt", "<传世神兵_归尘>"),
+        ("运劲详考_两仪太和运劲法.txt", "<运劲详考_两仪太和运劲法>"),
+        ("运劲详考_冰泉运劲法.txt", "<运劲详考_冰泉运劲法>"),
+        ("运劲详考_太白凝霜运劲法.txt", "<运劲详考_太白凝霜运劲法>"),
+        ("运劲详考_明玉回风运劲法.txt", "<运劲详考_明玉回风运劲法>"),
+        ("运劲详考_洞庭叠浪运劲法.txt", "<运劲详考_洞庭叠浪运劲法>"),
+        ("运劲详考_青云运劲法.txt", "<运劲详考_青云运劲法>"),
+        ("运劲详考_紫微基础运劲法.txt", "<运劲详考_紫微基础运劲法>"),
+        ("运劲详考_河洛归元运劲法.txt", "<运劲详考_河洛归元运劲法>"),
+        ("运劲详考_书院静气运劲法.txt", "<运劲详考_书院静气运劲法>"),
+        ("运劲详考_太湖柔水运劲法.txt", "<运劲详考_太湖柔水运劲法>"),
+        ("运劲详考_牵丝控偶运劲法.txt", "<运劲详考_牵丝控偶运劲法>"),
+        ("运劲详考_五毒化瘴运劲法.txt", "<运劲详考_五毒化瘴运劲法>"),
+        ("运劲详考_修罗断魄运劲法.txt", "<运劲详考_修罗断魄运劲法>"),
+        ("运劲详考_寒渊流毒劲.txt", "<运劲详考_寒渊流毒劲>"),
+        ("运劲详考_杨家破虏枪劲.txt", "<运劲详考_杨家破虏枪劲>"),
+        ("运劲详考_破朔镇关运劲法.txt", "<运劲详考_破朔镇关运劲法>"),
+        ("运劲详考_玄甲破阵运劲法.txt", "<运劲详考_玄甲破阵运劲法>"),
+        ("运劲详考_浪切居合运劲法.txt", "<运劲详考_浪切居合运劲法>"),
+        ("运劲详考_苍狼血气运劲法.txt", "<运劲详考_苍狼血气运劲法>"),
     ]
     items_dir = ROOT / "Source" / "World Lore" / "Items"
     item_count = 0
@@ -415,7 +437,7 @@ def main() -> int:
         "燕云": ["鬼啸断粮案", "孤剑折沙", "瀚海焚香劫", "无头驼铃驿"],
         "徐海": ["赤草狼烟", "残剑问天"],
         "荆州": ["青螺净污局", "聚贤楚风会"],
-        "江南": ["惊雷残图", "烟柳叠翠劫", "素月看诊趣"],
+        "江南": ["惊雷残图", "烟柳叠翠劫", "素月看诊趣", "红轿冥婚夜"],
     }
     story_count = 0
     for prov, names in expected_storylines.items():
@@ -438,6 +460,63 @@ def main() -> int:
                 if term in text:
                     errors.append(f"Storylines/{prov}/{p.name} contains banned term: {term}")
 
+    # 8. Atomic Schedules (14), Festivals (8), and Livelihoods (8)
+    expected_schedules = [
+        "日程_大景武举乡试.txt", "日程_汴京武成监秋闱会试.txt", "日程_大景文科春闱.txt",
+        "日程_大景风云榜放榜.txt", "日程_真武玉真开山招生.txt", "日程_移花仙宫花朝选徒.txt",
+        "日程_丐帮端午聚贤收徒.txt", "日程_白帝阁重阳试剑招生.txt", "日程_唐门霜降外堂招匠.txt",
+        "日程_书院春秋入院考.txt", "日程_门派年终大比.txt", "日程_金雀画舫孤坞大拍.txt",
+        "日程_云滇端午百毒药市.txt", "日程_秦川暮霜雪市.txt",
+    ]
+    expected_festivals = [
+        "节日_除夕与春节.txt", "节日_上元灯会.txt", "节日_花朝与清明.txt", "节日_端午节.txt",
+        "节日_七夕节.txt", "节日_中元鬼节.txt", "节日_中秋节.txt", "节日_重阳节.txt",
+    ]
+    expected_livelihoods = [
+        "营生_镖师走镖.txt", "营生_文士润笔.txt", "营生_乐伶弹唱.txt", "营生_猎户药农.txt",
+        "营生_远洋出海.txt", "营生_赏金缉盗.txt", "营生_坐堂行医.txt", "营生_跨州行商.txt",
+    ]
+    sched_count = fest_count = live_count = 0
+    for fname in expected_schedules:
+        p = ROOT / "Source" / "World Lore" / "Schedules" / fname
+        if not p.exists():
+            errors.append(f"Missing schedule file: {fname}")
+            continue
+        sched_count += 1
+        text = p.read_text(encoding="utf-8")
+        tag = f"<{p.stem}>"
+        if tag not in text or "@@private" not in text or "stat_data." not in text:
+            errors.append(f"Schedules/{fname} missing XML wrapper or EJS guard")
+        for term in BANNED_TERMS:
+            if term in text:
+                errors.append(f"Schedules/{fname} contains banned term: {term}")
+    for fname in expected_festivals:
+        p = ROOT / "Source" / "World Lore" / "Festivals" / fname
+        if not p.exists():
+            errors.append(f"Missing festival file: {fname}")
+            continue
+        fest_count += 1
+        text = p.read_text(encoding="utf-8")
+        tag = f"<{p.stem}>"
+        if tag not in text or "@@private" not in text or "stat_data.时序.月" not in text:
+            errors.append(f"Festivals/{fname} missing XML wrapper or month EJS guard")
+        for term in BANNED_TERMS:
+            if term in text:
+                errors.append(f"Festivals/{fname} contains banned term: {term}")
+    for fname in expected_livelihoods:
+        p = ROOT / "Source" / "World Lore" / "Livelihoods" / fname
+        if not p.exists():
+            errors.append(f"Missing livelihood file: {fname}")
+            continue
+        live_count += 1
+        text = p.read_text(encoding="utf-8")
+        tag = f"<{p.stem}>"
+        if tag not in text or "主角.营生" not in text:
+            errors.append(f"Livelihoods/{fname} missing XML wrapper or 主角.营生 variable link")
+        for term in BANNED_TERMS:
+            if term in text:
+                errors.append(f"Livelihoods/{fname} contains banned term: {term}")
+
     if errors:
         for e in errors:
             print(f"[FAIL] {e}")
@@ -448,8 +527,9 @@ def main() -> int:
     print(f"[PASS] 势力人名: {len(expected_rosters)} rosters verified.")
     print(f"[PASS] 势力详情: {faction_count} standard factions across {len(expected_factions)} provinces verified.")
     print(f"[PASS] 人物详情 & 性格: {bio_count} bios + {pers_count} MBTI personality files verified.")
-    print(f"[PASS] 奇珍异药: {item_count} item entries verified.")
+    print(f"[PASS] 奇珍玄经神兵运劲: {item_count} atomic item entries verified.")
     print(f"[PASS] 剧情线: {story_count} storyline entries verified.")
+    print(f"[PASS] 日程/节日/营生: {sched_count} schedules + {fest_count} festivals + {live_count} livelihoods verified.")
     return 0
 
 

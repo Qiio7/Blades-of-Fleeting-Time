@@ -155,6 +155,7 @@ function createStatDataSchema(z = getZod()) {
       先天特质: z.array(z.string()).max(2).default([]),
       势力: z.string().default('散修'),
       职阶: z.string().default(''),
+      营生: z.record(z.enum(['初入行', '熟手', '名家'])).default({}),
       银两: z.number().int().min(0).default(0),
       难度: z.enum(['顺遂', '寻常', '艰难', '险恶']).default('寻常'),
       气血: 百点状态条,
