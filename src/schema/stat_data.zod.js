@@ -247,6 +247,7 @@ function createStatDataSchema(z = getZod()) {
         当前: z.string().default(''),
         已触发: z.array(z.string()).default([]),
         已完成: z.array(z.string()).default([]),
+        结局记录: z.record(z.string()).default({}),
         节点状态: z.record(z.object({
           当前幕: z.string().default(''),
           关键选择: z.array(z.string()).default([]),
