@@ -234,6 +234,7 @@ function createStatDataSchema(z = getZod()) {
     人物: z.record(人物档案).default({}),
 
     江湖: z.object({
+      天下大势: z.enum(['承平暗涌', '北疆告急', '烽火南燃', '暂定乾坤']).default('承平暗涌'),
       日程: z.array(z.object({
         ID: z.string().min(1),
         名称: z.string().min(1),

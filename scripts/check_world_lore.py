@@ -153,7 +153,7 @@ def main() -> int:
                 errors.append(f"Rules/{fname} contains banned term: {term}")
 
     # 3. 势力人名_*.txt (must carry stat_data.所在.州 EJS guard)
-    expected_rosters = ["襄州", "云滇", "九华", "汴京", "杭州", "秦川", "巴蜀"]
+    expected_rosters = ["襄州", "云滇", "九华", "汴京", "杭州", "秦川", "巴蜀", "东越", "燕云", "徐海", "荆州", "江南"]
     for r in expected_rosters:
         rp = ROOT / "Source" / "World Lore" / "Region" / f"势力人名_{r}.txt"
         if not rp.exists():
@@ -171,11 +171,15 @@ def main() -> int:
         "襄州": ["真武", "玉真观", "伏牛黑旗", "百草大药行"],
         "云滇": ["五毒教", "幽月楼", "三十六寨", "茶马帮"],
         "九华": ["修罗楼", "石佛禅寺", "池州陆氏", "飞鸥帮"],
-        "汴京": ["大景皇室", "司玄阁", "大景武成监"],
+        "汴京": ["大景皇室", "司玄阁", "大景武成监", "河洛李氏"],
         "杭州": ["余杭温氏", "衍圣书院", "金雀画舫"],
         "秦川": ["白帝阁", "陈仓铁马局", "暮霜雪刀会"],
         "巴蜀": ["蜀中唐门", "青城剑派", "自贡井盐帮"],
-        "燕云": ["娑罗教"],
+        "燕云": ["娑罗教", "肃王府玄甲军", "杨家峡旧部", "瀚海沙帮"],
+        "东越": ["移花仙宫", "闽海潮生帮", "天风流", "宁海市舶司"],
+        "徐海": ["昭武镇东军", "北元黑狼帐", "残剑轩", "赤草关东刀盟"],
+        "荆州": ["丐帮", "洞庭芦花水寨", "江陵荆楚武庠", "巴丘楚商船行"],
+        "江南": ["姑苏虞氏", "四照书院", "云帆水帮", "惊雷残脉"],
     }
     required_sect_keys = ("基础信息:", "核心理念与行事作风:", "组织架构:", "核心功法传承:", "核心人物:", "江湖外交:")
     faction_count = 0
@@ -202,9 +206,14 @@ def main() -> int:
         "九华": ["蓝彩蝶", "陆沉渊", "陆明薇", "净尘", "顾铁桨", "沈寒", "姜无断"],
         "云滇": ["蓝玉蜓", "白云裳", "花无夜", "阴重华"],
         "杭州": ["七时", "温如晦", "钱九爷", "红菱", "程既明"],
-        "汴京": ["李持盈", "戚梦洲"],
+        "汴京": ["李持盈", "戚梦洲", "戚晏", "戚怀璋", "魏长风", "李承宗", "戚明朗", "高德海", "吕正清", "岳山河"],
         "秦川": ["岑清昼", "莫寒江", "雷震关", "霍苍狼", "赫连赤"],
         "巴蜀": ["唐无漪", "祝南星", "唐玄策", "唐守仁", "唐景尧", "唐锦棠", "薛半斤", "杜长青", "巴铁手", "唐寄尘", "迦兰"],
+        "东越": ["纪流徽", "舒青商", "商明珠", "雾岛萤", "风间玄藏", "陈老栓", "赵克明", "陶枕石"],
+        "燕云": ["戚承霆", "杨青缨", "安锦娘", "傅青萍", "摩诃寂", "韩破虏", "杨铁山", "巴图尔"],
+        "徐海": ["阿史那昭月", "秦折玉", "徐镇东", "铁木尔巴颜", "乌日娜", "关老铁", "耿长河", "托雷"],
+        "荆州": ["辛小满", "黎沅芷", "鲁大川", "曹文仲", "涂万顷", "邵伯安", "熊二愣", "邹克己"],
+        "江南": ["虞采薇", "阮惊秋", "虞怀瑾", "戚昭仪", "柳无尘", "范沧波", "段千尺", "董小楼"],
     }
     expected_personalities = {
         "襄州": ["冰清颐", "林青栀"],
@@ -214,7 +223,13 @@ def main() -> int:
         "汴京": ["李持盈", "戚梦洲"],
         "秦川": ["岑清昼"],
         "巴蜀": ["唐无漪", "唐锦棠", "迦兰"],
+        "东越": ["纪流徽", "舒青商", "商明珠", "雾岛萤"],
+        "燕云": ["戚承霆", "杨青缨", "安锦娘"],
+        "徐海": ["阿史那昭月", "秦折玉"],
+        "荆州": ["辛小满", "黎沅芷"],
+        "江南": ["虞采薇", "阮惊秋"],
     }
+    mbti_name_set = {name for names in expected_personalities.values() for name in names}
     required_char_keys = ("境界:", "武道真意:", "身份:", "所属势力:", "年龄:", "性别:", "特征:", "使用武学:", "兵刃:", "护具:", "奇珍信物:")
     bio_count = 0
     pers_count = 0
@@ -230,11 +245,70 @@ def main() -> int:
                 errors.append(f"{prov}/{p.name} should NOT contain EJS guards")
             if len(text) > 900:
                 errors.append(f"{prov}/{p.name} too long ({len(text)} chars > 900); keep bio as concise hard card")
+            if name in mbti_name_set:
+                if len(text) > 650:
+                    errors.append(f"{prov}/{p.name} (has MBTI) too long ({len(text)} chars > 650); keep hard card lean")
+            else:
+                if "性情与言行:" not in text:
+                    errors.append(f"{prov}/{p.name} (no MBTI) missing 性情与言行: section")
+                if len(text) < 580:
+                    errors.append(f"{prov}/{p.name} (no MBTI) too thin ({len(text)} chars < 580); enrich personality & voice")
             for k in required_char_keys:
                 if k not in text:
                     errors.append(f"{prov}/{p.name} missing wuxia bio field: {k}")
             if re.search(r"(气血|真气|体况|伤势)[:：]", text):
                 errors.append(f"{prov}/{p.name} must NOT contain runtime HP/qi/injury state")
+            # Anti-inflation check for 拙/灵/意/心/道 (comprehension, NOT mere proficiency)
+            m_realm = re.search(r"(?m)^\s*境界:\s*(.+)$", text)
+            m_zy = re.search(r"(?m)^\s*武道真意:\s*(.+)$", text)
+            m_sk = re.search(r"(?m)^\s*使用武学:\s*(.+)$", text)
+            if m_realm and m_zy and m_sk:
+                realm_s = m_realm.group(1).strip()
+                zy_s = m_zy.group(1).strip()
+                lvls = re.findall(r"·([拙灵意心道])", m_sk.group(1))
+                # Determine effective comprehension ceiling (handle sealed 七时 & fallen 傅青萍)
+                if name == "七时":
+                    eff = "玄二"
+                elif name == "傅青萍":
+                    eff = "七生"
+                elif realm_s.startswith("玄三"):
+                    eff = "玄三"
+                elif realm_s.startswith("玄二"):
+                    eff = "玄二"
+                elif realm_s.startswith("玄一"):
+                    eff = "玄一"
+                elif realm_s.startswith("八生"):
+                    eff = "八生"
+                elif realm_s.startswith("七生"):
+                    eff = "七生"
+                elif realm_s.startswith("六生"):
+                    eff = "六生"
+                else:
+                    eff = "低中境"
+                if zy_s == "无" or zy_s.startswith("未触"):
+                    if any(x in {"意", "心", "道"} for x in lvls):
+                        errors.append(f"{prov}/{p.name} has no 武道真意 yet uses 意/心/道 in 使用武学: {lvls}")
+                elif eff == "低中境":
+                    if any(x in {"意", "心", "道"} for x in lvls):
+                        errors.append(f"{prov}/{p.name} ({eff}) exceeds 灵 ceiling in 使用武学: {lvls}")
+                elif eff == "六生":
+                    if any(x in {"心", "道"} for x in lvls) or lvls.count("意") > 1:
+                        errors.append(f"{prov}/{p.name} (六生) exceeds max 1×意 ceiling in 使用武学: {lvls}")
+                elif eff == "七生":
+                    if any(x in {"心", "道"} for x in lvls) or lvls.count("意") > 2:
+                        errors.append(f"{prov}/{p.name} (七生) exceeds max 2×意 ceiling in 使用武学: {lvls}")
+                elif eff == "八生":
+                    if "道" in lvls or lvls.count("心") > 1:
+                        errors.append(f"{prov}/{p.name} (八生) exceeds max 1×心 ceiling in 使用武学: {lvls}")
+                elif eff == "玄一":
+                    if "道" in lvls or lvls.count("心") > 2:
+                        errors.append(f"{prov}/{p.name} (玄一) exceeds max 2×心 ceiling in 使用武学: {lvls}")
+                elif eff == "玄二":
+                    if lvls.count("道") > 1:
+                        errors.append(f"{prov}/{p.name} (玄二) exceeds max 1×道 ceiling in 使用武学: {lvls}")
+                elif eff == "玄三":
+                    if lvls.count("道") > 2:
+                        errors.append(f"{prov}/{p.name} (玄三) exceeds max 2×道 ceiling in 使用武学: {lvls}")
             for term in BANNED_TERMS:
                 if term == "圆满" and "（圆满）" in text:
                     continue
@@ -269,6 +343,9 @@ def main() -> int:
         ("奇珍异药_血竭开脉丹.txt", "<奇珍异药_血竭开脉丹>"),
         ("奇珍异药_玄阙剑匣残契.txt", "<奇珍异药_玄阙剑匣残契>"),
         ("奇珍异艺_唐门机关傀儡.txt", "<奇珍异艺_唐门机关傀儡>"),
+        ("世情秘闻_天地异兽考.txt", "<世情秘闻_天地异兽考>"),
+        ("世情秘闻_国运与军煞大势.txt", "<世情秘闻_国运与军煞大势>"),
+        ("世情秘闻_北患与天下大势.txt", "<世情秘闻_北患与天下大势>"),
     ]
     items_dir = ROOT / "Source" / "World Lore" / "Items"
     item_count = 0
@@ -291,8 +368,14 @@ def main() -> int:
         "云滇": ["毒蛊天心"],
         "九华": ["断魄夜账"],
         "杭州": ["金雀错牌"],
+        "汴京": ["武成秋闱大比", "慈宁丹案", "御街弹藩录"],
         "秦川": ["冻蛟开匣"],
         "巴蜀": ["天门千机试", "断丝画眉"],
+        "东越": ["潮生沉珠录", "嵊溪残碑"],
+        "燕云": ["鬼啸断粮案", "孤剑折沙", "瀚海焚香劫"],
+        "徐海": ["赤草狼烟", "残剑问天"],
+        "荆州": ["青螺净污局", "聚贤楚风会"],
+        "江南": ["惊雷残图", "烟柳叠翠劫"],
     }
     story_count = 0
     for prov, names in expected_storylines.items():
