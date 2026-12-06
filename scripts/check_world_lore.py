@@ -373,6 +373,19 @@ def main() -> int:
         ("传世奇珍_子母同心圣蛊.txt", "<传世奇珍_子母同心圣蛊>"),
         ("传世奇珍_无相阙与归尘.txt", "<传世奇珍_无相阙与归尘>"),
         ("传世奇珍_龟息假死散.txt", "<传世奇珍_龟息假死散>"),
+        ("传世神兵_太白与太阿.txt", "<传世神兵_太白与太阿>"),
+        ("传世神兵_玉露与素弦.txt", "<传世神兵_玉露与素弦>"),
+        ("传世神兵_龙骧与斩胡.txt", "<传世神兵_龙骧与斩胡>"),
+        ("传世神兵_雪霁与沧溟.txt", "<传世神兵_雪霁与沧溟>"),
+        ("传世神兵_墨鲤与千机.txt", "<传世神兵_墨鲤与千机>"),
+        ("传世神兵_静渊与断魄.txt", "<传世神兵_静渊与断魄>"),
+        ("运劲详考_正道名门运劲录.txt", "<运劲详考_正道名门运劲录>"),
+        ("运劲详考_朝廷世家运劲录.txt", "<运劲详考_朝廷世家运劲录>"),
+        ("运劲详考_诡谲奇门运劲录.txt", "<运劲详考_诡谲奇门运劲录>"),
+        ("运劲详考_沙场外域运劲录.txt", "<运劲详考_沙场外域运劲录>"),
+        ("世情秘闻_大景江湖日程与招生考.txt", "<世情秘闻_大景江湖日程与招生考>"),
+        ("世情秘闻_大景岁时节庆志.txt", "<世情秘闻_大景岁时节庆志>"),
+        ("世情秘闻_江湖营生与生计考.txt", "<世情秘闻_江湖营生与生计考>"),
     ]
     items_dir = ROOT / "Source" / "World Lore" / "Items"
     item_count = 0
@@ -419,6 +432,8 @@ def main() -> int:
                 errors.append(f"Storylines/{prov}/{p.name} missing stat_data.江湖.剧情线.当前 guard")
             if "死亡检测" not in text:
                 errors.append(f"Storylines/{prov}/{p.name} missing 死亡检测 section")
+            if "结局收获与变量结算" not in text:
+                errors.append(f"Storylines/{prov}/{p.name} missing 结局收获与变量结算 section")
             for term in BANNED_TERMS:
                 if term in text:
                     errors.append(f"Storylines/{prov}/{p.name} contains banned term: {term}")

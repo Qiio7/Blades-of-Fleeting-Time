@@ -300,7 +300,7 @@ def parse_world_doc(path: Path, area: str) -> dict:
     raw = re.sub(r"^@@private\s*", "", raw.strip())
     raw = strip_xml_wrapper(raw)
     title = path.stem
-    for prefix in ("世界观_", "奇珍异药_", "奇珍异艺_", "世情秘闻_", "玄经详考_", "传世奇珍_"):
+    for prefix in ("世界观_", "奇珍异药_", "奇珍异艺_", "世情秘闻_", "玄经详考_", "传世奇珍_", "传世神兵_", "运劲详考_"):
         if title.startswith(prefix):
             title = title[len(prefix):]
             break
@@ -394,6 +394,10 @@ def main() -> int:
             tag = "世情"
         elif ip.stem.startswith("玄经详考_"):
             tag = "玄经"
+        elif ip.stem.startswith("传世神兵_"):
+            tag = "神兵"
+        elif ip.stem.startswith("运劲详考_"):
+            tag = "运劲"
         else:
             tag = "奇珍"
         docs.append(parse_world_doc(ip, tag))

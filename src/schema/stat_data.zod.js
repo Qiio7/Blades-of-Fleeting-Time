@@ -19,7 +19,7 @@ function createStatDataSchema(z = getZod()) {
   const 熟练度枚举 = z.enum(['拙', '灵', '意', '心', '道']);
   const 器物品阶枚举 = z.enum(['寻常', '精良', '名器', '神兵']);
   const 物品品阶枚举 = z.enum(['寻常', '精良', '珍品', '奇珍', '神兵']);
-  const 境内阶段枚举 = z.enum(['初入', '稳固', '圆满']);
+  const 境内阶段枚举 = z.enum(['无', '初入', '稳固', '圆满']);
   const 生死枚举 = z.enum(['存活', '重伤垂危', '已死']);
 
   const 伤势项 = z.object({
@@ -100,7 +100,7 @@ function createStatDataSchema(z = getZod()) {
     生死: 生死枚举.default('存活'),
     境界: z.object({
       境: z.number().int().min(0).default(1),
-      阶段: 境内阶段枚举.default('初入'),
+      阶段: 境内阶段枚举.default('无'),
       武道真意: z.string().default(''),
     }),
     气血: 百点状态条,
@@ -161,7 +161,7 @@ function createStatDataSchema(z = getZod()) {
       真气: 百点状态条,
       境界: z.object({
         境: z.number().int().min(0).default(1),
-        阶段: 境内阶段枚举.default('初入'),
+        阶段: 境内阶段枚举.default('无'),
         武道真意: z.string().default(''),
         主修心法: z.string().default(''),
         主修招式: z.string().default(''),
