@@ -1,7 +1,9 @@
-# 参考卡与中间产物，不进版本库
+# 参考卡、基础预设与中间产物，不进版本库
 /龙族remake：世界的重启.json
 /大凉龙虎传v4.2.json
+/261130.json
 /build/
+/assets/art/optimized/
 __pycache__/
 *.pyc
 .DS_Store

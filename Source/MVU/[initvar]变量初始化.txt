@@ -63,6 +63,11 @@
     秘艺:
       $meta:
         extensible: true
+  悟机:
+    当前: 0
+    保底计数: 0
+  待报突破:
+    - $__META_EXTENSIBLE__$
   手持兵刃: null
   护具衣物: null
   经脉:

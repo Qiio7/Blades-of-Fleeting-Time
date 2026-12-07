@@ -87,10 +87,10 @@ CONSTANT_OVERVIEWS = {
     "世界观_大景世情与物价",
 }
 CONSTANT_RULES = {
-    "特殊规则条目_扮演与文风规则",
-    "特殊规则条目_反全知与隐匿规则",
-    "特殊规则条目_时序与剧情规则",
-    "特殊规则条目_后台思维链与自检准则",
+    "规则_扮演与文风",
+    "规则_反全知与隐匿",
+    "规则_时序与剧情",
+    "规则_后台思维链与自检准则",
 }
 
 
@@ -400,43 +400,48 @@ def build_dispatcher_rules() -> str:
   };
 
   if (_inCombat || /(?:交手|出剑|拔刀|出招|偷袭|暗器|围攻|切磋|擂台|死斗|逃跑|脱身|格挡)/.test(_recent)) {
-    await _push('特殊规则条目_战力与交锋规则');
+    await _push('规则_战力与交锋');
   }
   if (/(?:突破|破境|破关|冲关|幕间|闭关|休整|运劲|玄经|领悟|真意|练功|吐纳|打坐|岔脉)/.test(_recent)) {
-    await _push('特殊规则条目_境界与破境规则');
+    await _push('规则_境界与破境');
   }
   if (_injuries.length > 0 || /(?:受伤|流血|内伤|毒|中毒|解毒|疗伤|医馆|大夫|抓药|针灸|暗疾|经脉)/.test(_recent)) {
-    await _push('特殊规则条目_伤病与救治规则');
+    await _push('规则_伤病与救治');
   }
   if (/(?:银子|银两|文钱|买|卖|客栈|酒楼|盘缠|赏银|赊账|物价|营生|走镖|跑商|赌)/.test(_recent)) {
-    await _push('特殊规则条目_经济与生计规则');
+    await _push('规则_经济与生计');
   }
   if (/(?:好感|情谊|倾心|定情|表白|送礼|相处|同行|恩怨|人情|救命)/.test(_recent)) {
-    await _push('特殊规则条目_人情与相处规则');
+    await _push('规则_人情与相处');
   }
   if (/(?:提亲|成亲|拜堂|嫁|娶|婚约|结发|修罗场|纳妾|私定终身|道侣|鬼妻)/.test(_recent)) {
-    await _push('特殊规则条目_谈婚论嫁与深层情谊规则');
+    await _push('规则_谈婚论嫁与深层情谊');
   }
   if (_sect !== '散修' || /(?:拜师|入门|门规|师父|掌门|长老|俸禄|真传|叛门|门派大比|宗门)/.test(_recent)) {
-    await _push('特殊规则条目_门派内部与师承规则');
+    await _push('规则_门派内部与师承');
   }
   if (_wanted !== '无' || /(?:通缉|海捕|衙门|捕快|悬赏|杀官|劫狱|追杀|司玄阁拿人)/.test(_recent)) {
-    await _push('特殊规则条目_通缉与追杀规则');
+    await _push('规则_通缉与追杀');
   }
   if (/(?:结盟|敌对|灭门|火并|宣战|谈判|外交|帮派|势力)/.test(_recent)) {
-    await _push('特殊规则条目_势力与外交规则');
+    await _push('规则_势力与外交');
   }
   if (/(?:风云榜|潜龙榜|名宿榜|玄门谱|绰号|名号|声望|说书人|扬名|上榜)/.test(_recent)) {
-    await _push('特殊规则条目_江湖声望与风云榜规则');
+    await _push('规则_江湖声望与风云榜');
   }
   if (/(?:奇遇|险地|古洞|遗迹|秘宝|天材地宝|老参|异草|冰窟|毒谷|挖宝)/.test(_recent)) {
-    await _push('特殊规则条目_奇遇险地与天材地宝规则');
+    await _push('规则_奇遇险地与天材地宝');
   }
   if (/(?:客栈老板|路人|山贼|土匪|散修|无名小卒|小帮派|随便打听|路边)/.test(_recent)) {
-    await _push('特殊规则条目_随机人物与小势力生成规则');
+    await _push('规则_随机人物与小势力生成');
   }
   if (/(?:传闻|风声|听说|近况|变强|长进|重逢|几个月后|半年后)/.test(_recent)) {
-    await _push('特殊规则条目_NPC动态成长与传闻规则');
+    await _push('规则_NPC动态成长与传闻');
+  }
+  const _pendingBt = Array.isArray(getvar('stat_data.主角.待报突破', { defaults: [] }))
+    ? getvar('stat_data.主角.待报突破', { defaults: [] }) : [];
+  if (_pendingBt.length > 0 || /(?:领悟|悟机|感悟|火候|研武|拆招|指点|练剑|练刀|练功|破招|真意)/.test(_recent)) {
+    await _push('规则_招式领悟与悟机');
   }
 _%>
 <%- _chunks.join('\\n\\n') %>
@@ -458,10 +463,10 @@ def main() -> int:
         is_const = p.stem in CONSTANT_OVERVIEWS
         add(p.stem, p.read_text(encoding="utf-8"), constant=is_const, order=20 if is_const else 40)
 
-    # 2. Rules (17)
+    # 2. Rules (18)
     for p in sorted((SOURCE / "Rules").glob("*.txt")):
         is_const = p.stem in CONSTANT_RULES
-        ord_val = 10 if p.stem == "特殊规则条目_扮演与文风规则" else (999 if "后台思维链" in p.stem else (15 if is_const else 60))
+        ord_val = 10 if p.stem == "规则_扮演与文风" else (999 if "后台思维链" in p.stem else (15 if is_const else 60))
         add(p.stem, p.read_text(encoding="utf-8"), constant=is_const, order=ord_val)
 
     # 3. Regions + Overview + Lean Rosters (25)

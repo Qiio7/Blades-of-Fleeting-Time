@@ -1,0 +1,18 @@
+<div class="dj-sc-wrap"><style>
+.dj-sc-wrap{width:min(100%,48rem);margin:10px auto 12px;font-family:"Noto Serif SC","Songti SC","STSong",serif}
+.dj-sc-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 16px;border-radius:10px;background:linear-gradient(135deg,#f6f1e5 0%,#eee5d2 100%);border:1px solid rgba(176,138,71,.38);box-shadow:0 4px 16px rgba(24,33,39,.07),inset 0 1px 0 rgba(255,255,255,.7);color:#1d262d;position:relative;overflow:hidden}
+.dj-sc-bar::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#2f5e62,#a6342e)}
+.dj-sc-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.dj-sc-date{font-weight:700;letter-spacing:.08em;color:#1d262d}
+.dj-sc-pill{font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(47,94,98,.1);color:#2f5e62;border:1px solid rgba(47,94,98,.2);letter-spacing:.06em}
+.dj-sc-pill.weather{background:rgba(176,138,71,.12);color:#85652c;border-color:rgba(176,138,71,.28)}
+.dj-sc-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:#4a565e}
+.dj-sc-loc{font-weight:600;color:#2f5e62;letter-spacing:.05em}
+.dj-sc-arc{font-size:11.5px;padding:2px 9px;border-radius:4px;background:rgba(166,52,46,.08);color:#a6342e;border:1px solid rgba(166,52,46,.28);letter-spacing:.08em}
+@media (prefers-color-scheme:dark){
+  .dj-sc-bar{background:linear-gradient(135deg,#182026,#13191e);border-color:rgba(210,174,105,.3);color:#e8e1d3;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  .dj-sc-date{color:#eee6d7}.dj-sc-pill{background:rgba(100,163,166,.15);color:#86c2c4;border-color:rgba(100,163,166,.26)}
+  .dj-sc-pill.weather{background:rgba(210,174,105,.13);color:#d7b778;border-color:rgba(210,174,105,.25)}
+  .dj-sc-loc{color:#86c2c4}.dj-sc-arc{background:rgba(201,78,71,.16);color:#e4827b;border-color:rgba(201,78,71,.34)}
+}
+</style><div class="dj-sc-bar"><div class="dj-sc-left"><span class="dj-sc-date">$1</span><span class="dj-sc-pill">$2</span><span class="dj-sc-pill weather">$3 · $4</span></div><div class="dj-sc-right"><span class="dj-sc-loc">📍 $5</span><span class="dj-sc-arc">$6</span></div></div></div>

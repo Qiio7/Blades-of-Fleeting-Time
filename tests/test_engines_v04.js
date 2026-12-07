@@ -1,0 +1,119 @@
+'use strict';
+const assert = require('assert');
+const truth = require('../src/engine/static_truth');
+const timeEng = require('../src/engine/time_calendar_engine');
+const cultEng = require('../src/engine/cultivation_wuji_engine');
+
+// === 1. Static Truth & Dijkstra Multi-Hop Routing ===
+const rDirect = truth.findShortestRoute('襄州', '江南', 'foot');
+assert.strictEqual(rDirect.reachable, true);
+assert.deepStrictEqual(rDirect.path, ['襄州', '江南']);
+assert.strictEqual(rDirect.daysFoot, 9);
+assert.strictEqual(rDirect.daysHorse, 5);
+
+const rMulti = truth.findShortestRoute('汴京', '东越', 'horse');
+assert.strictEqual(rMulti.reachable, true);
+assert.strictEqual(rMulti.path[0], '汴京');
+assert.strictEqual(rMulti.path[rMulti.path.length - 1], '东越');
+assert.strictEqual(rMulti.daysHorse, 10); // 汴京->襄州(4) + 襄州->东越(6) = 10d
+assert.strictEqual(rMulti.estCostWen, 2600);
+
+// === 2. Time Engine: Zi-hour rollover, Chinese numerals, birthday age-up, route fact + negation guard ===
+const parsed = timeEng.parseSceneCard('<scene_card>元狩二年三月廿五 · 亥时｜谷雨｜夜｜细雨｜襄州·玉华集｜自由游历</scene_card>');
+assert.deepStrictEqual({ y: parsed.年, m: parsed.月, d: parsed.日, s: parsed.时辰, p: parsed.州 }, { y: 2, m: 3, d: 25, s: '亥', p: '襄州' });
+
+const advZi = timeEng.advanceTime({ 年: 2, 月: 3, 日: 25, 时辰: '亥', 出生月: 4 }, { addShichen: 1 });
+assert.strictEqual(advZi.nextTime.日, 26);
+assert.strictEqual(advZi.nextTime.时辰, '子');
+assert.strictEqual(advZi.agedUp, 0);
+
+const advBday = timeEng.advanceTime({ 年: 2, 月: 3, 日: 28, 时辰: '辰', 出生月: 4 }, { addDays: 5 });
+assert.strictEqual(advBday.nextTime.月, 4);
+assert.strictEqual(advBday.nextTime.日, 3);
+assert.strictEqual(advBday.agedUp, 1);
+
+const fact = timeEng.buildPreTurnFact(
+  { 时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰' }, 所在: { 州: '襄州' } },
+  '我准备骑马动身前往东越查案。'
+);
+assert.ok(fact.includes('自襄州往东越最短路线'));
+assert.ok(fact.includes('骑马需 6 日'));
+assert.ok(fact.includes('真武与玉真观开山招生'));
+
+// Negation guard: "我不想前往东越" must NOT trigger route intent
+assert.strictEqual(timeEng.detectTravelIntent('我不想前往东越，也不打算启程去汴京。', '襄州'), null);
+
+// === 3. Pure Wuji Cultivation Engine: 1/3/5/10 realm-free + 5-turn pity + ZERO regex progress ===
+assert.strictEqual(typeof cultEng.advanceProgress, 'undefined', 'Pure Wuji mode must not expose advanceProgress');
+
+const demoStat = {
+  主角: {
+    境界: { 境: 2, 阶段: '无' }, // 二生低境奇才！
+    武学: {
+      招式: {
+        '青城松柏剑': { 流派: '剑', 传承: '山传', 熟练度: '拙' },
+        '踏泥行路步': { 流派: '剑', 传承: '馆传', 熟练度: '拙' },
+      },
+    },
+    悟机: { 当前: 0, 保底计数: 0 },
+    待报突破: [],
+  },
+  交锋: { 是否交锋: false },
+};
+
+// Regression test for GPT's audit: "他没指点我。" must mutate NOTHING
+const beforeSnapshot = JSON.stringify(demoStat);
+const noOp = cultEng.settleTurnCultivation(demoStat, '他没指点我。');
+assert.strictEqual(noOp.wujiRes, null);
+assert.strictEqual(noOp.cleared, 0);
+assert.strictEqual(JSON.stringify(demoStat), beforeSnapshot);
+
+// Test 5-turn pity guarantee: 5 misses (roll=0.99) -> 6th guaranteed!
+for (let i = 1; i <= 5; i++) {
+  const miss = cultEng.evaluateWujiOpportunity(demoStat, { kind: '偶有所得', rng: () => 0.99 });
+  assert.strictEqual(miss.granted, false);
+  assert.strictEqual(miss.pity, i);
+}
+const pityHit = cultEng.evaluateWujiOpportunity(demoStat, { kind: '偶有所得', rng: () => 0.99 });
+assert.strictEqual(pityHit.granted, true);
+assert.strictEqual(pityHit.guaranteed, true);
+assert.strictEqual(demoStat.主角.悟机.当前, 1);
+assert.strictEqual(demoStat.主角.悟机.保底计数, 0);
+
+// Pure 1 / 3 / 5 / 10 realm-free genius breakthrough test (even at 境 2 = 二生, zero progress bar!)
+const bk1 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
+assert.strictEqual(bk1.ok, true);
+assert.strictEqual(bk1.newProf, '灵');
+assert.strictEqual(bk1.spentWuji, 1);
+assert.strictEqual(demoStat.主角.悟机.当前, 0);
+
+demoStat.主角.悟机.当前 = 2;
+assert.strictEqual(cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑').ok, false);
+demoStat.主角.悟机.当前 = 18; // 3 + 5 + 10
+const bk2 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
+assert.strictEqual(bk2.ok, true);
+assert.strictEqual(bk2.newProf, '意');
+assert.strictEqual(bk2.spentWuji, 3);
+
+const bk3 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
+assert.strictEqual(bk3.ok, true);
+assert.strictEqual(bk3.newProf, '心');
+assert.strictEqual(bk3.spentWuji, 5);
+
+const bk4 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
+assert.strictEqual(bk4.ok, true);
+assert.strictEqual(bk4.newProf, '道');
+assert.strictEqual(bk4.spentWuji, 10);
+assert.strictEqual(demoStat.主角.悟机.当前, 0);
+
+// Pending prompt block & auto-clear after AI outputs <proficiency_panel>
+const pendingBlock = cultEng.buildPendingPromptBlock(demoStat);
+assert.ok(pendingBlock.includes('青城松柏剑'));
+const settled = cultEng.settleTurnCultivation(
+  demoStat,
+  '<proficiency_panel>[招式|青城松柏剑][领悟跨度|心 → 道][破招契机|...][旁观评语|...][招式蜕变|...]</proficiency_panel>'
+);
+assert.strictEqual(settled.cleared, 4);
+assert.strictEqual(demoStat.主角.待报突破.length, 0);
+
+console.log('[PASS] engines v0.4/v0.6.1: Dijkstra routing + negation guard + pure 1/3/5/10 Wuji + zero-op "他没指点我。" all passed!');

@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>刀剑遣流年</title>
+<style>
+  :root {
+    --w-paper: #f5f1e6;
+    --w-paper-tint: #eee8d8;
+    --w-deep: #101b22;
+    --w-deep-2: #0b1319;
+    --w-ink: #1a242b;
+    --w-ink-soft: #4e5a61;
+    --w-mute: #80898d;
+    --w-cel: #2f5e62;
+    --w-gold: #c29e59;
+    --w-gold-soft: rgba(194, 158, 89, 0.36);
+    --w-red: #a5342e;
+    --w-line: rgba(26, 36, 43, 0.11);
+    --w-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+    --w-kai: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  }
+  [data-theme="dark"] {
+    --w-paper: #161d23;
+    --w-paper-tint: #1c252c;
+    --w-ink: #ebe4d6;
+    --w-ink-soft: #b2ada2;
+    --w-mute: #7c868c;
+    --w-line: rgba(235, 228, 214, 0.11);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: transparent;
+    font-family: var(--w-serif);
+    color: var(--w-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .dj-cover {
+    width: min(100%, 780px);
+    margin: 14px auto 18px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(14, 22, 28, 0.22);
+    border: 1px solid var(--w-gold-soft);
+    background: var(--w-paper);
+  }
+
+  /* Band 1: Hero Artwork Canvas */
+  .dj-hero {
+    position: relative;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 40px 44px;
+    overflow: hidden;
+    background: var(--w-paper-tint);
+  }
+  .dj-hero-art {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: right center;
+    transition: filter .45s ease;
+  }
+  [data-theme="dark"] .dj-hero-art {
+    filter: brightness(0.42) contrast(1.08) saturate(0.86);
+  }
+  .dj-hero-veil {
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      100deg,
+      rgba(245, 241, 230, 0.96) 0%,
+      rgba(245, 241, 230, 0.86) 34%,
+      rgba(245, 241, 230, 0.36) 58%,
+      rgba(245, 241, 230, 0.04) 86%,
+      transparent 100%
+    );
+  }
+  [data-theme="dark"] .dj-hero-veil {
+    background: linear-gradient(
+      100deg,
+      rgba(16, 27, 34, 0.96) 0%,
+      rgba(16, 27, 34, 0.84) 38%,
+      rgba(16, 27, 34, 0.36) 66%,
+      rgba(16, 27, 34, 0.14) 100%
+    );
+  }
+  .dj-hero-top {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .dj-kicker {
+    display: inline-flex; align-items: center; gap: 12px;
+    font-size: 12px; letter-spacing: 0.28em;
+    color: var(--w-cel);
+  }
+  [data-theme="dark"] .dj-kicker { color: var(--w-gold); }
+  .dj-kicker::before {
+    content: ""; width: 28px; height: 1px; background: var(--w-gold);
+  }
+  .dj-top-right {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .dj-mode-btn {
+    cursor: pointer;
+    border: 1px solid var(--w-gold-soft);
+    background: rgba(245, 241, 230, 0.68);
+    color: var(--w-ink-soft);
+    font-family: var(--w-serif);
+    font-size: 11px; letter-spacing: 0.16em;
+    padding: 4px 11px; border-radius: 999px;
+    backdrop-filter: blur(4px);
+    transition: all .2s;
+  }
+  [data-theme="dark"] .dj-mode-btn {
+    background: rgba(16, 27, 34, 0.72);
+    color: #cfc8ba;
+  }
+  .dj-mode-btn:hover { border-color: var(--w-red); color: var(--w-red); }
+  .dj-chop {
+    width: 26px; height: 26px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1.4px solid var(--w-red);
+    border-radius: 3px;
+    color: var(--w-red);
+    font-size: 12px; font-weight: 700;
+    background: rgba(165, 52, 46, 0.06);
+  }
+
+  .dj-hero-copy {
+    position: relative; z-index: 2;
+    max-width: 440px;
+    margin-top: 46px;
+  }
+  .dj-hero-copy h1 {
+    margin: 0 0 18px;
+    font-size: clamp(38px, 6.2vw, 54px);
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    line-height: 1.12;
+    color: var(--w-ink);
+  }
+  .dj-hero-lead {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 2.05;
+    letter-spacing: 0.08em;
+    color: var(--w-ink-soft);
+  }
+
+  /* Band 2: Rice-Paper 4-Pillar Editorial Grid */
+  .dj-pillars {
+    background: var(--w-paper);
+    padding: 42px 44px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 42px;
+    border-top: 1px solid var(--w-line);
+  }
+  .dj-pillar {
+    padding-left: 20px;
+    border-left: 1px solid var(--w-line);
+    transition: border-color .25s ease;
+  }
+  .dj-pillar:hover { border-left-color: var(--w-gold); }
+  .dj-pillar i {
+    display: block;
+    font-style: normal;
+    font-size: 12px;
+    letter-spacing: 0.24em;
+    color: var(--w-red);
+    margin-bottom: 10px;
+  }
+  .dj-pillar h3 {
+    margin: 0 0 7px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--w-ink);
+  }
+  .dj-pillar p {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--w-mute);
+  }
+
+  /* Band 3: Deep Ink Dedication & Single Entry */
+  .dj-thanks {
+    background: linear-gradient(180deg, var(--w-deep) 0%, var(--w-deep-2) 100%);
+    color: #e9e2d4;
+    text-align: center;
+    padding: 48px 34px 40px;
+    position: relative;
+  }
+  .dj-thanks::before {
+    content: "";
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 84px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--w-gold), transparent);
+  }
+  .dj-thanks h2 {
+    margin: 0 0 18px;
+    font-size: clamp(20px, 3.4vw, 25px);
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    color: #f3ecde;
+  }
+  .dj-thanks p {
+    margin: 0 auto 28px;
+    max-width: 460px;
+    font-size: 14px;
+    line-height: 2.15;
+    letter-spacing: 0.1em;
+    color: rgba(233, 226, 212, 0.72);
+  }
+  .dj-enter-btn {
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 11px 30px;
+    border-radius: 3px;
+    border: 1px solid rgba(194, 158, 89, 0.62);
+    background: rgba(165, 52, 46, 0.88);
+    color: #faf5ea;
+    font-family: var(--w-serif);
+    font-size: 14.5px;
+    letter-spacing: 0.26em;
+    padding-left: 34px;
+    transition: all .24s ease;
+  }
+  .dj-enter-btn:hover {
+    background: #b93d36;
+    border-color: #e2c07a;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  }
+  .dj-tip {
+    margin-top: 14px;
+    min-height: 18px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #d6b676;
+  }
+
+  .dj-foot {
+    background: var(--w-deep-2);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-size: 11.5px; letter-spacing: 0.14em;
+    color: rgba(233, 226, 212, 0.44);
+  }
+  .dj-foot-seal {
+    display: inline-flex; align-items: center; gap: 9px;
+  }
+  .dj-foot-seal img {
+    width: 22px; height: 22px; border-radius: 50%;
+    object-fit: cover; border: 1px solid rgba(194, 158, 89, 0.45);
+  }
+
+  @media (max-width: 620px) {
+    .dj-hero { padding: 22px 22px 34px; min-height: 310px; }
+    .dj-pillars { padding: 30px 24px; grid-template-columns: 1fr; gap: 24px; }
+    .dj-thanks { padding: 38px 22px 32px; }
+    .dj-foot { padding: 14px 20px; justify-content: center; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<main class="dj-cover" id="djWelcomeRoot" data-theme="light">
+  <header class="dj-hero">
+    <img class="dj-hero-art" src="__ART_WELCOME_HERO__" alt="刀剑遣流年">
+    <div class="dj-hero-veil"></div>
+
+    <div class="dj-hero-top">
+      <span class="dj-kicker">大景 · 元狩二年</span>
+      <div class="dj-top-right">
+        <button class="dj-mode-btn" id="djThemeToggle" type="button">夜墨</button>
+        <span class="dj-chop" aria-hidden="true">剑</span>
+      </div>
+    </div>
+
+    <div class="dj-hero-copy">
+      <h1>刀剑遣流年</h1>
+      <p class="dj-hero-lead">
+        元狩二年，承平之下暗潮初动。<br>
+        十二州山河各藏刀兵与人情，十三境经脉寸步皆须实修。
+      </p>
+    </div>
+  </header>
+
+  <section class="dj-pillars" aria-label="江湖四象">
+    <article class="dj-pillar">
+      <i>壹</i>
+      <h3>十二州山河</h3>
+      <p>官道水路 · 百十活人</p>
+    </article>
+    <article class="dj-pillar">
+      <i>贰</i>
+      <h3>入世卷</h3>
+      <p>定下你的身世与开场</p>
+    </article>
+    <article class="dj-pillar">
+      <i>叁</i>
+      <h3>流年匣</h3>
+      <p>岁时 · 舆图 · 研武</p>
+    </article>
+    <article class="dj-pillar">
+      <i>肆</i>
+      <h3>沉浸正文</h3>
+      <p>因果随剧情流转</p>
+    </article>
+  </section>
+
+  <section class="dj-thanks">
+    <h2>致每一位即将行走江湖的少侠</h2>
+    <p>
+      谢谢你喜欢这张卡。<br>
+      愿你在这里遇见想见的人，写下属于你的江湖故事。
+    </p>
+    <button class="dj-enter-btn" id="btnEnterCreator" type="button">展卷入世</button>
+    <div class="dj-tip" id="djToast"></div>
+  </section>
+
+  <footer class="dj-foot">
+    <span class="dj-foot-seal">
+      <img src="__ART_SEAL_EMBLEM__" alt="流年印">
+      <span>刀剑遣流年 · 卷首</span>
+    </span>
+    <span>右滑开场白或点击「展卷入世」进入身世造册</span>
+  </footer>
+</main>
+
+<script>
+(function() {
+  const root = document.getElementById('djWelcomeRoot');
+  const toggleBtn = document.getElementById('djThemeToggle');
+  const toast = document.getElementById('djToast');
+
+  try {
+    if (localStorage.getItem('djqln_theme') === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      toggleBtn.textContent = '日宣';
+    }
+  } catch (e) {}
+
+  toggleBtn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    toggleBtn.textContent = next === 'dark' ? '日宣' : '夜墨';
+    try { localStorage.setItem('djqln_theme', next); } catch (e) {}
+  });
+
+  document.getElementById('btnEnterCreator').addEventListener('click', () => {
+    try {
+      const slash = typeof triggerSlash === 'function' ? triggerSlash : (window.parent && window.parent.triggerSlash);
+      if (typeof slash === 'function') {
+        slash('/swipe 1');
+        toast.textContent = '正在展开「入世卷」……';
+        return;
+      }
+    } catch (e) {}
+    toast.textContent = '请向右滑动至第 2 条开场白，即可展开「入世卷」定制身世。';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>刀剑遣流年 · 入世卷</title>
+<style>
+  :root {
+    --c-paper: #f6f2e8;
+    --c-paper-2: #ede6d6;
+    --c-surface: rgba(252, 249, 242, 0.72);
+    --c-ink: #1a242b;
+    --c-soft: #4c5860;
+    --c-mute: #80898d;
+    --c-cel: #2f5e62;
+    --c-cel-bg: rgba(47, 94, 98, 0.08);
+    --c-gold: #b8944f;
+    --c-gold-line: rgba(184, 148, 79, 0.36);
+    --c-red: #a5342e;
+    --c-red-bg: rgba(165, 52, 46, 0.07);
+    --c-line: rgba(26, 36, 43, 0.11);
+    --c-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+    --c-kai: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  }
+  [data-theme="dark"] {
+    --c-paper: #141a1f;
+    --c-paper-2: #1a2229;
+    --c-surface: rgba(24, 32, 39, 0.78);
+    --c-ink: #eae3d5;
+    --c-soft: #b3aea3;
+    --c-mute: #7c868c;
+    --c-cel: #6eb1b3;
+    --c-cel-bg: rgba(110, 177, 179, 0.13);
+    --c-gold: #d2ae69;
+    --c-gold-line: rgba(210, 174, 105, 0.3);
+    --c-red: #d7665e;
+    --c-red-bg: rgba(215, 102, 94, 0.13);
+    --c-line: rgba(234, 227, 213, 0.11);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: transparent;
+    color: var(--c-ink); font-family: var(--c-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+  .cr-wrap {
+    width: min(100%, 860px);
+    margin: 12px auto 18px;
+    background: var(--c-paper);
+    border: 1px solid var(--c-gold-line);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 22px 58px rgba(16, 24, 30, 0.16);
+  }
+
+  /* Header Banner */
+  .cr-head {
+    position: relative;
+    min-height: 164px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 24px 36px 26px;
+    border-bottom: 1px solid var(--c-line);
+    overflow: hidden;
+  }
+  .cr-head img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: right center;
+  }
+  [data-theme="dark"] .cr-head img { filter: brightness(0.38) contrast(1.06); }
+  .cr-head-veil {
+    position: absolute; inset: 0;
+    background: linear-gradient(95deg, rgba(246,242,232,0.97) 0%, rgba(246,242,232,0.88) 44%, rgba(246,242,232,0.18) 100%);
+  }
+  [data-theme="dark"] .cr-head-veil {
+    background: linear-gradient(95deg, rgba(20,26,31,0.97) 0%, rgba(20,26,31,0.84) 48%, rgba(20,26,31,0.22) 100%);
+  }
+  .cr-head-copy { position: relative; z-index: 2; }
+  .cr-kicker {
+    font-size: 11px; letter-spacing: 0.26em; color: var(--c-cel);
+    margin-bottom: 7px; display: flex; align-items: center; gap: 10px;
+  }
+  .cr-kicker::before { content: ""; width: 22px; height: 1px; background: var(--c-gold); }
+  .cr-head-copy h1 { margin: 0; font-size: 30px; letter-spacing: 0.22em; font-weight: 700; }
+  .cr-head-copy p { margin: 7px 0 0; font-size: 13px; color: var(--c-soft); letter-spacing: 0.08em; }
+  .cr-theme {
+    position: relative; z-index: 2; cursor: pointer;
+    border: 1px solid var(--c-gold-line); background: var(--c-surface);
+    color: var(--c-soft); font-family: var(--c-serif); font-size: 11.5px;
+    letter-spacing: 0.14em; padding: 5px 12px; border-radius: 999px;
+  }
+
+  /* Step Navigation Bar (Hairline editorial tabs) */
+  .cr-nav {
+    display: flex; border-bottom: 1px solid var(--c-line);
+    padding: 0 28px; gap: 6px; overflow-x: auto;
+    background: var(--c-paper);
+  }
+  .cr-tab {
+    cursor: pointer; border: none; background: transparent;
+    padding: 14px 14px 12px; font-family: var(--c-serif);
+    font-size: 13px; letter-spacing: 0.12em; color: var(--c-mute);
+    position: relative; white-space: nowrap; transition: color .2s;
+  }
+  .cr-tab:hover { color: var(--c-ink); }
+  .cr-tab.active { color: var(--c-red); font-weight: 600; }
+  .cr-tab.active::after {
+    content: ""; position: absolute; left: 10px; right: 10px; bottom: 0;
+    height: 2px; background: var(--c-red);
+  }
+  .cr-tab.disabled { opacity: 0.36; pointer-events: none; }
+
+  /* Body */
+  .cr-body { padding: 26px 36px 30px; }
+  .cr-sec { display: none; animation: crIn .22s ease; }
+  .cr-sec.active { display: block; }
+  @keyframes crIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .cr-h {
+    margin: 0 0 16px; font-size: 14px; font-weight: 600;
+    letter-spacing: 0.18em; color: var(--c-cel);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .cr-h::after { content: ""; flex: 1; height: 1px; background: var(--c-line); }
+  .cr-sub { font-size: 12px; color: var(--c-mute); font-weight: 400; letter-spacing: 0.06em; }
+
+  /* Mode Duel (Step 1) */
+  .cr-duel {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px;
+    margin-bottom: 22px;
+  }
+  .cr-mode {
+    cursor: pointer; text-align: left;
+    padding: 24px 24px 22px;
+    border: 1px solid var(--c-line);
+    border-top: 2px solid var(--c-gold-line);
+    background: var(--c-surface); color: var(--c-ink);
+    font-family: var(--c-serif); transition: all .22s ease;
+  }
+  .cr-mode:hover { border-color: var(--c-gold); }
+  .cr-mode.sel {
+    border-color: var(--c-red); border-top-color: var(--c-red);
+    background: var(--c-red-bg);
+  }
+  .cr-mode i {
+    display: block; font-style: normal; font-size: 12px;
+    letter-spacing: 0.22em; color: var(--c-red); margin-bottom: 10px;
+  }
+  .cr-mode h3 { margin: 0 0 8px; font-size: 19px; letter-spacing: 0.14em; }
+  .cr-mode p { margin: 0; font-size: 13px; line-height: 1.85; color: var(--c-soft); }
+
+  /* Official Preset Area */
+  .cr-official-box {
+    border-top: 1px solid var(--c-line);
+    padding-top: 20px; margin-top: 8px;
+  }
+  .cr-preset-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    margin-bottom: 18px;
+  }
+  .cr-preset {
+    cursor: pointer; text-align: left; padding: 16px 18px;
+    border: 1px solid var(--c-line); border-left: 2.5px solid var(--c-cel);
+    background: var(--c-surface); color: var(--c-ink); font-family: var(--c-serif);
+    transition: all .2s;
+  }
+  .cr-preset.sel { border-color: var(--c-red); border-left-color: var(--c-red); background: var(--c-red-bg); }
+  .cr-preset.soon { opacity: 0.62; cursor: default; border-left-color: var(--c-line); }
+  .cr-preset h4 { margin: 0 0 6px; font-size: 15px; letter-spacing: 0.1em; }
+  .cr-preset p { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--c-soft); }
+
+  /* Form Fields (Hairline ledger inputs) */
+  .cr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; margin-bottom: 22px; }
+  .cr-field { display: flex; flex-direction: column; gap: 6px; }
+  .cr-field.full { grid-column: 1 / -1; }
+  .cr-lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cr-lbl-row label { font-size: 12.5px; color: var(--c-soft); letter-spacing: 0.1em; }
+  .cr-ai-toggle {
+    cursor: pointer; border: 1px solid var(--c-line); background: transparent;
+    color: var(--c-mute); font-family: var(--c-serif); font-size: 11px;
+    letter-spacing: 0.08em; padding: 2px 9px; border-radius: 2px; transition: all .18s;
+  }
+  .cr-ai-toggle.on {
+    border-color: var(--c-cel); color: var(--c-cel); background: var(--c-cel-bg); font-weight: 600;
+  }
+  .cr-input, .cr-select, .cr-textarea {
+    width: 100%; padding: 9px 11px;
+    border: none; border-bottom: 1px solid var(--c-line);
+    background: var(--c-surface); color: var(--c-ink);
+    font-family: var(--c-serif); font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  .cr-input:focus, .cr-select:focus, .cr-textarea:focus { border-bottom-color: var(--c-cel); }
+  .cr-input:disabled, .cr-textarea:disabled { opacity: 0.5; font-style: italic; }
+  .cr-textarea { min-height: 76px; resize: vertical; line-height: 1.75; border: 1px solid var(--c-line); }
+
+  /* Province & Faction Selectors */
+  .cr-prov-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+    margin-bottom: 18px;
+  }
+  .cr-prov-btn {
+    cursor: pointer; padding: 9px 6px; text-align: center;
+    border: 1px solid var(--c-line); background: var(--c-surface);
+    color: var(--c-ink); font-family: var(--c-serif); font-size: 13.5px;
+    letter-spacing: 0.14em; transition: all .18s;
+  }
+  .cr-prov-btn:hover { border-color: var(--c-gold); }
+  .cr-prov-btn.sel {
+    border-color: var(--c-red); background: var(--c-red); color: #faf5ea; font-weight: 600;
+  }
+
+  .cr-fac-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  }
+  .cr-fac {
+    cursor: pointer; text-align: left; padding: 12px 15px;
+    border: 1px solid var(--c-line); border-left: 2px solid transparent;
+    background: var(--c-surface); color: var(--c-ink); font-family: var(--c-serif);
+    transition: all .18s;
+  }
+  .cr-fac:hover { border-left-color: var(--c-gold); }
+  .cr-fac.sel { border-color: var(--c-cel); border-left: 3px solid var(--c-cel); background: var(--c-cel-bg); }
+  .cr-fac-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .cr-fac-name { font-size: 14.5px; font-weight: 600; letter-spacing: 0.08em; }
+  .cr-fac-loc { font-size: 11px; color: var(--c-mute); }
+  .cr-fac-desc { font-size: 12px; line-height: 1.6; color: var(--c-soft); margin: 0; }
+
+  /* Realm Track & Martial Arts Table */
+  .cr-realm-bar {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+    margin-bottom: 22px;
+  }
+  .cr-realm {
+    cursor: pointer; padding: 10px 6px; text-align: center;
+    border: 1px solid var(--c-line); background: var(--c-surface);
+    color: var(--c-ink); font-family: var(--c-serif); transition: all .18s;
+  }
+  .cr-realm b { display: block; font-size: 14px; letter-spacing: 0.1em; }
+  .cr-realm span { display: block; font-size: 11px; color: var(--c-mute); margin-top: 2px; }
+  .cr-realm.sel { border-color: var(--c-red); background: var(--c-red-bg); }
+  .cr-realm.sel b { color: var(--c-red); }
+
+  .cr-art-list { display: grid; gap: 8px; margin-bottom: 22px; }
+  .cr-art-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 14px; border: 1px solid var(--c-line); background: var(--c-surface);
+    transition: all .18s;
+  }
+  .cr-art-row.sel { border-color: var(--c-cel); background: var(--c-cel-bg); }
+  .cr-art-main { flex: 1; cursor: pointer; }
+  .cr-art-name { font-size: 14px; font-weight: 600; letter-spacing: 0.06em; }
+  .cr-art-meta { font-size: 11.5px; color: var(--c-cel); margin-left: 8px; }
+  .cr-art-desc { font-size: 12px; color: var(--c-soft); margin-top: 3px; line-height: 1.55; }
+  .cr-prof-toggle { display: inline-flex; gap: 4px; flex-shrink: 0; }
+  .cr-prof-btn {
+    cursor: pointer; border: 1px solid var(--c-line); background: var(--c-paper);
+    color: var(--c-mute); font-family: var(--c-serif); font-size: 12px;
+    padding: 4px 10px; transition: all .15s;
+  }
+  .cr-prof-btn.on { border-color: var(--c-red); background: var(--c-red); color: #faf5ea; font-weight: 600; }
+
+  .cr-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .cr-pill {
+    cursor: pointer; padding: 6px 13px; border: 1px solid var(--c-line);
+    background: var(--c-surface); color: var(--c-soft); font-family: var(--c-serif);
+    font-size: 12.5px; letter-spacing: 0.06em; transition: all .15s;
+  }
+  .cr-pill.sel { border-color: var(--c-cel); background: var(--c-cel); color: #f6f3eb; }
+
+  /* Preview & Footer Bar */
+  .cr-ai-bar {
+    padding: 12px 16px; border-left: 2.5px solid var(--c-cel);
+    background: var(--c-cel-bg); font-size: 12.5px; color: var(--c-soft);
+    margin-bottom: 14px; line-height: 1.7;
+  }
+  .cr-ai-bar strong { color: var(--c-ink); }
+  .cr-preview-box {
+    margin: 12px 0 18px; border: 1px solid var(--c-line); background: var(--c-paper-2);
+  }
+  .cr-preview-box summary {
+    cursor: pointer; padding: 9px 14px; font-size: 12.5px;
+    color: var(--c-cel); letter-spacing: 0.1em; user-select: none;
+  }
+  .cr-preview-pre {
+    margin: 0; padding: 12px 14px; border-top: 1px solid var(--c-line);
+    font-family: var(--c-serif); font-size: 12.5px; line-height: 1.8;
+    color: var(--c-soft); white-space: pre-wrap;
+  }
+
+  .cr-foot {
+    margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--c-line);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .cr-btn {
+    cursor: pointer; padding: 9px 20px; border: 1px solid var(--c-gold-line);
+    background: var(--c-surface); color: var(--c-ink); font-family: var(--c-serif);
+    font-size: 13.5px; letter-spacing: 0.14em; transition: all .2s;
+  }
+  .cr-btn:hover { border-color: var(--c-cel); color: var(--c-cel); }
+  .cr-btn-pri {
+    border-color: var(--c-red); background: var(--c-red); color: #faf5ea;
+    padding: 10px 26px;
+  }
+  .cr-btn-pri:hover { background: #8e2822; color: #fff; }
+  .cr-status {
+    margin-top: 12px; font-size: 12.5px; color: var(--c-cel);
+    line-height: 1.7; display: none;
+  }
+
+  /* Discreet Guide Drawer */
+  .cr-guide {
+    margin-top: 16px; border-top: 1px dashed var(--c-line); padding-top: 12px;
+  }
+  .cr-guide summary {
+    cursor: pointer; font-size: 12px; color: var(--c-mute);
+    letter-spacing: 0.14em; list-style: none;
+  }
+  .cr-guide summary::-webkit-details-marker { display: none; }
+  .cr-guide-body {
+    margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px; font-size: 12px; line-height: 1.75; color: var(--c-soft);
+  }
+  .cr-guide-item { border-left: 1.5px solid var(--c-gold-line); padding-left: 12px; }
+  .cr-guide-item b { display: block; color: var(--c-ink); margin-bottom: 3px; letter-spacing: 0.08em; }
+
+  @media (max-width: 700px) {
+    .cr-head { padding: 20px; }
+    .cr-body { padding: 18px 18px 24px; }
+    .cr-duel, .cr-preset-grid, .cr-grid-2, .cr-fac-grid, .cr-guide-body { grid-template-columns: 1fr; }
+    .cr-prov-grid, .cr-realm-bar { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="cr-wrap" id="ccRoot" data-theme="light">
+  <header class="cr-head">
+    <img src="__ART_CREATOR_BANNER__" alt="入世卷">
+    <div class="cr-head-veil"></div>
+    <div class="cr-head-copy">
+      <div class="cr-kicker">大景 · 元狩二年</div>
+      <h1>入世卷</h1>
+      <p>自定身世、州府、门派武学与开场；留白之处，尽可交由 AI 顺势补全。</p>
+    </div>
+    <button class="cr-theme" id="ccThemeBtn" type="button">夜墨</button>
+  </header>
+
+  <nav class="cr-nav" id="crNav">
+    <button class="cr-tab active" data-step="1" type="button">壹 · 择道</button>
+    <button class="cr-tab" data-step="2" type="button">贰 · 名姓与州府势力</button>
+    <button class="cr-tab" data-step="3" type="button">叁 · 修为与武学</button>
+    <button class="cr-tab" data-step="4" type="button">肆 · 开场与落印</button>
+  </nav>
+
+  <div class="cr-body">
+    <!-- Step 1: Choose Official vs Custom -->
+    <section class="cr-sec active" data-sec="1">
+      <h2 class="cr-h">择定入世之道</h2>
+      <div class="cr-duel">
+        <button class="cr-mode" id="modeOfficial" type="button">
+          <i>壹 · 简捷启程</i>
+          <h3>选用官方身世</h3>
+          <p>直接套用已谱写好的江湖出身，只需定下名姓与性别，修为、武学、盘缠与首幕情景皆已妥帖备齐。</p>
+        </button>
+        <button class="cr-mode sel" id="modeCustom" type="button">
+          <i>贰 · 尽由己定</i>
+          <h3>自行造册入世</h3>
+          <p>从十二州择一落脚，自选本州势力、起手修为（至多五生）、门派招式与领悟度（至多至灵），未填之项可交给 AI 补全。</p>
+        </button>
+      </div>
+
+      <div class="cr-official-box" id="officialBox" style="display:none;">
+        <h3 class="cr-h">可选官方身世 <span class="cr-sub">选定后填名姓性别即可直接启程</span></h3>
+        <div class="cr-preset-grid" id="officialGrid"></div>
+        <div class="cr-grid-2">
+          <div class="cr-field">
+            <div class="cr-lbl-row"><label>姓名</label></div>
+            <input class="cr-input" id="offName" value="沈清舟" maxlength="10">
+          </div>
+          <div class="cr-field">
+            <div class="cr-lbl-row"><label>性别</label></div>
+            <select class="cr-select" id="offGender"><option value="男">男</option><option value="女">女</option></select>
+          </div>
+        </div>
+      </div>
+
+      <details class="cr-guide">
+        <summary>▸ 展开卷末须知（十三境、领悟度与配套预设说明）</summary>
+        <div class="cr-guide-body">
+          <div class="cr-guide-item"><b>武道十三境</b>0 至 6 生不分小阶，集齐目标经幕间直进；7 生至天楼分初入、稳固、圆满三小阶。差二境压制，差三境天堑。</div>
+          <div class="cr-guide-item"><b>招式五重领悟度与悟机</b>拙 / 灵 / 意 / 心 / 道，与修为境界解耦（低境奇才亦可悟至高境），不设机械刷条进度。攒够 1 / 3 / 5 / 10 份悟机即可在流年匣「研武」直接落印破招或自创独门武学。</div>
+          <div class="cr-guide-item"><b>单线互斥与真实生死</b>同时仅激活一条手写剧情线，亡者永不现世复活；所有银两均以「文」实算（1两=1000文）。</div>
+          <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v1.0.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣）。</div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Step 2: Name + Province + Faction -->
+    <section class="cr-sec" data-sec="2">
+      <h2 class="cr-h">名姓与形貌</h2>
+      <div class="cr-grid-2">
+        <div class="cr-field">
+          <div class="cr-lbl-row"><label>姓名</label></div>
+          <input class="cr-input" id="fName" value="沈清舟" maxlength="10">
+        </div>
+        <div class="cr-field">
+          <div class="cr-lbl-row"><label>字号或绰号（选填）</label></div>
+          <input class="cr-input" id="fAlias" value="" maxlength="12" placeholder="初出茅庐可留空">
+        </div>
+        <div class="cr-field">
+          <div class="cr-lbl-row"><label>性别</label></div>
+          <select class="cr-select" id="fGender"><option value="男">男</option><option value="女">女</option></select>
+        </div>
+        <div class="cr-field">
+          <div class="cr-lbl-row"><label>年岁与生辰月</label></div>
+          <div style="display:flex;gap:10px;">
+            <input class="cr-input" id="fAge" type="number" min="15" max="45" value="18" style="width:46%;">
+            <select class="cr-select" id="fBirthMonth" style="width:54%;">
+              <option value="1">正月生</option><option value="2">二月生</option><option value="3" selected>三月生</option>
+              <option value="4">四月生</option><option value="5">五月生</option><option value="6">六月生</option>
+              <option value="7">七月生</option><option value="8">八月生</option><option value="9">九月生</option>
+              <option value="10">十月生</option><option value="11">冬月生</option><option value="12">腊月生</option>
+            </select>
+          </div>
+        </div>
+        <div class="cr-field full">
+          <div class="cr-lbl-row">
+            <label>形貌气度</label>
+            <button class="cr-ai-toggle on" id="aiLookBtn" type="button">交给 AI 补全</button>
+          </div>
+          <input class="cr-input" id="fLook" disabled placeholder="当前交给 AI 依身世与州府自然落笔；点右上可改为自填">
+        </div>
+      </div>
+
+      <h2 class="cr-h">起手州府 <span class="cr-sub">择定州府后，下方即显该州公开势力</span></h2>
+      <div class="cr-prov-grid" id="provGrid"></div>
+
+      <h2 class="cr-h" id="facTitle">襄州 · 可选势力与归属</h2>
+      <div class="cr-fac-grid" id="facGrid"></div>
+    </section>
+
+    <!-- Step 3: Realm + Faction Arts + Comprehension + Gear -->
+    <section class="cr-sec" data-sec="3">
+      <h2 class="cr-h">起手修为 <span class="cr-sub">自选至多五生，皆循十三境实修底盘</span></h2>
+      <div class="cr-realm-bar" id="realmBar"></div>
+
+      <h2 class="cr-h" id="artsHeading">势力可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局领悟度自定「拙」或「灵」</span></h2>
+      <div class="cr-art-list" id="artList"></div>
+
+      <h2 class="cr-h">盘缠、随身兵刃与江湖营生</h2>
+      <div class="cr-grid-2">
+        <div class="cr-field">
+          <div class="cr-lbl-row"><label>起手盘缠</label></div>
+          <div class="cr-pill-row" id="silverRow" style="margin-bottom:0;"></div>
+        </div>
+        <div class="cr-field">
+          <div class="cr-lbl-row">
+            <label>随身兵刃</label>
+            <button class="cr-ai-toggle on" id="aiWeaponBtn" type="button">交给 AI 补全</button>
+          </div>
+          <input class="cr-input" id="fWeapon" disabled placeholder="交给 AI 依所选武学配发合手兵刃">
+        </div>
+        <div class="cr-field full">
+          <div class="cr-lbl-row"><label>起手营生（选填，初入行口碑）</label></div>
+          <div class="cr-pill-row" id="livRow" style="margin-bottom:0;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: Opening Scenario + AI-fill summary + Launch -->
+    <section class="cr-sec" data-sec="4">
+      <h2 class="cr-h">开局情景 <span class="cr-sub">可亲笔写下第一幕，也可留给 AI 依你所选州府势力顺势展开</span></h2>
+      <div class="cr-field full" style="margin-bottom:14px;">
+        <div class="cr-lbl-row">
+          <label>第一幕切入情景</label>
+          <button class="cr-ai-toggle on" id="aiSceneBtn" type="button">交给 AI 拟定开局</button>
+        </div>
+        <textarea class="cr-textarea" id="fScene" disabled placeholder="当前交给 AI 依起手州府、势力与身份自然起笔；点右上可亲自写定开局场景……"></textarea>
+      </div>
+      <div class="cr-pill-row" id="sceneChips"></div>
+
+      <div class="cr-ai-bar" id="aiCountBar"></div>
+      <details class="cr-preview-box">
+        <summary>▸ 看看会发给 AI 什么（开局令预览）</summary>
+        <pre class="cr-preview-pre" id="promptPreview"></pre>
+      </details>
+    </section>
+
+    <div class="cr-foot">
+      <button class="cr-btn" id="btnPrev" type="button">上一卷</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="cr-btn" id="btnNext" type="button">下一卷</button>
+        <button class="cr-btn cr-btn-pri" id="btnLaunch" type="button">落印 · 展卷启程</button>
+      </div>
+    </div>
+    <div class="cr-status" id="crStatus"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const WORLD_FACTIONS = __DATA_FACTIONS_JSON__;
+  const PROVINCES = ['襄州','汴京','江南','杭州','东越','九华','荆州','巴蜀','云滇','秦川','燕云','徐海'];
+  const PROV_STARTER_LOC = {
+    '襄州': '襄阳府·玉华集', '汴京': '开封府·相国寺外瓦市', '江南': '姑苏府·平江坊',
+    '杭州': '钱塘·西湖断桥', '东越': '福州府·桃源古集', '九华': '池州府·栖凤集',
+    '荆州': '江陵府·潇湘集', '巴蜀': '锦官城·锦江畔', '云滇': '大理府·茶马古驿',
+    '秦川': '雍州府·暮霜集', '燕云': '苍梧·绝尘镇', '徐海': '辽阳府·陶窑集'
+  };
+  const REALMS = [
+    { n: 0, name: '未开脉', sub: '凡俗起步' },
+    { n: 1, name: '一生', sub: '初开一脉' },
+    { n: 2, name: '二生', sub: '两脉贯气' },
+    { n: 3, name: '三生', sub: '正式弟子' },
+    { n: 4, name: '四生', sub: '中坚好手' },
+    { n: 5, name: '五生', sub: '地方强人' }
+  ];
+  const SANXIU_ARTS = [
+    { name: '起手长剑十三式', lineage: '馆传', kind: '剑', desc: '江湖武馆最正统的剑架，攻守平稳扎实。' },
+    { name: '官道朴刀六合势', lineage: '馆传', kind: '刀', desc: '镖师与行商护卫常用刀法，势沉力稳。' },
+    { name: '市井擒拿短打', lineage: '馆传', kind: '拳脚', desc: '近身拆骨拿腕，闹市防身最为实用。' },
+    { name: '踏泥行路步', lineage: '馆传', kind: '身法', desc: '省力提纵步法，泥泞雨夜追逃轻便。' },
+    { name: '清源基础吐纳', lineage: '山传', kind: '拳脚', desc: '温和养脉的基础导引架势，少走岔脉。' }
+  ];
+  const SILVER_OPTS = [
+    { id: 'poor', label: '寒素 · 2两', wen: 2000 },
+    { id: 'mid', label: '小康 · 5两', wen: 5000 },
+    { id: 'rich', label: '殷实 · 12两', wen: 12000 },
+    { id: 'ai', label: '交给 AI', wen: null }
+  ];
+  const LIVELIHOODS = ['暂不涉足', '镖师', '文士', '乐伶', '猎户', '坐堂行医', '赏金缉盗', '跨州行商', '出海跑船'];
+  const SCENE_CHIPS = [
+    '春雨微凉的茶肆歇脚，恰闻邻桌低声议论近日本州风声。',
+    '奉门中长辈之命下山采买或递信，初踏尘世官道。',
+    '盘缠将尽，正准备寻一桩体面营生挣些银钱落脚。'
+  ];
+
+  // Official Presets (placeholder structure ready for expansion once user confirms full roster)
+  const OFFICIAL_PRESETS = [
+    {
+      id: 'xiangzhou_youth',
+      title: '襄州初晴 · 寒门剑客',
+      desc: '元狩二年三月初一，未开脉寒门布衣，携旧铁剑与二两五钱银钱步入襄州玉华集药市，一切从零起步。',
+      prov: '襄州', loc: '襄阳府·玉华集', faction: '散修', realm: 0, silver: 2500,
+      weapon: '旧铁剑', livelihood: '暂不涉足',
+      arts: [{ name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' }],
+      scene: '元狩二年三月初一晨雾微凉，襄州玉华集药市刚开张。我以一介未开脉寒门布衣之身背剑入集，打听汉水与真武山近来的风声。'
+    }
+  ];
+
+  const st = {
+    mode: 'custom', // 'official' | 'custom'
+    officialId: 'xiangzhou_youth',
+    step: 1,
+    prov: '襄州',
+    faction: '真武',
+    realm: 1,
+    pickedArts: {}, // name -> { art, prof: '拙'|'灵' }
+    silverId: 'mid',
+    livelihood: '暂不涉足',
+    aiLook: true,
+    aiWeapon: true,
+    aiScene: true
+  };
+
+  const root = document.getElementById('ccRoot');
+  const themeBtn = document.getElementById('ccThemeBtn');
+  try {
+    if (localStorage.getItem('djqln_theme') === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      themeBtn.textContent = '日宣';
+    }
+  } catch (e) {}
+  themeBtn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    themeBtn.textContent = next === 'dark' ? '日宣' : '夜墨';
+    try { localStorage.setItem('djqln_theme', next); } catch (e) {}
+  });
+
+  function getFactionList(prov) {
+    const raw = (WORLD_FACTIONS && WORLD_FACTIONS[prov]) || [];
+    const list = raw.slice();
+    list.push({
+      name: '散修', loc: PROV_STARTER_LOC[prov] || prov,
+      desc: '无门无派，自在行游十二州，习常见馆传架势，全凭机缘拜师或闯荡。',
+      arts: SANXIU_ARTS
+    });
+    return list;
+  }
+
+  function getCurFactionObj() {
+    const list = getFactionList(st.prov);
+    return list.find(f => f.name === st.faction) || list[0];
+  }
+
+  function ensureDefaultArt() {
+    const fac = getCurFactionObj();
+    const arts = (fac && fac.arts && fac.arts.length) ? fac.arts : SANXIU_ARTS;
+    const validNames = new Set(arts.map(a => a.name));
+    Object.keys(st.pickedArts).forEach(k => { if (!validNames.has(k)) delete st.pickedArts[k]; });
+    if (!Object.keys(st.pickedArts).length && arts.length) {
+      st.pickedArts[arts[0].name] = { art: arts[0], prof: '拙' };
+    }
+  }
+
+  function renderOfficial() {
+    const g = document.getElementById('officialGrid');
+    g.innerHTML = '';
+    OFFICIAL_PRESETS.forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-preset' + (st.officialId === p.id ? ' sel' : '');
+      b.innerHTML = `<h4>${p.title}</h4><p>${p.desc}</p>`;
+      b.addEventListener('click', () => { st.officialId = p.id; renderOfficial(); });
+      g.appendChild(b);
+    });
+    const soon = document.createElement('div');
+    soon.className = 'cr-preset soon';
+    soon.innerHTML = `<h4>更多官方身世 · 待谱写</h4><p>诸如名门嫡徒、边军斥候、江南医客等官方预设身世即将陆续纳入，敬请期待。</p>`;
+    g.appendChild(soon);
+  }
+
+  function renderProvs() {
+    const g = document.getElementById('provGrid');
+    g.innerHTML = '';
+    PROVINCES.forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-prov-btn' + (st.prov === p ? ' sel' : '');
+      b.textContent = p;
+      b.addEventListener('click', () => {
+        st.prov = p;
+        const fl = getFactionList(p);
+        st.faction = fl[0].name;
+        st.pickedArts = {};
+        ensureDefaultArt();
+        renderProvs(); renderFactions(); renderArts(); updatePreview();
+      });
+      g.appendChild(b);
+    });
+  }
+
+  function renderFactions() {
+    document.getElementById('facTitle').innerHTML = `${st.prov} · 可选势力与归属 <span class="cr-sub">选定后即在下一卷展示本派可习招式</span>`;
+    const g = document.getElementById('facGrid');
+    g.innerHTML = '';
+    getFactionList(st.prov).forEach(f => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-fac' + (st.faction === f.name ? ' sel' : '');
+      const artCnt = (f.arts && f.arts.length) || 0;
+      b.innerHTML = `<div class="cr-fac-top"><span class="cr-fac-name">${f.name}</span><span class="cr-fac-loc">${f.loc || st.prov} · ${artCnt}门可习</span></div><p class="cr-fac-desc">${f.desc || ''}</p>`;
+      b.addEventListener('click', () => {
+        st.faction = f.name;
+        st.pickedArts = {};
+        ensureDefaultArt();
+        renderFactions(); renderArts(); updatePreview();
+      });
+      g.appendChild(b);
+    });
+  }
+
+  function renderRealms() {
+    const bar = document.getElementById('realmBar');
+    bar.innerHTML = '';
+    REALMS.forEach(r => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-realm' + (st.realm === r.n ? ' sel' : '');
+      b.innerHTML = `<b>${r.name}</b><span>${r.sub}</span>`;
+      b.addEventListener('click', () => { st.realm = r.n; renderRealms(); updatePreview(); });
+      bar.appendChild(b);
+    });
+  }
+
+  function renderArts() {
+    ensureDefaultArt();
+    const fac = getCurFactionObj();
+    const arts = (fac && fac.arts && fac.arts.length) ? fac.arts : SANXIU_ARTS;
+    document.getElementById('artsHeading').innerHTML = `${fac.name} · 可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局自定「拙」或「灵」（入世后凭悟机不锁境破关）</span>`;
+    const box = document.getElementById('artList');
+    box.innerHTML = '';
+    arts.forEach(a => {
+      const picked = st.pickedArts[a.name];
+      const row = document.createElement('div');
+      row.className = 'cr-art-row' + (picked ? ' sel' : '');
+      row.innerHTML = `
+        <div class="cr-art-main">
+          <div><span class="cr-art-name">${picked ? '✓ ' : ''}${a.name}</span><span class="cr-art-meta">${a.lineage} · ${a.kind}</span></div>
+          <div class="cr-art-desc">${a.desc || ''}</div>
+        </div>
+        <div class="cr-prof-toggle" ${picked ? '' : 'style="opacity:.35;pointer-events:none;"'}>
+          <button type="button" class="cr-prof-btn ${picked && picked.prof === '拙' ? 'on' : ''}" data-p="拙">拙</button>
+          <button type="button" class="cr-prof-btn ${picked && picked.prof === '灵' ? 'on' : ''}" data-p="灵">灵</button>
+        </div>
+      `;
+      row.querySelector('.cr-art-main').addEventListener('click', () => {
+        if (st.pickedArts[a.name]) {
+          if (Object.keys(st.pickedArts).length > 1) delete st.pickedArts[a.name];
+        } else {
+          const keys = Object.keys(st.pickedArts);
+          if (keys.length >= 3) delete st.pickedArts[keys[0]];
+          st.pickedArts[a.name] = { art: a, prof: '拙' };
+        }
+        renderArts(); updatePreview();
+      });
+      row.querySelectorAll('.cr-prof-btn').forEach(pb => {
+        pb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (st.pickedArts[a.name]) {
+            st.pickedArts[a.name].prof = pb.dataset.p;
+            renderArts(); updatePreview();
+          }
+        });
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function renderSilverAndLiv() {
+    const sr = document.getElementById('silverRow');
+    sr.innerHTML = '';
+    SILVER_OPTS.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-pill' + (st.silverId === o.id ? ' sel' : '');
+      b.textContent = o.label;
+      b.addEventListener('click', () => { st.silverId = o.id; renderSilverAndLiv(); updatePreview(); });
+      sr.appendChild(b);
+    });
+    const lr = document.getElementById('livRow');
+    lr.innerHTML = '';
+    LIVELIHOODS.forEach(l => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-pill' + (st.livelihood === l ? ' sel' : '');
+      b.textContent = l;
+      b.addEventListener('click', () => { st.livelihood = l; renderSilverAndLiv(); updatePreview(); });
+      lr.appendChild(b);
+    });
+  }
+
+  function renderSceneChips() {
+    const row = document.getElementById('sceneChips');
+    row.innerHTML = '';
+    SCENE_CHIPS.forEach(txt => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-pill';
+      b.textContent = txt.slice(0, 14) + '…';
+      b.title = txt;
+      b.addEventListener('click', () => {
+        st.aiScene = false;
+        syncAiToggles();
+        document.getElementById('fScene').value = txt;
+        updatePreview();
+      });
+      row.appendChild(b);
+    });
+  }
+
+  function syncAiToggles() {
+    const pairs = [
+      ['aiLookBtn', 'fLook', st.aiLook, '交给 AI 补全', '改为交给 AI'],
+      ['aiWeaponBtn', 'fWeapon', st.aiWeapon, '交给 AI 补全', '改为交给 AI'],
+      ['aiSceneBtn', 'fScene', st.aiScene, '交给 AI 拟定开局', '改为交给 AI']
+    ];
+    pairs.forEach(([bid, fid, isAi, onTxt, offTxt]) => {
+      const btn = document.getElementById(bid);
+      const inp = document.getElementById(fid);
+      btn.classList.toggle('on', isAi);
+      btn.textContent = isAi ? onTxt : offTxt;
+      inp.disabled = isAi;
+    });
+  }
+
+  function collectPayload() {
+    if (st.mode === 'official') {
+      const pre = OFFICIAL_PRESETS.find(x => x.id === st.officialId) || OFFICIAL_PRESETS[0];
+      const name = document.getElementById('offName').value.trim() || '沈清舟';
+      const gender = document.getElementById('offGender').value;
+      return {
+        isOfficial: true, name, alias: '', gender, age: 18, birthMonth: 3,
+        prov: pre.prov, loc: pre.loc, faction: pre.faction, realm: pre.realm,
+        realmName: REALMS[pre.realm].name, silver: pre.silver, weapon: pre.weapon,
+        livelihood: pre.livelihood, arts: pre.arts,
+        look: null, scene: pre.scene, aiFields: ['形貌气度']
+      };
+    }
+    const name = document.getElementById('fName').value.trim() || '沈清舟';
+    const alias = document.getElementById('fAlias').value.trim();
+    const gender = document.getElementById('fGender').value;
+    const age = Math.max(15, Math.min(45, Number(document.getElementById('fAge').value) || 18));
+    const birthMonth = Number(document.getElementById('fBirthMonth').value) || 3;
+    const look = st.aiLook ? null : (document.getElementById('fLook').value.trim() || null);
+    const weapon = st.aiWeapon ? null : (document.getElementById('fWeapon').value.trim() || null);
+    const scene = st.aiScene ? null : (document.getElementById('fScene').value.trim() || null);
+    const sObj = SILVER_OPTS.find(x => x.id === st.silverId) || SILVER_OPTS[1];
+    const arts = Object.values(st.pickedArts).map(x => ({
+      name: x.art.name, lineage: x.art.lineage, kind: x.art.kind, prof: x.prof
+    }));
+    const aiFields = [];
+    if (!look) aiFields.push('形貌气度');
+    if (sObj.wen == null) aiFields.push('起手盘缠');
+    if (!weapon) aiFields.push('随身兵刃');
+    if (!scene) aiFields.push('开局情景');
+    return {
+      isOfficial: false, name, alias, gender, age, birthMonth,
+      prov: st.prov, loc: PROV_STARTER_LOC[st.prov] || st.prov,
+      faction: st.faction, realm: st.realm, realmName: REALMS[st.realm].name,
+      silver: sObj.wen, weapon, livelihood: st.livelihood, arts,
+      look, scene, aiFields
+    };
+  }
+
+  function buildPromptText(p) {
+    const artStr = p.arts.map(a => `${a.name}（${a.lineage}·${a.kind}｜领悟度：${a.prof}）`).join('、');
+    const lines = [
+      `【入世卷·落印启程】`,
+      `名姓：${p.name}${p.alias ? '（字号：' + p.alias + '）' : ''}｜${p.gender}｜${p.age}岁（${p.birthMonth}月生）`,
+      `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}`,
+      `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}`,
+      `盘缠与器物：${p.silver != null ? p.silver + '文（' + (p.silver/1000).toFixed(1).replace(/\.0$/,'') + '两）' : '【交给 AI 依身世定】'}｜兵刃：${p.weapon || '【交给 AI 依武学配】'}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜营生：' + p.livelihood + '（初入行）' : ''}`,
+      `形貌：${p.look || '【交给 AI 依身世气度自然描摹】'}`,
+      `开局情景：${p.scene || '【交给 AI 依所选州府、势力与元狩二年三月初一时令自然拟定第一幕】'}`,
+      p.aiFields.length ? `提示：以上标「交给 AI」的 ${p.aiFields.length} 项（${p.aiFields.join('、')}）请于本楼正文中顺势补全，并在文末 <UpdateVariable> 同步落账。` : `以上栏位已由玩家悉数定妥，请承接正式开篇并在文末 <UpdateVariable> 核实同步。`
+    ];
+    return lines.join('\n');
+  }
+
+  function updatePreview() {
+    const p = collectPayload();
+    const total = 10;
+    const aiN = p.aiFields.length;
+    document.getElementById('aiCountBar').innerHTML = aiN
+      ? `你已亲手定下 <strong>${total - aiN}</strong> 项，另有 <strong>${aiN}</strong> 项（${p.aiFields.join('、')}）留给 AI 在第一楼开场里自然补全。`
+      : `全部 <strong>${total}</strong> 项皆已由你亲手定妥，第一楼将严格照此开篇。`;
+    document.getElementById('promptPreview').textContent = buildPromptText(p);
+  }
+
+  function setStep(n) {
+    st.step = Math.max(1, Math.min(4, n));
+    const isOff = st.mode === 'official';
+    document.querySelectorAll('.cr-tab').forEach(t => {
+      const s = Number(t.dataset.step);
+      t.classList.toggle('active', s === st.step);
+      t.classList.toggle('disabled', isOff && s > 1);
+    });
+    document.querySelectorAll('.cr-sec').forEach(sec => {
+      sec.classList.toggle('active', Number(sec.dataset.sec) === st.step);
+    });
+    document.getElementById('btnPrev').style.visibility = st.step === 1 ? 'hidden' : 'visible';
+    document.getElementById('btnNext').style.display = (isOff || st.step === 4) ? 'none' : 'inline-block';
+    document.getElementById('btnLaunch').style.display = (isOff || st.step === 4) ? 'inline-block' : 'none';
+    if (st.step === 4) updatePreview();
+  }
+
+  function setMode(m) {
+    st.mode = m;
+    document.getElementById('modeOfficial').classList.toggle('sel', m === 'official');
+    document.getElementById('modeCustom').classList.toggle('sel', m === 'custom');
+    document.getElementById('officialBox').style.display = m === 'official' ? 'block' : 'none';
+    setStep(1);
+  }
+
+  async function syncMvu(p) {
+    try {
+      const host = window.parent || window;
+      const gv = typeof getVariables === 'function' ? getVariables : host.getVariables;
+      const rv = typeof replaceVariables === 'function' ? replaceVariables : host.replaceVariables;
+      if (typeof gv !== 'function' || typeof rv !== 'function') return false;
+      const vars = await gv({ type: 'chat' });
+      if (!vars || !vars.stat_data) return false;
+      const sd = vars.stat_data;
+      sd.时序 = Object.assign(sd.时序 || {}, { 出生月: p.birthMonth });
+      sd.所在 = Object.assign(sd.所在 || {}, { 州: p.prov, 具体地点: p.loc });
+      sd.主角 = sd.主角 || {};
+      sd.主角.姓名 = p.name;
+      sd.主角.性别 = p.gender;
+      sd.主角.年龄 = p.age;
+      sd.主角.势力 = p.faction;
+      sd.主角.出身 = p.faction === '散修' ? '江湖散修' : p.faction + '弟子';
+      if (p.silver != null) sd.主角.银两 = p.silver;
+      sd.主角.境界 = Object.assign(sd.主角.境界 || {}, { 境: p.realm, 阶段: '无', 主修招式: p.arts[0] ? p.arts[0].name : '' });
+      sd.主角.营生 = {};
+      if (p.livelihood && p.livelihood !== '暂不涉足') sd.主角.营生[p.livelihood] = '初入行';
+      if (p.weapon) sd.主角.手持兵刃 = { ID: 'starter_wpn', 名称: p.weapon, 类别: '剑', 品阶: '寻常', 伤害修正: 0, 耐久: 100 };
+      sd.主角.武学 = { 心法: {}, 招式: {}, 身法: {}, 秘艺: {} };
+      p.arts.forEach(a => {
+        if (a.kind === '身法') {
+          sd.主角.武学.身法[a.name] = { 传承: a.lineage, 熟练度: a.prof, 耗气: 4, 专长: '脱身' };
+        } else if (['暗器', '毒蛊', '音律', '易容', '点穴'].includes(a.kind)) {
+          sd.主角.武学.秘艺[a.name] = { 类别: a.kind, 传承: a.lineage, 熟练度: a.prof, 耗气: 5, 消耗物: '' };
+        } else {
+          const sty = ['拳脚', '刀', '剑', '枪棍', '奇门'].includes(a.kind) ? a.kind : '剑';
+          sd.主角.武学.招式[a.name] = { 流派: sty, 传承: a.lineage, 熟练度: a.prof, 耗气: 5, 路数: '稳健', 配套同源: false };
+        }
+      });
+      await rv(vars, { type: 'chat' });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  document.getElementById('modeOfficial').addEventListener('click', () => setMode('official'));
+  document.getElementById('modeCustom').addEventListener('click', () => setMode('custom'));
+  document.querySelectorAll('.cr-tab').forEach(t => t.addEventListener('click', () => setStep(Number(t.dataset.step))));
+  document.getElementById('btnPrev').addEventListener('click', () => setStep(st.step - 1));
+  document.getElementById('btnNext').addEventListener('click', () => setStep(st.step + 1));
+
+  document.getElementById('aiLookBtn').addEventListener('click', () => { st.aiLook = !st.aiLook; syncAiToggles(); updatePreview(); });
+  document.getElementById('aiWeaponBtn').addEventListener('click', () => { st.aiWeapon = !st.aiWeapon; syncAiToggles(); updatePreview(); });
+  document.getElementById('aiSceneBtn').addEventListener('click', () => { st.aiScene = !st.aiScene; syncAiToggles(); updatePreview(); });
+
+  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fWeapon', 'fScene', 'offName', 'offGender'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.addEventListener('input', updatePreview); el.addEventListener('change', updatePreview); }
+  });
+
+  document.getElementById('btnLaunch').addEventListener('click', async () => {
+    const p = collectPayload();
+    const synced = await syncMvu(p);
+    const msg = buildPromptText(p);
+    const box = document.getElementById('crStatus');
+    const slash = typeof triggerSlash === 'function' ? triggerSlash : (window.parent && window.parent.triggerSlash);
+    if (typeof slash === 'function') {
+      slash('/send ' + msg + ' | /trigger');
+      box.textContent = (synced ? '已落印同步 MVU 初始档案并发送启程令，首幕正在展开……' : '已发送启程令，首轮 AI 将同步落账并展开第一幕……');
+    } else {
+      box.textContent = '【预览模式已生成启程令】' + msg.replace(/\n/g, ' ｜ ');
+    }
+    box.style.display = 'block';
+  });
+
+  renderOfficial();
+  renderProvs();
+  renderFactions();
+  renderRealms();
+  renderArts();
+  renderSilverAndLiv();
+  renderSceneChips();
+  syncAiToggles();
+  updatePreview();
+  setStep(1);
+})();
+</script>
+</body>
+</html>

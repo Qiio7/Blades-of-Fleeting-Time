@@ -188,6 +188,11 @@ function createStatDataSchema(z = getZod()) {
         身法: z.record(身法条目).default({}),
         秘艺: z.record(秘艺条目).default({}),
       }),
+      悟机: z.object({
+        当前: z.number().int().min(0).default(0),
+        保底计数: z.number().int().min(0).max(5).default(0),
+      }).default({ 当前: 0, 保底计数: 0 }),
+      待报突破: z.array(z.string()).default([]),
       手持兵刃: 兵器对象.nullable().default(null),
       护具衣物: 护具对象.nullable().default(null),
       经脉: z.object({
