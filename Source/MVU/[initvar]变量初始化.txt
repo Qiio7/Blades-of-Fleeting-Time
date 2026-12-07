@@ -1,0 +1,130 @@
+时序:
+  年: 2
+  月: 3
+  日: 1
+  时辰: 辰
+  节气: 惊蛰
+  出生月: 3
+所在:
+  州: 襄州
+  具体地点: 玉华集
+  环境: 晨雾微凉，药市刚开张
+  归属势力: 均州官府
+主角:
+  姓名: 未定
+  性别: 男
+  年龄: 16
+  出身: 江湖散修
+  先天特质:
+    - $__META_EXTENSIBLE__$
+  势力: 散修
+  职阶: ""
+  营生:
+    $meta:
+      extensible: true
+  银两: 2500
+  难度: 寻常
+  气血:
+    当前: 100
+    上限: 100
+  真气:
+    当前: 100
+    上限: 100
+  境界:
+    境: 1
+    阶段: 无
+    武道真意: ""
+    主修心法: ""
+    主修招式: ""
+  破境:
+    下一目标: 二生
+    目标条件:
+      - 类型: 火候
+        内容: 打磨基础吐纳与主修招式至稳实
+        状态: 未完成
+      - 类型: 试锋
+        内容: 历经一次实打实的同境或江湖切磋交锋
+        状态: 未完成
+      - 类型: 契机
+        内容: 亲历一桩地方风波或得前辈点拨气脉
+        状态: 未完成
+    已完成里程碑:
+      - $__META_EXTENSIBLE__$
+  武学:
+    心法:
+      $meta:
+        extensible: true
+    招式:
+      $meta:
+        extensible: true
+    身法:
+      $meta:
+        extensible: true
+    秘艺:
+      $meta:
+        extensible: true
+  手持兵刃: null
+  护具衣物: null
+  经脉:
+    状态: 通畅
+    受损处:
+      - $__META_EXTENSIBLE__$
+  伤势:
+    - $__META_EXTENSIBLE__$
+  生死: 存活
+  名号与通缉:
+    称号: 无名之辈
+    通缉:
+      等级: 无
+      悬赏文钱: 0
+      发文官府: ""
+行囊:
+  $meta:
+    extensible: true
+交锋:
+  是否交锋: false
+  回合: 0
+  态势: 正常对招
+  参战方:
+    - $__META_EXTENSIBLE__$
+  上次裁决摘要: ""
+  上次检定: null
+人物:
+  $meta:
+    extensible: true
+江湖:
+  天下大势: 承平暗涌
+  日程:
+    - ID: sched_fengyun_spring
+      名称: 大景风云榜春季放榜
+      州: 汴京
+      地点: 十二州茶楼榜亭
+      距今天数: 0
+      状态: 未至
+    - ID: sched_zhenwu_recruit
+      名称: 真武与玉真观上巳开山招生
+      州: 襄州
+      地点: 均州真武山门
+      距今天数: 2
+      状态: 未至
+  剧情线:
+    当前: ""
+    已触发:
+      - $__META_EXTENSIBLE__$
+    已完成:
+      - $__META_EXTENSIBLE__$
+    结局记录:
+      $meta:
+        extensible: true
+    节点状态:
+      $meta:
+        extensible: true
+牵挂与恩怨:
+  当前牵挂:
+    - $__META_EXTENSIBLE__$
+  场景物什:
+    $meta:
+      extensible: true
+  恩怨:
+    $meta:
+      extensible: true

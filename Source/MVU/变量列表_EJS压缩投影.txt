@@ -1,0 +1,75 @@
+<status_current_variable>
+<%_
+{
+  const raw = getvar('stat_data', { defaults: {} }) || {};
+  const view = JSON.parse(JSON.stringify(raw));
+
+  // 读取最近一轮用户输入，用于判断是否明确要求查看/诊治某离场人物
+  let userText = '';
+  try {
+    if (typeof getChatMessages === 'function') {
+      const msgs = await getChatMessages(-1);
+      if (Array.isArray(msgs) && msgs.length) {
+        const last = msgs[msgs.length - 1];
+        userText = String(typeof last === 'string' ? last : (last?.message || last?.mes || ''));
+      }
+    }
+  } catch (e) {}
+
+  const needInspect = (name) => {
+    if (!name || !userText.includes(name)) return false;
+    return /(?:查看|查询|检视|打听|诊治|回忆|面板|档案)/.test(userText);
+  };
+
+  // 1. 清理 $meta 占位符与空噪声字段
+  const stripMeta = (obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    if (Array.isArray(obj)) {
+      for (let i = obj.length - 1; i >= 0; i--) {
+        if (obj[i] === '$__META_EXTENSIBLE__$') obj.splice(i, 1);
+        else stripMeta(obj[i]);
+      }
+      return;
+    }
+    delete obj.$meta;
+    for (const k of Object.keys(obj)) stripMeta(obj[k]);
+  };
+  stripMeta(view);
+
+  // 2. 人物压缩投影：强制已死者不可在场；离场且未点名查档者压缩为 8 字段简表省 Token
+  if (view.人物 && typeof view.人物 === 'object') {
+    for (const [name, npc] of Object.entries(view.人物)) {
+      if (!npc || typeof npc !== 'object') continue;
+      if (npc.生死 === '已死') npc.在场 = false;
+      if ((npc.在场 === false || npc.生死 === '已死') && !needInspect(name)) {
+        const anchors = Array.isArray(npc.记忆锚点) ? npc.记忆锚点 : [];
+        view.人物[name] = {
+          在场: false,
+          身份: npc.身份 || '',
+          势力: npc.势力 || '',
+          位置: npc.位置 || '',
+          生死: npc.生死 || '存活',
+          客观关系: npc.客观关系 || '陌路',
+          好感: typeof npc.好感 === 'number' ? npc.好感 : 0,
+          情谊: npc.情谊 || '无',
+          最近锚点: anchors.length ? anchors[anchors.length - 1] : '',
+        };
+      }
+    }
+  }
+
+  // 3. 非交锋态精简交锋对象
+  if (view.交锋 && view.交锋.是否交锋 === false) {
+    view.交锋 = { 是否交锋: false };
+  }
+
+  // 4. 清理空营生/空伤势展示噪声（真实存档仍保留原结构）
+  if (view.主角) {
+    if (view.主角.营生 && !Object.keys(view.主角.营生).length) delete view.主角.营生;
+    if (Array.isArray(view.主角.伤势) && !view.主角.伤势.length) delete view.主角.伤势;
+  }
+_%>
+<%- JSON.stringify(view) %>
+<%_ } _%>
+</status_current_variable>
+本段为当前只读状态投影：在场人物展示完整档案；离场或已死人物已自动压缩为简表，其省略字段仍在真实存档中。更新变量时只针对本轮确有变化的叶子路径输出补丁，严禁以简表覆盖完整人物对象或删除省略字段。

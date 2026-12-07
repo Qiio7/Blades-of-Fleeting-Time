@@ -107,7 +107,12 @@ def main() -> int:
         ("世界观_境界表现_上段与玄门.txt", "<世界观_境界表现_上段与玄门>"),
         ("世界观_武学与兵装品评.txt", "<世界观_武学与兵装品评>"),
     ]
-    stage_exempt = {"世界观_武道十三境总纲.txt", "特殊规则条目_境界与破境规则.txt", "特殊规则条目_战力与交锋规则.txt"}
+    stage_exempt = {
+        "世界观_武道十三境总纲.txt",
+        "特殊规则条目_境界与破境规则.txt",
+        "特殊规则条目_战力与交锋规则.txt",
+        "特殊规则条目_后台思维链与自检准则.txt",
+    }
     overview_dir = ROOT / "Source" / "Overview"
     if (ROOT / "Source" / "World Lore" / "Overview").exists():
         errors.append("Legacy Source/World Lore/Overview folder still exists; keep Overview at Source/Overview")
@@ -136,6 +141,13 @@ def main() -> int:
         ("特殊规则条目_经济与生计规则.txt", "<特殊规则条目_经济与生计规则>"),
         ("特殊规则条目_势力与外交规则.txt", "<特殊规则条目_势力与外交规则>"),
         ("特殊规则条目_时序与剧情规则.txt", "<特殊规则条目_时序与剧情规则>"),
+        ("特殊规则条目_随机人物与小势力生成规则.txt", "<特殊规则条目_随机人物与小势力生成规则>"),
+        ("特殊规则条目_门派内部与师承规则.txt", "<特殊规则条目_门派内部与师承规则>"),
+        ("特殊规则条目_谈婚论嫁与深层情谊规则.txt", "<特殊规则条目_谈婚论嫁与深层情谊规则>"),
+        ("特殊规则条目_江湖声望与风云榜规则.txt", "<特殊规则条目_江湖声望与风云榜规则>"),
+        ("特殊规则条目_奇遇险地与天材地宝规则.txt", "<特殊规则条目_奇遇险地与天材地宝规则>"),
+        ("特殊规则条目_NPC动态成长与传闻规则.txt", "<特殊规则条目_NPC动态成长与传闻规则>"),
+        ("特殊规则条目_后台思维链与自检准则.txt", "<特殊规则条目_后台思维链与自检准则>"),
     ]
     rules_dir = ROOT / "Source" / "Rules"
     for fname, tag in expected_rules:
@@ -456,6 +468,10 @@ def main() -> int:
                 errors.append(f"Storylines/{prov}/{p.name} missing 死亡检测 section")
             if "结局收获与变量结算" not in text:
                 errors.append(f"Storylines/{prov}/{p.name} missing 结局收获与变量结算 section")
+            if "stat_data.江湖.剧情线.已完成" not in text:
+                errors.append(f"Storylines/{prov}/{p.name} missing 已完成 completion guard")
+            if "_cur === ''" not in text and "_curPlot === ''" not in text:
+                errors.append(f"Storylines/{prov}/{p.name} missing single-active-storyline mutual exclusion lock")
             for term in BANNED_TERMS:
                 if term in text:
                     errors.append(f"Storylines/{prov}/{p.name} contains banned term: {term}")
@@ -517,6 +533,29 @@ def main() -> int:
             if term in text:
                 errors.append(f"Livelihoods/{fname} contains banned term: {term}")
 
+    # 9. MVU 4-Piece Variable Layer
+    expected_mvu = [
+        ("[initvar]变量初始化.txt", "天下大势:"),
+        ("变量列表_EJS压缩投影.txt", "<status_current_variable>"),
+        ("[mvu_update]变量输出格式.txt", "<mvu_update_format>"),
+        ("[mvu_update]变量更新规则.txt", "<mvu_update_rules>"),
+    ]
+    mvu_count = 0
+    for fname, marker in expected_mvu:
+        p = ROOT / "Source" / "MVU" / fname
+        if not p.exists():
+            errors.append(f"Missing MVU file: {fname}")
+            continue
+        mvu_count += 1
+        text = p.read_text(encoding="utf-8")
+        if marker not in text:
+            errors.append(f"MVU/{fname} missing required marker: {marker}")
+        for term in BANNED_TERMS:
+            if term == "圆满" and fname == "[mvu_update]变量更新规则.txt":
+                continue
+            if term in text:
+                errors.append(f"MVU/{fname} contains banned term: {term}")
+
     if errors:
         for e in errors:
             print(f"[FAIL] {e}")
@@ -528,8 +567,9 @@ def main() -> int:
     print(f"[PASS] 势力详情: {faction_count} standard factions across {len(expected_factions)} provinces verified.")
     print(f"[PASS] 人物详情 & 性格: {bio_count} bios + {pers_count} MBTI personality files verified.")
     print(f"[PASS] 奇珍玄经神兵运劲: {item_count} atomic item entries verified.")
-    print(f"[PASS] 剧情线: {story_count} storyline entries verified.")
+    print(f"[PASS] 剧情线: {story_count} storyline entries verified (all single-active locked & settled).")
     print(f"[PASS] 日程/节日/营生: {sched_count} schedules + {fest_count} festivals + {live_count} livelihoods verified.")
+    print(f"[PASS] MVU 变量层: {mvu_count} core MVU files verified.")
     return 0
 
 
