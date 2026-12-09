@@ -1,0 +1,162 @@
+{
+  "version": 2,
+  "aspectRatio": "832 / 1216",
+  "defaultFocusY": 20,
+  "aliases": {},
+  "characters": {
+    "七时": {
+      "files": [
+        "qis_01.webp",
+        "qis_02.webp",
+        "qis_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "杭州 · 市井滑头女贼"
+    },
+    "冰清颐": {
+      "files": [
+        "bingqy_01.webp",
+        "bingqy_02.webp",
+        "bingqy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "襄州 · 玉真观真传大师姐"
+    },
+    "唐锦棠": {
+      "files": [
+        "tangxt_01.webp",
+        "tangxt_02.webp",
+        "tangxt_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "巴蜀 · 蜀中唐门嫡脉小师妹"
+    },
+    "商明珠": {
+      "files": [
+        "shangmz_01.webp",
+        "shangmz_02.webp",
+        "shangmz_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "东越 · 闽海潮生帮少帮主"
+    },
+    "岑清昼": {
+      "files": [
+        "cenqz_01.webp",
+        "cenqz_02.webp",
+        "cenqz_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "秦川 · 白帝阁首席大弟子"
+    },
+    "戚梦洲": {
+      "files": [
+        "qimz_01.webp",
+        "qimz_02.webp",
+        "qimz_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "汴京 · 大景永宁长公主"
+    },
+    "李持盈": {
+      "files": [
+        "licy_01.webp",
+        "licy_02.webp",
+        "licy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "汴京 · 大景崇宁太后"
+    },
+    "李雾月": {
+      "files": [
+        "liwy_01.webp",
+        "liwy_02.webp",
+        "liwy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "江南 · 素月医庐游方女医"
+    },
+    "杨青缨": {
+      "files": [
+        "yangqy_01.webp",
+        "yangqy_02.webp",
+        "yangqy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "燕云 · 杨家峡旧部少主"
+    },
+    "纪流徽": {
+      "files": [
+        "jilh_01.webp",
+        "jilh_02.webp",
+        "jilh_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "东越 · 移花仙宫宫主"
+    },
+    "苏绛雪": {
+      "files": [
+        "sujx_01.webp",
+        "sujx_02.webp",
+        "sujx_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "江南 · 红枫荒渡阴灵故魂"
+    },
+    "蓝彩蝶": {
+      "files": [
+        "lancd_01.webp",
+        "lancd_02.webp",
+        "lancd_03.webp",
+        "lancd_04.webp"
+      ],
+      "focusY": 20,
+      "caption": "九华 · 修罗楼当代女楼主"
+    },
+    "裴青霓": {
+      "files": [
+        "peiqn_01.webp",
+        "peiqn_02.webp",
+        "peiqn_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "汴京 · 司玄阁汴京总阁女缉事"
+    },
+    "迦兰": {
+      "files": [
+        "jial_01.webp",
+        "jial_02.webp",
+        "jial_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "巴蜀 · 西域娑罗教当代圣女"
+    },
+    "阴重华": {
+      "files": [
+        "yinch_01.webp",
+        "yinch_02.webp",
+        "yinch_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 蛰龙会南路高层散人"
+    },
+    "阿史那昭月": {
+      "files": [
+        "asnzy_01.webp",
+        "asnzy_02.webp",
+        "asnzy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "徐海 · 北元黑狼帐草原郡主"
+    },
+    "黎沅芷": {
+      "files": [
+        "lirz_01.webp",
+        "lirz_02.webp",
+        "lirz_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "荆州 · 荆楚武庠主事女教习"
+    }
+  }
+}

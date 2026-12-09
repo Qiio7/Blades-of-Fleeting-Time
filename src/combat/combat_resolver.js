@@ -71,21 +71,21 @@ function checkExemptions(defender, context = {}) {
   return reasons;
 }
 
-function resolveXinfaMod(actor) {
+function resolveYunjinMod(actor) {
   const realm = actor.境界?.境 ?? 1;
-  if (realm < 7) return 0; // 一至六生无低级心法数值加值
-  const main = actor.主修心法 && typeof actor.主修心法 === 'object'
-    ? actor.主修心法
-    : (actor.境界?.主修心法 && actor.武学?.心法?.[actor.境界.主修心法]) || null;
+  if (realm < 7) return 0; // 一至六生无运劲/玄经数值加值
+  const main = actor.运劲与玄经 && typeof actor.运劲与玄经 === 'object'
+    ? actor.运劲与玄经
+    : (actor.境界?.运劲与玄经 && actor.武学?.运劲与玄经?.[actor.境界.运劲与玄经]) || null;
   if (!main || main.类别 === '无' || !main.名称) return 0;
-  const prof = main.熟练度 || '拙';
+  const prof = main.领悟度 || '拙';
   if (realm >= 9 && main.类别 === '玄经') return XUANJING_BONUS[prof] ?? 3;
   if (realm >= 7 && (main.类别 === '运劲' || main.类别 === '玄经')) return YUNJIN_BONUS[prof] ?? 1;
   return 0;
 }
 
 function hasIntent(combatant, skill = {}) {
-  if (['意', '心', '道'].includes(skill.熟练度)) return true;
+  if (['意', '心', '道'].includes(skill.领悟度)) return true;
   return Boolean(combatant.境界?.武道真意);
 }
 
@@ -93,10 +93,10 @@ function computeAttackModifier(actor, defender, skill = {}, posture = '正常对
   const atkRealm = actor.境界?.境 ?? 1;
   const spec = getRealmSpec(atkRealm);
   const stageMod = STAGE_BONUS[actor.境界?.阶段 || '初入'] || 0;
-  const xinfaMod = resolveXinfaMod(actor);
+  const yunjinMod = resolveYunjinMod(actor);
 
   const lineage = skill.传承 || '馆传';
-  const prof = skill.熟练度 || '拙';
+  const prof = skill.领悟度 || '拙';
   let skillMod = (PROF_BONUS[lineage] && PROF_BONUS[lineage][prof]) ?? 0;
   const pairedBonus = skill.配套同源 ? 1 : 0;
   skillMod += pairedBonus;
@@ -125,7 +125,7 @@ function computeAttackModifier(actor, defender, skill = {}, posture = '正常对
 
   const injuryPen = sumInjuryPenalty(actor.伤势) + getChaMaiPenalty(actor);
 
-  const totalMod = spec.combat_base + stageMod + xinfaMod + skillMod + weaponMod + intentBonus + postureMod - injuryPen - qiPenalty;
+  const totalMod = spec.combat_base + stageMod + yunjinMod + skillMod + weaponMod + intentBonus + postureMod - injuryPen - qiPenalty;
   return {
     totalMod,
     qiSpent: Math.min(currentQi, qiCost),
@@ -136,18 +136,18 @@ function computeAttackModifier(actor, defender, skill = {}, posture = '正常对
 function computeDefenseDC(defender) {
   const spec = getRealmSpec(defender.境界?.境 ?? 1);
   const stageMod = STAGE_BONUS[defender.境界?.阶段 || '初入'] || 0;
-  const xinfaMod = resolveXinfaMod(defender);
+  const yunjinMod = resolveYunjinMod(defender);
   const armorMod = defender.护具衣物?.护体修正 || 0;
   const qiBarrier = spec.has_barrier_qi && !isQiExhausted(defender) ? 3 : 0;
   const woundPenalty = sumInjuryPenalty(defender.伤势) + getChaMaiPenalty(defender);
-  return 10 + spec.combat_base + stageMod + xinfaMod + armorMod + qiBarrier - woundPenalty;
+  return 10 + spec.combat_base + stageMod + yunjinMod + armorMod + qiBarrier - woundPenalty;
 }
 
 function resolveAction(params) {
   const {
     attacker,
     defender,
-    skill = { 名称: '基础拳脚', 流派: '拳脚', 传承: '馆传', 熟练度: '灵' },
+    skill = { 名称: '基础拳脚', 流派: '拳脚', 传承: '馆传', 领悟度: '灵' },
     posture = '正常对招',
     intent = '正面攻击',
     roll = Math.floor(Math.random() * 20) + 1,
@@ -185,7 +185,7 @@ function resolveAction(params) {
   // 2) 脱身逃遁
   if (intent === '脱身逃遁') {
     const lineage = skill.传承 || '馆传';
-    const prof = skill.熟练度 || '拙';
+    const prof = skill.领悟度 || '拙';
     const evadeMod = getRealmSpec(atkRealm).combat_base
       + ((PROF_BONUS[lineage] && PROF_BONUS[lineage][prof]) ?? 0)
       - sumInjuryPenalty(attacker.伤势)

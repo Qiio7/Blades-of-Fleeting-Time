@@ -1,3 +1,14 @@
+<%_
+{
+  // 若本局聊天世界书未能写入（如旧版酒馆未开聊天世界书接口），由此无缝兜底常驻投影主角入世档案；若已成功写入聊天世界书则此处零输出不重复占 Token
+  const _arch = getvar('djqln_protagonist_archive', { defaults: null });
+  if (_arch && typeof _arch === 'object' && !_arch.writtenToChatWb && _arch.content) {
+_%>
+<%- _arch.content %>
+<%_
+  }
+}
+_%>
 <status_current_variable>
 <%_
 {
@@ -42,17 +53,16 @@
       if (!npc || typeof npc !== 'object') continue;
       if (npc.生死 === '已死') npc.在场 = false;
       if ((npc.在场 === false || npc.生死 === '已死') && !needInspect(name)) {
-        const anchors = Array.isArray(npc.记忆锚点) ? npc.记忆锚点 : [];
         view.人物[name] = {
           在场: false,
           身份: npc.身份 || '',
           势力: npc.势力 || '',
           位置: npc.位置 || '',
           生死: npc.生死 || '存活',
+          境界: npc.境界 || { 境: 0, 阶段: '无' },
           客观关系: npc.客观关系 || '陌路',
           好感: typeof npc.好感 === 'number' ? npc.好感 : 0,
           情谊: npc.情谊 || '无',
-          最近锚点: anchors.length ? anchors[anchors.length - 1] : '',
         };
       }
     }
@@ -63,10 +73,11 @@
     view.交锋 = { 是否交锋: false };
   }
 
-  // 4. 清理空营生/空伤势展示噪声（真实存档仍保留原结构）
+  // 4. 清理空营生/空伤势/未建宗门展示噪声（真实存档仍保留原结构）
   if (view.主角) {
     if (view.主角.营生 && !Object.keys(view.主角.营生).length) delete view.主角.营生;
     if (Array.isArray(view.主角.伤势) && !view.主角.伤势.length) delete view.主角.伤势;
+    if (!view.主角.自建宗门) delete view.主角.自建宗门;
   }
 _%>
 <%- JSON.stringify(view) %>

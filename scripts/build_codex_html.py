@@ -3,10 +3,10 @@
 Preserves the exact embedded font, CSS, hero SVG, and 8 ink-wash SVG thumbnails
 from the existing 刀剑遣流年.html while refreshing all 5 categories:
   0: 剧情 (Storylines)
-  1: 人物 (Character bios + MBTI profiles)
+  1: 人物 (Character bios + 人物性情 profiles)
   2: 势力 (Factions)
-  3: 山河 (Regions + overview)
-  4: 世情 (Overview + Items/world lore)
+  3: 山河 (Regions + SecretRealms)
+  4: 世情 (Overview + Rankings + Items + Schedules + Festivals + Livelihoods)
 """
 
 from __future__ import annotations
@@ -197,7 +197,7 @@ def parse_storyline(path: Path, prov: str, all_char_names: list[str]) -> dict:
     return {"c": 0, "t": title, "r": prov, "d": desc, "b": blocks, "p": thumb_idx}
 
 
-def parse_character(bio_path: Path, prov: str, mbti_path: Path | None) -> dict:
+def parse_character(bio_path: Path, prov: str, persona_path: Path | None) -> dict:
     raw = strip_xml_wrapper(bio_path.read_text(encoding="utf-8"))
     name = bio_path.stem.replace("人物详情_", "", 1)
 
@@ -227,10 +227,10 @@ def parse_character(bio_path: Path, prov: str, mbti_path: Path | None) -> dict:
     if voice_lines:
         blocks.append(["性情与言行", voice_lines, False])
 
-    if mbti_path and mbti_path.exists():
-        mraw = mbti_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-        mraw = re.sub(r"^[\s\S]*?<MBTI_[^>]+>", "", mraw)
-        mraw = re.sub(r"</MBTI_[^>]+>[\s\S]*$", "", mraw)
+    if persona_path and persona_path.exists():
+        mraw = persona_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        mraw = re.sub(r"^[\s\S]*?<人物性情_[^>]+>", "", mraw)
+        mraw = re.sub(r"</人物性情_[^>]+>[\s\S]*$", "", mraw)
         mraw = clean_ejs_inline(mraw)
         trait_lines: list[str] = []
         stage_lines: list[str] = []
@@ -349,8 +349,8 @@ def main() -> int:
             continue
         for bio in sorted(cdir.glob("人物详情_*.txt")):
             name = bio.stem.replace("人物详情_", "", 1)
-            mbti = cdir / f"MBTI_{name}.txt"
-            char_entries.append((prov, bio, mbti if mbti.exists() else None))
+            persona = cdir / f"人物性情_{name}.txt"
+            char_entries.append((prov, bio, persona if persona.exists() else None))
     all_char_names = [bio.stem.replace("人物详情_", "", 1) for _, bio, _ in char_entries]
 
     docs: list[dict] = []
@@ -364,8 +364,8 @@ def main() -> int:
             docs.append(parse_storyline(sp, prov, all_char_names))
 
     # 1. Characters
-    for prov, bio, mbti in char_entries:
-        docs.append(parse_character(bio, prov, mbti))
+    for prov, bio, persona in char_entries:
+        docs.append(parse_character(bio, prov, persona))
 
     # 2. Factions
     for prov in PROVINCE_ORDER:
@@ -375,7 +375,7 @@ def main() -> int:
         for fp in sorted(fdir.glob("势力详情_*.txt")):
             docs.append(parse_faction(fp, prov))
 
-    # 3. Regions
+    # 3. Regions + Standalone SecretRealms (8)
     reg_dir = SOURCE / "World Lore" / "Region"
     overview_reg = reg_dir / "景国区域概览.txt"
     if overview_reg.exists():
@@ -384,11 +384,21 @@ def main() -> int:
         rp = reg_dir / f"区域详情_{prov}.txt"
         if rp.exists():
             docs.append(parse_region(rp))
+    sr_dir = SOURCE / "World Lore" / "SecretRealms"
+    if sr_dir.exists():
+        for srp in sorted(sr_dir.glob("秘境_*.txt")):
+            doc = parse_world_doc(srp, "秘境")
+            doc["c"] = 3
+            docs.append(doc)
 
-    # 4. Overview + Items / World Secrets
+    # 4. Overview + Rankings + Items + Schedules + Festivals + Livelihoods
     ov_dir = SOURCE / "Overview"
     for op in sorted(ov_dir.glob("*.txt")):
         docs.append(parse_world_doc(op, "大景"))
+    rk_dir = SOURCE / "World Lore" / "Rankings"
+    if rk_dir.exists():
+        for rkp in sorted(rk_dir.glob("*.txt")):
+            docs.append(parse_world_doc(rkp, "榜单"))
     it_dir = SOURCE / "World Lore" / "Items"
     for ip in sorted(it_dir.glob("*.txt")):
         if ip.stem.startswith("世情秘闻_"):

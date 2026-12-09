@@ -1,0 +1,245 @@
+'use strict';
+const assert = require('assert');
+const zodMod = require('../src/schema/stat_data.zod.js');
+
+/**
+ * Regression test using the EXACT real-world SillyTavern <JSONPatch> payload
+ * from a live playtest (v0.9.4) that previously triggered MVU ZOD errors.
+ */
+const REAL_PATCH = [
+  { op: 'replace', path: '/所在/具体地点', value: '真武山·紫霄殿前演武坪' },
+  { op: 'replace', path: '/所在/环境', value: '辰初晓雾微凉，云海翻涌，松露滴落' },
+  { op: 'replace', path: '/所在/归属势力', value: '真武' },
+  { op: 'replace', path: '/主角/姓名', value: '戚南烛' },
+  { op: 'replace', path: '/主角/年龄', value: 18 },
+  { op: 'replace', path: '/主角/出身', value: '真武内门弟子' },
+  { op: 'replace', path: '/主角/势力', value: '真武' },
+  { op: 'replace', path: '/主角/职阶', value: '内门入室弟子' },
+  { op: 'replace', path: '/主角/银两', value: 4000 },
+  { op: 'replace', path: '/主角/境界/境', value: 4 },
+  { op: 'replace', path: '/主角/境界/阶段', value: '无' },
+  { op: 'replace', path: '/主角/境界/主修招式', value: '真武两仪剑' },
+  { op: 'replace', path: '/主角/破境/下一目标', value: '五生' },
+  {
+    op: 'replace',
+    path: '/主角/破境/目标条件',
+    value: [
+      { 类型: '火候', 内容: '将《真武两仪剑》或《缩地移星步》打磨入灵，稳固八脉周流', 状态: '未完成' },
+      { 类型: '试锋', 内容: '与四生及以上江湖好手实打实交锋并破敌制胜', 状态: '未完成' },
+      { 类型: '契机', 内容: '查明均州山道失踪风波或于上巳开山大典显露峥嵘', 状态: '未完成' },
+    ],
+  },
+  { op: 'replace', path: '/主角/破境/已完成里程碑', value: ['一生', '二生', '三生', '四生'] },
+  { op: 'add', path: '/主角/武学/招式/绕指柔云剑', value: { 名称: '绕指柔云剑', 传承: '山传', 类别: '剑', 领悟度: '灵' } },
+  { op: 'add', path: '/主角/武学/招式/真武两仪剑', value: { 名称: '真武两仪剑', 传承: '脉传', 类别: '剑', 领悟度: '拙' } },
+  { op: 'add', path: '/主角/武学/身法/缩地移星步', value: { 名称: '缩地移星步', 传承: '脉传', 类别: '步法', 领悟度: '拙' } },
+  { op: 'replace', path: '/主角/手持兵刃', value: '真武制式松纹青钢剑' },
+  { op: 'replace', path: '/主角/护具衣物', value: '藏青真武云纹道袍' },
+  { op: 'replace', path: '/主角/名号与通缉/称号', value: '真武内门弟子' },
+  { op: 'add', path: '/行囊/真武制式松纹青钢剑', value: { 名称: '真武制式松纹青钢剑', 类别: '兵刃', 数量: 1, 描述: '真武山内门弟子配发的百炼青钢长剑' } },
+  { op: 'add', path: '/行囊/藏青真武云纹道袍', value: { 名称: '藏青真武云纹道袍', 类别: '杂物', 数量: 1, 描述: '真武山内门常服道袍' } },
+  { op: 'add', path: '/行囊/染血药篓竹篾', value: { 名称: '染血药篓竹篾', 类别: '信物', 数量: 1, 描述: '真武外门药篓残篾' } },
+  {
+    op: 'add',
+    path: '/人物/叶守阳',
+    value: {
+      在场: true, 性别: '男', 年龄: 64, 身份: '真武当代掌教真人', 势力: '真武',
+      位置: '襄州·真武山·紫霄殿前演武坪', 生死: '存活',
+      境界: { 境: 10, 阶段: '稳固', 武道真意: '太虚抱阳意' },
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+      客观关系: '掌教师尊与内门弟子', 好感: 15, 情谊: '无',
+    },
+  },
+];
+
+// Verify every single coercer handles the real patch cleanly!
+const ms = ['一生', '二生', '三生', '四生'].map(zodMod.coerceMilestone);
+assert.strictEqual(ms.length, 4);
+assert.strictEqual(ms[3].目标, '四生');
+assert.strictEqual(ms[3].后境, '四生');
+
+const zs = zodMod.coerceZhaoshi({ 名称: '绕指柔云剑', 传承: '山传', 类别: '剑', 领悟度: '灵' });
+assert.deepStrictEqual(zs, { 流派: '剑', 传承: '山传', 领悟度: '灵', 耗气: 0, 路数: '稳健', 配套同源: false });
+
+const sf = zodMod.coerceShenfa({ 名称: '缩地移星步', 传承: '脉传', 类别: '步法', 领悟度: '拙' });
+assert.deepStrictEqual(sf, { 传承: '脉传', 领悟度: '拙', 耗气: 0, 专长: '脱身' });
+
+const wpn = zodMod.coerceWeaponObj('真武制式松纹青钢剑');
+assert.strictEqual(wpn.名称, '真武制式松纹青钢剑');
+assert.strictEqual(wpn.类别, '剑');
+
+const arm = zodMod.coerceArmorObj('藏青真武云纹道袍');
+assert.strictEqual(arm.名称, '藏青真武云纹道袍');
+
+const bagWpn = zodMod.coerceBagItem({ 名称: '真武制式松纹青钢剑', 类别: '兵刃', 数量: 1, 描述: '长剑' });
+assert.strictEqual(bagWpn.类别, '兵器');
+assert.strictEqual(bagWpn.效用, '长剑');
+
+// Also test mini-Zod runtime mock to ensure createStatDataSchema() parses the ENTIRE patched state!
+function makeMiniZod() {
+  class Schema {
+    constructor(fn) { this._fn = fn; }
+    parse(v) { return this._fn(v); }
+    default(d) { return new Schema((v) => (v === undefined ? (typeof d === 'function' ? d() : JSON.parse(JSON.stringify(d))) : this._fn(v))); }
+    nullable() { return new Schema((v) => (v === null ? null : this._fn(v))); }
+    transform(t) { return new Schema((v) => t(this._fn(v))); }
+    min(n) { return new Schema((v) => { const r = this._fn(v); if (typeof r === 'string' && r.length < n) throw new Error(`string min ${n}`); if (typeof r === 'number' && r < n) throw new Error(`num min ${n}`); return r; }); }
+    max(n) { return new Schema((v) => { const r = this._fn(v); if (typeof r === 'number' && r > n) throw new Error(`num max ${n}`); if (Array.isArray(r) && r.length > n) throw new Error(`arr max ${n}`); return r; }); }
+    int() { return new Schema((v) => { const r = this._fn(v); if (!Number.isInteger(r)) throw new Error(`not int: ${r}`); return r; }); }
+  }
+  return {
+    string: () => new Schema((v) => { if (typeof v !== 'string') throw new Error(`expected string, got ${typeof v}`); return v; }),
+    number: () => new Schema((v) => { if (typeof v !== 'number' || Number.isNaN(v)) throw new Error(`expected number, got ${typeof v}`); return v; }),
+    boolean: () => new Schema((v) => { if (typeof v !== 'boolean') throw new Error(`expected boolean, got ${typeof v}`); return v; }),
+    enum: (vals) => new Schema((v) => { if (!vals.includes(v)) throw new Error(`invalid enum "${v}" not in [${vals.join(',')}]`); return v; }),
+    array: (itemS) => new Schema((v) => { if (!Array.isArray(v)) throw new Error(`expected array, got ${typeof v}`); return v.map((x) => itemS.parse(x)); }),
+    record: (valS) => new Schema((v) => {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(`expected record`);
+      const o = {};
+      for (const [k, val] of Object.entries(v)) {
+        if (k === '$meta') continue;
+        o[k] = valS.parse(val);
+      }
+      return o;
+    }),
+    object: (shape) => new Schema((v) => {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(`expected object, got ${typeof v}`);
+      const o = {};
+      for (const [k, s] of Object.entries(shape)) {
+        try { o[k] = s.parse(v[k]); }
+        catch (err) { throw new Error(`[${k}] -> ${err.message}`); }
+      }
+      return o;
+    }),
+    preprocess: (fn, inner) => new Schema((v) => inner.parse(fn(v))),
+  };
+}
+
+function applyPatch(doc, ops) {
+  const clone = JSON.parse(JSON.stringify(doc));
+  for (const op of ops) {
+    const segs = op.path.split('/').slice(1);
+    let cur = clone;
+    for (let i = 0; i < segs.length - 1; i++) {
+      if (cur[segs[i]] == null) cur[segs[i]] = {};
+      cur = cur[segs[i]];
+    }
+    const last = segs[segs.length - 1];
+    if (op.op === 'remove') delete cur[last];
+    else cur[last] = op.value;
+  }
+  return clone;
+}
+
+const initState = {
+  时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰', 节气: '清明', 出生月: 3 },
+  所在: { 州: '襄州', 具体地点: '玉华集', 环境: '晨雾微凉', 归属势力: '均州官府' },
+  主角: {
+    姓名: '未定', 性别: '男', 年龄: 16, 出身: '江湖散人', 先天特质: ['$__META_EXTENSIBLE__$'],
+    势力: '江湖散人', 职阶: '', 营生: {}, 银两: 2500,
+    气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+    境界: { 境: 1, 阶段: '无', 武道真意: '', 运劲与玄经: '', 主修招式: '' },
+    破境: { 下一目标: '二生', 目标条件: [], 已完成里程碑: ['$__META_EXTENSIBLE__$'] },
+    武学: { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} },
+    悟机: { 当前: 0, 保底计数: 0 }, 待报突破: ['$__META_EXTENSIBLE__$'],
+    手持兵刃: null, 护具衣物: null,
+    经脉: { 状态: '通畅', 受损处: ['$__META_EXTENSIBLE__$'] },
+    伤势: ['$__META_EXTENSIBLE__$'], 生死: '存活',
+    名号与通缉: { 称号: '无名之辈', 通缉: { 等级: '无', 悬赏文钱: 0, 发文官府: '' } },
+  },
+  行囊: {},
+  交锋: { 是否交锋: false, 回合: 0, 态势: '正常对招', 参战方: ['$__META_EXTENSIBLE__$'], 上次裁决摘要: '', 上次检定: null },
+  人物: {},
+  江湖: { 天下大势: '承平暗涌', 日程: [], 剧情线: { 当前: '', 已触发: ['$__META_EXTENSIBLE__$'], 已完成: ['$__META_EXTENSIBLE__$'], 结局记录: {}, 节点状态: {} } },
+  牵挂与恩怨: { 当前牵挂: ['$__META_EXTENSIBLE__$'], 恩怨: {} },
+};
+
+const patched = applyPatch(initState, REAL_PATCH);
+const schema = zodMod.createStatDataSchema(makeMiniZod());
+const parsed = schema.parse(patched);
+
+assert.strictEqual(parsed.主角.姓名, '戚南烛');
+assert.strictEqual(parsed.主角.手持兵刃.名称, '真武制式松纹青钢剑');
+assert.strictEqual(parsed.主角.护具衣物.名称, '藏青真武云纹道袍');
+assert.strictEqual(parsed.主角.武学.招式['绕指柔云剑'].领悟度, '灵');
+assert.strictEqual(parsed.主角.武学.身法['缩地移星步'].传承, '脉传');
+assert.strictEqual(parsed.主角.破境.已完成里程碑.length, 4);
+assert.strictEqual(parsed.行囊['真武制式松纹青钢剑'].类别, '兵器');
+assert.strictEqual(parsed.人物['叶守阳'].客观关系, '掌教师尊与内门弟子');
+assert.strictEqual(parsed.主角.自建宗门, null);
+
+// Verify 自建宗门 object & string coercion
+const withSect = JSON.parse(JSON.stringify(patched));
+withSect.主角.自建宗门 = {
+  名称: '听雪剑庐', 定位: '江湖山门', 驻地州: '江南', 驻地名: '太湖畔',
+  规模: '草创', 声望: 15, 弟子数: 3, 资金: 10000, 门规: '重信守诺',
+  镇山武学: '绕指柔云剑', 核心堂主: [], 设施: ['议事正堂', '演武坪']
+};
+const parsedSect = schema.parse(withSect);
+assert.strictEqual(parsedSect.主角.自建宗门.名称, '听雪剑庐');
+assert.strictEqual(parsedSect.主角.自建宗门.设施.length, 2);
+
+// Verify live-playtest payload: NPC 随身物 as string + 运劲与玄经/常用招式/手持兵刃 as string
+const liveTurnPatch = [
+  {
+    op: 'add',
+    path: '/人物/李持盈',
+    value: {
+      在场: true, 性别: '女', 年龄: 42, 身份: '崇宁太后', 势力: '大景皇室',
+      位置: '汴京·慈宁宫暖阁池畔', 生死: '存活',
+      境界: { 境: 6, 阶段: '无', 武道真意: '' },
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+      运劲与玄经: '河洛归元运劲法',
+      常用招式: '河洛素心掌、凤钗点穴手',
+      手持兵刃: '赤金凤首玉步摇',
+      随身物: '慈宁宫凤纹关防印、半块大内禁军调兵玄铁鱼符',
+      心声: '这孩子倒是个眼睛亮的。',
+      客观关系: '主上与乞养晚辈', 好感: 0, 情谊: '无',
+    },
+  },
+  {
+    op: 'add',
+    path: '/人物/李顺',
+    value: {
+      在场: true, 性别: '男', 年龄: 24, 身份: '慈宁宫茶房管事', 势力: '河洛李氏',
+      位置: '汴京·慈宁宫暖阁池畔', 生死: '存活',
+      境界: { 境: 2, 阶段: '无', 武道真意: '' },
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+      运劲与玄经: '', 常用招式: '李氏擒龙手', 手持兵刃: '无',
+      随身物: '茶房描金腰牌',
+      心声: '且看他在太后面前怎么出丑。',
+      客观关系: '同族旁支管事', 好感: -25, 情谊: '无',
+    },
+  },
+  {
+    op: 'add',
+    path: '/人物/常嬷嬷',
+    value: {
+      在场: true, 性别: '女', 年龄: 54, 身份: '慈宁宫掌事嬷嬷', 势力: '大景皇室',
+      位置: '汴京·慈宁宫', 生死: '存活',
+      境界: { 境: 4, 阶段: '无', 武道真意: '' },
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+      运劲与玄经: ['宫廷护卫吐纳'],
+      常用招式: ['点梅护身指', '李氏擒龙手'],
+      手持兵刃: '无',
+      随身物: ['慈宁宫内院钥牌'],
+      客观关系: '宫廷管事与近侍', 好感: 0, 情谊: '无',
+      心声: '虽是个旁支庶出，进了慈宁宫也得先把骨头里的野气敲干净。',
+    },
+  },
+];
+const parsedLive = schema.parse(applyPatch(initState, liveTurnPatch));
+assert.strictEqual(parsedLive.人物['李持盈'].运劲与玄经.名称, '河洛归元运劲法');
+assert.strictEqual(parsedLive.人物['李持盈'].运劲与玄经.类别, '运劲');
+assert.strictEqual(parsedLive.人物['李顺'].运劲与玄经.类别, '无');
+assert.strictEqual(parsedLive.人物['李持盈'].手持兵刃.名称, '赤金凤首玉步摇');
+assert.ok(parsedLive.人物['李持盈'].随身物['慈宁宫凤纹关防印'], 'String 随身物 must coerce to BagItem map!');
+assert.ok(parsedLive.人物['李持盈'].随身物['半块大内禁军调兵玄铁鱼符'], 'Multi-item string 随身物 must split cleanly!');
+assert.strictEqual(parsedLive.人物['李顺'].手持兵刃, null, '"无" weapon must coerce to null');
+assert.ok(parsedLive.人物['李顺'].随身物['茶房描金腰牌'], 'Single-item string 随身物 must coerce to BagItem map!');
+assert.strictEqual(parsedLive.人物['常嬷嬷'].常用招式.名称, '点梅护身指、李氏擒龙手', 'Array 常用招式 must coerce cleanly!');
+assert.strictEqual(parsedLive.人物['常嬷嬷'].运劲与玄经.名称, '宫廷护卫吐纳', 'Array 运劲与玄经 must coerce cleanly!');
+assert.ok(parsedLive.人物['常嬷嬷'].随身物['慈宁宫内院钥牌'], 'Array 随身物 must coerce cleanly!');
+assert.strictEqual(parsedLive.人物['常嬷嬷'].手持兵刃, null);
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (incl. 常嬷嬷 array 常用招式/随身物 + 运劲与玄经 + 领悟度 + 自建宗门) validated cleanly with ZERO ZOD errors!');

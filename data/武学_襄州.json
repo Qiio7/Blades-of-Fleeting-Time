@@ -8,7 +8,7 @@
     { "name": "真武两仪剑", "faction": "真武", "branch": "招式", "sub_type": "剑", "lineage": "脉传", "qi_cost": 16, "paired_with": ["两仪运劲法", "太初无极玄经"] },
     { "name": "太虚浩荡剑", "faction": "真武", "branch": "招式", "sub_type": "剑", "lineage": "蕴意", "qi_cost": 28, "paired_with": ["太初无极玄经"] },
     { "name": "两仪运劲法", "faction": "真武", "branch": "运劲", "qi_cost": 0, "qi_flavor": "七八生真气离体专属，化直劲为圆转卸力" },
-    { "name": "太初无极玄经", "faction": "真武", "branch": "玄经", "rank_note": "玄经谱名列前十（大宗镇派无品级心法）", "qi_cost": 0, "qi_flavor": "阴阳交汇天地玄气，以柔克刚、绵绵无尽" },
+    { "name": "太初无极玄经", "faction": "真武", "branch": "玄经", "rank_note": "玄经谱名列前十（大宗镇派无品级玄经）", "qi_cost": 0, "qi_flavor": "阴阳交汇天地玄气，以柔克刚、绵绵无尽" },
     { "name": "缩地移星步", "faction": "真武", "branch": "身法", "lineage": "脉传", "qi_cost": 12 },
 
     { "name": "拂尘分花式", "faction": "玉真观", "branch": "招式", "sub_type": "奇门", "lineage": "山传", "qi_cost": 8 },

@@ -44,13 +44,103 @@
     -webkit-font-smoothing: antialiased;
   }
   .cr-wrap {
-    width: min(100%, 860px);
-    margin: 12px auto 18px;
+    width: 100%;
+    margin: 4px auto 12px;
     background: var(--c-paper);
     border: 1px solid var(--c-gold-line);
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 22px 58px rgba(16, 24, 30, 0.16);
+    box-shadow: 0 18px 46px rgba(16, 24, 30, 0.13);
+  }
+  .cr-wrap.is-sealed .cr-head,
+  .cr-wrap.is-sealed .cr-nav,
+  .cr-wrap.is-sealed .cr-body,
+  .cr-wrap.is-sealed .cr-foot { display: none; }
+
+  /* Sealed Scroll Keepsake Plaque (Plan A) */
+  .cr-sealed {
+    display: none;
+    position: relative;
+    min-height: 224px;
+    overflow: hidden;
+    background: var(--c-paper);
+  }
+  .cr-wrap.is-sealed .cr-sealed { display: flex; flex-direction: column; justify-content: space-between; }
+  .cr-sealed-art {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: right center;
+    opacity: 0.92; pointer-events: none;
+  }
+  [data-theme="dark"] .cr-sealed-art { filter: brightness(0.42) contrast(1.08) saturate(0.85); opacity: 0.72; }
+  .cr-sealed-veil {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(246,242,232,0.96) 0%, rgba(246,242,232,0.88) 44%, rgba(246,242,232,0.34) 72%, rgba(246,242,232,0.06) 100%);
+  }
+  [data-theme="dark"] .cr-sealed-veil {
+    background: linear-gradient(90deg, rgba(20,26,31,0.96) 0%, rgba(20,26,31,0.86) 48%, rgba(20,26,31,0.42) 78%, rgba(20,26,31,0.18) 100%);
+  }
+  .cr-sealed-inner {
+    position: relative; z-index: 2;
+    padding: 26px 32px 22px;
+    max-width: 66%;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .cr-sealed-top {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .cr-sealed-kicker {
+    font-size: 11px; letter-spacing: 0.28em; color: var(--c-cel); font-weight: 600;
+  }
+  .cr-sealed-chop {
+    display: inline-block; padding: 2px 9px;
+    border: 1.5px solid var(--c-red); color: var(--c-red);
+    background: var(--c-red-bg); border-radius: 3px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.24em;
+    box-shadow: inset 0 0 0 1px rgba(165,52,46,0.18);
+  }
+  .cr-sealed-motto {
+    margin: 2px 0 0;
+    font-size: clamp(19px, 2.6vw, 24px);
+    font-weight: 600; letter-spacing: 0.14em; line-height: 1.55;
+    color: var(--c-ink);
+  }
+  .cr-sealed-sub {
+    font-family: var(--c-kai);
+    font-size: 13px; letter-spacing: 0.18em; color: var(--c-soft);
+  }
+  .cr-sealed-ledger {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;
+  }
+  .cr-sealed-tag {
+    font-size: 11.5px; letter-spacing: 0.1em;
+    padding: 3px 10px; border-radius: 3px;
+    background: var(--c-surface); border: 1px solid var(--c-gold-line);
+    color: var(--c-ink);
+  }
+  .cr-sealed-foot {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 32px 14px;
+    border-top: 1px dashed var(--c-gold-line);
+    background: linear-gradient(90deg, rgba(246,242,232,0.82), rgba(246,242,232,0.28));
+    font-size: 11.5px; color: var(--c-mute); letter-spacing: 0.14em;
+  }
+  [data-theme="dark"] .cr-sealed-foot {
+    background: linear-gradient(90deg, rgba(20,26,31,0.84), rgba(20,26,31,0.36));
+  }
+  .cr-unseal-btn {
+    cursor: pointer; background: transparent;
+    border: 1px solid var(--c-gold-line); border-radius: 3px;
+    color: var(--c-soft); font-family: var(--c-serif);
+    font-size: 11.5px; letter-spacing: 0.14em; padding: 4px 11px;
+    transition: all 0.18s;
+  }
+  .cr-unseal-btn:hover { border-color: var(--c-cel); color: var(--c-cel); }
+  @media (max-width: 700px) {
+    .cr-sealed-inner { max-width: 100%; padding: 20px 18px 16px; }
+    .cr-sealed-veil { background: linear-gradient(180deg, rgba(246,242,232,0.92) 0%, rgba(246,242,232,0.80) 65%, rgba(246,242,232,0.58) 100%); }
+    [data-theme="dark"] .cr-sealed-veil { background: linear-gradient(180deg, rgba(20,26,31,0.92) 0%, rgba(20,26,31,0.82) 100%); }
+    .cr-sealed-foot { padding: 10px 18px 12px; }
   }
 
   /* Header Banner */
@@ -64,11 +154,11 @@
   }
   .cr-head img {
     position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: right center;
+    object-fit: cover; object-position: right center; pointer-events: none;
   }
   [data-theme="dark"] .cr-head img { filter: brightness(0.38) contrast(1.06); }
   .cr-head-veil {
-    position: absolute; inset: 0;
+    position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(95deg, rgba(246,242,232,0.97) 0%, rgba(246,242,232,0.88) 44%, rgba(246,242,232,0.18) 100%);
   }
   [data-theme="dark"] .cr-head-veil {
@@ -172,16 +262,41 @@
   .cr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; margin-bottom: 22px; }
   .cr-field { display: flex; flex-direction: column; gap: 6px; }
   .cr-field.full { grid-column: 1 / -1; }
-  .cr-lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cr-lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .cr-lbl-row label { font-size: 12.5px; color: var(--c-soft); letter-spacing: 0.1em; }
-  .cr-ai-toggle {
+  .cr-lbl-acts { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .cr-deduce-btn {
+    cursor: pointer; border: 1px solid rgba(47, 94, 98, 0.42); background: var(--c-cel-bg);
+    color: var(--c-cel); font-family: var(--c-serif); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.08em; padding: 2px 9px; border-radius: 3px; transition: all .18s;
+  }
+  .cr-deduce-btn:hover { background: var(--c-cel); color: #faf6ee; border-color: var(--c-cel); }
+  .cr-deduce-btn:disabled { opacity: 0.55; cursor: wait; }
+  .cr-clear-btn {
     cursor: pointer; border: 1px solid var(--c-line); background: transparent;
     color: var(--c-mute); font-family: var(--c-serif); font-size: 11px;
-    letter-spacing: 0.08em; padding: 2px 9px; border-radius: 2px; transition: all .18s;
+    letter-spacing: 0.06em; padding: 2px 7px; border-radius: 3px; transition: all .18s;
   }
-  .cr-ai-toggle.on {
-    border-color: var(--c-cel); color: var(--c-cel); background: var(--c-cel-bg); font-weight: 600;
+  .cr-clear-btn:hover { border-color: var(--c-red); color: var(--c-red); }
+  .cr-deduce-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; margin-bottom: 16px;
+    border: 1px solid rgba(47, 94, 98, 0.28); border-left: 3px solid var(--c-cel);
+    background: var(--c-cel-bg); border-radius: 4px;
+    font-size: 12px; color: var(--c-soft); line-height: 1.65;
   }
+  .cr-deduce-bar strong { color: var(--c-ink); }
+  .cr-deduce-bar-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cr-btn-cel {
+    border-color: var(--c-cel); background: var(--c-cel); color: #faf6ee;
+  }
+  .cr-btn-cel:hover { background: #244b4f; color: #fff; border-color: #244b4f; }
+  .cr-btn:disabled { opacity: 0.55; cursor: wait; }
+  @keyframes crFlash {
+    0% { box-shadow: 0 0 0 2px rgba(47, 94, 98, 0.55); background: rgba(47, 94, 98, 0.12); }
+    100% { box-shadow: none; background: var(--c-surface); }
+  }
+  .cr-flash { animation: crFlash 1.1s ease; }
   .cr-input, .cr-select, .cr-textarea {
     width: 100%; padding: 9px 11px;
     border: none; border-bottom: 1px solid var(--c-line);
@@ -267,6 +382,87 @@
   }
   .cr-pill.sel { border-color: var(--c-cel); background: var(--c-cel); color: #f6f3eb; }
 
+  .cr-poem-box {
+    margin: 12px 0 18px; padding: 12px 16px; border-left: 2.5px solid var(--c-gold);
+    background: var(--c-paper-2); color: var(--c-soft); font-size: 13px;
+    line-height: 1.85; letter-spacing: 0.08em;
+  }
+  .cr-poem-box b { color: var(--c-cel); font-weight: 600; margin-right: 8px; letter-spacing: 0.14em; font-size: 12px; }
+  .cr-unopened-box {
+    padding: 16px 18px; border: 1px dashed var(--c-gold-line); background: var(--c-paper-2);
+    color: var(--c-soft); font-size: 13px; line-height: 1.8; margin-bottom: 14px;
+  }
+  .cr-silver-hint {
+    font-size: 11.5px; color: var(--c-cel); margin-top: 4px; letter-spacing: 0.06em;
+  }
+
+  .cr-pov-row {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px;
+  }
+  .cr-pov-btn {
+    cursor: pointer; text-align: left; padding: 11px 14px;
+    border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-ink);
+    font-family: var(--c-serif); transition: all .2s;
+  }
+  .cr-pov-btn:hover { border-color: var(--c-gold); }
+  .cr-pov-btn.sel { border-color: var(--c-cel); background: var(--c-cel-bg); }
+  .cr-pov-btn b { display: block; font-size: 13.5px; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .cr-pov-btn span { font-size: 11.5px; color: var(--c-mute); }
+  .cr-preset-meta {
+    display: inline-block; font-size: 11px; color: var(--c-cel);
+    letter-spacing: 0.08em; margin-bottom: 6px;
+    padding: 1px 7px; border: 1px solid rgba(47,94,98,.28); background: var(--c-cel-bg);
+  }
+  .cr-preset-meta.ev {
+    color: var(--c-red); border-color: rgba(165,52,46,.32); background: var(--c-red-bg);
+  }
+  .cr-preset-filter {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+  }
+  .cr-custom-hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 18px 22px; margin: 4px 0 18px;
+    border: 1.5px solid var(--c-red); border-left: 4px solid var(--c-red);
+    background: var(--c-red-bg); border-radius: 5px;
+  }
+  .cr-custom-hero h3 {
+    margin: 0 0 5px; font-size: 16.5px; letter-spacing: 0.14em; color: var(--c-ink);
+  }
+  .cr-custom-hero p {
+    margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--c-soft);
+  }
+  .cr-official-fold {
+    margin: 4px 0 16px; border: 1px solid var(--c-gold-line);
+    border-radius: 5px; background: var(--c-surface); overflow: hidden;
+  }
+  .cr-official-fold summary {
+    cursor: pointer; list-style: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 14px 18px; background: var(--c-paper-2);
+    font-size: 14px; font-weight: 600; letter-spacing: 0.12em; color: var(--c-cel);
+    user-select: none; transition: background .18s;
+  }
+  .cr-official-fold summary::-webkit-details-marker { display: none; }
+  .cr-official-fold summary:hover { background: var(--c-cel-bg); }
+  .cr-official-fold-sub {
+    font-size: 11.5px; font-weight: 400; color: var(--c-mute); letter-spacing: 0.06em;
+  }
+  .cr-official-fold-arrow {
+    font-size: 12px; color: var(--c-cel); transition: transform .2s; display: inline-block; margin-right: 6px;
+  }
+  .cr-official-fold[open] .cr-official-fold-arrow { transform: rotate(90deg); }
+  .cr-official-fold-body {
+    padding: 16px 18px 8px; border-top: 1px solid var(--c-line);
+  }
+  .cr-preset-act {
+    margin-top: 10px; font-size: 12px; color: var(--c-red); font-weight: 600; letter-spacing: 0.12em;
+  }
+  .cr-import-banner {
+    display: none; padding: 10px 14px; margin-bottom: 16px;
+    border-left: 2.5px solid var(--c-red); background: var(--c-red-bg);
+    font-size: 12.5px; color: var(--c-ink); line-height: 1.7;
+  }
+
   /* Preview & Footer Bar */
   .cr-ai-bar {
     padding: 12px 16px; border-left: 2.5px solid var(--c-cel);
@@ -326,68 +522,211 @@
   @media (max-width: 700px) {
     .cr-head { padding: 20px; }
     .cr-body { padding: 18px 18px 24px; }
-    .cr-duel, .cr-preset-grid, .cr-grid-2, .cr-fac-grid, .cr-guide-body { grid-template-columns: 1fr; }
+    .cr-duel, .cr-pov-row, .cr-preset-grid, .cr-grid-2, .cr-fac-grid, .cr-guide-body { grid-template-columns: 1fr; }
     .cr-prov-grid, .cr-realm-bar { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* Header Tools & 10-Slot Opening Archive Modal */
+  .cr-head-tools {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .cr-arch-btn {
+    cursor: pointer; border: 1px solid rgba(47, 94, 98, 0.55);
+    background: var(--c-surface); color: var(--c-cel);
+    font-family: var(--c-serif); font-size: 11.5px; font-weight: 600;
+    letter-spacing: 0.12em; padding: 5px 12px; border-radius: 999px;
+    transition: all .18s;
+  }
+  .cr-arch-btn:hover { background: var(--c-cel); color: #faf6ee; border-color: var(--c-cel); }
+  .cr-arch-back {
+    display: none;
+    border-bottom: 1.5px solid var(--c-gold-line);
+    background: var(--c-paper);
+  }
+  .cr-arch-back.open { display: block; animation: crIn .2s ease; }
+  .cr-arch-dlg {
+    width: 100%;
+    background: var(--c-paper);
+    display: flex; flex-direction: column;
+    color: var(--c-ink);
+  }
+  .cr-arch-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 14px 24px; background: var(--c-paper-2); border-bottom: 1px solid var(--c-line);
+  }
+  .cr-arch-head h3 { margin: 0; font-size: 16px; letter-spacing: 0.16em; }
+  .cr-arch-meta { font-size: 11.5px; color: var(--c-mute); margin-top: 2px; }
+  .cr-arch-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 10px 24px; border-bottom: 1px dashed var(--c-line); background: var(--c-cel-bg);
+    font-size: 12px; color: var(--c-soft);
+  }
+  .cr-arch-body {
+    max-height: 460px; overflow-y: auto; padding: 14px 24px 18px;
+    display: grid; gap: 9px;
+  }
+  .cr-slot {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+    padding: 11px 14px; border: 1px solid var(--c-line); border-radius: 6px;
+    background: var(--c-surface); transition: border-color .16s;
+  }
+  .cr-slot.has { border-left: 3px solid var(--c-cel); }
+  .cr-slot.cur { border-color: var(--c-red); border-left: 3px solid var(--c-red); background: var(--c-red-bg); }
+  .cr-slot-idx {
+    width: 44px; height: 44px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; letter-spacing: 0.08em;
+    border: 1px solid var(--c-gold-line); background: var(--c-paper-2); color: var(--c-cel);
+  }
+  .cr-slot.cur .cr-slot-idx { background: var(--c-red); color: #faf6ee; border-color: var(--c-red); }
+  .cr-slot-main { min-width: 0; }
+  .cr-slot-title { font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--c-ink); }
+  .cr-slot-sub { font-size: 11.5px; color: var(--c-soft); margin-top: 3px; line-height: 1.5; }
+  .cr-slot-time { font-size: 11px; color: var(--c-mute); margin-top: 2px; }
+  .cr-slot-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .cr-slot-btn {
+    cursor: pointer; border: 1px solid var(--c-line); background: var(--c-paper);
+    color: var(--c-ink); font-family: var(--c-serif); font-size: 11.5px;
+    padding: 4px 10px; border-radius: 4px; letter-spacing: 0.06em; transition: all .15s;
+  }
+  .cr-slot-btn:hover { border-color: var(--c-cel); color: var(--c-cel); }
+  .cr-slot-btn.pri { background: var(--c-cel); border-color: var(--c-cel); color: #faf6ee; }
+  .cr-slot-btn.pri:hover { background: #244b4f; }
+  .cr-slot-btn.del:hover { border-color: var(--c-red); color: var(--c-red); }
+  .cr-arch-io {
+    display: none; padding: 10px 20px 14px; border-top: 1px solid var(--c-line);
+    background: var(--c-paper-2);
+  }
+  .cr-arch-io.open { display: block; }
+  .cr-arch-io textarea {
+    width: 100%; min-height: 76px; padding: 8px 10px; font-family: monospace; font-size: 11.5px;
+    border: 1px solid var(--c-line); background: var(--c-paper); color: var(--c-ink);
+  }
+  @media (max-width: 640px) {
+    .cr-slot { grid-template-columns: 36px minmax(0, 1fr); }
+    .cr-slot-idx { width: 36px; height: 36px; font-size: 14px; }
+    .cr-slot-acts { grid-column: 1 / -1; justify-content: flex-start; }
   }
 </style>
 </head>
 <body>
 <div class="cr-wrap" id="ccRoot" data-theme="light">
+  <section class="cr-sealed" id="crSealedView" aria-label="入世卷已封卷">
+    <img class="cr-sealed-art" src="__ART_SEALED_SCROLL__" alt="入世卷封缄">
+    <div class="cr-sealed-veil"></div>
+    <div class="cr-sealed-inner">
+      <div class="cr-sealed-top">
+        <span class="cr-sealed-kicker">刀剑遣流年 · 大景岁录</span>
+        <span class="cr-sealed-chop">已封卷</span>
+      </div>
+      <div class="cr-sealed-motto">名姓既入岁录，自此山河万里，刀剑相逢。</div>
+      <div class="cr-sealed-sub">元狩二年三月初一 · 封卷入局</div>
+      <div class="cr-sealed-ledger" id="crSealedLedger"></div>
+    </div>
+    <div class="cr-sealed-foot">
+      <span id="crSealedNote">岁录已缄，第一幕已于下方展开</span>
+      <button class="cr-unseal-btn" id="btnUnseal" type="button" style="display:none;">预览重览</button>
+    </div>
+  </section>
   <header class="cr-head">
     <img src="__ART_CREATOR_BANNER__" alt="入世卷">
     <div class="cr-head-veil"></div>
     <div class="cr-head-copy">
       <div class="cr-kicker">大景 · 元狩二年</div>
       <h1>入世卷</h1>
-      <p>自定身世、州府、门派武学与开场；留白之处，尽可交由 AI 顺势补全。</p>
+      <p>自定身世、州府、门派武学与开场；留白之处，尽可交由天道推演并写入岁录。</p>
     </div>
-    <button class="cr-theme" id="ccThemeBtn" type="button">夜墨</button>
+    <div class="cr-head-tools">
+      <button class="cr-arch-btn" id="btnOpenArchive" type="button">✦ 档案库 (0/10)</button>
+      <button class="cr-theme" id="ccThemeBtn" type="button">夜墨</button>
+    </div>
   </header>
 
+  <div id="ccBootWarn" style="padding:12px 20px;background:#fff4f0;border-bottom:1.5px solid #9f3328;color:#7a1f17;font-size:12.5px;line-height:1.7;">
+    <strong>⚠ 入世卷交互脚本尚未启动</strong>：如果你能看到这条提示且下方按钮点不动，说明当前页面脚本没有执行（常见原因：酒馆助手未开启「前端渲染 / HTML 渲染」，或脚本在运行中报错）。
+  </div>
+
+  <div class="cr-arch-back" id="archBack">
+    <div class="cr-arch-dlg">
+      <div class="cr-arch-head">
+        <div>
+          <h3>入世档册 · 十卷存录</h3>
+          <div class="cr-arch-meta" id="archStorageInfo">正在读取档案库…</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="cr-slot-btn pri" id="btnQuickSaveSlot" type="button">✦ 存入空卷</button>
+          <button class="cr-slot-btn" id="btnToggleArchIo" type="button">导入 / 导出</button>
+          <button class="cr-slot-btn" id="btnCloseArchive" type="button">关闭</button>
+        </div>
+      </div>
+      <div class="cr-arch-bar" id="archDraftBar" style="display:none;"></div>
+      <div class="cr-arch-body" id="archSlotList"></div>
+      <div class="cr-arch-io" id="archIoBox">
+        <div style="font-size:12px;color:var(--c-soft);margin-bottom:6px;">
+          可复制下方文本备份全部 10 个开局档位，或粘贴他人/旧设备的备份文本一键导入：
+        </div>
+        <textarea id="archIoText" placeholder="点击「生成备份文本」导出，或粘贴 JSON 文本后点「导入覆盖」"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <button class="cr-slot-btn pri" id="btnArchExport" type="button">生成备份文本并复制</button>
+          <button class="cr-slot-btn" id="btnArchImport" type="button">导入粘贴的档案</button>
+          <span id="archIoMsg" style="font-size:11.5px;color:var(--c-cel);align-self:center;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <nav class="cr-nav" id="crNav">
-    <button class="cr-tab active" data-step="1" type="button">壹 · 择道</button>
+    <button class="cr-tab active" data-step="1" type="button">壹 · 择道与人称</button>
     <button class="cr-tab" data-step="2" type="button">贰 · 名姓与州府势力</button>
     <button class="cr-tab" data-step="3" type="button">叁 · 修为与武学</button>
     <button class="cr-tab" data-step="4" type="button">肆 · 开场与落印</button>
   </nav>
 
   <div class="cr-body">
-    <!-- Step 1: Choose Official vs Custom -->
+    <!-- Step 1: Narrative POV + Official Presets (Editable Import) vs Blank Custom -->
     <section class="cr-sec active" data-sec="1">
-      <h2 class="cr-h">择定入世之道</h2>
-      <div class="cr-duel">
-        <button class="cr-mode" id="modeOfficial" type="button">
-          <i>壹 · 简捷启程</i>
-          <h3>选用官方身世</h3>
-          <p>直接套用已谱写好的江湖出身，只需定下名姓与性别，修为、武学、盘缠与首幕情景皆已妥帖备齐。</p>
+      <h2 class="cr-h">开场白人称 <span class="cr-sub">仅用于本卷开场白模板与首幕生成；后续正文人称交由预设负责</span></h2>
+      <div class="cr-pov-row" id="povRow">
+        <button class="cr-pov-btn sel" data-pov="second" type="button">
+          <b>第二人称 ·「你」</b>
+          <span>开场白以「你」入镜，代入感强</span>
         </button>
-        <button class="cr-mode sel" id="modeCustom" type="button">
-          <i>贰 · 尽由己定</i>
-          <h3>自行造册入世</h3>
-          <p>从十二州择一落脚，自选本州势力、起手修为（至多五生）、门派招式与领悟度（至多至灵），未填之项可交给 AI 补全。</p>
+        <button class="cr-pov-btn" data-pov="first" type="button">
+          <b>第一人称 ·「我」</b>
+          <span>开场白以「我」自述，贴近心境</span>
+        </button>
+        <button class="cr-pov-btn" data-pov="third" type="button">
+          <b>第三人称 ·「他 / 她」</b>
+          <span>开场白以章回笔法客观起幕</span>
         </button>
       </div>
 
-      <div class="cr-official-box" id="officialBox" style="display:none;">
-        <h3 class="cr-h">可选官方身世 <span class="cr-sub">选定后填名姓性别即可直接启程</span></h3>
-        <div class="cr-preset-grid" id="officialGrid"></div>
-        <div class="cr-grid-2">
-          <div class="cr-field">
-            <div class="cr-lbl-row"><label>姓名</label></div>
-            <input class="cr-input" id="offName" value="沈清舟" maxlength="10">
-          </div>
-          <div class="cr-field">
-            <div class="cr-lbl-row"><label>性别</label></div>
-            <select class="cr-select" id="offGender"><option value="男">男</option><option value="女">女</option></select>
-          </div>
+      <h2 class="cr-h">自定身世入局 <span class="cr-sub">自由挑选十二州、44 势力、261 门武学，支持实时「✦ 天道推演」并二次修改</span></h2>
+      <div class="cr-custom-hero">
+        <div>
+          <h3>从零自行造册 · 亲书大景身世</h3>
+          <p>不套用固定模板，由你亲自定下名姓、州府、门派势力、修为招式与开场白；任意留白栏位皆可点「✦ 天道推演」现推后再逐字微调。</p>
         </div>
+        <button class="cr-btn cr-btn-pri" id="btnStartBlank" type="button">从零自行造册 →</button>
       </div>
+
+      <details class="cr-official-fold" id="officialFold">
+        <summary>
+          <span><span class="cr-official-fold-arrow">▸</span>十二州官方身世与事件开局（共 12 套精选模板）</span>
+          <span class="cr-official-fold-sub" id="officialFoldBadge">点击展开浏览 · 套用后第 2～4 卷仍可任意修改</span>
+        </summary>
+        <div class="cr-official-fold-body">
+          <div class="cr-preset-filter" id="presetFilter"></div>
+          <div class="cr-preset-grid" id="officialGrid"></div>
+        </div>
+      </details>
 
       <details class="cr-guide">
         <summary>▸ 展开卷末须知（十三境、领悟度与配套预设说明）</summary>
         <div class="cr-guide-body">
-          <div class="cr-guide-item"><b>武道十三境</b>0 至 6 生不分小阶，集齐目标经幕间直进；7 生至天楼分初入、稳固、圆满三小阶。差二境压制，差三境天堑。</div>
-          <div class="cr-guide-item"><b>招式五重领悟度与悟机</b>拙 / 灵 / 意 / 心 / 道，与修为境界解耦（低境奇才亦可悟至高境），不设机械刷条进度。攒够 1 / 3 / 5 / 10 份悟机即可在流年匣「研武」直接落印破招或自创独门武学。</div>
+          <div class="cr-guide-item"><b>武道十三境</b>未开脉外，一生至天楼均分初入、稳固、圆满三小阶；圆满且集齐三项硬锁方可破入下一大境。差二境压制，差三境天堑。</div>
+          <div class="cr-guide-item"><b>招式五重领悟度与悟机</b>拙 / 灵 / 意 / 心 / 道，五重悟境依悟性而定，低境奇才亦可凭悟性以精克拙。攒够 3 / 8 / 15 / 30 份悟机即可在流年匣「研武」直接落印破招或自创独门武学。</div>
           <div class="cr-guide-item"><b>单线互斥与真实生死</b>同时仅激活一条手写剧情线，亡者永不现世复活；所有银两均以「文」实算（1两=1000文）。</div>
           <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v1.0.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣）。</div>
         </div>
@@ -396,11 +735,25 @@
 
     <!-- Step 2: Name + Province + Faction -->
     <section class="cr-sec" data-sec="2">
+      <div class="cr-import-banner" id="importBanner"></div>
+      <div class="cr-deduce-bar">
+        <span><strong>天道推演</strong>：可随时点单栏「✦ 天道推演」或一键补全当前卷留白，推演结果将<strong>直接填入框中供你自由修改</strong>。</span>
+        <div class="cr-deduce-bar-acts">
+          <button class="cr-deduce-btn" type="button" data-deduce-batch="step2">✦ 推演本卷留白</button>
+          <button class="cr-clear-btn" type="button" data-deduce-local="step2">⚡ 本地瞬息拟稿</button>
+        </div>
+      </div>
       <h2 class="cr-h">名姓与形貌</h2>
       <div class="cr-grid-2">
         <div class="cr-field">
-          <div class="cr-lbl-row"><label>姓名</label></div>
-          <input class="cr-input" id="fName" value="沈清舟" maxlength="10">
+          <div class="cr-lbl-row">
+            <label>姓名</label>
+            <span class="cr-lbl-acts">
+              <button class="cr-deduce-btn" id="deduceNameBtn" type="button" data-deduce="name">✦ 推演名姓</button>
+              <button class="cr-clear-btn" type="button" data-clear="fName">清空</button>
+            </span>
+          </div>
+          <input class="cr-input" id="fName" value="" maxlength="10" placeholder="请填写你的名姓（点右上「✦ 推演名姓」现推，或留空交首幕补全）">
         </div>
         <div class="cr-field">
           <div class="cr-lbl-row"><label>字号或绰号（选填）</label></div>
@@ -425,22 +778,50 @@
         <div class="cr-field full">
           <div class="cr-lbl-row">
             <label>形貌气度</label>
-            <button class="cr-ai-toggle on" id="aiLookBtn" type="button">交给 AI 补全</button>
+            <span class="cr-lbl-acts">
+              <button class="cr-deduce-btn" id="deduceLookBtn" type="button" data-deduce="look">✦ 天道推演</button>
+              <button class="cr-clear-btn" type="button" data-clear="fLook">清空</button>
+            </span>
           </div>
-          <input class="cr-input" id="fLook" disabled placeholder="当前交给 AI 依身世与州府自然落笔；点右上可改为自填">
+          <input class="cr-input" id="fLook" placeholder="可直接输入，或点右上「✦ 天道推演」填入后再修改（留空则交首幕临场描摹）">
         </div>
       </div>
 
-      <h2 class="cr-h">起手州府 <span class="cr-sub">择定州府后，下方即显该州公开势力</span></h2>
+      <h2 class="cr-h">起手州府 <span class="cr-sub">择定州府后，下方即显题诗与本州公开势力</span></h2>
       <div class="cr-prov-grid" id="provGrid"></div>
+      <div class="cr-poem-box" id="provPoemBox"></div>
 
       <h2 class="cr-h" id="facTitle">襄州 · 可选势力与归属</h2>
       <div class="cr-fac-grid" id="facGrid"></div>
+
+      <h2 class="cr-h">势力身份与来历 <span class="cr-sub">可自填或点「✦ 天道推演」生成后再改，留空则由首幕临场补全</span></h2>
+      <div class="cr-grid-2">
+        <div class="cr-field full">
+          <div class="cr-lbl-row">
+            <label>势力内身份 / 职阶</label>
+            <span class="cr-lbl-acts">
+              <button class="cr-deduce-btn" id="deduceRoleBtn" type="button" data-deduce="role">✦ 天道推演</button>
+              <button class="cr-clear-btn" type="button" data-clear="fRole">清空</button>
+            </span>
+          </div>
+          <input class="cr-input" id="fRole" placeholder="如：外门弟子、内门记名剑童、药庐学徒、客卿供奉、江湖散客（点推演可即时填入并修改）">
+        </div>
+        <div class="cr-field full">
+          <div class="cr-lbl-row">
+            <label>背景来历与关系</label>
+            <span class="cr-lbl-acts">
+              <button class="cr-deduce-btn" id="deduceBgBtn" type="button" data-deduce="bg">✦ 天道推演</button>
+              <button class="cr-clear-btn" type="button" data-clear="fBg">清空</button>
+            </span>
+          </div>
+          <textarea class="cr-textarea" id="fBg" style="min-height:112px;" placeholder="可直接写你的家世渊源、因何投身本派或行游此州、身边有无照拂你的师长同门或牵挂故人；也可点右上「✦ 天道推演」先拟一稿再逐字修改。"></textarea>
+        </div>
+      </div>
     </section>
 
     <!-- Step 3: Realm + Faction Arts + Comprehension + Gear -->
     <section class="cr-sec" data-sec="3">
-      <h2 class="cr-h">起手修为 <span class="cr-sub">自选至多五生，皆循十三境实修底盘</span></h2>
+      <h2 class="cr-h">起手修为 <span class="cr-sub">自选至多五生，皆循十三境实修底盘（未开脉者暂不可习门派武学）</span></h2>
       <div class="cr-realm-bar" id="realmBar"></div>
 
       <h2 class="cr-h" id="artsHeading">势力可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局领悟度自定「拙」或「灵」</span></h2>
@@ -449,15 +830,25 @@
       <h2 class="cr-h">盘缠、随身兵刃与江湖营生</h2>
       <div class="cr-grid-2">
         <div class="cr-field">
-          <div class="cr-lbl-row"><label>起手盘缠</label></div>
-          <div class="cr-pill-row" id="silverRow" style="margin-bottom:0;"></div>
+          <div class="cr-lbl-row">
+            <label>起手银两（单位：两，1 两 = 1000 文）</label>
+            <span class="cr-lbl-acts">
+              <button class="cr-deduce-btn" id="deduceSilverBtn" type="button" data-deduce="silver">✦ 天道推演</button>
+              <button class="cr-clear-btn" type="button" data-clear="fSilver">清空</button>
+            </span>
+          </div>
+          <input class="cr-input" id="fSilver" type="number" min="0" max="10000" step="0.1" value="5" placeholder="自由填写两数，如 2.5 或 10（留空则由首幕定数）">
+          <div class="cr-silver-hint" id="silverHint">折合岁录：5000 文（5 两银）</div>
         </div>
         <div class="cr-field">
           <div class="cr-lbl-row">
             <label>随身兵刃</label>
-            <button class="cr-ai-toggle on" id="aiWeaponBtn" type="button">交给 AI 补全</button>
+            <span class="cr-lbl-acts">
+              <button class="cr-deduce-btn" id="deduceWeaponBtn" type="button" data-deduce="weapon">✦ 天道推演</button>
+              <button class="cr-clear-btn" type="button" data-clear="fWeapon">清空</button>
+            </span>
           </div>
-          <input class="cr-input" id="fWeapon" disabled placeholder="交给 AI 依所选武学配发合手兵刃">
+          <input class="cr-input" id="fWeapon" placeholder="如：青钢长剑、雁翎刀、竹骨折扇、乌木杖，或填「无」（点推演可依所选武学即刻配发）">
         </div>
         <div class="cr-field full">
           <div class="cr-lbl-row"><label>起手营生（选填，初入行口碑）</label></div>
@@ -466,21 +857,31 @@
       </div>
     </section>
 
-    <!-- Step 4: Opening Scenario + AI-fill summary + Launch -->
+    <!-- Step 4: Opening Scenario + TianDao summary + Launch -->
     <section class="cr-sec" data-sec="4">
-      <h2 class="cr-h">开局情景 <span class="cr-sub">可亲笔写下第一幕，也可留给 AI 依你所选州府势力顺势展开</span></h2>
+      <div class="cr-deduce-bar" id="deduceEngineBar">
+        <span id="deduceEngineNote"><strong>✦ 天道推演</strong>：点击下方按钮可直接推演所有留白项或第一幕开场白，结果将<strong>直接填入输入框，你可以任意修改后再封卷</strong>。</span>
+        <div class="cr-deduce-bar-acts">
+          <button class="cr-deduce-btn" id="btnDeduceAllTop" type="button" data-deduce-batch="all">✦ 一键推演全部留白</button>
+          <button class="cr-clear-btn" id="btnDeduceLocalTop" type="button" data-deduce-local="all">⚡ 本地瞬息拟稿</button>
+        </div>
+      </div>
+      <h2 class="cr-h">开局情景 <span class="cr-sub">可亲笔写下一段完整开场（建议 600 字以上），也可点右上「✦ 天道推演开场」先生成再修改</span></h2>
       <div class="cr-field full" style="margin-bottom:14px;">
         <div class="cr-lbl-row">
-          <label>第一幕切入情景</label>
-          <button class="cr-ai-toggle on" id="aiSceneBtn" type="button">交给 AI 拟定开局</button>
+          <label>第一幕完整开场白</label>
+          <span class="cr-lbl-acts">
+            <button class="cr-deduce-btn" id="deduceSceneBtn" type="button" data-deduce="scene">✦ 天道推演开场</button>
+            <button class="cr-clear-btn" type="button" data-deduce-local="scene">⚡ 本地拟稿</button>
+            <button class="cr-clear-btn" type="button" data-clear="fScene">清空留待首幕</button>
+          </span>
         </div>
-        <textarea class="cr-textarea" id="fScene" disabled placeholder="当前交给 AI 依起手州府、势力与身份自然起笔；点右上可亲自写定开局场景……"></textarea>
+        <textarea class="cr-textarea" id="fScene" style="min-height:190px;" placeholder="可直接写一段完整开场白，或点击右上「✦ 天道推演开场」实时生成一段草稿填在这里供你随意增删修改；若留空不填，落印后将由首幕 AI 依你所选州府、势力与身世临场起幕。"></textarea>
       </div>
-      <div class="cr-pill-row" id="sceneChips"></div>
 
       <div class="cr-ai-bar" id="aiCountBar"></div>
       <details class="cr-preview-box">
-        <summary>▸ 看看会发给 AI 什么（开局令预览）</summary>
+        <summary>▸ 看看会送出的入世启程令（变量与开场预览）</summary>
         <pre class="cr-preview-pre" id="promptPreview"></pre>
       </details>
     </section>
@@ -488,6 +889,7 @@
     <div class="cr-foot">
       <button class="cr-btn" id="btnPrev" type="button">上一卷</button>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="cr-btn cr-btn-cel" id="btnDeduceFoot" type="button" style="display:none;">✦ 天道推演留白</button>
         <button class="cr-btn" id="btnNext" type="button">下一卷</button>
         <button class="cr-btn cr-btn-pri" id="btnLaunch" type="button">落印 · 展卷启程</button>
       </div>
@@ -498,13 +900,87 @@
 
 <script>
 (function() {
-  const WORLD_FACTIONS = __DATA_FACTIONS_JSON__;
+  window.__DJQLN_SHOW_DIAG__ = function(title, detail) {
+    var box = document.getElementById('ccBootWarn');
+    if (!box) return;
+    box.style.display = 'block';
+    box.innerHTML = '';
+    var strong = document.createElement('strong');
+    strong.textContent = '⚠ ' + (title || '入世卷脚本运行异常');
+    box.appendChild(strong);
+    var pre = document.createElement('pre');
+    pre.style.cssText = 'margin:6px 0 8px;padding:8px 10px;background:#fff;border:1px solid rgba(159,51,40,.35);border-radius:4px;white-space:pre-wrap;word-break:break-all;font-size:11.5px;max-height:180px;overflow:auto;color:#333;';
+    pre.textContent = String(detail || '未知异常');
+    box.appendChild(pre);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '复制报错文本';
+    btn.style.cssText = 'cursor:pointer;padding:4px 12px;border:1px solid #9f3328;background:#9f3328;color:#fff;border-radius:4px;font-size:12px;';
+    btn.onclick = function() {
+      try { navigator.clipboard.writeText(pre.textContent); btn.textContent = '已复制 ✓'; } catch (_) { btn.textContent = '请手动框选上方红框内文字复制'; }
+    };
+    box.appendChild(btn);
+  };
+  window.addEventListener('error', function(ev) {
+    var msg = (ev && ev.message ? ev.message : 'Script error') + (ev && ev.lineno ? ' (line ' + ev.lineno + ':' + (ev.colno || 0) + ')' : '');
+    var stk = ev && ev.error && ev.error.stack ? '\n' + ev.error.stack : '';
+    window.__DJQLN_SHOW_DIAG__('入世卷捕获到前端脚本报错', msg + stk);
+  });
+  window.addEventListener('unhandledrejection', function(ev) {
+    var r = ev && ev.reason;
+    var msg = r && r.stack ? r.stack : String(r || 'Promise rejected');
+    window.__DJQLN_SHOW_DIAG__('入世卷捕获到异步异常', msg);
+  });
+})();
+</script>
+<script>
+(function() {
+  function bootCreator() {
+    if (window.__DJQLN_CREATOR_BOOTED__) return;
+    window.__DJQLN_CREATOR_BOOTED__ = true;
+    try {
+      var _bw = document.getElementById('ccBootWarn');
+      if (_bw) _bw.style.display = 'none';
+      function safeHost() {
+        try {
+          if (window.parent && window.parent !== window) {
+            void window.parent.location;
+            return window.parent;
+          }
+        } catch (_) {}
+        return window;
+      }
+      function safeTH() {
+        try {
+          if (typeof TavernHelper !== 'undefined' && TavernHelper) return TavernHelper;
+        } catch (_) {}
+        try {
+          var h = safeHost();
+          if (h && h.TavernHelper) return h.TavernHelper;
+        } catch (_) {}
+        return {};
+      }
+      const WORLD_FACTIONS = __DATA_FACTIONS_JSON__;
   const PROVINCES = ['襄州','汴京','江南','杭州','东越','九华','荆州','巴蜀','云滇','秦川','燕云','徐海'];
   const PROV_STARTER_LOC = {
     '襄州': '襄阳府·玉华集', '汴京': '开封府·相国寺外瓦市', '江南': '姑苏府·平江坊',
     '杭州': '钱塘·西湖断桥', '东越': '福州府·桃源古集', '九华': '池州府·栖凤集',
     '荆州': '江陵府·潇湘集', '巴蜀': '锦官城·锦江畔', '云滇': '大理府·茶马古驿',
     '秦川': '雍州府·暮霜集', '燕云': '苍梧·绝尘镇', '徐海': '辽阳府·陶窑集'
+  };
+  const PROV_POEMS = {
+    '汴京': '天街柳色常入梦，汴水烟华动春风。梁园天光影落日，醉裹貂裘向开封。',
+    '杭州': '千风不解杨柳态，明月看尽长堤媚。迤逦花港锁绣户，白鹭惊得烟波碎。',
+    '江南': '淡淡炊烟窄窄桥，青青莲子熟菱角。点点流光醉浮灯，寸寸水墨怜芳草。',
+    '东越': '山青青，水盈盈，两岸翠袖绕闲云。寂寞芙蓉寻江岸，晚霞泼溅石榴裙。',
+    '九华': '水榭藏锋山得意，孔雀离魂燕归来。敢与云台争秀色，妙雨莲华九重开。',
+    '燕云': '长河落日归瀚海，大漠霜气冽寒秋。斑驳碧血洗枯藤，万里黄沙葬吴钩。',
+    '秦川': '一点剑意千川缈，两袖白云万仞遥。侠影迷踪知何处？琼宫玉阙空寂寥。',
+    '徐海': '斜阳望断尽野草，穷山密林恶狼嚎。白骨嶙峋石滩乱，猎猎罡风吹狂刀。',
+    '襄州': '茫茫高岭千云驻，巍巍秋风万木苏。玄冥何足画真武？以天为墨地为书。',
+    '荆州': '楚地烟波蒸云梦，潇湘雁叫锁晴岚。何须渔樵送风月？一片江天绕远帆。',
+    '云滇': '毒火瘴烟何鲜妍，花海流萤抵万劫。焚断夕阳空山尽，枯树如灰鸦如血。',
+    '巴蜀': '瞿塘白帝梦瑶女，巴山蜀道困朱颜。翠竹黄花犹似梦，情关不渡剑门关。'
   };
   const REALMS = [
     { n: 0, name: '未开脉', sub: '凡俗起步' },
@@ -521,45 +997,296 @@
     { name: '踏泥行路步', lineage: '馆传', kind: '身法', desc: '省力提纵步法，泥泞雨夜追逃轻便。' },
     { name: '清源基础吐纳', lineage: '山传', kind: '拳脚', desc: '温和养脉的基础导引架势，少走岔脉。' }
   ];
-  const SILVER_OPTS = [
-    { id: 'poor', label: '寒素 · 2两', wen: 2000 },
-    { id: 'mid', label: '小康 · 5两', wen: 5000 },
-    { id: 'rich', label: '殷实 · 12两', wen: 12000 },
-    { id: 'ai', label: '交给 AI', wen: null }
-  ];
-  const LIVELIHOODS = ['暂不涉足', '镖师', '文士', '乐伶', '猎户', '坐堂行医', '赏金缉盗', '跨州行商', '出海跑船'];
-  const SCENE_CHIPS = [
-    '春雨微凉的茶肆歇脚，恰闻邻桌低声议论近日本州风声。',
-    '奉门中长辈之命下山采买或递信，初踏尘世官道。',
-    '盘缠将尽，正准备寻一桩体面营生挣些银钱落脚。'
-  ];
+  const LIVELIHOODS = ['暂不涉足', '镖师', '文士', '乐伶', '游医', '猎户', '缉盗', '行商', '海客'];
 
-  // Official Presets (placeholder structure ready for expansion once user confirms full roster)
+  // Official Presets: editable templates imported into Steps 2-4 (player keeps full control over name/gender/looks & any secondary edits)
   const OFFICIAL_PRESETS = [
     {
-      id: 'xiangzhou_youth',
-      title: '襄州初晴 · 寒门剑客',
-      desc: '元狩二年三月初一，未开脉寒门布衣，携旧铁剑与二两五钱银钱步入襄州玉华集药市，一切从零起步。',
-      prov: '襄州', loc: '襄阳府·玉华集', faction: '散修', realm: 0, silver: 2500,
-      weapon: '旧铁剑', livelihood: '暂不涉足',
-      arts: [{ name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' }],
-      scene: '元狩二年三月初一晨雾微凉，襄州玉华集药市刚开张。我以一介未开脉寒门布衣之身背剑入集，打听汉水与真武山近来的风声。'
+      id: 'cining_li_branch',
+      title: '慈宁青阶 · 河洛微枝',
+      tag: '汴京 · 河洛李氏 · 二生',
+      desc: '河洛李氏偏房歌姬所出的微末庶子，自幼在老宅外院伺候主家；太后省亲还乡时恰被珠帘后多瞧了两眼，一纸懿旨以「乞养照料」之名拎进了深似海的汴京慈宁宫。',
+      prov: '汴京',
+      loc: '开封皇城 · 慈宁宫西偏院',
+      locFaction: '大景皇室',
+      faction: '河洛李氏',
+      role: '李氏旁支庶出 · 慈宁宫乞养近侍',
+      bgTpl: '生母原是河洛李氏某房偏支早逝的一名歌姬，连族谱正页都未曾落墨。自记事起，{P}便在河洛老宅外院半仆半主地讨生活，替嫡脉子弟跑腿研墨、端茶递水，平日里只靠趴在演武场墙根外偷瞧，勉强拼凑出半套最浅的《碧落游云步》，凭着一口不肯认命的闷气才冲开了两脉。元狩二年早春，崇宁太后李持盈凤驾省亲还乡，满院李氏嫡脉争相在廊下显摆枪棒与诗文，唯独{P}垂首候在石阶暗影里替人换冷茶，反叫珠帘后的太后多瞧了两眼。回銮前夕，一道轻描淡写的懿旨落进国舅府——不封爵、不赐官，只以「深宫缺个合眼缘的本家晚辈照料起居、留作乞养读书」的名义，将{P}从偏院杂役堆里一纸拎进了高墙深似海的汴京皇城。',
+      realm: 2,
+      silverLiang: '1.5',
+      weapon: '无',
+      livelihood: '暂不涉足',
+      arts: [{ name: '碧落游云步', lineage: '山传', kind: '身法', prof: '拙' }],
+      sceneTpl: '元狩二年三月初一，暮色才刚漫过汴京皇城重重琉璃瓦脊，风里还裹着早春未散的料峭寒意。\n\n{P}提着一只半旧的青布包袱，跟在领路内侍身后，一步步走过长得仿佛没有尽头的夹道红墙。鞋底踩在青砖上发出的轻响被高墙吸得干干净净，唯有檐角铜铃在晚风里偶尔颤出一声冷清清的余音。直到绕过两道垂花月洞门，领路的老内侍才在一处僻静偏院前停下脚步，推开漆色微暗的木门。\n\n院里栽着两株尚未吐绿的老青桐，三间砖瓦耳房虽不及主殿金碧辉煌，窗纸却糊得雪白崭新，案上摆着一只素青瓷茶壶、两套刚裁好还带着浆洗气息的细棉常服，铜炭盆里烧着几块不起烟的银霜炭，推门便扑面而来一股陌生的暖意——比{P}在河洛老宅冬夜里睡过的柴房暖和得太多，却也静得叫人心里发紧。\n\n“这便是往后安置你的地方，离慈宁宫西偏廊只隔半盏茶脚程。”老内侍垂着眼皮，声音平平淡淡听不出喜怒，顺手将一块寸许长的素木出入腰牌搁在案角，“宫里不比河洛老宅，有几桩规矩你今夜便记牢了：头一桩，只许在慈宁宫外围与御街采买通道行走，福宁殿方向与西侧司玄阁高墙莫要多瞄一眼；二一桩，兵刃利铁一概禁绝，平日收起外头那些江湖习气；三一桩，耳根要灵、嘴皮要紧，听见什么都烂在肚子里。”\n\n交代罢，老内侍拢起袖子正待转身，临到门槛前又略顿了顿，回头瞥了{P}一眼：“明儿卯时三刻便起身梳洗，换上案上那套新衣，往慈宁宫暖阁外廊候着。太后娘娘用过早膳惯常要去池边撒鲤鱼食，点名要你过去奉茶、顺道问几句河洛旧宅的家常。旁的杂家不多嘴——在这皇城里，能叫慈宁宫亲自点名留下的人不多，明日这一趟差事，你自个儿心里有数便是。”\n\n院门「吱呀」一声轻合，外头渐次亮起巡夜禁军提灯走过的昏黄微光。炭盆里偶尔爆开一点微红火星，案头那方素木腰牌静静压着{P}此生头一回触手可及的新衣。明早卯时三刻，珠帘之后便是掌着大景半壁权柄的崇宁太后。'
+    },
+    {
+      id: 'yanyun_juechen_sword',
+      title: '绝尘孤锋 · 朔风剑童',
+      tag: '燕云 · 散人传人 · 五生',
+      desc: '生于燕云绝尘镇的边城少年，五年前被路过的「青萍剑侠」傅青萍看中根骨亲授剑步；今夜暴沙席卷酒肆，玄甲铁骑持海捕铁令破门而入，直衔《孤剑折沙》。',
+      prov: '燕云',
+      loc: '苍梧 · 绝尘镇风沙酒肆',
+      locFaction: '江湖散人',
+      faction: '江湖散人',
+      role: '绝尘镇独行剑客 · 傅青萍昔年记名传人',
+      bgTpl: '{P}自幼长在燕云边陲的绝尘镇，爹娘早年殁于一场冬末沙暴，全靠替镇口铁匠铺拉风箱、给往来驼队喂马才拉扯成人。五年前深秋，当年名动北疆的「青萍剑侠」傅青萍路过绝尘镇歇脚，无意间撞见{P}拿半截断木条在黄沙里比划剑架，见{P}根骨清奇、出腕沉稳，竟破例在镇外破庙留了大半年，将一身《朔风疾剑》与《孤烟踏沙步》倾囊相授，临别只留下一句「剑在手里，别跪着活」便策马北去。谁料两年后苍梧边城骤传惊变——傅青萍竟背上「通敌刺王」的死罪，孤剑闯肃王府惨败废脉，三千两海捕铁令贴满了燕云每一道城墙。镇上人人都骂他狂妄自大、活该沦为丧家之犬，唯独{P}始终不信那个寡言清孤的教剑人会投敌卖国；三年来{P}顶着边风苦练不辍，硬生生在黄沙里将修为磨到了五生，腰间三尺冷铁时刻待发。',
+      realm: 5,
+      silverLiang: '6',
+      weapon: '关外冷铁长剑',
+      livelihood: '暂不涉足',
+      arts: [
+        { name: '朔风疾剑', lineage: '脉传', kind: '剑', prof: '灵', desc: '傅青萍亲授的北疆快剑路数，起手如朔风卷沙，专抢先手破甲寻隙。', special: '师承特授' },
+        { name: '孤烟踏沙步', lineage: '山传', kind: '身法', prof: '灵', desc: '傅青萍亲授的大漠轻身步法，借狂风流沙折转腾挪，最利边荒追逃。', special: '师承特授' }
+      ],
+      sceneTpl: '元狩二年三月初一，暮色才刚压低燕云天际，绝尘镇外便刮起了开春头一场遮天蔽日的黄沙暴。粗砂抽打在酒肆木板窗上噼啪作响，吹得梁下两盏粗油灯忽明忽暗，满屋烧刀子的辛辣味里都掺进了土腥气。\n\n{P}坐在靠柱的旧木桌旁，面前一碗凉透的浑酒原封未动，左手按在横放膝头的关外冷铁长剑上，目光却不由自主地落向斜对面最阴暗的墙角。那里缩着个浑身黄尘的灰衣汉子，胡茬凌乱、瘦得颧骨凸出，每隔片刻便掩唇压低嗓子闷咳几声，左腕破袖口下隐约露出一道森白扭曲的陈年旧疤。\n\n邻桌两个喝红了眼的驼客忽然瞪直了眼，压低嗓门又藏不住恶意地嗤笑起来：“快瞧瞧墙角那副丧家犬模样！那不是三年前狂得没边儿的青萍剑侠傅青萍吗？当年二十二岁一剑挑翻北元三将时何等风光，偏偏疯了心去刺杀肃王爷，落得经脉俱废、三千两海捕令挂满城门的下场，真是活该！”\n\n刺耳的唾骂声落在死寂下来的酒肆里，墙角那个灰衣汉子却连眼皮都未曾抬一下，既不辩解也不动怒，只是垂眼望着桌沿一滴酒渍，苍白嘴唇微微发白。{P}喉头一紧——五年过去，那张被风沙磨老了十岁的脸旁人或许只剩嘲弄，{P}却一眼便认出了当年在镇外破庙里握着枯枝教{P}拆招的背影。\n\n就在此时，「轰」地一声巨响，酒肆两扇厚木门被铁靴生生踹裂！漫天狂沙倒灌入屋，十余名身披玄黑重甲、腰佩长刀的肃王府玄甲巡骑持弩涌进门来，为首校尉高举一面猩红海捕铁令，厉声暴喝：“奉肃王府令！通敌逆贼傅青萍就藏在此间，闲杂人等立刻抱头伏地，敢拦路者格杀勿论！”\n\n尖叫与碗碟碎裂声瞬间炸开，酒客们争先恐后往桌底滚去。唯有墙角那道削瘦身影在乱局里缓缓站起身来，伸出缠满尘土的右手，平静地解开背后那层粗麻布——布条散落半幅，赫然露出一柄崩出三处豁口、却仍在昏灯下寒气森森的旧名剑《青萍》。\n\n玄甲巡骑的强弩已咔哒上弦，十几把长刀齐刷刷逼向三丈之外那个油尽灯枯的孤影。狂沙灌耳，膝上那柄关外冷铁长剑的鞘口已硌得掌心发凉。'
+    },
+    {
+      id: 'zhenwu_inner_sword',
+      title: '云海松锋 · 真武内门',
+      tag: '襄州 · 真武 · 四生',
+      desc: '真武山内门入室弟子，承师长严教、与同门相熟，亦与邻峰玉真观大师姐冰清颐有过几面点头之交；晨练收剑之际，山下玉华集忽传外门道童与玉真采药女徒接连失踪之警，直衔《玉华血药劫》。',
+      prov: '襄州',
+      loc: '真武山 · 紫霄殿前演武坪',
+      locFaction: '真武',
+      faction: '真武',
+      role: '真武内门入室弟子',
+      bgTpl: '{P}年少时随乡里香客上真武山还愿，恰逢山门开山试骨，凭一股沉静不浮的心性被收入内门，至今已在真武云海间听松练剑六七载，修为稳步踏入四生，寻常巡视潜龙峡、演练两仪剑架皆游刃有余。门中师长同门各有脾性：当代掌教叶守阳真人常坐紫霄殿外煮茶看云，曾见{P}收剑时心气不躁，笑着点拨过两句「剑随松风、急则失圆」；戒律堂许玄微长老素来板正古板，{P}早年贪看潜龙峡飞瀑误了晚课，没少被这位嘴硬心护短的宿老罚去思过崖抄经；入世派执事宋玄度师兄性子直且素重规矩铁证，平日最照顾踏实练武的同门，近来却常因山下俗务与许长老在殿前争得面红耳赤。此外，{P}幼年采松子时曾误入后山藏经阁外，帮一位洗白旧道袍的扫地老道拾过几回湿松针，老道常分{P}半碗粗陶山茶、随口笑评两句剑势快慢，前山同门都只当那是看守旧阁的孤僻老道，谁也不知其深浅。真武与邻峰朝阳岭玉真观同出襄州道脉、向来守望相助，前岁腊月送丹与玉华集采买时，{P}与玉真观真传大师姐冰清颐打过几回照面——她人前总裹着烟青滚毛边大氅，话少周全、疏离如隔窗看雪；唯独上回冻雨茶摊上，{P}替她安静挡开两个借故搭话的轻浮纨绔，既不居功也不多嘴寒暄，反倒换来这位素来拒人五步外的冰师姐临别淡淡颔首致谢。自此两峰往来遇上，便算得上是互守分寸的点头之交。',
+      realm: 4,
+      silverLiang: '4',
+      weapon: '真武制式松纹青钢剑',
+      livelihood: '暂不涉足',
+      arts: [
+        { name: '绕指柔云剑', lineage: '山传', kind: '剑', prof: '灵' },
+        { name: '真武两仪剑', lineage: '脉传', kind: '剑', prof: '拙' },
+        { name: '缩地移星步', lineage: '脉传', kind: '步法', prof: '拙' }
+      ],
+      sceneTpl: '元狩二年三月初一，辰初的晨雾还未从真武山腰散尽，紫霄殿前汉白玉石栏外云海翻涌如絮，几株百岁虬松枝头正滴着隔夜山露。\n\n{P}站在演武坪东侧青石板上，一身藏青真武云纹道袍下摆已沾了些微湿气，手里那柄真武制式松纹青钢剑在晓雾中划出一道道圆转绵长的银弧。先走完一遍早已熟极而流的《绕指柔云剑》，剑脊粘雾不散、柔劲浑然，随后脚步借《缩地移星步》微错半寸，顺势转入前阵子刚授下的《真武两仪剑》——虚招挑雾、实锋压中，一阴一阳刚要衔接变势，腕底真气却偏偏在转折处滞了一线，带起一缕急促剑风，震落檐角两滴寒露。\n\n廊柱阴影里忽然传来一声温和轻笑。只见掌教叶守阳真人披着洗得发白的旧八卦道袍，正端着一盏刚沏好的武当云雾茶靠栏看云，冲{P}慢条斯理地摆了摆手：“剑架已稳，就是换势那一下太想把劲儿递出去——真武的剑，先把自家门户守圆了，对手自然露破绽。”\n\n话音方落，紫霄殿前的长青石阶下却骤然传来一阵少见的急促脚步声。抬头望去，平日最讲究行止端方的执事师兄宋玄度正大步跨上演武坪，藏青道袍下摆溅满山道黄泥，两道剑眉锁得死紧，左手死死攥着一张揉皱的均州衙门告示，腰间青铜巡山腰牌撞得当啷作响。\n\n“师尊！”宋玄度先朝廊下叶掌教匆匆稽首，随即压低声音快步走到{P}近前，神色罕见地透出几分焦灼与冷怒，“三日前外门派往玉华集采办药材的小道童至今音讯全无，我昨夜连夜下山核查，均州衙门今晨竟反常贴出重金剿匪榜，一口咬定是伏牛黑旗在伏牛关外劫了百草大药行的贵重伤药车、连带着害了咱们的道童性命！”\n\n宋玄度喉结滚了滚，又朝朝阳岭方向望了一眼，语气越发凝重：“更蹊跷的是，方才山门知客来报，玉真观前日进山采药的记名小女徒苏小芸也无故失了踪。玉真观那位素来怕冷嫌麻烦的冰清颐大师姐，一听人不见了，裹紧大氅二话不说已亲自下山，眼下就在山下玉华集药市一带顺着线索查访。许玄微长老刚在戒律堂动了大怒，斥我轻信官府文书、严禁真武大张旗鼓卷入官匪浑水，只肯准我带一名稳重内门弟子先往玉华集暗中核实真伪。”\n\n松风掠过演武坪，云海深处隐约传来山下均州城早市的铜锣微响。宋玄度按住腰间松纹长剑剑柄，定定望着刚收剑入鞘的{P}：“门里同辈中你素来心细沉稳，又与玉真观冰师姐有过几面点头之交，山下打交道免得多生枝节。眼下玉华集盘查陡紧、山道风声不对，我先去山门外牵两匹快马，收拾妥当咱们便下山。”'
+    },
+    {
+      id: 'jiuhua_duanpo_night',
+      sceneOnly: true,
+      cat: 'event',
+      title: '断魄夜账 · 冷巷孤影',
+      tag: '九华 · 事件开局（自由择势力/背景）',
+      desc: '【自由势力事件开局】不锁门派、修为与身世背景！你接下师门或雇主差事赴九华办妥，雨夜返程避风抄近路经过池州紫云水榭后院，竟迎面撞见蓝彩蝶以《断魄》一击刺穿陆怀远咽喉，直入《断魄夜账》。',
+      prov: '九华',
+      loc: '池州府 · 紫云水榭后院青石冷巷',
+      locFaction: '池州陆氏',
+      sceneTpl: '元狩二年三月初一，戌末亥初的九华山雨下得又冷又急，豆大的雨点顺着池州府城西青瓦檐角直往下灌，把石板巷浇得漆黑发亮。\n\n{P}方才办妥此番远赴九华的差事，本打算趁夜赶回客栈歇脚、明早便启程复命，谁知半道狂风骤起吹折了油纸伞，只得缩着肩拐进一条临水的僻静青石冷巷，想借池州陆氏别业「紫云水榭」后墙那截宽檐暂避一阵骤雨。\n\n刚绕过一道半掩的垂花角门，檐下雨帘深处却骤然掠过一抹淡得发白的幽冷寒光——快得连雷声都慢了半拍！\n\n还没等{P}看清出招起手，只听一声短促而沉闷的皮肉破空声响，檐灯昏黄光晕里，一名身着绛紫暗团花杭绸直裰、十指套着翡翠扳指的微胖中年汉子双目暴突，咽喉正中竟已被一柄薄如秋叶的寒光短刺《断魄》贯穿！那人正是池州首富陆氏二爷陆怀远。\n\n握刃之人穿着一袭乌黑避水轻纱连帽斗篷，青丝仅用一根暗红骨簪松松束在脑后，容颜清艳苍白得像雨水里泡透的玉，看模样不过二十岁光景。她手腕轻巧一旋抽出短刺，竟连半滴血珠都未曾溅上黑纱，动作轻盈随手得像拆开一只旧机关匣。\n\n陆怀远喉间发出「咯咯」两声濒死气音，身子摇晃着朝后门方向扑倒，垂死之际眼珠死死盯住恰好僵在门槛阴影里的{P}，不知哪儿来的最后一股疯劲，竟一把将怀里死护着的一只巴掌大、沾满温热鲜血的乌木漆盒狠狠塞进{P}怀中，十指痉挛般抓皱了{P}的前襟，从血沫里挤出半句没头没尾的嘶哑遗言：“别……别给厉……”\n\n话音未落，人已重重栽进积水里断了气。\n\n几乎就在同一瞬，后院外长街骤然响起急促铜锣与杂沓马蹄声，数十支火把隔着雨幕百步逼近，池州巡夜捕快与陆家护院的呼喝声正飞快朝紫云水榭合围而来！\n\n那黑纱女子偏过头，透过冷雨饶有兴味地上下打量了满手沾血、怀抱漆盒的{P}一眼，竟不急着出手灭口抢盒，反倒唇角弯起一抹漫不经心的轻笑，足尖轻点青苔湿墙，身形如幽夜孤蝶般悄无声息飘上飞檐瓦脊。\n\n“倒是个会挑时辰的过客。”她隔着茫茫雨帘垂眸抛下一句轻飘飘的话，声音清脆却透着死潭般的凉，“这只箱子暂且替我捂暖了。明夜子时，石佛禅寺后崖见——若是丢了，或者笨到拿去报官，这笔夜账可就不好算了。”\n\n话音随夜风散尽，瓦脊上已空无一人。巷口火把光柱猛地扫过半掩的角门，陆家护院杂沓的脚步声已在十步之外，怀里那只染血乌木漆盒沉甸甸地抵着胸口，余温尚未散尽。'
+    },
+    {
+      id: 'hangzhou_wuxiang_merchant',
+      cat: 'growth',
+      title: '钱塘跃鲤 · 商门求庠',
+      tag: '杭州 · 富商子弟求入武庠 · 一生',
+      desc: '杭州绸缎大行的少东，家资丰厚却不甘只守账本受清流轻慢，立志凭真本事考入官办「钱塘武庠」搏武举功名；惊蛰春试清晨，涌金门内教场街铁面山长孟川正亲自坐堂验骨。',
+      prov: '杭州',
+      loc: '杭州府 · 涌金门内钱塘武庠牌坊前',
+      locFaction: '钱塘武庠',
+      faction: '江湖散人',
+      role: '杭州绸缎商行少东 · 钱塘武庠投考少年',
+      bgTpl: '{P}生于杭州城内一家老字号绸缎商行，家中银钱宽裕、穿金戴银本不发愁，偏生自幼听惯了衍圣书院文人与豪门纨绔背后那句「满身铜臭的商贾胚子」。{P}偏不信这口邪气，既不愿花钱捐个虚衔，也不甘一辈子困在柜台后拨算盘，三年来偷偷请城外老武师打磨筋骨，硬生生熬开了一脉、练熟了一套《起手长剑十三式》与《踏泥行路步》。按大景官学律例，杭州「钱塘武庠」允本地殷实良家按制捐输边粮换取附学试考之格，却仍须当场过山长验骨与演武两关。今年开春，{P}顶着爹娘半忧半叹的嘱托，只带了十八两体面盘缠与一柄寻常青钢细剑，一早便赶到涌金门内教场街，誓要堂堂正正凭真功夫踏进钱塘武庠的大门。',
+      realm: 1,
+      silverLiang: '18',
+      weapon: '青钢细剑',
+      livelihood: '暂不涉足',
+      arts: [
+        { name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' },
+        { name: '踏泥行路步', lineage: '馆传', kind: '身法', prof: '拙' }
+      ],
+      sceneTpl: '元狩二年三月初一，钱塘江畔早春薄雾如轻纱漫过西湖柳堤，涌金门内教场街两旁的早点铺刚揭开蒸笼，小笼包与龙井茶的暖香顺着湿润石板路飘散开来。\n\n{P}按着腰间新佩的青钢细剑，站在钱塘武庠高大的青石牌坊外排队候考。牌坊内是一大片夯实平整的黄土演武坪，西侧引西湖活水修出一池齐腰深的水池，水面矗立着三十六根碗口粗的浸油梅花木桩——这便是东南名闻遐迩的钱塘武庠「踏水桩」初试关。\n\n前头忽然爆发出一阵喧哗。只见一名穿着织金湖绸锦袍、身边还跟着两个老仆的官宦纨绔刚递上一封烫金荐信，坐在青石高台后的钱塘武庠山长孟川连茶碗都没放下，粗黑大手一把抓过那封荐信，当着满场数十名投考少年的面「刺啦」撕成两半，揉成纸团随手丢出台阶！\n\n这位退任东南水师老副将肤色黝黑、左手虎口一道旧刀疤森然醒目，嗓门洪亮得震得牌坊檐尘簌簌往下掉：“少拿哪位同知大人的条子来压老子！站不稳梅花桩半炷香，别说捐三百石边粮，就是把西湖填成银子，钱塘武庠也不收软骨头——滚回画舫听曲去！”\n\n那纨绔脸皮涨成猪肝色，灰溜溜被老仆拉着逃出大门。排队的人群里响起几声压低的喝彩，也有几个同来投考的商贾子弟吓得腿肚子打颤，交头接耳嘀咕孟山长今年脾气比往年还冲。\n\n不远处西湖柳岸晨雾渐开，隔水隐约可见苏堤南段「醉月楼」的素纱檐角，听闻那楼里首席花魁苏暮烟与东家花妈妈最爱评点城中趣事；而北边巷口则是衍圣书院白墙黛瓦，隐有朗朗诵书声传来。此时石阶上负责点名的武庠教习已翻开名册，高声喊到了{P}的名字。牌坊内是孟川如鹰隼般打量过来的灼灼目光，水池上三十六根浸油梅花桩在早春薄雾里泛着湿润寒光。'
+    },
+    {
+      id: 'jiangnan_pingjiang_qin',
+      cat: 'jianghu',
+      title: '平江听雪 · 烟水青衫',
+      tag: '江南 · 寒门乐伶游侠 · 二生',
+      desc: '寄寓姑苏平江坊的寒门游学少年，以乐伶清曲谋生、私下苦修防身武艺；细雨清晨立于平江桥畔，听雪坊琴姬秦绾素手调弦，对岸素月医庐白发女大夫李雾月恰踏船登岸。',
+      prov: '江南',
+      loc: '姑苏府 · 平江坊听雪坊外石桥',
+      locFaction: '江湖散人',
+      faction: '江湖散人',
+      role: '平江坊客座乐伶 · 江南游学青衫客',
+      bgTpl: '{P}出身江南寒微书香人家，父母早逝后只剩几箱残书与一把祖传乌木折骨铁扇。为免沦落街头，{P}一方面凭自幼打下的音律底子在姑苏平江坊一带当客座乐伶、替清馆与茶楼配琴伴箫赚取润资，另一方面暗中在巷尾武馆苦熬筋骨，竟也踏入二生境、练得一手轻快《踏泥行路步》与《起手长剑十三式》防身。在平江坊住了大半年，{P}与临水清馆「听雪坊」的坊主梅姨相熟——梅姨嘴上天天拿团扇数落茶叶涨价，实则常悄悄多塞两碟定胜糕；馆里头牌琴姬秦绾虽总是垂眸少言、如沾露梨花般怯静，偶尔却肯在雨天递来一把油纸伞，甚至因{P}懂音律又守分寸，偶在试弦间隙同{P}说上几句水阁闲话。',
+      realm: 2,
+      silverLiang: '6',
+      weapon: '乌木折骨铁扇',
+      livelihood: '乐伶',
+      arts: [
+        { name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' },
+        { name: '踏泥行路步', lineage: '馆传', kind: '身法', prof: '灵' }
+      ],
+      sceneTpl: '元狩二年三月初一，江南的早春总少不了一场酥润如丝的绵绵细雨。姑苏平江坊狭长的青石河道里泛起层层涟漪，两岸白墙黛瓦湿漉漉地映在水面上，几条载着新鲜菱角与碧螺春茶篓的乌篷船正摇着吱呀呀的木橹缓缓穿桥而过。\n\n{P}撑着一把桐油竹骨伞立在青石拱桥南端，袖中揣着那把防身的乌木折骨铁扇，正听着临水那座素雅二层木楼里传出的清越琴音——那是平江坊最负盛名的清馆「听雪坊」。\n\n二楼临河的雕花木窗半推着，水汽朦胧间，身着浅碧细葛长裙的头牌琴姬秦绾正垂着长睫轻试七弦古琴《冷露》，一曲《平沙落雁》起调清冷如碎玉落盘。一楼门廊下，梳着素净发髻的老鸨梅素兰摇着乌木团扇，操着一口慢条斯理的吴侬软语正数落刚送茶来的伙计，抬眼瞥见桥头站着的{P}，眼角顿时笑起细纹，扬声招呼：“哟，大清早立在桥头淋雨作甚？快进来烤烤袖口，阿绾今早刚试了新曲，正少个懂音律的明白人替她听听弦音准不准呢！”\n\n就在{P}刚要迈步下桥之际，河埠对岸却传来一阵轻缓木桨拍水声。一叶小乌篷稳稳靠上湿漉漉的石阶，船篷里钻出一袭素白布裙的清冷女子——一头罕见的霜白长发仅以木簪松束，臂弯挽着一只盖着油布的青竹药笼，正是平江坊人人交口称赞却又捉摸不透的素月医庐白发女大夫李雾月。她踏上石阶时脚步轻得几乎没有声响，淡淡扫了桥头一眼，便提着药笼朝坊内巷口走去。\n\n与此同时，桥北那家冒着热气的早茶棚里，几个腰挎短刀、靴底沾满太湖芦苇泥的汉子正压低嗓门咬耳朵，隐约飘来「云帆古渡」「叠翠茶岭」「近夜枫林镇邪门得很」之类的零碎风声。细雨顺着伞骨滑落青石板，听雪坊的琴声与茶棚里的私语一左一右漫进耳中。'
+    },
+    {
+      id: 'jingzhou_wuxiang_student',
+      cat: 'growth',
+      title: '楚风寒锋 · 荆楚武生',
+      tag: '荆州 · 江陵荆楚武庠 · 二生',
+      desc: '湘楚小镇农家出身的寒门少年，凭一股狠劲考入官办「江陵荆楚武庠」；卯时晨雾演武坪上，严苛护短的女教习黎沅芷亲自点卯抽考，而豪绅塞进来的纨绔正蠢蠢欲动。',
+      prov: '荆州',
+      loc: '荆州 · 江陵府城东荆楚武庠演武坪',
+      locFaction: '江陵荆楚武庠',
+      faction: '江陵荆楚武庠',
+      role: '江陵荆楚武庠在册寒门武生',
+      bgTpl: '{P}原是荆州乡下小镇一户普通铁匠铺拉风箱长大的寒门子弟，父母省吃俭用供不起名门大派的香火拜师礼，{P}便天天天不亮起来打水抡锤、跟着村口退伍老卒练桩功，硬凭一股不要命的韧劲冲开两脉，在去年冬末初试里压过三十多名对手，背着半袋炒米堂堂正正考进了江陵府城东的官办「江陵荆楚武庠」。进庠不过数月，{P}已把官学基础的《楚风直背剑》与《州武庠制式擒拿》练得板正扎实；山长邹克己老大人平日和蔼稳重、总在考课后默默记下寒门武生的进境，而主事女教习黎沅芷虽严苛得动辄罚跑二十圈，{P}却亲眼见过她为了护住一名被知府亲戚欺负的寒门师兄，提剑堵在府衙门前硬杠了整整半日。',
+      realm: 2,
+      silverLiang: '2',
+      weapon: '武庠制式直背铁剑',
+      livelihood: '暂不涉足',
+      arts: [
+        { name: '楚风直背剑', lineage: '朝传', kind: '剑法', prof: '拙' },
+        { name: '州武庠制式擒拿', lineage: '馆传', kind: '拳脚', prof: '拙' }
+      ],
+      sceneTpl: '元狩二年三月初一，卯时三刻的楚地大雾还沉沉压在江陵府城东的青砖高墙上，武庠大院里已响起震耳欲聋的梆子点卯声。\n\n百余名十六至二十余岁的武生身着统一的灰青粗布武庠短打，冒着湿冷江雾在宽阔演武坪上列成四排方阵。{P}手握一柄沉甸甸的武庠制式直背铁剑站在第三排，虎口因连日加练磨出的薄茧微微发烫，怀里揣着早饭啃剩的半块干面饼。\n\n青砖高阶上，退任兵部老武官、武庠山长邹克己背着手静静看着队列，眉头微皱似在思量公文；而阶下负手来回踱步的，正是全院武生又敬又怕的主事女教习黎沅芷——她一身利落玄青束袖劲装，长发高束如马尾，寒门女武进士磨出来的冷峻眉眼里不见半点柔色。\n\n“都打起精神来！”黎沅芷铁靴磕在青砖上发出一声脆响，清冽嗓音穿透晨雾，“今岁秋闱武乡试与聚贤围大比将近，汴京武成监的保送名额全荆州只得三个！别以为混进了这道门就能安稳领官粮——今日辰时头一课，抽签捉对拆《楚风直背剑》，谁手软发虚，中午的糙米肉汤就别喝了！”\n\n话音刚落，旁边队列里两名穿着绸面衬里、腰挂玉佩的「恩荫旁听生」便交换了个轻蔑眼神。其中一人是江陵大盐商的侄儿，压低嗓门却故意让周围听见地嗤笑一声：“某些乡下打铁的土包子练得再拼命又如何？聚贤围的名额哪轮得到泥腿子去争，省省力气给少爷擦剑鞘罢！”\n\n几名寒门武生顿时捏紧了剑柄，怒火直往脑门冲。就在此时，黎沅芷目光冷冷一扫，竹签筒里抽出一支青竹筹高高举起——偏偏正好点中了{P}与那名出言不逊的豪绅旁听生出列拆招！全坪百余道目光齐刷刷聚了过来，高阶上的邹克己山长也停下踱步抬眼望来。晨雾渐散，那豪绅子弟已冷笑着抽出长剑跨入场中，直背铁剑在{P}掌心沉甸甸地泛着寒气。'
+    },
+    {
+      id: 'dongyue_ninghai_sailor',
+      cat: 'jianghu',
+      title: '沧海潮声 · 宁海新帆',
+      tag: '东越 · 闽海潮生帮 · 三生',
+      desc: '东越宁海大埠闽海潮生帮外堂年轻押船刀客，常年随帮众出海行商抗浪；晨雾码头上，少帮主商明珠正清点远洋货单，市舶司却突增双倍暗哨，昨夜鬼哭屿外又传异火沉船。',
+      prov: '东越',
+      loc: '东越 · 宁海大埠十三行海舶码头',
+      locFaction: '闽海潮生帮',
+      faction: '闽海潮生帮',
+      role: '闽海潮生帮外堂押船刀客',
+      bgTpl: '{P}自幼长在东越宁海渔村，水性出众、听潮辨风是一把好手。三年前一场秋飓风掀翻家里渔船，走投无路之际蒙闽海潮生帮老舵把陈老栓收留进帮，从最底层扛缆绳的甲板帮工一步步干到外堂押船刀客，凭着海上搏浪拼出的狠劲迈入三生，练熟了《浪里斩缆手》与在颠簸甲板上如履平地的《踏浪飞索步》。帮中少帮主商明珠虽是女子，掌舵算账与对敌杀伐却比十个老江湖还干脆，平日最赏识手脚麻利、嘴紧肯干的年轻船客；{P}随帮跑过几趟福州至钱塘的近海商线，也算正式入了「海客」这一行当。',
+      realm: 3,
+      silverLiang: '5',
+      weapon: '短柄斩浪弯刀',
+      livelihood: '海客',
+      arts: [
+        { name: '浪里斩缆手', lineage: '脉传', kind: '刀法', prof: '拙' },
+        { name: '踏浪飞索步', lineage: '脉传', kind: '身法', prof: '灵' }
+      ],
+      sceneTpl: '元狩二年三月初一，东海咸湿的海风卷着早春薄雾吹进宁海大埠，十三行木栈码头上千桅如林，装卸香料、瓷器与苏木的号子声此起彼伏，海鸥贴着浪尖发出清亮鸣叫。\n\n{P}腰挎一柄刃口微弧的短柄斩浪弯刀，脚踩草鞋稳稳立在潮生帮三桅福船「破浪号」的跳板旁，帮着陈老栓核对刚卸下来的两车南洋沉香与椒货。甲板高处，身着利落玄赤海客劲装的少帮主商明珠正单脚踩在缆桩上翻看账册，海风吹得她额前碎发飞扬，那双精明锐利的眸子却时不时越过货箱，冷冷扫向码头栅栏外。\n\n今日的宁海大埠气氛确实不大对劲。平日里只在税关门口嗑瓜子晒太阳的宁海市舶司差役，今早竟足足加派了一倍人手，连腰间官造雁翎刀的皮扣都解开了半截，带队巡查的官吏板着脸挨船翻验水牌，神色紧张得像丢了库银。\n\n陈老栓往海里啐了一口旱烟沫，压低嗓门凑到{P}耳边嘟囔：“邪门了！昨夜三更鬼哭屿外海面又冒出一团青幽幽的鬼火，据说一条满载丝绸瓷器打算北上杭州的大商舶连帆带人烧得只剩半截焦木漂回岸边——市舶司的赵大人与郑提举今早脸色黑得跟锅底似的！”\n\n话音未落，码头斜对面那间海鲜茶棚二楼临窗处，两道冷寂的目光悄无声息落到了「破浪号」货舱上。{P}循着直觉微微偏头一瞥，只见棚里坐着两名披着深蓝粗布斗篷的异乡客，斗篷下摆露出一截异于中原制式的狭长漆鞘刀尾，正低声说着几句生硬拗口的官话，见{P}看过来便不着痕迹地收回视线端起粗瓷茶碗。\n\n此时商明珠「啪」地合上账本，纵身轻盈跃下跳板，径直走到{P}身前扬了扬下巴，将一卷封了火漆的油布海图按进{P}手里：“昨夜那场沉船风声已经压不住了，偏偏咱们这批急货三日内必须发往钱塘。市舶司那边我去周旋，茶棚楼上那几个外乡人看着来者不善，桃源古集老舵口那边也等着回信——这码头上的风向，今早怕是要变了。”'
+    },
+    {
+      id: 'bashu_qingcheng_sword',
+      cat: 'growth',
+      title: '剑门烟雨 · 青城客剑',
+      tag: '巴蜀 · 青城剑派 · 三生',
+      desc: '青城山三代年轻入室弟子，奉掌门杜长青与大师兄杜青崖之命下山赴锦官城采办；细雨火锅香漫过锦江长街，却撞见蜀中唐门执事神色匆匆押着一口沉重黑布机匣穿过巷口。',
+      prov: '巴蜀',
+      loc: '巴蜀 · 锦官城锦江畔九眼桥茶坊',
+      locFaction: '青城剑派',
+      faction: '青城剑派',
+      role: '青城剑派三代入室弟子',
+      bgTpl: '{P}自小拜入巴蜀青城山，在终年翠绿苍幽的古柏云雾间打磨剑架七年，修为已稳步踏入三生，将本门正统的《青城松柏剑》练出了几分灵动圆润，亦习得《古柏苍穹步》穿林越涧。掌门杜长青素来端严稳重，大师兄杜青崖与师姐杜若兰办事周全素来照顾同门，而三代里那位洒脱不羁的罗清川师兄则常背着酒葫芦溜下锦官城喝酒吃锅子，临走还总不忘给{P}和晏明月小师妹带几包麻辣兔丁。今年元狩二年开春，山门丹房缺几味川中细药与松烟好墨，杜青崖便打发素来踏实稳重的{P}携四两公费与私蓄下山走一趟锦官城，顺道听听蜀中近来的江湖动静。',
+      realm: 3,
+      silverLiang: '4',
+      weapon: '青城松纹长剑',
+      livelihood: '暂不涉足',
+      arts: [
+        { name: '青城松柏剑', lineage: '山传', kind: '剑', prof: '灵' },
+        { name: '古柏苍穹步', lineage: '山传', kind: '身法', prof: '拙' }
+      ],
+      sceneTpl: '元狩二年三月初一，巴蜀的春雨细密得像一层永远拧不干的青翠水雾，轻轻柔柔洒在锦官城湿润的青石长街上。锦江水势初涨，九眼桥畔临河茶坊里竹椅排得满满当当，盖碗花茶的清苦混着隔壁长街飘来的滚烫牛油红油火锅香气，熏得满城都是懒洋洋的烟火气。\n\n{P}穿着一身洗得干净的青城苍绿道式劲装，背后斜负青城松纹长剑，刚把采办妥当的药包与松烟墨收进油布行囊，正坐在临街竹椅上歇脚喝一盏碧潭飘雪茶。\n\n邻桌几名自贡井盐帮的挑夫正大嗓门摆龙门阵，眉飞色舞地议论着天门山近来贴出的大风声——据说蜀中唐门今年开春要在天门山摆「千机试」，各路好手与暗器行家纷纷往锦官城涌来，连城门口的客栈房钱都涨了三成。还有人压低声音说，昨晚城西巷子里有人瞧见一名戴着西域银铃、眼眸深邃的异域女子独自买走了三斤烈酒，也不知是哪路过江猛龙。\n\n正听着趣闻，窗外细雨长街上却忽然安静了一瞬。{P}顺着茶客们纷纷避让的目光望去，只见四名身着深墨劲装、袖口绣着细密暗银丝纹的蜀中唐门执事步履急促地穿过九眼桥头，四人合抬着一口蒙着厚黑油布、四角包铁的沉重红木长匣，步子稳得惊人却透着一丝掩不住的戒备——就在他们经过茶坊转角的一刹那，黑布一角被穿堂风掀起半寸，里头竟隐约传来一声细微而清脆、宛如精钢齿轮咬合般的「咔哒」轻响！\n\n那几名唐门执事脸色微变，立刻按紧油布加快脚步拐进了通往城西的深巷。与此同时，茶坊二楼楼梯口传来一阵轻快脚步声，一个穿着敞领青衫、腰挂红漆酒葫芦的熟悉身影正懒洋洋晃下楼来——竟是本该在山上闭门面壁的三代师兄罗清川，他远远瞧见{P}，顿时眼睛一亮咧嘴笑招呼着大步凑过来，顺手往桌边竹椅一坐：“嘿，这不是咱们最守规矩的小同门吗，怎么也溜下山吃锅子来了——方才楼下抬过去那口唐门大铁匣子，里头的机簧声我都听见了。”'
+    },
+    {
+      id: 'yundian_chama_caravan',
+      cat: 'jianghu',
+      title: '苍山茶铃 · 古驿马帮',
+      tag: '云滇 · 茶马帮 · 三生',
+      desc: '云滇大理茶马帮年轻押队镖手，常年赶着滇马穿梭十万大山；晨雾古驿里，帮主严铁山正点验发往盘虬岭的熟茶驮队，偏偏早茶摊上传来雾道昨夜走失马帮的诡异风声。',
+      prov: '云滇',
+      loc: '云滇 · 大理府茶马古驿石板长街',
+      locFaction: '茶马帮',
+      faction: '茶马帮',
+      role: '茶马帮年轻押队伙计',
+      bgTpl: '{P}生在云滇苍山脚下，自幼听着马帮铜铃声长大，十六岁起便跟着茶马帮大帮主严铁山跑大理至漱玉集、盘虬岭的险峻山道，练就了一身扛得住湿热瘴气的硬朗筋骨，修为踏入三生，一手《走镖棍法》舞得虎虎生风，也学了半套抽打野兽山匪颇顺手的《赶马鞭法》。严铁山虽然满脸胡茬、嗓门粗粝，待手底下肯拼命的年轻伙计却向来厚道，从不克扣脚钱；跟着马帮走南闯北这几年，{P}既懂茶盐药材行市（初入「行商」行当），也摸清了云滇的保命铁律——路上撞见佩戴银铃的五毒教苗女或脸上抹靛蓝山纹的三十六寨猎手，切记管住眼睛与嘴巴，各走各道方能平安归家。',
+      realm: 3,
+      silverLiang: '5',
+      weapon: '包铁熟铜齐眉棍',
+      livelihood: '行商',
+      arts: [
+        { name: '走镖棍法', lineage: '馆传', kind: '枪棍', prof: '灵' },
+        { name: '赶马鞭法', lineage: '馆传', kind: '奇门', prof: '拙' }
+      ],
+      sceneTpl: '元狩二年三月初一，苍山顶上残留的早春积雪映着初升朝阳，大理府茶马古驿的青石长街早已热闹起来。成群披着粗麻鞍垫的矮脚滇马喷着白气，脖颈下的黄铜马铃叮当作响，烤饵块、陈年熟普洱与草果香料的气息弥漫在微凉的晨雾里。\n\n{P}肩扛一根包铁熟铜齐眉棍，正弯腰帮着老伙计拉紧头马背上两筐紧压的陈茶饼与三七药材。驿门石墩旁，身材壮实如熊的茶马帮主严铁山正皱着浓眉核对货单，手里那杆大旱烟袋抽得噼啪作响。\n\n古驿街角人来人往、各色山民侠客混杂：两名腰悬砍山长刀、缠着黑布头帕的三十六寨汉子刚在铁匠铺买完箭簇，沉默地与三名衣裙缀满细碎银铃、背着竹药篓的五毒教年轻苗女擦肩而过，双方眼神微碰即收，谁也没有多说半句废话；街尾阴影处，一顶蒙着素青薄纱的竹轿悄无声息滑过青石板，抬轿人脚步轻得连马蹄声都压不住。\n\n就在此时，旁边早茶摊上一个跑散帮的脚夫满脸惊魂未定地跑进驿院，端起凉茶猛灌两大口，压低嗓门急切道：“严帮主！盘虬岭南坡那段白雾沟昨夜出邪门事了！前面一支从漱玉集进山的私茶马帮，连人带十二匹骡马进雾后就没了动静，今早巡山猎户只在隘口捡着半截染血的马缰和几枚没见过的暗红花瓣，官府驿卒根本不敢往深山里钻！”\n\n院子里原本说笑的马帮伙计顿时鸦雀无声，几匹性子烈的滇马似也嗅出了不安，躁动地刨着石板。严铁山把旱烟锅在鞋底重重磕了磕，转头拍了拍{P}厚实的肩膀，沉声道：“这趟发往盘虬岭外漱玉集的茶药货耽误不得，误了交期全帮上下喝西北风。你眼尖腿快、又懂山道规矩，备好避瘴草药和家伙事儿，半个时辰后头队便发拔。”'
+    },
+    {
+      id: 'qinchuan_chencang_escort',
+      cat: 'jianghu',
+      title: '关陇风雪 · 铁马新镖',
+      tag: '秦川 · 陈仓铁马局 · 三生',
+      desc: '秦川陈仓铁马局新晋年轻镖师，随总镖头雷震关押走关陇寒道；倒春寒飞雪里，雍州武庠拉练号声震天，驿前白帝阁剑客借火歇脚，总镖头刚接下一趟发往暮霜集的急镖。',
+      prov: '秦川',
+      loc: '秦川 · 陈仓驿铁马局校场外官道',
+      locFaction: '陈仓铁马局',
+      faction: '陈仓铁马局',
+      role: '陈仓铁马局年轻镖师',
+      bgTpl: '{P}土生土长在秦川关中大地，嗓门爽利、性子耿直，十七岁投进名震关陇的「陈仓铁马局」当学徒趟子手，三年风雪压镖下来练出一副扛冻耐打的好身板，修为稳入三生，一杆《陈仓护镖枪》使得中规中矩，近身也练熟了几式《关陇开山刀》与雪地防滑的《踏冰稳桩步》。总镖头雷震关虽是脾气暴躁的关西铁汉，却最讲「人在镖在、绝不坑自家兄弟」的江湖信义；跟着镖局跑过雍州城北、暮霜集与陈仓古道后，{P}不仅正式在「镖师」行当里挂了号，也见惯了白帝阁白衣剑客踏雪过驿的清孤风姿与暮霜雪刀会汉子大碗喝酒的豪气。',
+      realm: 3,
+      silverLiang: '5',
+      weapon: '关西熟铁朴刀',
+      livelihood: '镖师',
+      arts: [
+        { name: '陈仓护镖枪', lineage: '馆传', kind: '枪棍', prof: '灵' },
+        { name: '关陇开山刀', lineage: '山传', kind: '刀', prof: '拙' },
+        { name: '踏冰稳桩步', lineage: '馆传', kind: '身法', prof: '拙' }
+      ],
+      sceneTpl: '元狩二年三月初一，江南早已细雨润柳，地处西北高寒的秦川却偏偏落下一场倒春寒细雪。凛冽山风卷着碎雪粒抽打在陈仓驿黄土夯筑的驿墙上，官道旁那面绣着「铁马」二字的玄黑镖旗被吹得猎猎作响。\n\n{P}裹紧羊皮短袄，将随身那柄厚背关西熟铁朴刀背紧在肩后，正和两三名镖局师兄一起往三辆大车车辕上捆扎防雪油布。远方官道上忽然传来整齐雄壮的操练喊杀声——那是雍州武庠山长秦岳带着关西武生们冒雪拉练回城，八尺白蜡杆大枪如林起伏，震得官道积雪微微发颤。\n\n驿馆门前热气腾腾的羊肉泡馍摊旁，两名身着素白滚貂边剑袍、背负寒铁长剑的年轻男女正牵马借炭盆烘手。单看那股清冷如雪岭寒松的气度，陈仓驿里无人不认得那是凌霄峰「白帝阁」下山办差的门人；而摊子另一角，卖馍老汉一边掰着干馍，一边压低嗓门冲几个车夫神神秘秘地念叨：“近半个月冻蛟岭那头邪乎得很，后半夜老听见冰谷里传出闷雷似的响动，连暮霜雪刀会那帮天不怕地不怕的刀客都不敢往北坡打猎了！”\n\n正说着，镖局大门「吱呀」拉开，络腮胡挂着雪霜的总镖头雷震关大步走出来，手里扬着一张盖了鲜红火漆的急镖保单，冲校场大吼一声：“儿郎们！刚接了雍州大药商一趟加急红镖——三车御寒药材与冬衣，五日内必须稳稳送到暮霜集接货栈！眼下雪道湿滑、冻蛟岭风声又不对，暮霜雪刀会那帮家伙近来脾气冲得很，这趟镖工钱加倍，但绝不是游山玩水的差事！”\n\n雷震关铜铃大眼一转，落在利落拴紧车绳的{P}身上，咧嘴一笑拍了拍镖车：“你小子手脚稳、刀枪都拿得出手，这趟头车押运算你一份。卯末便要插旗起镖，趁这半炷香工夫吃口热饭、把刀绳绑紧。”'
+    },
+    {
+      id: 'xuhai_zhaowu_scout',
+      cat: 'jianghu',
+      title: '大漠孤烟 · 昭武斥候',
+      tag: '徐海 · 昭武镇西军 · 四生',
+      desc: '西北昭武镇西军麾下年轻游骑斥候，常年出关巡哨赤草滩与戈壁荒原；春草初萌之际，大漠残阳下北元黑狼帐游骑频频现踪，老百户耿河递来半壶烧刀子与夜巡草图。',
+      prov: '徐海',
+      loc: '徐海 · 昭武关西门边军马市',
+      locFaction: '昭武镇西军',
+      faction: '昭武镇西军',
+      role: '昭武镇西军游骑斥候',
+      bgTpl: '{P}生在边荒军户之家，打小在徐海戈壁的狂风黄沙里摸爬滚打，十五岁投进总兵徐镇西麾下的「昭武镇西军」，因眼力奇准、马术娴熟被百户耿河挑进游骑斥候营。几年来跟着耿河在赤草滩、陶窑集与北元草场边缘数次与黑狼帐游骑搏命厮杀，硬生生在生死边缘磨进了四生境，一手《破朔横刀斩》大开大合、专劈皮甲，背上长弓更习得《昭武连珠箭》以备大漠奔射。边关苦寒，朝廷粮饷时常拖欠，军中弟兄们多靠彼此挡刀换命攒下过命交情；对关外赤草关东刀盟那些狂放豪客，镇西军平日虽互相提防，真到了北元铁骑叩关的时刻却也常并肩浴血。',
+      realm: 4,
+      silverLiang: '4',
+      weapon: '边军制式横刀',
+      livelihood: '暂不涉足',
+      arts: [
+        { name: '破朔横刀斩', lineage: '朝传', kind: '刀法', prof: '灵' },
+        { name: '昭武连珠箭', lineage: '朝传', kind: '弓弩', prof: '拙' }
+      ],
+      sceneTpl: '元狩二年三月初一，残阳如血，将西北无边无际的戈壁碎石滩染成一片苍凉铁红。徐海的春风里不见半点柔意，猎猎罡风卷着枯草与砂砾扑打在昭武关斑驳的夯土城墙上，城楼角楼里的铜铃发出沙哑低鸣。\n\n{P}勒住胯下满身尘土的青鬃边马，缓步穿过昭武关西门外喧嚣粗粝的边军马市。马市里混杂着刚换防下来的镇西军卒、运送粗盐铁锅的关内驼客，以及几名袒着半边皮袄、腰挎沉重阔刀的「赤草关东刀盟」豪客，烈酒的辛辣味与烤羊肉的焦香在风沙里飘出老远。\n\n马桩边，左肩曾挨过北元弯刀、嗓音粗哑的老百户耿河正蹲在地上拿枯枝画着防区草图。听见马蹄声，他抬起那张风霜刻满沟壑的脸，随手抛过来一只沉甸甸的牛皮酒囊：“回来得刚好，喝两口暖暖胃——里头是刚从陶窑集换来的烧刀子。”\n\n待{P}仰头灌下一口辣得喉咙冒火的烈酒，耿河神色骤然沉了下来，用枯枝重重点了点草图西北角标着「赤草滩」与「残剑轩」的方向：“开春草芽刚冒头，北元黑狼帐那边便安分不住了。昨日申时，西哨岗在十里外红柳林撞见五骑黑狼帐游骑探路，带队的好像还是草原上有名的狠角色，见咱们放箭也不恋战，掉头就往戈壁深处溜了。徐镇西总兵刚下死令，城内戒备提至甲等，严防蛮子趁夜绕道袭扰陶窑集粮道。”\n\n远处戈壁天际线渐次沉入暮蓝，几缕不知是牧民炊烟还是探马狼烟的细烟在狂风里斜斜扯断。耿河拍掉手上黄沙站起身，按住腰间磨得发亮的战刀柄望向{P}：“咱们斥候营今晚子时前得摸一趟关外三十里。箭囊战马点齐了，酒馆里那帮赤草滩的刀客也正喝在兴头上，天彻底黑透前咱们把风声和哨位一道摸清。”'
     }
   ];
 
+  const POV_META = {
+    second: { label: '第二人称（以「你」起幕）', short: '第二人称「你」' },
+    first: { label: '第一人称（以「我」起幕）', short: '第一人称「我」' },
+    third: { label: '第三人称（以主角姓名与「他/她」起幕）', short: '第三人称「他/她」' }
+  };
+
+  function esc(s) {
+    const AMP = String.fromCharCode(38);
+    return String(s == null ? '' : s)
+      .replace(/&/g, AMP + 'amp;')
+      .replace(/</g, AMP + 'lt;')
+      .replace(/>/g, AMP + 'gt;')
+      .replace(/"/g, AMP + 'quot;')
+      .replace(/'/g, AMP + '#39;');
+  }
+
   const st = {
-    mode: 'custom', // 'official' | 'custom'
-    officialId: 'xiangzhou_youth',
+    pov: 'second', // 'second' | 'first' | 'third'
+    presetCat: 'all', // 'all' | 'event' | 'growth' | 'jianghu'
+    appliedPresetId: null,
+    appliedSceneOnly: false,
+    presetExtraArts: [], // non-faction / tutor-granted canonical arts from applied preset
+    bgFromPreset: false,
+    sceneFromPreset: false,
+    customProv: null, // pinned opening province for sceneOnly event starts (decoupled from faction province!)
+    customLoc: null,
+    customLocFaction: null,
     step: 1,
     prov: '襄州',
     faction: '真武',
     realm: 1,
     pickedArts: {}, // name -> { art, prof: '拙'|'灵' }
-    silverId: 'mid',
     livelihood: '暂不涉足',
-    aiLook: true,
-    aiWeapon: true,
-    aiScene: true
+    deducing: false
   };
 
   const root = document.getElementById('ccRoot');
@@ -581,7 +1308,7 @@
     const raw = (WORLD_FACTIONS && WORLD_FACTIONS[prov]) || [];
     const list = raw.slice();
     list.push({
-      name: '散修', loc: PROV_STARTER_LOC[prov] || prov,
+      name: '江湖散人', loc: PROV_STARTER_LOC[prov] || prov,
       desc: '无门无派，自在行游十二州，习常见馆传架势，全凭机缘拜师或闯荡。',
       arts: SANXIU_ARTS
     });
@@ -593,9 +1320,26 @@
     return list.find(f => f.name === st.faction) || list[0];
   }
 
-  function ensureDefaultArt() {
+  function getAvailableArts() {
     const fac = getCurFactionObj();
-    const arts = (fac && fac.arts && fac.arts.length) ? fac.arts : SANXIU_ARTS;
+    const base = (fac && fac.arts && fac.arts.length) ? fac.arts : SANXIU_ARTS;
+    const seen = new Set();
+    const out = [];
+    (st.presetExtraArts || []).forEach(a => {
+      if (!seen.has(a.name)) { seen.add(a.name); out.push(a); }
+    });
+    base.forEach(a => {
+      if (!seen.has(a.name)) { seen.add(a.name); out.push(a); }
+    });
+    return out;
+  }
+
+  function ensureDefaultArt() {
+    if (st.realm === 0) {
+      st.pickedArts = {};
+      return;
+    }
+    const arts = getAvailableArts();
     const validNames = new Set(arts.map(a => a.name));
     Object.keys(st.pickedArts).forEach(k => { if (!validNames.has(k)) delete st.pickedArts[k]; });
     if (!Object.keys(st.pickedArts).length && arts.length) {
@@ -603,21 +1347,132 @@
     }
   }
 
+  function renderTplPov(tpl) {
+    if (!tpl) return '';
+    const gender = (document.getElementById('fGender') && document.getElementById('fGender').value) || '男';
+    const pronoun = st.pov === 'first' ? '我' : (st.pov === 'third' ? (gender === '女' ? '她' : '他') : '你');
+    return String(tpl).replace(/\{P\}/g, pronoun);
+  }
+
+  function refreshPresetPovFields() {
+    if (!st.appliedPresetId) return;
+    const pre = OFFICIAL_PRESETS.find(x => x.id === st.appliedPresetId);
+    if (!pre) return;
+    if (st.bgFromPreset && pre.bgTpl) {
+      document.getElementById('fBg').value = renderTplPov(pre.bgTpl);
+    }
+    if (st.sceneFromPreset && pre.sceneTpl) {
+      document.getElementById('fScene').value = renderTplPov(pre.sceneTpl);
+    }
+  }
+
+  function applyOfficialPreset(presetId) {
+    const pre = OFFICIAL_PRESETS.find(x => x.id === presetId);
+    if (!pre) return;
+    st.appliedPresetId = pre.id;
+    st.appliedSceneOnly = Boolean(pre.sceneOnly);
+
+    if (pre.sceneOnly) {
+      // Event-only opening: pin opening location & full sceneTpl, keep player's faction/realm/arts/background completely free!
+      st.customProv = pre.prov || null;
+      st.customLoc = pre.loc || null;
+      st.customLocFaction = pre.locFaction || null;
+      st.sceneFromPreset = Boolean(pre.sceneTpl);
+      document.getElementById('fScene').value = renderTplPov(pre.sceneTpl || '');
+    } else {
+      st.customProv = null;
+      st.prov = pre.prov;
+      st.customLoc = pre.loc || null;
+      st.customLocFaction = pre.locFaction || null;
+      st.faction = pre.faction;
+      st.realm = pre.realm;
+      st.livelihood = pre.livelihood || '暂不涉足';
+
+      // Map preset arts against canonical faction arts; preserve tutor-granted special arts in presetExtraArts!
+      st.pickedArts = {};
+      st.presetExtraArts = [];
+      if (pre.realm > 0 && Array.isArray(pre.arts)) {
+        const fac = getCurFactionObj();
+        const facArts = (fac && fac.arts) || [];
+        pre.arts.forEach(pa => {
+          const found = facArts.find(a => a.name === pa.name);
+          const artObj = found || {
+            name: pa.name, lineage: pa.lineage || '脉传', kind: pa.kind || '剑',
+            desc: pa.desc || '师承亲授独门武学。', special: pa.special || '师承特授'
+          };
+          if (!found) st.presetExtraArts.push(artObj);
+          st.pickedArts[artObj.name] = { art: artObj, prof: pa.prof || '拙' };
+        });
+      }
+
+      document.getElementById('fRole').value = pre.role || '';
+      st.bgFromPreset = true;
+      document.getElementById('fBg').value = renderTplPov(pre.bgTpl || '');
+
+      document.getElementById('fSilver').value = pre.silverLiang != null ? String(pre.silverLiang) : '';
+      document.getElementById('fWeapon').value = pre.weapon || '无';
+
+      st.sceneFromPreset = Boolean(pre.sceneTpl);
+      document.getElementById('fScene').value = renderTplPov(pre.sceneTpl || '');
+    }
+
+    const ban = document.getElementById('importBanner');
+    if (ban) {
+      ban.innerHTML = pre.sceneOnly
+        ? `已载入自由势力事件开局<strong>《${pre.title}》</strong>（起手地已定于 <strong>${pre.prov}·${pre.loc}</strong>，第四卷已导入完整开场白）。请在下方<strong>自由选择十二州任意门派势力、填写或推演你的出身来历与修为武学</strong>。`
+        : `已套用官方身世模板<strong>《${pre.title}》</strong>（${pre.tag}）。请填写名姓与形貌（或直接点「✦ 天道推演」现推后再改），第 2～4 卷所有已导入字段皆可自由二次修改。`;
+      ban.style.display = 'block';
+    }
+
+    const foldBadge = document.getElementById('officialFoldBadge');
+    if (foldBadge) {
+      foldBadge.textContent = `已套用《${pre.title}》 · 点击展开可切换其他开局`;
+    }
+
+    renderOfficial();
+    renderProvs();
+    renderFactions();
+    renderRealms();
+    renderArts();
+    renderSilverAndLiv();
+    updatePreview();
+    setStep(2);
+  }
+
   function renderOfficial() {
+    const fbar = document.getElementById('presetFilter');
+    if (fbar) {
+      fbar.innerHTML = '';
+      const cats = [
+        ['all', `全部十二州（${OFFICIAL_PRESETS.length}）`],
+        ['event', '自由势力 · 事件开局'],
+        ['growth', '名门 · 武庠 · 宫廷'],
+        ['jianghu', '边荒 · 市井 · 江湖']
+      ];
+      cats.forEach(([k, lbl]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cr-pill' + (st.presetCat === k ? ' sel' : '');
+        b.textContent = lbl;
+        b.addEventListener('click', () => { st.presetCat = k; renderOfficial(); });
+        fbar.appendChild(b);
+      });
+    }
     const g = document.getElementById('officialGrid');
     g.innerHTML = '';
     OFFICIAL_PRESETS.forEach(p => {
+      const pCat = p.cat || (p.id === 'cining_li_branch' || p.id === 'zhenwu_inner_sword' ? 'growth' : 'jianghu');
+      if (st.presetCat !== 'all' && pCat !== st.presetCat) return;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cr-preset' + (st.officialId === p.id ? ' sel' : '');
-      b.innerHTML = `<h4>${p.title}</h4><p>${p.desc}</p>`;
-      b.addEventListener('click', () => { st.officialId = p.id; renderOfficial(); });
+      b.className = 'cr-preset' + (st.appliedPresetId === p.id ? ' sel' : '');
+      const actTxt = st.appliedPresetId === p.id
+        ? '✓ 已导入 · 点此重新载入'
+        : (p.sceneOnly ? '载入此事件开场 · 自选势力 →' : '套用此身世入卷 →');
+      b.innerHTML = `<span class="cr-preset-meta${p.sceneOnly ? ' ev' : ''}">${p.tag}</span><h4>${p.title}</h4><p>${p.desc}</p><div class="cr-preset-act">${actTxt}</div>`;
+      b.addEventListener('click', () => applyOfficialPreset(p.id));
       g.appendChild(b);
     });
-    const soon = document.createElement('div');
-    soon.className = 'cr-preset soon';
-    soon.innerHTML = `<h4>更多官方身世 · 待谱写</h4><p>诸如名门嫡徒、边军斥候、江南医客等官方预设身世即将陆续纳入，敬请期待。</p>`;
-    g.appendChild(soon);
   }
 
   function renderProvs() {
@@ -630,6 +1485,12 @@
       b.textContent = p;
       b.addEventListener('click', () => {
         st.prov = p;
+        if (!st.appliedSceneOnly) {
+          st.customProv = null;
+          st.customLoc = null;
+          st.customLocFaction = null;
+        }
+        st.presetExtraArts = [];
         const fl = getFactionList(p);
         st.faction = fl[0].name;
         st.pickedArts = {};
@@ -638,6 +1499,11 @@
       });
       g.appendChild(b);
     });
+    const poemBox = document.getElementById('provPoemBox');
+    if (poemBox) {
+      const poem = PROV_POEMS[st.prov] || '';
+      poemBox.innerHTML = `<b>${st.prov} · 有诗云</b>「${poem}」`;
+    }
   }
 
   function renderFactions() {
@@ -652,12 +1518,23 @@
       b.innerHTML = `<div class="cr-fac-top"><span class="cr-fac-name">${f.name}</span><span class="cr-fac-loc">${f.loc || st.prov} · ${artCnt}门可习</span></div><p class="cr-fac-desc">${f.desc || ''}</p>`;
       b.addEventListener('click', () => {
         st.faction = f.name;
+        if (!st.appliedSceneOnly) {
+          st.customProv = null;
+          st.customLoc = null;
+          st.customLocFaction = null;
+        }
+        st.presetExtraArts = [];
         st.pickedArts = {};
         ensureDefaultArt();
         renderFactions(); renderArts(); updatePreview();
       });
       g.appendChild(b);
     });
+    const poemBox = document.getElementById('provPoemBox');
+    if (poemBox) {
+      const poem = PROV_POEMS[st.prov] || '';
+      poemBox.innerHTML = `<b>${st.prov} · 有诗云</b>「${poem}」`;
+    }
   }
 
   function renderRealms() {
@@ -668,7 +1545,7 @@
       b.type = 'button';
       b.className = 'cr-realm' + (st.realm === r.n ? ' sel' : '');
       b.innerHTML = `<b>${r.name}</b><span>${r.sub}</span>`;
-      b.addEventListener('click', () => { st.realm = r.n; renderRealms(); updatePreview(); });
+      b.addEventListener('click', () => { st.realm = r.n; ensureDefaultArt(); renderRealms(); renderArts(); updatePreview(); });
       bar.appendChild(b);
     });
   }
@@ -676,17 +1553,22 @@
   function renderArts() {
     ensureDefaultArt();
     const fac = getCurFactionObj();
-    const arts = (fac && fac.arts && fac.arts.length) ? fac.arts : SANXIU_ARTS;
-    document.getElementById('artsHeading').innerHTML = `${fac.name} · 可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局自定「拙」或「灵」（入世后凭悟机不锁境破关）</span>`;
     const box = document.getElementById('artList');
     box.innerHTML = '';
+    if (st.realm === 0) {
+      document.getElementById('artsHeading').innerHTML = `${fac.name} · 可习武学 <span class="cr-sub">未开脉者暂不可习</span>`;
+      box.innerHTML = `<div class="cr-unopened-box"><strong>未开脉 · 经脉未启</strong><br>凡俗未开脉之身尚无真气运转门派招架，故起手不携带门派武学；入世后可拜师开脉、实修破境，再逐一习得本门绝艺。</div>`;
+      return;
+    }
+    const arts = getAvailableArts();
+    document.getElementById('artsHeading').innerHTML = `${fac.name} · 可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局自定「拙」或「灵」</span>`;
     arts.forEach(a => {
       const picked = st.pickedArts[a.name];
       const row = document.createElement('div');
       row.className = 'cr-art-row' + (picked ? ' sel' : '');
       row.innerHTML = `
         <div class="cr-art-main">
-          <div><span class="cr-art-name">${picked ? '✓ ' : ''}${a.name}</span><span class="cr-art-meta">${a.lineage} · ${a.kind}</span></div>
+          <div><span class="cr-art-name">${picked ? '✓ ' : ''}${a.name}</span><span class="cr-art-meta">${a.lineage} · ${a.kind}${a.special ? ' · ' + a.special : ''}</span></div>
           <div class="cr-art-desc">${a.desc || ''}</div>
         </div>
         <div class="cr-prof-toggle" ${picked ? '' : 'style="opacity:.35;pointer-events:none;"'}>
@@ -718,16 +1600,6 @@
   }
 
   function renderSilverAndLiv() {
-    const sr = document.getElementById('silverRow');
-    sr.innerHTML = '';
-    SILVER_OPTS.forEach(o => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cr-pill' + (st.silverId === o.id ? ' sel' : '');
-      b.textContent = o.label;
-      b.addEventListener('click', () => { st.silverId = o.id; renderSilverAndLiv(); updatePreview(); });
-      sr.appendChild(b);
-    });
     const lr = document.getElementById('livRow');
     lr.innerHTML = '';
     LIVELIHOODS.forEach(l => {
@@ -738,209 +1610,1509 @@
       b.addEventListener('click', () => { st.livelihood = l; renderSilverAndLiv(); updatePreview(); });
       lr.appendChild(b);
     });
+    updateSilverHint();
   }
 
-  function renderSceneChips() {
-    const row = document.getElementById('sceneChips');
-    row.innerHTML = '';
-    SCENE_CHIPS.forEach(txt => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cr-pill';
-      b.textContent = txt.slice(0, 14) + '…';
-      b.title = txt;
-      b.addEventListener('click', () => {
-        st.aiScene = false;
-        syncAiToggles();
-        document.getElementById('fScene').value = txt;
-        updatePreview();
-      });
-      row.appendChild(b);
-    });
+  function parseSilverWen() {
+    const raw = document.getElementById('fSilver').value.trim();
+    if (!raw) return null;
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0) return null;
+    return Math.round(num * 1000);
   }
 
-  function syncAiToggles() {
-    const pairs = [
-      ['aiLookBtn', 'fLook', st.aiLook, '交给 AI 补全', '改为交给 AI'],
-      ['aiWeaponBtn', 'fWeapon', st.aiWeapon, '交给 AI 补全', '改为交给 AI'],
-      ['aiSceneBtn', 'fScene', st.aiScene, '交给 AI 拟定开局', '改为交给 AI']
-    ];
-    pairs.forEach(([bid, fid, isAi, onTxt, offTxt]) => {
-      const btn = document.getElementById(bid);
-      const inp = document.getElementById(fid);
-      btn.classList.toggle('on', isAi);
-      btn.textContent = isAi ? onTxt : offTxt;
-      inp.disabled = isAi;
-    });
+  function updateSilverHint() {
+    const el = document.getElementById('silverHint');
+    if (!el) return;
+    const wen = parseSilverWen();
+    if (wen == null) {
+      el.textContent = '当前留白：可点右上「✦ 天道推演」先定数，或留空交由首幕依身世写入 /主角/银两';
+    } else {
+      const liang = (wen / 1000).toFixed(2).replace(/\.?0+$/, '');
+      el.textContent = `折合岁录：${wen} 文（约 ${liang} 两银）`;
+    }
   }
 
   function collectPayload() {
-    if (st.mode === 'official') {
-      const pre = OFFICIAL_PRESETS.find(x => x.id === st.officialId) || OFFICIAL_PRESETS[0];
-      const name = document.getElementById('offName').value.trim() || '沈清舟';
-      const gender = document.getElementById('offGender').value;
-      return {
-        isOfficial: true, name, alias: '', gender, age: 18, birthMonth: 3,
-        prov: pre.prov, loc: pre.loc, faction: pre.faction, realm: pre.realm,
-        realmName: REALMS[pre.realm].name, silver: pre.silver, weapon: pre.weapon,
-        livelihood: pre.livelihood, arts: pre.arts,
-        look: null, scene: pre.scene, aiFields: ['形貌气度']
-      };
-    }
-    const name = document.getElementById('fName').value.trim() || '沈清舟';
+    const name = document.getElementById('fName').value.trim() || null;
     const alias = document.getElementById('fAlias').value.trim();
     const gender = document.getElementById('fGender').value;
     const age = Math.max(15, Math.min(45, Number(document.getElementById('fAge').value) || 18));
     const birthMonth = Number(document.getElementById('fBirthMonth').value) || 3;
-    const look = st.aiLook ? null : (document.getElementById('fLook').value.trim() || null);
-    const weapon = st.aiWeapon ? null : (document.getElementById('fWeapon').value.trim() || null);
-    const scene = st.aiScene ? null : (document.getElementById('fScene').value.trim() || null);
-    const sObj = SILVER_OPTS.find(x => x.id === st.silverId) || SILVER_OPTS[1];
-    const arts = Object.values(st.pickedArts).map(x => ({
+    const look = document.getElementById('fLook').value.trim() || null;
+    const role = document.getElementById('fRole').value.trim() || null;
+    const bg = document.getElementById('fBg').value.trim() || null;
+    const silver = parseSilverWen();
+    const weapon = document.getElementById('fWeapon').value.trim() || null;
+    const scene = document.getElementById('fScene').value.trim() || null;
+    const arts = st.realm === 0 ? [] : Object.values(st.pickedArts).map(x => ({
       name: x.art.name, lineage: x.art.lineage, kind: x.art.kind, prof: x.prof
     }));
     const aiFields = [];
-    if (!look) aiFields.push('形貌气度');
-    if (sObj.wen == null) aiFields.push('起手盘缠');
-    if (!weapon) aiFields.push('随身兵刃');
-    if (!scene) aiFields.push('开局情景');
+    if (!name) aiFields.push({ label: '名姓', path: '/主角/姓名' });
+    if (!look) aiFields.push({ label: '形貌气度', path: '正文描摹' });
+    if (!role) aiFields.push({ label: '势力内身份', path: '/主角/职阶' });
+    if (!bg) aiFields.push({ label: '背景来历与关系', path: '/主角/出身 与 /人物' });
+    if (silver == null) aiFields.push({ label: '起手银两', path: '/主角/银两' });
+    if (!weapon) aiFields.push({ label: '随身兵刃', path: '/主角/手持兵刃' });
+    if (!scene) aiFields.push({ label: '第一幕完整开场', path: '首幕正文(≥600字)' });
+    const openProv = st.customProv || st.prov;
     return {
-      isOfficial: false, name, alias, gender, age, birthMonth,
-      prov: st.prov, loc: PROV_STARTER_LOC[st.prov] || st.prov,
-      faction: st.faction, realm: st.realm, realmName: REALMS[st.realm].name,
-      silver: sObj.wen, weapon, livelihood: st.livelihood, arts,
+      pov: st.pov,
+      povLabel: (POV_META[st.pov] && POV_META[st.pov].label) || POV_META.second.label,
+      name, alias, gender, age, birthMonth,
+      prov: openProv,
+      factionProv: st.prov,
+      loc: st.customLoc || PROV_STARTER_LOC[openProv] || openProv,
+      locFaction: st.customLocFaction || '',
+      faction: st.faction, role, bg, realm: st.realm, realmName: REALMS[st.realm].name,
+      silver, weapon, livelihood: st.livelihood, arts,
       look, scene, aiFields
     };
   }
 
   function buildPromptText(p) {
-    const artStr = p.arts.map(a => `${a.name}（${a.lineage}·${a.kind}｜领悟度：${a.prof}）`).join('、');
+    const artStr = p.realm === 0
+      ? '未开脉（经脉未启，暂不携带门派武学）'
+      : p.arts.map(a => `${a.name}（${a.lineage}·${a.kind}｜领悟度：${a.prof}）`).join('、');
+    const silverStr = p.silver != null
+      ? `${p.silver}文（约 ${(p.silver / 1000).toFixed(2).replace(/\.?0+$/, '')} 两银）`
+      : '【天道推演：依身世门第拟定并写入 /主角/银两】';
+    const wpnStr = p.weapon == null
+      ? '【天道推演：依身世武学配发并写入 /主角/手持兵刃】'
+      : (p.weapon === '无' || p.weapon === '赤手空拳' ? '无（空手未佩兵刃）' : p.weapon);
     const lines = [
       `【入世卷·落印启程】`,
-      `名姓：${p.name}${p.alias ? '（字号：' + p.alias + '）' : ''}｜${p.gender}｜${p.age}岁（${p.birthMonth}月生）`,
-      `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}`,
+      `首幕开场人称：${p.povLabel}（仅规范本轮开场白视角；后续正文人称交由预设负责）`,
+      `名姓：${p.name || '【天道推演：依身世州府拟定名姓并写入 /主角/姓名】'}${p.alias ? '（字号：' + p.alias + '）' : ''}｜${p.gender}｜${p.age}岁（${p.birthMonth}月生）`,
+      `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}｜身份：${p.role || '【天道推演：拟定并写入 /主角/职阶】'}`,
       `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}`,
-      `盘缠与器物：${p.silver != null ? p.silver + '文（' + (p.silver/1000).toFixed(1).replace(/\.0$/,'') + '两）' : '【交给 AI 依身世定】'}｜兵刃：${p.weapon || '【交给 AI 依武学配】'}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜营生：' + p.livelihood + '（初入行）' : ''}`,
-      `形貌：${p.look || '【交给 AI 依身世气度自然描摹】'}`,
-      `开局情景：${p.scene || '【交给 AI 依所选州府、势力与元狩二年三月初一时令自然拟定第一幕】'}`,
-      p.aiFields.length ? `提示：以上标「交给 AI」的 ${p.aiFields.length} 项（${p.aiFields.join('、')}）请于本楼正文中顺势补全，并在文末 <UpdateVariable> 同步落账。` : `以上栏位已由玩家悉数定妥，请承接正式开篇并在文末 <UpdateVariable> 核实同步。`
+      `盘缠与器物：${silverStr}｜兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜营生：' + p.livelihood + '（初入行）' : ''}`,
+      `形貌气度：${p.look || '【天道推演：依身世气度自然描摹】'}`,
+      `背景来历与关系：${p.bg || '【天道推演：依所选州府与势力自然拟定来历并写入 /主角/出身】'}`,
+      `第一幕开局情景：${p.scene || '【天道推演：请依以上身世、所选州府风物、叙事人称与元狩二年三月初一时令，完整铺陈一篇不少于 600 字的古风武侠开卷首幕】'}`,
+      p.aiFields.length
+        ? `【天道推演与岁录同步指令】以上 ${p.aiFields.length} 项留白由天道推演补全（${p.aiFields.map(x => `${x.label}→${x.path}`).join('；')}），请于本楼正文中自然呈现，并在文末 ${'<' + 'UpdateVariable>'} 的 ${'<' + 'JSONPatch>'} 中逐项落账写入变量，不可遗漏。`
+        : `【岁录同步指令】以上全部栏位已由玩家亲手定妥，请承接上述开局情景正式展开第一幕（保持古风叙事与所选人称），并在文末 ${'<' + 'UpdateVariable>'} 核实同步。`
     ];
     return lines.join('\n');
   }
 
   function updatePreview() {
     const p = collectPayload();
-    const total = 10;
+    const total = 14;
     const aiN = p.aiFields.length;
     document.getElementById('aiCountBar').innerHTML = aiN
-      ? `你已亲手定下 <strong>${total - aiN}</strong> 项，另有 <strong>${aiN}</strong> 项（${p.aiFields.join('、')}）留给 AI 在第一楼开场里自然补全。`
-      : `全部 <strong>${total}</strong> 项皆已由你亲手定妥，第一楼将严格照此开篇。`;
+      ? `开场白人称：<strong>${POV_META[p.pov].short}</strong>（后续正文由预设负责） ｜ 已填妥 <strong>${total - aiN}</strong> 项，尚有 <strong>${aiN}</strong> 项留白（${p.aiFields.map(x => x.label).join('、')}）。你可以先点<strong>「✦ 一键推演全部留白」</strong>当场生成并自由修改，也可直接封卷交给首幕临场补全。`
+      : `开场白人称：<strong>${POV_META[p.pov].short}</strong>（后续正文由预设负责） ｜ 全部 <strong>${total}</strong> 项皆已落纸定妥，第一幕将严格照此开篇并核验岁录变量。`;
     document.getElementById('promptPreview').textContent = buildPromptText(p);
   }
 
   function setStep(n) {
     st.step = Math.max(1, Math.min(4, n));
-    const isOff = st.mode === 'official';
     document.querySelectorAll('.cr-tab').forEach(t => {
       const s = Number(t.dataset.step);
       t.classList.toggle('active', s === st.step);
-      t.classList.toggle('disabled', isOff && s > 1);
+      t.classList.remove('disabled');
     });
     document.querySelectorAll('.cr-sec').forEach(sec => {
       sec.classList.toggle('active', Number(sec.dataset.sec) === st.step);
     });
     document.getElementById('btnPrev').style.visibility = st.step === 1 ? 'hidden' : 'visible';
-    document.getElementById('btnNext').style.display = (isOff || st.step === 4) ? 'none' : 'inline-block';
-    document.getElementById('btnLaunch').style.display = (isOff || st.step === 4) ? 'inline-block' : 'none';
+    const footDed = document.getElementById('btnDeduceFoot');
+    if (footDed) {
+      footDed.style.display = st.step >= 2 ? 'inline-block' : 'none';
+      footDed.textContent = st.step === 2 ? '✦ 推演本卷留白' : (st.step === 3 ? '✦ 推演盘缠兵刃' : '✦ 一键推演全部留白');
+    }
+    document.getElementById('btnNext').style.display = st.step === 4 ? 'none' : 'inline-block';
+    document.getElementById('btnLaunch').style.display = st.step === 4 ? 'inline-block' : 'none';
     if (st.step === 4) updatePreview();
-  }
-
-  function setMode(m) {
-    st.mode = m;
-    document.getElementById('modeOfficial').classList.toggle('sel', m === 'official');
-    document.getElementById('modeCustom').classList.toggle('sel', m === 'custom');
-    document.getElementById('officialBox').style.display = m === 'official' ? 'block' : 'none';
-    setStep(1);
   }
 
   async function syncMvu(p) {
     try {
-      const host = window.parent || window;
-      const gv = typeof getVariables === 'function' ? getVariables : host.getVariables;
-      const rv = typeof replaceVariables === 'function' ? replaceVariables : host.replaceVariables;
-      if (typeof gv !== 'function' || typeof rv !== 'function') return false;
-      const vars = await gv({ type: 'chat' });
-      if (!vars || !vars.stat_data) return false;
-      const sd = vars.stat_data;
-      sd.时序 = Object.assign(sd.时序 || {}, { 出生月: p.birthMonth });
-      sd.所在 = Object.assign(sd.所在 || {}, { 州: p.prov, 具体地点: p.loc });
-      sd.主角 = sd.主角 || {};
-      sd.主角.姓名 = p.name;
-      sd.主角.性别 = p.gender;
-      sd.主角.年龄 = p.age;
-      sd.主角.势力 = p.faction;
-      sd.主角.出身 = p.faction === '散修' ? '江湖散修' : p.faction + '弟子';
-      if (p.silver != null) sd.主角.银两 = p.silver;
-      sd.主角.境界 = Object.assign(sd.主角.境界 || {}, { 境: p.realm, 阶段: '无', 主修招式: p.arts[0] ? p.arts[0].name : '' });
-      sd.主角.营生 = {};
-      if (p.livelihood && p.livelihood !== '暂不涉足') sd.主角.营生[p.livelihood] = '初入行';
-      if (p.weapon) sd.主角.手持兵刃 = { ID: 'starter_wpn', 名称: p.weapon, 类别: '剑', 品阶: '寻常', 伤害修正: 0, 耐久: 100 };
-      sd.主角.武学 = { 心法: {}, 招式: {}, 身法: {}, 秘艺: {} };
-      p.arts.forEach(a => {
-        if (a.kind === '身法') {
-          sd.主角.武学.身法[a.name] = { 传承: a.lineage, 熟练度: a.prof, 耗气: 4, 专长: '脱身' };
-        } else if (['暗器', '毒蛊', '音律', '易容', '点穴'].includes(a.kind)) {
-          sd.主角.武学.秘艺[a.name] = { 类别: a.kind, 传承: a.lineage, 熟练度: a.prof, 耗气: 5, 消耗物: '' };
-        } else {
-          const sty = ['拳脚', '刀', '剑', '枪棍', '奇门'].includes(a.kind) ? a.kind : '剑';
-          sd.主角.武学.招式[a.name] = { 流派: sty, 传承: a.lineage, 熟练度: a.prof, 耗气: 5, 路数: '稳健', 配套同源: false };
+      const host = safeHost();
+      const th = safeTH();
+      const mvu = (() => {
+        try { if (typeof Mvu !== 'undefined' && Mvu) return Mvu; } catch (_) {}
+        try { if (host && host.Mvu) return host.Mvu; } catch (_) {}
+        return null;
+      })();
+      const gv = typeof getVariables === 'function' ? getVariables : (th.getVariables || host.getVariables);
+      const rv = typeof replaceVariables === 'function' ? replaceVariables : (th.replaceVariables || host.replaceVariables);
+      const applyToStatData = (sd) => {
+        sd.时序 = Object.assign(sd.时序 || {}, { 出生月: p.birthMonth });
+        sd.所在 = Object.assign(sd.所在 || {}, {
+          州: p.prov,
+          具体地点: p.loc,
+          归属势力: p.locFaction || p.faction
+        });
+        sd.主角 = sd.主角 || {};
+        if (p.name) sd.主角.姓名 = p.name;
+        sd.主角.性别 = p.gender;
+        sd.主角.年龄 = p.age;
+        sd.主角.势力 = p.faction;
+        sd.主角.职阶 = p.role || '';
+        sd.主角.出身 = p.bg ? p.bg.slice(0, 120) : (p.faction === '江湖散人' ? '江湖散人' : p.faction + '弟子');
+        if (p.silver != null) sd.主角.银两 = p.silver;
+        sd.主角.境界 = Object.assign(sd.主角.境界 || {}, { 境: p.realm, 阶段: p.realm > 0 ? '初入' : '无', 主修招式: p.arts[0] ? p.arts[0].name : '' });
+        const NEXT_REALM_NAMES = ['一生·初入', '二生·初入', '三生·初入', '四生·初入', '五生·初入', '六生·初入', '七生·初入', '八生·初入', '玄一·初入', '玄二·初入', '玄三·初入', '天楼·初入', '绝巅已至'];
+        const nextTarget = NEXT_REALM_NAMES[Math.max(0, Math.min(12, Number(p.realm) || 0))] || '二生·初入';
+        sd.主角.破境 = {
+          下一目标: nextTarget,
+          目标条件: p.realm === 0
+            ? [
+                { 类型: '火候', 内容: '习得入门吐纳或强身架势以感应气血', 状态: '未完成' },
+                { 类型: '试锋', 内容: '历经一次实战或拜师入门考校', 状态: '未完成' },
+                { 类型: '契机', 内容: '打通首脉正式踏入一生武道', 状态: '未完成' }
+              ]
+            : (p.realm >= 6
+              ? [
+                  { 类型: '火候', 内容: '主修招式参悟至「意」以引动气脉', 状态: '未完成' },
+                  { 类型: '试锋', 内容: '历经一场强敌实战斗法验明锋芒', 状态: '未完成' },
+                  { 类型: '契机', 内容: '习得高阶运劲或玄经法门凝束真气', 状态: '未完成' }
+                ]
+              : [
+                  { 类型: '火候', 内容: '打磨基础吐纳与主修招式至稳实', 状态: '未完成' },
+                  { 类型: '试锋', 内容: '历经一次实打实的同境或江湖切磋交锋', 状态: '未完成' },
+                  { 类型: '契机', 内容: '亲历一桩地方风波或得前辈点拨气脉', 状态: '未完成' }
+                ]),
+          已完成里程碑: []
+        };
+        sd.主角.营生 = {};
+        if (p.livelihood && p.livelihood !== '暂不涉足') sd.主角.营生[p.livelihood] = '初入行';
+        if (p.weapon === '无' || p.weapon === '赤手空拳') {
+          sd.主角.手持兵刃 = null;
+        } else if (p.weapon) {
+          const wCat = /刀/.test(p.weapon) ? '刀' : (/枪|棍|棒|戟/.test(p.weapon) ? '枪棍' : (/扇|鞭|笔|钩|刺|弩|弓/.test(p.weapon) ? '奇门' : '剑'));
+          sd.主角.手持兵刃 = { ID: 'starter_wpn', 名称: p.weapon, 类别: wCat, 品阶: '寻常', 伤害修正: 0, 耐久: 100 };
         }
-      });
-      await rv(vars, { type: 'chat' });
-      return true;
+        const VALID_LINEAGES = ['馆传', '山传', '脉传', '朝传', '蕴意', '心传'];
+        const normLineage = (raw) => {
+          const s = String(raw || '').trim();
+          for (const v of VALID_LINEAGES) { if (s.startsWith(v)) return v; }
+          return '馆传';
+        };
+        sd.主角.武学 = { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
+        if (p.realm > 0) {
+          p.arts.forEach(a => {
+            const lin = normLineage(a.lineage);
+            const k = String(a.kind || '');
+            if (/运劲|吐纳|玄经/.test(k)) {
+              sd.主角.武学.运劲与玄经[a.name] = { 类别: /玄经/.test(k) ? '玄经' : '运劲', 领悟度: a.prof, 特质: '凝气行脉' };
+            } else if (/身法|步法|轻功|身/.test(k)) {
+              sd.主角.武学.身法[a.name] = { 传承: lin, 领悟度: a.prof, 耗气: 4, 专长: '脱身' };
+            } else if (/(?:暗器|毒蛊|音律|易容|点穴|医|毒|琴|笛|机括)/.test(k)) {
+              const mCat = /点穴/.test(k) ? '点穴' : (/毒|蛊|医/.test(k) ? '毒蛊' : (/音|琴|笛/.test(k) ? '音律' : (/易容/.test(k) ? '易容' : '暗器')));
+              sd.主角.武学.秘艺[a.name] = { 类别: mCat, 传承: lin, 领悟度: a.prof, 耗气: 5, 消耗物: '' };
+            } else {
+              const sty = /刀/.test(k) ? '刀'
+                : (/剑/.test(k) ? '剑'
+                : (/枪|棍|棒|戟|长兵|重兵|阵/.test(k) ? '枪棍'
+                : (/拳|掌|指|腿|擒拿|爪/.test(k) ? '拳脚' : '奇门')));
+              sd.主角.武学.招式[a.name] = { 流派: sty, 传承: lin, 领悟度: a.prof, 耗气: 5, 路数: '稳健', 配套同源: false };
+            }
+          });
+        }
+      };
+
+      let anyOk = false;
+      // 1. 优先同步 MVU 0 楼/最新楼层变量（让第一幕模型立刻看到准确开局州府、势力与姓名）
+      if (mvu && typeof mvu.getMvuData === 'function' && typeof mvu.replaceMvuData === 'function') {
+        try {
+          const opt = { type: 'message', message_id: 'latest' };
+          const mdata = await mvu.getMvuData(opt);
+          if (mdata && mdata.stat_data) {
+            applyToStatData(mdata.stat_data);
+            await mvu.replaceMvuData(mdata, opt);
+            anyOk = true;
+          }
+        } catch (_) {}
+      }
+      // 2. 同步 message:latest 与 chat 作用域兜底
+      if (typeof gv === 'function' && typeof rv === 'function') {
+        for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
+          try {
+            const vars = await gv(opt);
+            if (vars && vars.stat_data) {
+              applyToStatData(vars.stat_data);
+              await rv(vars, opt);
+              anyOk = true;
+            }
+          } catch (_) {}
+        }
+      }
+      return anyOk;
     } catch (e) { return false; }
   }
 
-  document.getElementById('modeOfficial').addEventListener('click', () => setMode('official'));
-  document.getElementById('modeCustom').addEventListener('click', () => setMode('custom'));
+  document.querySelectorAll('.cr-pov-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      st.pov = btn.dataset.pov;
+      document.querySelectorAll('.cr-pov-btn').forEach(b => b.classList.toggle('sel', b === btn));
+      refreshPresetPovFields();
+      updatePreview();
+    });
+  });
+  document.getElementById('btnStartBlank').addEventListener('click', () => {
+    st.appliedPresetId = null;
+    st.appliedSceneOnly = false;
+    st.presetExtraArts = [];
+    st.bgFromPreset = false;
+    st.sceneFromPreset = false;
+    st.customProv = null;
+    st.customLoc = null;
+    st.customLocFaction = null;
+    const ban = document.getElementById('importBanner');
+    if (ban) ban.style.display = 'none';
+    const foldBadge = document.getElementById('officialFoldBadge');
+    if (foldBadge) foldBadge.textContent = '点击展开浏览 · 套用后第 2～4 卷仍可任意修改';
+    renderOfficial();
+    renderArts();
+    setStep(2);
+  });
   document.querySelectorAll('.cr-tab').forEach(t => t.addEventListener('click', () => setStep(Number(t.dataset.step))));
   document.getElementById('btnPrev').addEventListener('click', () => setStep(st.step - 1));
   document.getElementById('btnNext').addEventListener('click', () => setStep(st.step + 1));
 
-  document.getElementById('aiLookBtn').addEventListener('click', () => { st.aiLook = !st.aiLook; syncAiToggles(); updatePreview(); });
-  document.getElementById('aiWeaponBtn').addEventListener('click', () => { st.aiWeapon = !st.aiWeapon; syncAiToggles(); updatePreview(); });
-  document.getElementById('aiSceneBtn').addEventListener('click', () => { st.aiScene = !st.aiScene; syncAiToggles(); updatePreview(); });
+  function showStatus(text, isErr) {
+    const box = document.getElementById('crStatus');
+    if (!box) return;
+    box.textContent = text || '';
+    box.style.color = isErr ? 'var(--c-red)' : 'var(--c-cel)';
+    box.style.display = text ? 'block' : 'none';
+  }
 
-  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fWeapon', 'fScene', 'offName', 'offGender'].forEach(id => {
+  function findGenerateRaw() {
+    try {
+      const host = safeHost();
+      const th = safeTH();
+      if (typeof generateRaw === 'function') return generateRaw;
+      if (typeof th.generateRaw === 'function') return th.generateRaw.bind(th);
+      if (typeof host.generateRaw === 'function') return host.generateRaw;
+    } catch (e) {}
+    return null;
+  }
+
+  function refreshDeduceEngineBanner() {
+    const note = document.getElementById('deduceEngineNote');
+    if (!note) return;
+    const hasAi = Boolean(findGenerateRaw());
+    note.innerHTML = hasAi
+      ? '<strong>✦ 天道推演（已连通当前酒馆模型）</strong>：点击单栏「✦ 天道推演」或一键推演，将静默调用当前模型生成并<strong>直接填入表单供你修改</strong>；亦可点「⚡ 本地瞬息拟稿」零等待出稿。'
+      : '<strong>⚡ 天道推演（当前为本地古风引擎）</strong>：点击单栏或一键推演即可瞬息生成并<strong>直接填入表单供你修改</strong>；导入酒馆后将自动优先连通当前模型实时推演。';
+  }
+
+  const SURNAMES = ['沈','陆','顾','谢','周','林','苏','贺','温','姜','裴','岑','孟','楚','杜','魏','严','程','许','江','傅','秦','韩','梁','叶','季','薛','纪'];
+  const MALE_GIVEN = ['砚书','清川','知行','景和','明远','长风','子安','寒舟','青崖','泊舟','临川','修远','南乔','怀瑾','承泽','云深','扶摇','枕流','松雪','听澜','望舒','玄清','知微','暮川'];
+  const FEMALE_GIVEN = ['清沅','明月','疏影','晚晴','知夏','云舒','素问','青黛','若水','微澜','寒露','映雪','南枝','秋水','扶疏','枕月','霜华','芷若','景宁','归鸿','轻舟','舒窈','沉璧','书瑶'];
+  const FIELD_LABELS = { name: '名姓', look: '形貌气度', role: '势力内身份', bg: '背景来历', silver: '起手银两', weapon: '随身兵刃', scene: '第一幕开场白' };
+  const FIELD_INPUT_IDS = { name: 'fName', look: 'fLook', role: 'fRole', bg: 'fBg', silver: 'fSilver', weapon: 'fWeapon', scene: 'fScene' };
+
+  function pickOne(arr, avoid) {
+    if (!arr || !arr.length) return '';
+    if (arr.length === 1) return arr[0];
+    let cand = arr[Math.floor(Math.random() * arr.length)];
+    if (avoid && cand === avoid) cand = arr[(arr.indexOf(cand) + 1) % arr.length];
+    return cand;
+  }
+
+  function localDeduceField(field, p) {
+    const fac = getCurFactionObj();
+    const facName = p.faction || '江湖散人';
+    const facDesc = (fac && fac.desc) || '江湖行事各有规矩。';
+    const curVal = (document.getElementById(FIELD_INPUT_IDS[field]) && document.getElementById(FIELD_INPUT_IDS[field]).value.trim()) || '';
+    const artNames = (p.arts || []).map(a => `《${a.name}》`).join('与');
+    const firstArt = (p.arts && p.arts[0]) || null;
+    const pronoun = p.pov === 'first' ? '我' : (p.pov === 'third' ? (p.gender === '女' ? '她' : '他') : '你');
+
+    if (field === 'name') {
+      const pool = p.gender === '女' ? FEMALE_GIVEN : MALE_GIVEN;
+      for (let i = 0; i < 8; i++) {
+        const nm = pickOne(SURNAMES) + pickOne(pool);
+        if (nm !== curVal) return nm;
+      }
+      return pickOne(SURNAMES) + pickOne(pool);
+    }
+    if (field === 'look') {
+      const isF = p.gender === '女';
+      const hair = isF
+        ? pickOne(['乌发以素木簪松松挽起，鬓边垂落几缕碎发', '青丝束成利落高马尾，发梢缠着一寸竹青发带', '黑发编作半垂云髻，斜插一根旧白玉细簪'])
+        : pickOne(['黑发以青布发带高束，额角微露几分少年英气', '乌发随意束在脑后，眉峰利落，眼底藏着一层沉静', '鬓发修剪得干净齐整，身形清瘦却站姿稳沉']);
+      const dress = /真武|玉真|道/.test(facName)
+        ? '常着一袭洗得微白的藏青云纹道袍，袖口束得齐整'
+        : (/武庠|军|阁|卫|司|监/.test(facName)
+          ? '一身玄青窄袖劲装，腰束牛皮革带，举止带着几分干练'
+          : (/山庄|世家|李氏|陆氏|楼/.test(facName)
+            ? '穿一领素雅细绸青衫，衣襟绣着几道暗云纹，不事张扬'
+            : '一身耐脏的烟青粗布行装，裤脚沾着些许道途风尘'));
+      const trait = pickOne([
+        '右手虎口留着一层常年练武磨出的薄茧，说话不急不躁。',
+        '眼神沉稳克制，遇事少露惊慌，说话爱直来直去。',
+        '身手轻快利落，眉眼间带着几分山野间的舒朗与警觉。',
+        '神色平淡寡言，唯有谈及兵刃与是非时目光格外清亮。'
+      ]);
+      return `${hair}，${dress}；${trait}`;
+    }
+    if (field === 'role') {
+      const r = Number(p.realm || 0);
+      if (facName === '江湖散人') {
+        return r <= 1 ? `${p.prov}市井初出游侠` : (r <= 3 ? `独行${p.prov}的江湖游侠` : `小有名气的${p.prov}散人好手`);
+      }
+      if (/武庠|武成监/.test(facName)) {
+        return r <= 1 ? `${facName}新入在册武生` : (r <= 3 ? `${facName}在册武生` : `${facName}拔尖优等武生`);
+      }
+      if (/军|卫/.test(facName)) {
+        return r <= 2 ? `${facName}年轻军卒` : (r <= 4 ? `${facName}游骑斥候` : `${facName}精锐队正`);
+      }
+      if (/帮|盟|寨|局|会/.test(facName)) {
+        return r <= 1 ? `${facName}外堂新进伙计` : (r <= 3 ? `${facName}外堂干练好手` : `${facName}执事骨干`);
+      }
+      if (/李氏|陆氏|世家|庄/.test(facName)) {
+        return r <= 2 ? `${facName}旁支年轻子弟` : `${facName}外院护院门客`;
+      }
+      if (/司玄阁/.test(facName)) {
+        return r <= 3 ? '司玄阁基层密探校尉' : '司玄阁巡阁暗桩';
+      }
+      return r <= 1 ? `${facName}外门新晋弟子` : (r <= 3 ? `${facName}内门弟子` : `${facName}得力内门好手`);
+    }
+    if (field === 'silver') {
+      const base = /李氏|陆氏|商|楼|山庄/.test(facName) ? 10 : (/武庠|阁|监/.test(facName) ? 4.5 : (facName === '江湖散人' ? 3 : 5));
+      const bonus = Number(p.realm || 0) * 1.2 + Math.floor(Math.random() * 4) * 0.5;
+      return String(Number((base + bonus).toFixed(1)));
+    }
+    if (field === 'weapon') {
+      if (p.realm === 0) return pickOne(['无', '防身熟铁短匕', '硬木枣核棍']);
+      const k = firstArt ? String(firstArt.kind || '') : '';
+      if (/刀/.test(k)) return pickOne(['百炼雁翎长刀', '厚背关西朴刀', '玄铁短柄弯刀']);
+      if (/枪|棍|棒|戟/.test(k)) return pickOne(['包铁白蜡齐眉棍', '熟铁红缨点钢枪', '乌木铁箍长棍']);
+      if (/拳|掌|指|擒拿|腿/.test(k)) return pickOne(['缠手牛皮护腕', '无', '精钢指虎护手']);
+      if (/奇门|扇|鞭|暗器|毒|音/.test(k)) return pickOne(['乌木折骨铁扇', '精钢点穴判官笔', '牛筋熟铁九节鞭']);
+      return pickOne([`${facName === '江湖散人' ? '寻常' : facName + '制式'}青钢长剑`, '松纹精铁细剑', '素鞘长剑']);
+    }
+    if (field === 'bg') {
+      const roleStr = p.role || localDeduceField('role', p);
+      const artClause = p.realm === 0
+        ? '至今尚未开脉，只凭一股韧劲打熬筋骨，正盼着寻得良师机缘正式踏入武道'
+        : `历经数载苦修，已稳步踏入${p.realmName}，将${artNames || '入门架势'}练得颇为顺手`;
+      return `${pronoun}生于${p.prov}寻常人家，少时见惯州府市井百态与江湖风波，性子比同龄人多了几分沉稳。机缘巧合之下，${pronoun}以「${roleStr}」之身立足${facName === '江湖散人' ? p.prov + '江湖' : facName}（${facDesc.replace(/[。！]$/, '')}），${artClause}。平日里与街坊旧识或同门长辈往来守分寸、重信诺；元狩二年开春，大景风云榜放榜在即，${p.prov}地界暗流微动，${pronoun}也迎来了真正踏入江湖深水的一步。`;
+    }
+    if (field === 'scene') {
+      const roleStr = p.role || localDeduceField('role', p);
+      const wpnStr = p.weapon && p.weapon !== '无' ? `随身携着${p.weapon}` : '双手空空，只凭一身筋骨应敌';
+      const poem = PROV_POEMS[p.prov] || '';
+      const artClause = p.realm === 0
+        ? '虽然尚未正式开脉，早间仍在院角扎了半个时辰马步，额角渗出一层薄汗。'
+        : `清早刚借着寒气走完一趟${artNames || '晨课招架'}，气息收归丹田，虎口仍残留着练武后的温热。`;
+      return [
+        `元狩二年三月初一，清明早春的晨雾还未从${p.prov}地界散尽。${p.loc}青石街巷湿漉漉地泛着冷光，早点摊揭开木笼，米粥与茶汤的暖香混着潮润草木气漫过屋檐。`,
+        `${pronoun}作为${facName === '江湖散人' ? '行游此地的江湖散人' : facName + '的' + roleStr}，${wpnStr}，${artClause}${poem ? `远望街外山川烟色，恰应了本地人常念的那句「${poem.split('。')[0]}」。` : ''}`,
+        `今日正是三月初一，大景风云榜春季放榜的风声一早便在茶楼酒肆间传开。临街茶棚里三五江湖客正压低嗓门议论各州动静，桌角压着几张刚从州府衙门抄来的海捕悬赏与集市告示，人群里不时有人朝巷口张望，神色各异。`,
+        `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的马蹄与脚步声，一名神色匆忙的熟面孔穿过雾气径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。早春的微风掠过檐角铜铃，${p.loc}平静了一冬的清晨，便在这一刻悄然掀开了序幕。`
+      ].join('\n\n');
+    }
+    return '';
+  }
+
+  function cleanAiText(raw) {
+    const f = String.fromCharCode(96, 96, 96);
+    let s = String(raw || '').trim();
+    if (s.startsWith(f)) {
+      s = s.replace(new RegExp('^' + f + '(?:json|text|markdown)?\\s*', 'i'), '');
+    }
+    if (s.endsWith(f)) {
+      s = s.slice(0, -3);
+    }
+    return s.trim();
+  }
+
+  function flashInput(id) {
     const el = document.getElementById(id);
-    if (el) { el.addEventListener('input', updatePreview); el.addEventListener('change', updatePreview); }
+    if (!el) return;
+    el.classList.remove('cr-flash');
+    void el.offsetWidth;
+    el.classList.add('cr-flash');
+  }
+
+  function applyDeducedValues(values, sourceLabel) {
+    const appliedLabels = [];
+    Object.keys(values).forEach(k => {
+      const val = values[k];
+      const id = FIELD_INPUT_IDS[k];
+      const el = id ? document.getElementById(id) : null;
+      if (!el || val == null || String(val).trim() === '') return;
+      el.value = String(val).trim();
+      if (k === 'bg') st.bgFromPreset = false;
+      if (k === 'scene') st.sceneFromPreset = false;
+      flashInput(id);
+      appliedLabels.push(FIELD_LABELS[k] || k);
+    });
+    updateSilverHint();
+    updatePreview();
+    if (appliedLabels.length) {
+      showStatus(`✦ 已由${sourceLabel}推演落纸（${appliedLabels.join('、')}）——结果已填入上方框中，可任意二次修改，不满意可再点一次重演。`, false);
+    }
+  }
+
+  // ── 天道推演按需世界书读取（精准只读总纲/所在州府/所选势力/提及人物，严守防剧透红线）──
+  let deduceWbCache = { name: '', entries: null };
+  const SECRET_CHAR_SURFACE = {
+    '姜无断': '姜无断（明面）：江南素以高义闻名的无门派游侠儒侠，言谈温润好替人解围。',
+    '崔衡之': '崔衡之（明面）：衍圣书院清名儒雅的宿儒先生，谈吐博雅。',
+    '江照野': '江照野（明面）：巴蜀青城剑派声名清朗的资深剑客。',
+    '李衡岳': '李衡岳（明面）：河洛李氏稳重持礼的族中宿老。',
+    '李空厌': '李空厌（明面）：深藏不露的隐世高人，极少在江湖露面。',
+    '公子阙': '公子阙（明面）：行踪缥缈的江湖隐客。',
+    '阴重华': '阴重华（明面）：常年独行西北荒原的冷峻高人。',
+    '戚梦洲': '戚梦洲（明面）：大景武成监威望素著的资深教官。',
+    '沈知白': '沈知白（明面）：温和守礼的游学文士。',
+    '曹寂': '曹寂（明面）：大景内廷谨小慎微的低阶老宦官。',
+    '七时': '七时（明面）：杭州城内精明热情的客栈东家。',
+    '绯夜玥': '绯夜玥（明面）：西域来客，行踪神秘。',
+    '李雾月': '李雾月（明面）：姑苏平江坊素月医庐的白发女大夫，天生白化畏日，医术高明、性情清冷克制。'
+  };
+
+  function sanitizeWbForDeduce(raw, maxLen) {
+    if (!raw) return '';
+    let s = String(raw)
+      .replace(/<%[\s\S]*?%>/g, '')
+      .replace(/[（(][^）)\n]*(?:绝密|隐秘过往|蛰龙会|暗桩|严禁[^）)\n]*泄密)[^）)\n]*[）)]/g, '')
+      .split(/\r?\n/)
+      .filter(line => !/(?:绝密|隐秘过往|蛰龙会|暗桩|严禁向主角泄密|严禁未查实前泄密|两套面皮|冷酷棋账)/.test(line))
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (maxLen && s.length > maxLen) {
+      s = s.slice(0, maxLen).trim() + '…';
+    }
+    return s;
+  }
+
+  async function loadPrimaryWbEntriesForDeduce() {
+    try {
+      const host = safeHost();
+      const th = safeTH();
+      const getNames = typeof getCharWorldbookNames === 'function'
+        ? getCharWorldbookNames
+        : (th.getCharWorldbookNames || host.getCharWorldbookNames || null);
+      const getWb = typeof getWorldbook === 'function'
+        ? getWorldbook
+        : (th.getWorldbook || host.getWorldbook || null);
+      if (typeof getNames !== 'function' || typeof getWb !== 'function') return [];
+      const bind = await withTimeout(Promise.resolve(getNames('current')), 1200, null);
+      const primary = (bind && typeof bind.primary === 'string' && bind.primary.trim())
+        || (bind && Array.isArray(bind.additional) && bind.additional[0]) || '';
+      if (!primary) return [];
+      if (deduceWbCache.name === primary && Array.isArray(deduceWbCache.entries)) {
+        return deduceWbCache.entries;
+      }
+      const list = await withTimeout(Promise.resolve(getWb(primary)), 1800, null);
+      if (Array.isArray(list) && list.length) {
+        deduceWbCache = { name: primary, entries: list };
+        return list;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  async function fetchDeduceWorldbookContext(p, targetFields) {
+    const entries = await loadPrimaryWbEntriesForDeduce();
+    if (!entries.length) return { text: '', matchedNames: [] };
+
+    const byName = new Map();
+    const charEntries = [];
+    for (const e of entries) {
+      if (!e || typeof e !== 'object') continue;
+      const nm = String(e.name || e.comment || '').trim();
+      if (!nm) continue;
+      byName.set(nm, String(e.content || ''));
+      if (nm.startsWith('人物详情_')) {
+        const cn = nm.slice('人物详情_'.length).trim();
+        if (cn.length >= 2) charEntries.push({ charName: cn, entryName: nm, content: String(e.content || '') });
+      }
+    }
+
+    const isLong = targetFields.includes('scene') || targetFields.includes('bg') || targetFields.length >= 3;
+    const chunks = [];
+    const matchedNames = [];
+    const addEntry = (entryName, maxLen) => {
+      if (!byName.has(entryName)) return;
+      const cleaned = sanitizeWbForDeduce(byName.get(entryName), maxLen);
+      if (!cleaned) return;
+      chunks.push(`【${entryName}】\n${cleaned}`);
+      matchedNames.push(entryName);
+    };
+
+    if (isLong) {
+      addEntry('世界观_大景世情与物价', 520);
+      addEntry('世界观_武道十三境总纲', 420);
+    }
+
+    // 所在州府风土
+    addEntry(`区域详情_${p.prov}`, isLong ? 880 : 520);
+
+    // 所选势力详情（江湖散人则带本州势力人名概览）
+    if (p.faction && p.faction !== '江湖散人') {
+      addEntry(`势力详情_${p.faction}`, isLong ? 1250 : 820);
+    } else {
+      addEntry(`势力人名_${p.prov}`, isLong ? 550 : 420);
+    }
+    if (isLong && p.locFaction && p.locFaction !== p.faction && p.locFaction !== '江湖散人' && p.locFaction !== '大景皇室') {
+      addEntry(`势力详情_${p.locFaction}`, 520);
+    }
+
+    // 汴京/官学/朝堂/边军类开局额外带上朝廷官场要点
+    if (isLong && (p.prov === '汴京' || /武庠|武成监|皇室|朝|军|司玄|国舅/.test((p.faction || '') + (p.locFaction || '') + (p.role || '')))) {
+      addEntry('世界观_大景朝廷与官场', 460);
+    }
+
+    // 长文本推演时：自动匹配已填背景/身份中明确提及的最多 2 位 NPC（严格执行反剧透）
+    if (isLong) {
+      const hay = `${p.role || ''} ${p.bg || ''} ${p.scene || ''}`;
+      let npcCount = 0;
+      const seenNpc = new Set();
+      for (const secretName of Object.keys(SECRET_CHAR_SURFACE)) {
+        if (npcCount >= 2) break;
+        if (hay.includes(secretName) && !seenNpc.has(secretName)) {
+          seenNpc.add(secretName);
+          chunks.push(`【人物公开印象_${secretName}】\n${SECRET_CHAR_SURFACE[secretName]}`);
+          matchedNames.push(`人物_${secretName}(公开)`);
+          npcCount++;
+        }
+      }
+      for (const ce of charEntries) {
+        if (npcCount >= 2) break;
+        if (seenNpc.has(ce.charName) || SECRET_CHAR_SURFACE[ce.charName]) continue;
+        if (hay.includes(ce.charName)) {
+          const cleaned = sanitizeWbForDeduce(ce.content, 420);
+          if (cleaned) {
+            seenNpc.add(ce.charName);
+            chunks.push(`【${ce.entryName}】\n${cleaned}`);
+            matchedNames.push(ce.entryName);
+            npcCount++;
+          }
+        }
+      }
+    }
+
+    return { text: chunks.join('\n\n'), matchedNames };
+  }
+
+  async function runDeduce(fields, opts) {
+    const preferLocal = Boolean(opts && opts.preferLocal);
+    const triggerBtn = opts && opts.triggerBtn;
+    if (st.deducing) {
+      showStatus('天道正在推演中，请稍候片刻…', false);
+      return;
+    }
+    const targetFields = (fields || []).filter(f => FIELD_INPUT_IDS[f]);
+    if (!targetFields.length) {
+      showStatus('当前各项留白皆已填妥；若想重推某一项，请直接点该栏右上角「✦ 天道推演」。', false);
+      return;
+    }
+
+    st.deducing = true;
+    const oldText = triggerBtn ? triggerBtn.textContent : '';
+    if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '推演中…'; }
+    const p = collectPayload();
+    const genRaw = preferLocal ? null : findGenerateRaw();
+
+    try {
+      // 只有起手银两一项且无长文本时，或明确要求本地瞬息拟稿，或不在酒馆宿主中 -> 0ms 本地古风引擎直接出稿
+      const useAi = Boolean(genRaw) && !(targetFields.length === 1 && targetFields[0] === 'silver');
+      if (!useAi) {
+        const out = {};
+        const working = Object.assign({}, p);
+        targetFields.forEach(f => {
+          out[f] = localDeduceField(f, working);
+          if (f === 'name') working.name = out[f];
+          if (f === 'role') working.role = out[f];
+          if (f === 'weapon') working.weapon = out[f];
+          if (f === 'bg') working.bg = out[f];
+        });
+        applyDeducedValues(out, preferLocal ? '本地古风引擎（瞬息拟稿）' : '本地古风引擎');
+        return;
+      }
+
+      const wbCtx = await fetchDeduceWorldbookContext(p, targetFields);
+      const wbHint = wbCtx.matchedNames.length ? `｜已按需载入世界书：${wbCtx.matchedNames.join('、')}` : '';
+      showStatus(`✦ 正在连通当前酒馆模型静默推演（${targetFields.map(f => FIELD_LABELS[f]).join('、')}${wbHint}），推演后将直接填回框中供你修改…`, false);
+      const fac = getCurFactionObj();
+      const artStr = p.realm === 0 ? '未开脉' : (p.arts || []).map(a => `${a.name}(${a.lineage}·${a.kind}·${a.prof})`).join('、');
+      const contextLines = [
+        `世界观：大景朝元狩二年三月初一（清明早春），纯古风武侠江湖。`,
+        `开场人称：${p.povLabel}`,
+        `主角基础：性别=${p.gender}，年龄=${p.age}岁，生辰=${p.birthMonth}月，州府=${p.prov}（起手地：${p.loc}），归属势力=${p.faction}（${(fac && fac.desc) || ''}），修为=${p.realmName}（境${p.realm}），已习武学=${artStr}，营生=${p.livelihood}`,
+        p.name ? `已填姓名：${p.name}` : '',
+        p.look ? `已填形貌：${p.look}` : '',
+        p.role ? `已填势力职阶：${p.role}` : '',
+        p.weapon ? `已填兵刃：${p.weapon}` : '',
+        p.bg ? `已填背景：${p.bg}` : ''
+      ].filter(Boolean).join('\n');
+      const wbBlock = wbCtx.text
+        ? `\n\n【本卡世界书设定参考（请严格贴合以下地标、门风、人物与十三境规矩，不可吃设定或泄密）】\n${wbCtx.text}`
+        : '';
+
+      const single = targetFields.length === 1;
+      let sysPrompt = '';
+      let userPrompt = '';
+      if (single) {
+        const f = targetFields[0];
+        const reqMap = {
+          name: '请只输出一个贴合大景古风与性别的主角姓名（2~3个汉字，不要标点、不要解释、不要引号）。',
+          look: '请只输出一段 40~75 字的古风白描形貌气度（衣着、眉眼、神态或手上细节，克制自然，严禁现代词与“极温柔/极冷峻”等八股，不要标题）。',
+          role: '请只输出一个简洁的势力内身份或职阶称谓（4~14字，如“真武内门弟子”“江陵武庠寒门武生”，不要解释）。',
+          bg: '请只输出一段 160~260 字的古风身世来历与开局关系（贴合所选州府、势力、修为与武学，严禁现代词、不滥用“极”字、不要标题）。',
+          weapon: '请只输出一件贴合所选武学与门派的古风随身兵刃名称（2~10字，若纯拳脚或未开脉可写“无”，不要解释）。',
+          scene: `请严格按「${p.povLabel}」与元狩二年三月初一时令，输出一篇 550~750 字的纯正古风武侠第一幕开场白（3~5个自然段，细写风物天气、当下处境与自然引子；严禁现代词、严禁结尾用反问句或“你打算怎么办？”，不要任何前后说明或标签）。`
+        };
+        sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定，只输出所要求的纯正文内容，绝不输出代码块、前缀说明或无关寒暄。';
+        userPrompt = `${contextLines}${wbBlock}\n\n任务：${reqMap[f]}`;
+      } else {
+        const schemaDesc = targetFields.map(f => {
+          if (f === 'name') return '"name": "2~3字古风名姓"';
+          if (f === 'look') return '"look": "45~75字古风白描形貌气度"';
+          if (f === 'role') return '"role": "4~14字势力内身份职阶"';
+          if (f === 'bg') return '"bg": "150~240字古风背景来历与关系"';
+          if (f === 'silver') return '"silver": "纯数字两数，如 4.5"';
+          if (f === 'weapon') return '"weapon": "2~10字随身兵刃或无"';
+          if (f === 'scene') return `"scene": "550~700字按${p.povLabel}与元狩二年三月初一起幕的古风开场白，分段用\\n\\n，结尾严禁设问句"`;
+          return '';
+        }).filter(Boolean).join(',\n  ');
+        sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定，只返回一个合法 JSON 对象，不要输出任何额外解释或 markdown 说明。文风克制古雅，不滥用「极」字，开场白结尾不留问句。';
+        userPrompt = `${contextLines}${wbBlock}\n\n请仅为以下留白栏位推演内容，并严格按此 JSON 结构输出：\n{\n  ${schemaDesc}\n}`;
+      }
+
+      const timeoutMs = targetFields.includes('scene') ? 55000 : 28000;
+      const raw = await withTimeout(genRaw({
+        should_silence: true,
+        max_chat_history: 0,
+        ordered_prompts: [
+          { role: 'system', content: sysPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      }), timeoutMs, null);
+
+      const cleaned = cleanAiText(raw);
+      if (!cleaned) {
+        const fb = {};
+        const working = Object.assign({}, p);
+        targetFields.forEach(f => { fb[f] = localDeduceField(f, working); working[f] = fb[f]; });
+        applyDeducedValues(fb, '本地古风引擎（模型超时自动兜底）');
+        return;
+      }
+
+      if (single) {
+        const f = targetFields[0];
+        let val = cleaned.replace(/^["「『]|["」』]$/g, '').trim();
+        if (f === 'name') val = val.split(/[\s，。,；;]/)[0].slice(0, 8);
+        if (f === 'weapon') val = val.split(/[\r\n，。,；;]/)[0].slice(0, 18);
+        if (f === 'role') val = val.split(/[\r\n。]/)[0].slice(0, 26);
+        applyDeducedValues({ [f]: val || localDeduceField(f, p) }, '当前酒馆模型');
+      } else {
+        let parsed = null;
+        try {
+          const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+          parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+        } catch (_) {
+          parsed = null;
+        }
+        const out = {};
+        const working = Object.assign({}, p);
+        let fromAiCount = 0;
+        targetFields.forEach(f => {
+          const v = parsed && parsed[f] != null ? String(parsed[f]).trim() : '';
+          if (v) {
+            out[f] = f === 'silver' ? String(v).replace(/[^\d.]/g, '') || localDeduceField('silver', working) : v;
+            fromAiCount++;
+          } else {
+            out[f] = localDeduceField(f, working);
+          }
+          working[f] = out[f];
+        });
+        applyDeducedValues(out, fromAiCount > 0 ? '当前酒馆模型' : '本地古风引擎（解析兜底）');
+      }
+    } catch (err) {
+      const fb = {};
+      const working = Object.assign({}, p);
+      targetFields.forEach(f => { fb[f] = localDeduceField(f, working); working[f] = fb[f]; });
+      applyDeducedValues(fb, '本地古风引擎（模型调用异常自动兜底）');
+    } finally {
+      st.deducing = false;
+      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = oldText; }
+    }
+  }
+
+  function getMissingFieldsForBatch(scope) {
+    const p = collectPayload();
+    const list = scope === 'step2'
+      ? ['name', 'look', 'role', 'bg']
+      : (scope === 'step3' ? ['silver', 'weapon'] : ['name', 'look', 'role', 'bg', 'silver', 'weapon', 'scene']);
+    return list.filter(f => {
+      if (f === 'silver') return p.silver == null;
+      return !p[f];
+    });
+  }
+
+  document.querySelectorAll('[data-deduce]').forEach(btn => {
+    btn.addEventListener('click', () => runDeduce([btn.dataset.deduce], { triggerBtn: btn }));
   });
+  document.querySelectorAll('[data-deduce-batch]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const missing = getMissingFieldsForBatch(btn.dataset.deduceBatch);
+      return runDeduce(missing, { triggerBtn: btn });
+    });
+  });
+  document.querySelectorAll('[data-deduce-local]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const scope = btn.dataset.deduceLocal;
+      const fields = FIELD_INPUT_IDS[scope] ? [scope] : getMissingFieldsForBatch(scope);
+      return runDeduce(fields, { preferLocal: true, triggerBtn: btn });
+    });
+  });
+  document.querySelectorAll('[data-clear]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.clear;
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = '';
+      if (id === 'fBg') st.bgFromPreset = false;
+      if (id === 'fScene') st.sceneFromPreset = false;
+      if (id === 'fSilver') updateSilverHint();
+      updatePreview();
+      showStatus('已清空该栏（可重填、再点「✦ 天道推演」，或留空交给首幕 AI 临场补全）。', false);
+    });
+  });
+  const btnDeduceFoot = document.getElementById('btnDeduceFoot');
+  if (btnDeduceFoot) {
+    btnDeduceFoot.addEventListener('click', () => {
+      const scope = st.step === 2 ? 'step2' : (st.step === 3 ? 'step3' : 'all');
+      const missing = getMissingFieldsForBatch(scope);
+      return runDeduce(missing, { triggerBtn: btnDeduceFoot });
+    });
+  }
+
+  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const handler = () => {
+      if (id === 'fSilver') updateSilverHint();
+      if (id === 'fBg') st.bgFromPreset = false;
+      if (id === 'fScene') st.sceneFromPreset = false;
+      if (id === 'fGender') refreshPresetPovFields();
+      updatePreview();
+    };
+    el.addEventListener('input', handler);
+    el.addEventListener('change', handler);
+  });
+
+  function getChatSealKey() {
+    try {
+      const host = safeHost();
+      const ctx = host.SillyTavern && typeof host.SillyTavern.getContext === 'function' ? host.SillyTavern.getContext() : null;
+      const cid = (ctx && (ctx.chatId || ctx.chat_id)) || (typeof getChatId === 'function' ? getChatId() : '') || '';
+      return cid ? `djqln_sealed_${cid}` : '';
+    } catch (e) { return ''; }
+  }
+
+  function buildProtagonistWorldbookXml(p) {
+    const artStr = p.realm === 0
+      ? '未开脉（暂未习武）'
+      : p.arts.map(a => `${a.name}（${a.lineage}·${a.kind}｜${a.prof}）`).join('、');
+    const wpnStr = p.weapon == null ? '待天道推演' : (p.weapon === '无' || p.weapon === '赤手空拳' ? '无（赤手空拳）' : p.weapon);
+    const lines = [
+      '<主角入世档案>',
+      '系统指令: 本文为本局玩家经「入世卷」封卷定下的永久身世铁档，纵使开场楼层滚出上下文亦须始终牢记其外貌气度、出身来历与开局旧交，严禁吃设定。',
+      `名姓: ${p.name || '（由首幕天道推演补全，以当前变量为准）'}${p.alias ? '（字号：' + p.alias + '）' : ''}`,
+      `性别与岁数: ${p.gender}｜开局 ${p.age} 岁（${p.birthMonth} 月生）`,
+      `起手州府与势力: ${p.prov} · ${p.loc}｜归属：${p.faction}｜身份：${p.role || '（以当前变量为准）'}`,
+      `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
+    ];
+    if (p.look) lines.push(`形貌气度: ${p.look}`);
+    if (p.bg) lines.push(`背景来历与开局关系: ${p.bg}`);
+    lines.push('</主角入世档案>');
+    return lines.join('\n');
+  }
+
+  async function persistProtagonistArchive(p) {
+    const archiveXml = buildProtagonistWorldbookXml(p);
+    const entryName = '主角入世档案';
+    const host = safeHost();
+    const th = safeTH();
+    const getChatWbName = typeof getChatWorldbookName === 'function' ? getChatWorldbookName : (th.getChatWorldbookName || host.getChatWorldbookName);
+    const getOrCreateWb = typeof getOrCreateChatWorldbook === 'function' ? getOrCreateChatWorldbook : (th.getOrCreateChatWorldbook || host.getOrCreateChatWorldbook);
+    const rebindChatWb = typeof rebindChatWorldbook === 'function' ? rebindChatWorldbook : (th.rebindChatWorldbook || host.rebindChatWorldbook);
+    const createWb = typeof createWorldbook === 'function' ? createWorldbook : (th.createWorldbook || host.createWorldbook);
+    const getWb = typeof getWorldbook === 'function' ? getWorldbook : (th.getWorldbook || host.getWorldbook);
+    const createEntries = typeof createWorldbookEntries === 'function' ? createWorldbookEntries : (th.createWorldbookEntries || host.createWorldbookEntries);
+    const updateWb = typeof updateWorldbookWith === 'function' ? updateWorldbookWith : (th.updateWorldbookWith || host.updateWorldbookWith);
+
+    let wbOk = false;
+    let wbName = '';
+
+    // 1. 首选方案：优先复用当前聊天已绑世界书；否则生成带时间戳唯一名建书并显式核验/绑定（避免重名碰撞导致建书失败）
+    if (typeof createEntries === 'function' && (typeof getOrCreateWb === 'function' || typeof createWb === 'function')) {
+      try {
+        if (typeof getChatWbName === 'function') {
+          try {
+            const bound = await withTimeout(Promise.resolve(getChatWbName('current')), 1200, '');
+            if (typeof bound === 'string' && bound.trim()) wbName = bound.trim();
+          } catch (_) {}
+        }
+        if (!wbName) {
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          const stamp = `${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+          const uniqueName = `刀剑遣流年·${p.name || '游侠'}岁录_${stamp}`;
+          if (typeof getOrCreateWb === 'function') {
+            try {
+              const res = await withTimeout(Promise.resolve(getOrCreateWb('current', uniqueName)), 2200, '');
+              if (typeof res === 'string' && res.trim()) wbName = res.trim();
+            } catch (_) {
+              try {
+                const res2 = await withTimeout(Promise.resolve(getOrCreateWb('current')), 2200, '');
+                if (typeof res2 === 'string' && res2.trim()) wbName = res2.trim();
+              } catch (_) {}
+            }
+          }
+          if (!wbName && typeof createWb === 'function') {
+            try {
+              await withTimeout(Promise.resolve(createWb(uniqueName, [])), 2200, null);
+              wbName = uniqueName;
+            } catch (_) {}
+          }
+        }
+        // 核验当前聊天确实已绑定到 wbName；未绑上则显式调用 rebindChatWorldbook
+        if (wbName && typeof rebindChatWb === 'function') {
+          let curBound = '';
+          if (typeof getChatWbName === 'function') {
+            try { curBound = String((await withTimeout(Promise.resolve(getChatWbName('current')), 1200, '')) || '').trim(); } catch (_) {}
+          }
+          if (curBound !== wbName) {
+            try { await withTimeout(Promise.resolve(rebindChatWb('current', wbName)), 1800, null); } catch (_) {}
+          }
+        }
+        if (wbName) {
+          let existing = [];
+          if (typeof getWb === 'function') {
+            try { existing = await getWb(wbName); } catch (_) { existing = []; }
+          }
+          const hasEntry = Array.isArray(existing) && existing.some(e => e && (e.name === entryName || e.comment === entryName));
+          if (hasEntry && typeof updateWb === 'function') {
+            await updateWb(wbName, (entries) => {
+              for (const e of entries) {
+                if (e && (e.name === entryName || e.comment === entryName)) {
+                  e.content = archiveXml;
+                  e.enabled = true;
+                }
+              }
+              return entries;
+            }, { render: 'immediate' });
+            wbOk = true;
+          } else {
+            try {
+              await createEntries(wbName, [{
+                name: entryName,
+                enabled: true,
+                strategy: { type: 'constant', keys: [], keys_secondary: { logic: 'and_any', keys: [] }, scan_depth: 'same_as_global' },
+                position: { type: 'before_character_definition', role: 'system', depth: 4, order: 120 },
+                content: archiveXml,
+                probability: 100,
+                recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
+                effect: { sticky: null, cooldown: null, delay: null }
+              }], { render: 'immediate' });
+              wbOk = true;
+            } catch (_) {
+              await createEntries(wbName, [{
+                name: entryName,
+                enabled: true,
+                strategy: { type: 'constant' },
+                content: archiveXml
+              }]);
+              wbOk = true;
+            }
+          }
+        }
+      } catch (e) {
+        wbOk = false;
+      }
+    }
+
+    // 2. 同步写入 chat 独立变量作为零丢档兜底（若聊天世界书写入成功，EJS 投影不重复输出零额外 Token；若宿主未开放聊天世界书，EJS 自动无缝接管常驻投影）
+    try {
+      const gv = typeof getVariables === 'function' ? getVariables : host.getVariables;
+      const rv = typeof replaceVariables === 'function' ? replaceVariables : host.replaceVariables;
+      if (typeof gv === 'function' && typeof rv === 'function') {
+        const vars = (await gv({ type: 'chat' })) || {};
+        vars.djqln_protagonist_archive = {
+          writtenToChatWb: wbOk,
+          wbName: wbName || '',
+          content: archiveXml,
+          sealedAt: Date.now()
+        };
+        await rv(vars, { type: 'chat' });
+      }
+    } catch (e) {}
+
+    return { wbOk, wbName };
+  }
+
+  function renderSealedView(info, note, allowPreviewUnseal) {
+    const ledger = document.getElementById('crSealedLedger');
+    const tags = [
+      info.name || '名姓待天道落笔',
+      info.prov ? `${info.prov}${info.loc ? '·' + info.loc.split('·')[0] : ''}` : '大景十二州',
+      info.faction || '江湖散人',
+      info.realmName || '江湖初入'
+    ].filter(Boolean);
+    if (ledger) {
+      ledger.innerHTML = tags.map(t => `<span class="cr-sealed-tag">${esc(t)}</span>`).join('');
+    }
+    const noteEl = document.getElementById('crSealedNote');
+    if (noteEl && note) noteEl.textContent = note;
+    const unsealBtn = document.getElementById('btnUnseal');
+    if (unsealBtn) unsealBtn.style.display = allowPreviewUnseal ? 'inline-block' : 'none';
+    document.getElementById('ccRoot').classList.add('is-sealed');
+  }
+
+  document.getElementById('btnUnseal').addEventListener('click', () => {
+    document.getElementById('ccRoot').classList.remove('is-sealed');
+  });
+
+  async function checkAutoSeal() {
+    try {
+      const key = getChatSealKey();
+      if (key) {
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
+        if (saved && saved.sealed) {
+          const note = saved.wbOk
+            ? `已写入本局聊天世界书「${saved.wbName || '主角入世档案'}」· 封卷不可改`
+            : '岁录已缄，主角入世档案已常驻留存 · 封卷不可改';
+          renderSealedView(saved, note, false);
+          return;
+        }
+      }
+      const host = safeHost();
+      const gcm = typeof getChatMessages === 'function' ? getChatMessages : host.getChatMessages;
+      const gv = typeof getVariables === 'function' ? getVariables : host.getVariables;
+      if (typeof gcm === 'function') {
+        const msgs = await withTimeout(Promise.resolve(gcm('0-1')), 1500, []);
+        if (Array.isArray(msgs) && msgs.length > 1) {
+          let info = { name: '', prov: '', faction: '', realmName: '' };
+          if (typeof gv === 'function') {
+            const v = (await withTimeout(Promise.resolve(gv({ type: 'message', message_id: 'latest' })), 1200, null))
+              || (await withTimeout(Promise.resolve(gv({ type: 'chat' })), 1200, null));
+            const sd = v && v.stat_data;
+            if (sd && sd.主角) {
+              const rIdx = Math.max(0, Math.min(12, Number((sd.主角.境界 && sd.主角.境界.境) || 0)));
+              info = {
+                name: sd.主角.姓名 && sd.主角.姓名 !== '未定' ? sd.主角.姓名 : '',
+                prov: (sd.所在 && sd.所在.州) || '',
+                loc: (sd.所在 && sd.所在.具体地点) || '',
+                faction: sd.主角.势力 || '',
+                realmName: (REALMS[rIdx] && REALMS[rIdx].name) || ''
+              };
+            }
+          }
+          renderSealedView(info, '岁录已缄，主角入世档案已留存 · 封卷不可改', false);
+        }
+      }
+    } catch (e) {}
+  }
+
+  async function withTimeout(promise, ms, fallback) {
+    let timer = null;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), ms); })
+      ]);
+    } catch (e) {
+      return fallback;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function buildSealedFloorTag(sealInfo, sealNote) {
+    const clean = (s) => String(s || '').replace(/[｜|\r\n<>]/g, ' ').trim();
+    const locLabel = sealInfo.prov ? `${sealInfo.prov}${sealInfo.loc ? '·' + sealInfo.loc.split('·')[0] : ''}` : '大景十二州';
+    return `${'<' + 'djqln_sealed>'}${clean(sealInfo.name || '名姓待天道落笔')}｜${clean(locLabel)}｜${clean(sealInfo.faction || '江湖散人')}｜${clean(sealInfo.realmName || '江湖初入')}｜${clean(sealNote)}${'</' + 'djqln_sealed>'}`;
+  }
+
+  async function replaceFloorZeroWithSealed(sealInfo, sealNote, refreshMode) {
+    try {
+      const host = safeHost();
+      const th = safeTH();
+      const setMsgs = typeof setChatMessages === 'function' ? setChatMessages : (th.setChatMessages || host.setChatMessages);
+      const sealedTag = buildSealedFloorTag(sealInfo, sealNote);
+      if (typeof setMsgs === 'function') {
+        await withTimeout(setMsgs([{ message_id: 0, message: sealedTag }], { refresh: refreshMode || 'none' }), 2500, false);
+        return { ok: true, setMsgs, sealedTag };
+      }
+    } catch (e) {}
+    return { ok: false, setMsgs: null, sealedTag: '' };
+  }
 
   document.getElementById('btnLaunch').addEventListener('click', async () => {
-    const p = collectPayload();
-    const synced = await syncMvu(p);
-    const msg = buildPromptText(p);
-    const box = document.getElementById('crStatus');
-    const slash = typeof triggerSlash === 'function' ? triggerSlash : (window.parent && window.parent.triggerSlash);
-    if (typeof slash === 'function') {
-      slash('/send ' + msg + ' | /trigger');
-      box.textContent = (synced ? '已落印同步 MVU 初始档案并发送启程令，首幕正在展开……' : '已发送启程令，首轮 AI 将同步落账并展开第一幕……');
-    } else {
-      box.textContent = '【预览模式已生成启程令】' + msg.replace(/\n/g, ' ｜ ');
+    const btn = document.getElementById('btnLaunch');
+    if (btn) { btn.disabled = true; btn.textContent = '落印封卷中…'; }
+    try {
+      const p = collectPayload();
+      const msg = buildPromptText(p);
+      const host = safeHost();
+      const slash = typeof triggerSlash === 'function' ? triggerSlash : host.triggerSlash;
+      const isLive = typeof slash === 'function';
+
+      const sealInfo = {
+        sealed: true,
+        wbOk: false,
+        wbName: '',
+        name: p.name || '名姓待天道落笔',
+        prov: p.prov,
+        loc: p.loc,
+        faction: p.faction,
+        realmName: p.realmName,
+        ts: Date.now()
+      };
+
+      // 第一时间立即切入封卷视觉反馈（绝不让页面停留在原表单）
+      renderSealedView(sealInfo, isLive ? '正在落印同步岁录与本局聊天世界书……' : '【预览模式封卷演示】已生成聊天世界书铁档与启程令', !isLive);
+
+      const synced = await withTimeout(syncMvu(p), 3000, false);
+      const archRes = await withTimeout(persistProtagonistArchive(p), 3500, { wbOk: false, wbName: '' });
+      sealInfo.wbOk = Boolean(archRes && archRes.wbOk);
+      sealInfo.wbName = (archRes && archRes.wbName) || '';
+
+      const key = getChatSealKey();
+      if (key) {
+        try { localStorage.setItem(key, JSON.stringify(sealInfo)); } catch (e) {}
+      }
+
+      if (isLive) {
+        const sealNote = sealInfo.wbOk
+          ? `已录入本局聊天世界书「${sealInfo.wbName}」`
+          : (synced ? '岁录档案已常驻封缄' : '已落印封卷并送出启程令');
+        renderSealedView(sealInfo, `${sealNote} · 第一幕正在下方展开`, false);
+        // 先以 refresh:'none' 改写 0 楼原文为 <djqln_sealed>，避免提前销毁当前 iframe 导致后续 /send 中断
+        const rw = await replaceFloorZeroWithSealed(sealInfo, sealNote, 'none');
+        slash('/send ' + msg + ' | /trigger');
+        // 启程令发出后再由宿主计时器异步刷新 0 楼为静态封卷画卡
+        if (rw && rw.ok && typeof rw.setMsgs === 'function') {
+          try {
+            const sched = typeof host.setTimeout === 'function' ? host.setTimeout.bind(host) : setTimeout;
+            sched(() => {
+              try { rw.setMsgs([{ message_id: 0, message: rw.sealedTag }], { refresh: 'affected' }); } catch (_) {}
+            }, 800);
+          } catch (_) {}
+        }
+      } else {
+        showStatus('【预览模式已生成启程令】' + msg.replace(/\n/g, ' ｜ '), false);
+      }
+    } catch (err) {
+      try { document.getElementById('ccRoot').classList.remove('is-sealed'); } catch (_) {}
+      if (btn) { btn.disabled = false; btn.textContent = '落印 · 展卷启程'; }
+      showStatus(`封卷时遇到意外中断（${err && err.message ? err.message : String(err)}），已自动解锁按钮，请重试或截图反馈。`, true);
     }
-    box.style.display = 'block';
   });
 
-  renderOfficial();
-  renderProvs();
-  renderFactions();
-  renderRealms();
-  renderArts();
-  renderSilverAndLiv();
-  renderSceneChips();
-  syncAiToggles();
-  updatePreview();
-  setStep(1);
+  // ── 十槽位开局档案保存系统（仿龙卡：酒馆 global 变量 + localStorage 双源按时间戳同步，跨聊天/跨设备不丢档）──
+  const ARCH_KEY = 'djqln_creator_saves_v1';
+  const ARCH_SLOTS_MAX = 10;
+  const SLOT_CN = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾'];
+  const archStore = { t: 0, slots: Array(ARCH_SLOTS_MAX).fill(null), draft: null, activeSlot: -1 };
+  let archStorageWhere = '浏览器本地存储';
+  let archDraftTimer = null;
+
+  function findGlobalVarFns() {
+    try {
+      const host = safeHost();
+      const th = safeTH();
+      return {
+        gv: typeof getVariables === 'function' ? getVariables : (th.getVariables || host.getVariables || null),
+        upd: typeof updateVariablesWith === 'function' ? updateVariablesWith : (th.updateVariablesWith || host.updateVariablesWith || null),
+        rv: typeof replaceVariables === 'function' ? replaceVariables : (th.replaceVariables || host.replaceVariables || null)
+      };
+    } catch (_) {
+      return { gv: null, upd: null, rv: null };
+    }
+  }
+
+  function normalizeArchStore(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const slots = Array(ARCH_SLOTS_MAX).fill(null);
+    if (Array.isArray(raw.slots)) {
+      for (let i = 0; i < ARCH_SLOTS_MAX; i++) {
+        const s = raw.slots[i];
+        if (s && typeof s === 'object' && s.data) slots[i] = s;
+      }
+    }
+    return {
+      t: Number(raw.t) || 0,
+      slots,
+      draft: raw.draft && typeof raw.draft === 'object' && raw.draft.data ? raw.draft : null
+    };
+  }
+
+  function snapshotCreatorForm() {
+    const picked = {};
+    Object.entries(st.pickedArts || {}).forEach(([k, v]) => {
+      if (v && v.art) picked[k] = { art: Object.assign({}, v.art), prof: v.prof || '拙' };
+    });
+    return {
+      pov: st.pov,
+      prov: st.prov,
+      faction: st.faction,
+      realm: st.realm,
+      livelihood: st.livelihood,
+      pickedArts: picked,
+      presetExtraArts: (st.presetExtraArts || []).map(a => Object.assign({}, a)),
+      appliedPresetId: st.appliedPresetId,
+      appliedSceneOnly: st.appliedSceneOnly,
+      customProv: st.customProv,
+      customLoc: st.customLoc,
+      customLocFaction: st.customLocFaction,
+      name: (document.getElementById('fName') && document.getElementById('fName').value) || '',
+      alias: (document.getElementById('fAlias') && document.getElementById('fAlias').value) || '',
+      gender: (document.getElementById('fGender') && document.getElementById('fGender').value) || '男',
+      age: (document.getElementById('fAge') && document.getElementById('fAge').value) || '18',
+      birthMonth: (document.getElementById('fBirthMonth') && document.getElementById('fBirthMonth').value) || '3',
+      look: (document.getElementById('fLook') && document.getElementById('fLook').value) || '',
+      role: (document.getElementById('fRole') && document.getElementById('fRole').value) || '',
+      bg: (document.getElementById('fBg') && document.getElementById('fBg').value) || '',
+      silver: (document.getElementById('fSilver') && document.getElementById('fSilver').value) || '',
+      weapon: (document.getElementById('fWeapon') && document.getElementById('fWeapon').value) || '',
+      scene: (document.getElementById('fScene') && document.getElementById('fScene').value) || ''
+    };
+  }
+
+  function restoreCreatorForm(snap) {
+    if (!snap || typeof snap !== 'object') return;
+    st.pov = snap.pov || 'second';
+    st.prov = snap.prov || '襄州';
+    st.faction = snap.faction || '真武';
+    st.realm = Number.isFinite(Number(snap.realm)) ? Number(snap.realm) : 1;
+    st.livelihood = snap.livelihood || '暂不涉足';
+    st.appliedPresetId = snap.appliedPresetId || null;
+    st.appliedSceneOnly = Boolean(snap.appliedSceneOnly);
+    st.presetExtraArts = Array.isArray(snap.presetExtraArts) ? snap.presetExtraArts.map(a => Object.assign({}, a)) : [];
+    st.customProv = snap.customProv || null;
+    st.customLoc = snap.customLoc || null;
+    st.customLocFaction = snap.customLocFaction || null;
+    st.bgFromPreset = false;
+    st.sceneFromPreset = false;
+    st.pickedArts = {};
+    if (snap.pickedArts && typeof snap.pickedArts === 'object') {
+      Object.entries(snap.pickedArts).forEach(([k, v]) => {
+        if (v && v.art) st.pickedArts[k] = { art: Object.assign({}, v.art), prof: v.prof || '拙' };
+      });
+    }
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v != null ? String(v) : ''; };
+    setVal('fName', snap.name || '');
+    setVal('fAlias', snap.alias || '');
+    setVal('fGender', snap.gender || '男');
+    setVal('fAge', snap.age || '18');
+    setVal('fBirthMonth', snap.birthMonth || '3');
+    setVal('fLook', snap.look || '');
+    setVal('fRole', snap.role || '');
+    setVal('fBg', snap.bg || '');
+    setVal('fSilver', snap.silver != null ? snap.silver : '');
+    setVal('fWeapon', snap.weapon || '');
+    setVal('fScene', snap.scene || '');
+
+    document.querySelectorAll('.cr-pov-btn').forEach(b => b.classList.toggle('sel', b.dataset.pov === st.pov));
+    renderOfficial();
+    renderProvs();
+    renderFactions();
+    renderRealms();
+    renderArts();
+    renderSilverAndLiv();
+    updatePreview();
+  }
+
+  function formatArchTime(ts) {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch (_) { return ''; }
+  }
+
+  function updateArchBtnCount() {
+    const btn = document.getElementById('btnOpenArchive');
+    if (!btn) return;
+    const cnt = archStore.slots.filter(Boolean).length;
+    btn.textContent = `✦ 档案库 (${cnt}/${ARCH_SLOTS_MAX})`;
+  }
+
+  async function loadArchStore() {
+    let localParsed = null;
+    try { localParsed = normalizeArchStore(JSON.parse(localStorage.getItem(ARCH_KEY) || 'null')); } catch (_) {}
+
+    let globalParsed = null;
+    const { gv } = findGlobalVarFns();
+    if (typeof gv === 'function') {
+      try {
+        const gAll = await withTimeout(Promise.resolve(gv({ type: 'global' })), 1200, null);
+        if (gAll && typeof gAll === 'object') {
+          archStorageWhere = '酒馆全局变量 + 本地双存（跨聊天/换卡升级不丢档）';
+          globalParsed = normalizeArchStore(gAll[ARCH_KEY]);
+        }
+      } catch (_) {}
+    }
+
+    const picked = [localParsed, globalParsed].filter(Boolean).sort((a, b) => b.t - a.t)[0];
+    if (picked) {
+      archStore.t = picked.t;
+      archStore.slots = picked.slots;
+      archStore.draft = picked.draft;
+    }
+    updateArchBtnCount();
+    return archStore;
+  }
+
+  async function persistArchStore() {
+    archStore.t = Date.now();
+    const payload = { t: archStore.t, slots: archStore.slots, draft: archStore.draft };
+    try { localStorage.setItem(ARCH_KEY, JSON.stringify(payload)); } catch (_) {}
+    const { gv, upd, rv } = findGlobalVarFns();
+    if (typeof upd === 'function') {
+      try {
+        await withTimeout(Promise.resolve(upd((v) => {
+          const base = v && typeof v === 'object' ? v : {};
+          base[ARCH_KEY] = JSON.parse(JSON.stringify(payload));
+          return base;
+        }, { type: 'global' })), 1500, null);
+        archStorageWhere = '酒馆全局变量 + 本地双存（跨聊天/换卡升级不丢档）';
+      } catch (_) {}
+    } else if (typeof gv === 'function' && typeof rv === 'function') {
+      try {
+        const gAll = (await withTimeout(Promise.resolve(gv({ type: 'global' })), 1200, null)) || {};
+        gAll[ARCH_KEY] = JSON.parse(JSON.stringify(payload));
+        await withTimeout(Promise.resolve(rv(gAll, { type: 'global' })), 1500, null);
+        archStorageWhere = '酒馆全局变量 + 本地双存（跨聊天/换卡升级不丢档）';
+      } catch (_) {}
+    }
+    updateArchBtnCount();
+  }
+
+  function scheduleDraftSave() {
+    if (archDraftTimer) clearTimeout(archDraftTimer);
+    archDraftTimer = setTimeout(() => {
+      archStore.draft = { at: Date.now(), step: st.step, data: snapshotCreatorForm() };
+      persistArchStore();
+    }, 900);
+  }
+
+  function buildSlotSummary(data) {
+    if (!data) return '';
+    const rObj = REALMS[Number(data.realm) || 0] || REALMS[1];
+    const arts = Object.keys(data.pickedArts || {}).slice(0, 3).join('、');
+    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rObj.name}${arts ? ' ｜ ' + arts : ''}`;
+  }
+
+  function saveToArchSlot(idx, customTitle) {
+    if (idx < 0 || idx >= ARCH_SLOTS_MAX) return;
+    const snap = snapshotCreatorForm();
+    const defaultTitle = (snap.name && snap.name.trim())
+      ? `${snap.name.trim()} · ${snap.faction || '江湖散人'}`
+      : `${snap.customProv || snap.prov || '大景'} · ${snap.faction || '江湖散人'}`;
+    archStore.slots[idx] = {
+      title: (customTitle && customTitle.trim()) || defaultTitle,
+      savedAt: Date.now(),
+      data: snap
+    };
+    archStore.activeSlot = idx;
+    persistArchStore();
+    renderArchiveModal();
+    showStatus(`✦ 已将当前开局设定存入「卷${SLOT_CN[idx]} · ${archStore.slots[idx].title}」（${archStorageWhere.split('（')[0]}）。`, false);
+  }
+
+  function renderArchiveModal() {
+    const infoEl = document.getElementById('archStorageInfo');
+    if (infoEl) infoEl.textContent = `当前存储：${archStorageWhere} ｜ 已用 ${archStore.slots.filter(Boolean).length}/${ARCH_SLOTS_MAX} 个档位`;
+
+    const draftBar = document.getElementById('archDraftBar');
+    if (draftBar) {
+      if (archStore.draft && archStore.draft.data) {
+        draftBar.style.display = 'flex';
+        draftBar.innerHTML = `<span>自动草稿：<strong>${esc((archStore.draft.data.name || '未名侠客') + ' · ' + (archStore.draft.data.faction || '江湖散人'))}</strong>（${formatArchTime(archStore.draft.at)}）</span><button type="button" class="cr-slot-btn pri" id="btnLoadDraft">↻ 恢复自动草稿</button>`;
+        const btnLd = document.getElementById('btnLoadDraft');
+        if (btnLd) {
+          btnLd.addEventListener('click', () => {
+            restoreCreatorForm(archStore.draft.data);
+            document.getElementById('archBack').classList.remove('open');
+            setStep(Math.max(2, Number(archStore.draft.step) || 2));
+            showStatus('↻ 已恢复上次未封卷的自动草稿，可继续编辑或落印封卷。', false);
+          });
+        }
+      } else {
+        draftBar.style.display = 'none';
+      }
+    }
+
+    const listEl = document.getElementById('archSlotList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    for (let i = 0; i < ARCH_SLOTS_MAX; i++) {
+      const slot = archStore.slots[i];
+      const row = document.createElement('div');
+      row.className = 'cr-slot' + (slot ? ' has' : '') + (archStore.activeSlot === i ? ' cur' : '');
+      if (slot) {
+        const sceneHint = slot.data && slot.data.scene ? slot.data.scene.replace(/\s+/g, ' ').slice(0, 34) + '…' : '开场留白待推演';
+        row.innerHTML = `
+          <div class="cr-slot-idx">${SLOT_CN[i]}</div>
+          <div class="cr-slot-main">
+            <div class="cr-slot-title">${esc(slot.title || ('档案卷' + SLOT_CN[i]))}</div>
+            <div class="cr-slot-sub">${esc(buildSlotSummary(slot.data))}</div>
+            <div class="cr-slot-time">存录于 ${formatArchTime(slot.savedAt)} ｜ ${esc(sceneHint)}</div>
+          </div>
+          <div class="cr-slot-acts">
+            <button type="button" class="cr-slot-btn pri" data-arch-load="${i}">读取</button>
+            <button type="button" class="cr-slot-btn" data-arch-save="${i}">覆盖</button>
+            <button type="button" class="cr-slot-btn" data-arch-rename="${i}">改名</button>
+            <button type="button" class="cr-slot-btn del" data-arch-del="${i}">删除</button>
+          </div>
+        `;
+      } else {
+        row.innerHTML = `
+          <div class="cr-slot-idx">${SLOT_CN[i]}</div>
+          <div class="cr-slot-main">
+            <div class="cr-slot-title" style="color:var(--c-mute);font-weight:400;">卷${SLOT_CN[i]} · 空卷待录</div>
+            <div class="cr-slot-sub" style="color:var(--c-mute);">可将当前第 1～4 卷所有身世、武学与开场白完整存录于此</div>
+          </div>
+          <div class="cr-slot-acts">
+            <button type="button" class="cr-slot-btn pri" data-arch-save="${i}">存入此卷</button>
+          </div>
+        `;
+      }
+      listEl.appendChild(row);
+    }
+
+    listEl.querySelectorAll('[data-arch-load]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.archLoad);
+      const s = archStore.slots[idx];
+      if (!s || !s.data) return;
+      archStore.activeSlot = idx;
+      restoreCreatorForm(s.data);
+      document.getElementById('archBack').classList.remove('open');
+      setStep(2);
+      showStatus(`✦ 已载入「卷${SLOT_CN[idx]} · ${s.title}」全部开局设定，可直接在第 2～4 卷修改或落印封卷。`, false);
+    }));
+    listEl.querySelectorAll('[data-arch-save]').forEach(b => b.addEventListener('click', () => {
+      saveToArchSlot(Number(b.dataset.archSave));
+    }));
+    listEl.querySelectorAll('[data-arch-rename]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.archRename);
+      const s = archStore.slots[idx];
+      if (!s) return;
+      const next = typeof prompt === 'function' ? prompt('请输入此开局档案新名称（最多 18 字）：', s.title || '') : null;
+      if (next && next.trim()) {
+        s.title = next.trim().slice(0, 18);
+        persistArchStore();
+        renderArchiveModal();
+      }
+    }));
+    listEl.querySelectorAll('[data-arch-del]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.archDel);
+      archStore.slots[idx] = null;
+      if (archStore.activeSlot === idx) archStore.activeSlot = -1;
+      persistArchStore();
+      renderArchiveModal();
+    }));
+  }
+
+  const btnOpenArch = document.getElementById('btnOpenArchive');
+  if (btnOpenArch) btnOpenArch.addEventListener('click', () => {
+    const ab = document.getElementById('archBack');
+    if (!ab) return;
+    const willOpen = !ab.classList.contains('open');
+    if (willOpen) {
+      renderArchiveModal();
+      ab.classList.add('open');
+      loadArchStore().then(() => renderArchiveModal()).catch(() => {});
+    } else {
+      ab.classList.remove('open');
+    }
+  });
+  const btnCloseArch = document.getElementById('btnCloseArchive');
+  if (btnCloseArch) btnCloseArch.addEventListener('click', () => {
+    const ab = document.getElementById('archBack');
+    if (ab) ab.classList.remove('open');
+  });
+
+  const btnQuickSave = document.getElementById('btnQuickSaveSlot');
+  if (btnQuickSave) btnQuickSave.addEventListener('click', () => {
+    const emptyIdx = archStore.slots.findIndex(x => !x);
+    const targetIdx = emptyIdx >= 0 ? emptyIdx : 0;
+    saveToArchSlot(targetIdx);
+  });
+  const btnToggleIo = document.getElementById('btnToggleArchIo');
+  if (btnToggleIo) btnToggleIo.addEventListener('click', () => {
+    const box = document.getElementById('archIoBox');
+    if (box) box.classList.toggle('open');
+  });
+  const btnArchExp = document.getElementById('btnArchExport');
+  if (btnArchExp) btnArchExp.addEventListener('click', () => {
+    const txt = document.getElementById('archIoText');
+    const msg = document.getElementById('archIoMsg');
+    const jsonStr = JSON.stringify({ t: Date.now(), slots: archStore.slots }, null, 2);
+    if (txt) txt.value = jsonStr;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(jsonStr); } catch (_) {}
+    if (msg) msg.textContent = '已生成 10 卷档案备份 JSON（可直接复制留存）';
+  });
+  const btnArchImp = document.getElementById('btnArchImport');
+  if (btnArchImp) btnArchImp.addEventListener('click', () => {
+    const txt = document.getElementById('archIoText');
+    const msg = document.getElementById('archIoMsg');
+    try {
+      const parsed = normalizeArchStore(JSON.parse((txt && txt.value) || ''));
+      if (!parsed) throw new Error('格式不符');
+      archStore.slots = parsed.slots;
+      persistArchStore();
+      renderArchiveModal();
+      if (msg) msg.textContent = `导入成功（共 ${archStore.slots.filter(Boolean).length} 个有效档位）`;
+    } catch (_) {
+      if (msg) msg.textContent = 'JSON 格式有误，未覆盖现有档案';
+    }
+  });
+
+  // 任何字段变动时轻防抖写入自动草稿，防止误刷新丢失长段开场白
+  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', scheduleDraftSave);
+  });
+
+  try {
+    renderOfficial();
+    renderProvs();
+    renderFactions();
+    renderRealms();
+    renderArts();
+    renderSilverAndLiv();
+    refreshDeduceEngineBanner();
+    updatePreview();
+    setStep(1);
+    loadArchStore().catch(() => {});
+    checkAutoSeal().catch(() => {});
+  } catch (initErr) {
+    if (window.__DJQLN_SHOW_DIAG__) {
+      window.__DJQLN_SHOW_DIAG__('入世卷初始化异常', initErr && initErr.stack ? initErr.stack : String(initErr));
+    }
+    showStatus(`入世卷初始化异常：${initErr && initErr.message ? initErr.message : String(initErr)}`, true);
+  }
+    } catch (fatalErr) {
+      if (window.__DJQLN_SHOW_DIAG__) {
+        window.__DJQLN_SHOW_DIAG__('入世卷启动阶段异常', fatalErr && fatalErr.stack ? fatalErr.stack : String(fatalErr));
+      }
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootCreator, { once: true });
+  } else {
+    bootCreator();
+  }
 })();
 </script>
 </body>

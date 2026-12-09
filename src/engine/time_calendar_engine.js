@@ -158,29 +158,59 @@
   function computeCalendarState(curTime, curProv) {
     const truth = getTruth();
     const almanac = (truth && truth.ALMANAC) || [];
+    const curY = Math.max(1, Number(curTime.年) || 2);
     const curM = Number(curTime.月) || 3;
     const curD = Number(curTime.日) || 1;
-    const curDOY = (curM - 1) * 30 + curD;
+    const curDOY = (curM - 1) * 30 + curD; // 1..360
 
     const enriched = almanac.map(ev => {
-      const evDOY = (ev.m - 1) * 30 + ev.d;
-      let delta = evDOY - curDOY;
-      if (delta < -2) delta += 360;
-      const inWindow = delta >= -2 && delta <= 2;
+      const startDOY = (ev.m - 1) * 30 + ev.d;
+      const dur = Math.max(1, Number(ev.dur) || 2);
+      const everyYears = Number(ev.everyYears) || 1;
+      const baseYear = Number(ev.baseYear) || 2;
+      const isExamYear = everyYears <= 1 || (((curY - baseYear) % everyYears + everyYears) % everyYears === 0);
+
+      // Compute days since this year's start (handles year-wrapping events like 除夕 12/26..1/7)
+      let sinceStart = curDOY - startDOY;
+      if (sinceStart < 0 && startDOY + dur - 1 > 360 && (curDOY + 360 - startDOY) < dur) {
+        sinceStart = curDOY + 360 - startDOY;
+      }
+      const inWindow = isExamYear && sinceStart >= 0 && sinceStart < dur;
+
+      let daysUntil = 0;
+      if (!inWindow) {
+        if (everyYears > 1) {
+          let nextY = curY;
+          if (!isExamYear || curDOY >= startDOY + dur) {
+            const rem = ((curY - baseYear) % everyYears + everyYears) % everyYears;
+            nextY = curY + (rem === 0 ? everyYears : (everyYears - rem));
+          }
+          daysUntil = (nextY - curY) * 360 + (startDOY - curDOY);
+          if (daysUntil <= 0) daysUntil += everyYears * 360;
+        } else {
+          daysUntil = startDOY - curDOY;
+          if (daysUntil <= 0) daysUntil += 360;
+        }
+      }
+
       return {
         ID: ev.id,
         名称: ev.name,
-        州: ev.prov.split('·')[0] === '十二州' ? (curProv || '汴京') : ev.prov.split('·')[0],
+        州: ev.prov.split('·')[0] === '十二州' || ev.prov === '所入宗门' ? (curProv || '汴京') : ev.prov.split('·')[0],
         地点: `${ev.prov}（${ev.span}）`,
-        距今天数: Math.max(0, delta),
+        距今天数: Math.max(0, daysUntil),
         状态: inWindow ? '进行中' : '未至',
         _kind: ev.kind,
         _provRaw: ev.prov,
       };
-    }).sort((a, b) => a.距今天数 - b.距今天数);
+    }).sort((a, b) => {
+      if (a.状态 === '进行中' && b.状态 !== '进行中') return -1;
+      if (b.状态 === '进行中' && a.状态 !== '进行中') return 1;
+      return a.距今天数 - b.距今天数;
+    });
 
     const activeToday = enriched.filter(x => x.状态 === '进行中');
-    const upcoming5Days = enriched.filter(x => x.状态 === '未至' && x.距今天数 <= 5);
+    const upcoming5Days = enriched.filter(x => x.状态 === '未至' && x.距今天数 > 0 && x.距今天数 <= 5);
     const scheduleIndex = enriched.filter(x => x._kind === '日程').slice(0, 8).map(({ _kind, _provRaw, ...keep }) => keep);
     return { activeToday, upcoming5Days, scheduleIndex };
   }
@@ -189,7 +219,7 @@
     const truth = getTruth();
     if (!userText || !truth || !truth.PROVINCES) return null;
     const txt = String(userText);
-    if (!hasPositiveMatch(txt, /(?:前往|动身去|启程去|赶往|出发去|行往|奔赴|进京|入京|去往|南下|北上|西行|东去)/g)) {
+    if (!hasPositiveMatch(txt, /(?:前往|动身去|启程去|赶往|出发去|行往|奔赴|进京|入京|去往|南下|北上|西行|东去|我去|要去|想去|先去|打算去|准备去|赶去|走去|骑马去|坐船去)/g)) {
       return null;
     }
     let target = null;
@@ -200,9 +230,11 @@
     if (!target) return null;
 
     const useHorse = /(?:骑马|快马|策马|马车|乘车)/.test(txt);
-    const route = truth.findShortestRoute(curProv, target, useHorse ? 'horse' : 'foot');
+    const footRoute = truth.findShortestRoute(curProv, target, 'foot');
+    const horseRoute = truth.findShortestRoute(curProv, target, 'horse');
+    const route = useHorse ? horseRoute : footRoute;
     if (!route.reachable) return null;
-    return { target, useHorse, route };
+    return { target, useHorse, route, footRoute, horseRoute };
   }
 
   function buildPreTurnFact(statData, userText) {
@@ -212,9 +244,14 @@
 
     const travel = detectTravelIntent(userText, curProv);
     if (travel) {
-      const r = travel.route;
+      const fr = travel.footRoute || travel.route;
+      const hr = travel.horseRoute || travel.route;
+      const samePath = fr.path.join('→') === hr.path.join('→');
+      const pathDesc = samePath
+        ? `最短路线：${fr.path.join(' → ')}`
+        : `步行最短路线：${fr.path.join(' → ')}；骑马最短路线：${hr.path.join(' → ')}`;
       lines.push(
-        `【路网硬校验】自${curProv}往${travel.target}最短路线：${r.path.join(' → ')}；步行需 ${r.daysFoot} 日（约 ${r.daysFoot * 120} 文路费）、骑马需 ${r.daysHorse} 日（约 ${r.daysHorse * 260} 文路费）。跨州严禁瞬移，请按真实天数与路费演绎。`
+        `【路网硬校验】自${curProv}往${travel.target}${pathDesc}；步行需 ${fr.daysFoot} 日（约 ${fr.daysFoot * 120} 文路费）、骑马需 ${hr.daysHorse} 日（约 ${hr.daysHorse * 260} 文路费）。跨州严禁瞬移，请按真实天数与路费演绎并同步落账 /所在/州 与 /主角/银两。`
       );
     }
 
@@ -273,6 +310,20 @@
       statData.主角.年龄 = (Number(statData.主角.年龄) || 18) + agedUp;
     }
 
+    // If <scene_card> declares arrival in a different province AND enough days elapsed (>= shortest horse days), sync statData.所在.州 automatically so location never lags behind the header!
+    const oldProv = (statData.所在 && statData.所在.州) || '襄州';
+    const deltaDays = Math.floor(deltaShichen / 12);
+    if (parsed && parsed.州 && parsed.州 !== oldProv && truth && typeof truth.findShortestRoute === 'function') {
+      const minRt = truth.findShortestRoute(oldProv, parsed.州, 'horse');
+      if (minRt && minRt.reachable && deltaDays >= minRt.daysHorse) {
+        statData.所在 = statData.所在 || {};
+        statData.所在.州 = parsed.州;
+        if (parsed.地点原文 && parsed.地点原文.length >= 2) {
+          statData.所在.具体地点 = parsed.地点原文;
+        }
+      }
+    }
+
     const curProv = (statData.所在 && statData.所在.州) || '襄州';
     const cal = computeCalendarState(nextTime, curProv);
     statData.江湖 = statData.江湖 || {};
@@ -280,16 +331,17 @@
 
     return {
       deltaShichen,
-      deltaDays: Math.floor(deltaShichen / 12),
+      deltaDays,
       agedUp,
       activeEvents: cal.activeToday,
       upcomingEvents: cal.upcoming5Days,
     };
   }
 
-  // TavernHelper Runtime Binding (uses tavern_events lowercase values + MVU ordering guard)
+  // TavernHelper Runtime Binding (uses tavern_events lowercase values + MVU atomic post-update coordinator)
   function bindTavernHelper() {
     const on = typeof eventOn === 'function' ? eventOn : (rootScope.eventOn || (rootScope.parent && rootScope.parent.eventOn));
+    const off = typeof eventRemoveListener === 'function' ? eventRemoveListener : (rootScope.eventRemoveListener || (rootScope.parent && rootScope.parent.eventRemoveListener));
     const inject = typeof injectPrompts === 'function' ? injectPrompts : (rootScope.injectPrompts || (rootScope.parent && rootScope.parent.injectPrompts));
     const uninject = typeof uninjectPrompts === 'function' ? uninjectPrompts : (rootScope.uninjectPrompts || (rootScope.parent && rootScope.parent.uninjectPrompts));
     const gv = typeof getVariables === 'function' ? getVariables : (rootScope.getVariables || (rootScope.parent && rootScope.parent.getVariables));
@@ -298,13 +350,42 @@
 
     if (typeof on !== 'function' || typeof gv !== 'function') return;
 
+    const disposers = [];
+    const subEvent = (evName, fn) => {
+      if (!evName) return;
+      on(evName, fn);
+      if (typeof off === 'function') {
+        disposers.push(() => { try { off(evName, fn); } catch (_) {} });
+      }
+    };
+
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
     const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
+    const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
 
-    on(evBeforeGen, async () => {
+    const readLatest = async () => {
+      const mvu = resolveMvu();
+      if (mvu && typeof mvu.getMvuData === 'function') {
+        try {
+          const opt = { type: 'message', message_id: 'latest' };
+          const d = await mvu.getMvuData(opt);
+          if (d && d.stat_data) return { vars: d, save: () => (typeof mvu.replaceMvuData === 'function' ? mvu.replaceMvuData(d, opt) : Promise.resolve()) };
+        } catch (_) {}
+      }
+      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
+        try {
+          const v = await gv(opt);
+          if (v && v.stat_data) return { vars: v, save: () => (typeof rv === 'function' ? rv(v, opt) : Promise.resolve()) };
+        } catch (_) {}
+      }
+      return null;
+    };
+
+    subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
-        const vars = await gv({ type: 'chat' });
+        const slot = await readLatest();
+        const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
         let userText = '';
         if (typeof getMsgs === 'function') {
@@ -320,40 +401,210 @@
 
     let lastSettledKey = '';
     let fallbackTimer = null;
+    let verifyTimer = null;
+    let mvuUpdating = false;
+    let settlingPromise = null;
+    let cachedLastAiRow = null;
 
-    async function settleLatestTurn() {
+    function clearFallback() {
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+    }
+    function clearVerify() {
+      if (verifyTimer) {
+        clearTimeout(verifyTimer);
+        verifyTimer = null;
+      }
+    }
+
+    function readLatestAiRowSync() {
       try {
-        if (typeof rv !== 'function' || typeof getMsgs !== 'function') return;
-        const rows = await getMsgs(-1);
-        const lastRow = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
-        const aiText = lastRow ? String(lastRow.message || '') : '';
+        const st = (typeof SillyTavern !== 'undefined' && SillyTavern)
+          || rootScope.SillyTavern
+          || (rootScope.parent && rootScope.parent.SillyTavern);
+        const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+        const chat = ctx && Array.isArray(ctx.chat) ? ctx.chat : null;
+        if (chat && chat.length) {
+          const idx = chat.length - 1;
+          const row = chat[idx];
+          if (row && !row.is_user) {
+            return {
+              message_id: idx,
+              swipe_id: row.swipe_id != null ? row.swipe_id : 0,
+              message: String(row.mes || row.message || ''),
+              is_user: false,
+            };
+          }
+        }
+      } catch (_) {}
+      return cachedLastAiRow;
+    }
+
+    function makeTurnKey(row) {
+      const aiText = String((row && row.message) || '');
+      const floorId = row && row.message_id != null ? row.message_id : 'last';
+      const swipeId = row && row.swipe_id != null ? row.swipe_id : 0;
+      return `${floorId}:${swipeId}:${aiText.length}:${aiText.slice(-24)}`;
+    }
+
+    function applyAllPostTurnMutations(statData, aiText) {
+      settleTurnTime(statData, aiText);
+      const cult = rootScope.DJQLN_CULTIVATION || (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION);
+      if (cult && typeof cult.settleTurnCultivation === 'function') {
+        cult.settleTurnCultivation(statData, aiText);
+      }
+      const worldSit = rootScope.DJQLN_WORLD_SITUATION || (rootScope.parent && rootScope.parent.DJQLN_WORLD_SITUATION);
+      if (worldSit && typeof worldSit.settleTurnSituation === 'function') {
+        worldSit.settleTurnSituation(statData);
+      }
+    }
+
+    function snapshotSettledFields(sd) {
+      const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+      return {
+        时序: clone(sd.时序),
+        年龄: sd.主角 ? sd.主角.年龄 : undefined,
+        悟机: sd.主角 ? clone(sd.主角.悟机) : undefined,
+        待报突破: sd.主角 ? clone(sd.主角.待报突破) : undefined,
+        所在州: sd.所在 ? sd.所在.州 : undefined,
+        所在地点: sd.所在 ? sd.所在.具体地点 : undefined,
+        日程: sd.江湖 ? clone(sd.江湖.日程) : undefined,
+        天下大势: sd.江湖 ? sd.江湖.天下大势 : undefined,
+      };
+    }
+
+    function fieldsAlreadyPersisted(sd, exp) {
+      if (!sd || !exp) return true;
+      const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      if (!sameJson(sd.时序, exp.时序)) return false;
+      if (exp.年龄 !== undefined && sd.主角 && sd.主角.年龄 !== exp.年龄) return false;
+      if (exp.悟机 !== undefined && (!sd.主角 || !sameJson(sd.主角.悟机, exp.悟机))) return false;
+      if (exp.待报突破 !== undefined && (!sd.主角 || !sameJson(sd.主角.待报突破, exp.待报突破))) return false;
+      if (exp.天下大势 !== undefined && (!sd.江湖 || sd.江湖.天下大势 !== exp.天下大势)) return false;
+      return true;
+    }
+
+    function applySettledFieldsDeterministic(sd, exp) {
+      if (!sd || !exp) return;
+      if (exp.时序) sd.时序 = exp.时序;
+      if (sd.主角) {
+        if (exp.年龄 !== undefined) sd.主角.年龄 = exp.年龄;
+        if (exp.悟机 !== undefined) sd.主角.悟机 = exp.悟机;
+        if (exp.待报突破 !== undefined) sd.主角.待报突破 = exp.待报突破;
+      }
+      if (sd.所在) {
+        if (exp.所在州 !== undefined) sd.所在.州 = exp.所在州;
+        if (exp.所在地点 !== undefined) sd.所在.具体地点 = exp.所在地点;
+      }
+      if (sd.江湖) {
+        if (exp.日程 !== undefined) sd.江湖.日程 = exp.日程;
+        if (exp.天下大势 !== undefined) sd.江湖.天下大势 = exp.天下大势;
+      }
+    }
+
+    function saveRumorSnapshot(floorId, statData) {
+      const rumorGuard = rootScope.DJQLN_RUMOR_GUARD || (rootScope.parent && rootScope.parent.DJQLN_RUMOR_GUARD);
+      if (rumorGuard && typeof rumorGuard.saveFloorSnapshot === 'function') {
+        rumorGuard.saveFloorSnapshot(floorId, statData);
+      }
+    }
+
+    async function doSettleLatestTurn() {
+      try {
+        let lastRow = null;
+        if (typeof getMsgs === 'function') {
+          const rows = await getMsgs(-1);
+          lastRow = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+        }
+        if (!lastRow) lastRow = readLatestAiRowSync();
+        if (!lastRow || lastRow.is_user === true || lastRow.role === 'user') return;
+        const aiText = String(lastRow.message || '');
         if (!aiText) return;
-        const floorId = lastRow && lastRow.message_id != null ? lastRow.message_id : 'last';
-        const key = `${floorId}:${aiText.length}:${aiText.slice(-24)}`;
+        cachedLastAiRow = lastRow;
+        const key = makeTurnKey(lastRow);
+        if (key === lastSettledKey) return;
+
+        const slot = await readLatest();
+        if (!slot || !slot.vars || !slot.vars.stat_data) return;
+        lastSettledKey = key;
+        const vars = slot.vars;
+        const floorId = lastRow.message_id != null ? lastRow.message_id : 'last';
+
+        applyAllPostTurnMutations(vars.stat_data, aiText);
+        await slot.save();
+        saveRumorSnapshot(floorId, vars.stat_data);
+      } catch (e) {}
+    }
+
+    function settleLatestTurn() {
+      if (settlingPromise) {
+        settlingPromise = settlingPromise.then(() => doSettleLatestTurn(), () => doSettleLatestTurn());
+        return settlingPromise;
+      }
+      const p = doSettleLatestTurn().finally(() => {
+        if (settlingPromise === p) settlingPromise = null;
+      });
+      settlingPromise = p;
+      return p;
+    }
+
+    function handleMvuUpdateEnded(mvuVars) {
+      mvuUpdating = false;
+      clearFallback();
+      clearVerify();
+
+      // Timeline 1 (MagVarUpdate emits VARIABLE_UPDATE_ENDED(variables) BEFORE replaceMvuData(variables)):
+      // Mutate mvuVars.stat_data SYNCHRONOUSLY in-place so MVU's own immediate save persists our time/wuji/situation with zero race!
+      const syncRow = readLatestAiRowSync();
+      if (mvuVars && mvuVars.stat_data && syncRow && syncRow.message && !syncRow.is_user) {
+        const key = makeTurnKey(syncRow);
         if (key === lastSettledKey) return;
         lastSettledKey = key;
+        const floorId = syncRow.message_id != null ? syncRow.message_id : 'last';
+        applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message);
+        const expected = snapshotSettledFields(mvuVars.stat_data);
 
-        const vars = await gv({ type: 'chat' });
-        if (!vars || !vars.stat_data) return;
-        settleTurnTime(vars.stat_data, aiText);
-        const cult = rootScope.DJQLN_CULTIVATION || (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION);
-        if (cult && typeof cult.settleTurnCultivation === 'function') {
-          cult.settleTurnCultivation(vars.stat_data, aiText);
-        }
-        await rv(vars, { type: 'chat' });
-      } catch (e) {}
+        // Timeline 2 safety net (if this MVU version emitted VARIABLE_UPDATE_ENDED AFTER replaceMvuData):
+        // Verify storage 180ms later; if our in-place mutations weren't saved by MVU, persist the EXACT already-rolled values once (no re-roll!).
+        verifyTimer = setTimeout(async () => {
+          verifyTimer = null;
+          try {
+            const slot = await readLatest();
+            if (!slot || !slot.vars || !slot.vars.stat_data) return;
+            if (!fieldsAlreadyPersisted(slot.vars.stat_data, expected)) {
+              applySettledFieldsDeterministic(slot.vars.stat_data, expected);
+              await slot.save();
+            }
+            saveRumorSnapshot(floorId, slot.vars.stat_data);
+          } catch (_) {}
+        }, 180);
+        return;
+      }
+
+      // Fallback when MVU emitted VARIABLE_UPDATE_ENDED without passing mvuVars or before row cache populated:
+      // Wait 180ms so MVU finishes its own replaceMvuData first, then settle cleanly.
+      verifyTimer = setTimeout(() => {
+        verifyTimer = null;
+        settleLatestTurn();
+      }, 180);
     }
 
     let mvuBound = false;
     function tryBindMvu() {
       const mvu = resolveMvu();
       const evEnd = mvu && mvu.events && mvu.events.VARIABLE_UPDATE_ENDED;
+      const evStart = mvu && mvu.events && mvu.events.VARIABLE_UPDATE_STARTED;
       if (!mvuBound && evEnd) {
         mvuBound = true;
-        on(evEnd, () => {
-          if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
-          settleLatestTurn();
-        });
+        if (evStart) {
+          subEvent(evStart, () => {
+            mvuUpdating = true;
+            clearFallback();
+          });
+        }
+        subEvent(evEnd, (mvuVars) => handleMvuUpdateEnded(mvuVars));
       }
       return mvuBound;
     }
@@ -366,19 +617,62 @@
       }
     }
 
-    on(evMsgRecv, () => {
-      if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+    subEvent(evMsgRecv, async () => {
+      clearFallback();
+      let lastRow = readLatestAiRowSync();
+      try {
+        if (typeof getMsgs === 'function') {
+          const rows = await getMsgs(-1);
+          const r = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+          if (r && r.is_user !== true && r.role !== 'user' && r.message) {
+            lastRow = r;
+            cachedLastAiRow = r;
+          }
+        }
+      } catch (_) {}
+
       if (tryBindMvu()) {
-        // Wait briefly so MVU's VARIABLE_UPDATE_ENDED can fire first without write races
-        fallbackTimer = setTimeout(() => { fallbackTimer = null; settleLatestTurn(); }, 220);
+        // Never race ahead of MVU's async <UpdateVariable> parsing + ZOD validation + replaceMvuData.
+        // If the reply contains <UpdateVariable>, MVU will emit VARIABLE_UPDATE_ENDED and cancel this safety net.
+        const txt = lastRow ? String(lastRow.message || '') : '';
+        let delayMs = /<UpdateVariable[\s>]/i.test(txt) ? 4500 : 1200;
+        if (mvuUpdating) delayMs = 5000;
+        fallbackTimer = setTimeout(() => {
+          fallbackTimer = null;
+          if (!mvuUpdating) settleLatestTurn();
+        }, delayMs);
         return;
       }
       return settleLatestTurn();
     });
+
+    subEvent(evChatChanged, () => {
+      clearFallback();
+      clearVerify();
+      mvuUpdating = false;
+      lastSettledKey = '';
+      cachedLastAiRow = null;
+    });
+
+    const cleanup = () => {
+      clearFallback();
+      clearVerify();
+      while (disposers.length) {
+        const fn = disposers.pop();
+        try { fn(); } catch (_) {}
+      }
+    };
+    try {
+      if (typeof rootScope.addEventListener === 'function') {
+        rootScope.addEventListener('pagehide', cleanup, { once: true });
+        rootScope.addEventListener('unload', cleanup, { once: true });
+        rootScope.addEventListener('script-unload', cleanup, { once: true });
+      }
+    } catch (_) {}
   }
 
   const API = Object.freeze({
-    VERSION: '0.6.1',
+    VERSION: '0.9.0',
     parseCnOrNum,
     parseSceneCard,
     toAbsShichen,

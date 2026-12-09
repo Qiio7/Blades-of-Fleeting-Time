@@ -1,0 +1,12 @@
+{
+  "aspectRatio": "832 / 1216",
+  "defaultFocusY": 20,
+  "characters": {
+    "李持盈": { "file": "李持盈.webp", "focusY": 18 },
+    "常嬷嬷": { "file": "常嬷嬷.webp", "focusY": 20 },
+    "裴青霓": { "file": "裴青霓.webp", "focusY": 20 },
+    "冰清颐": { "file": "冰清颐.webp", "focusY": 20 },
+    "李雾月": { "file": "李雾月.webp", "focusY": 20 },
+    "虞采薇": { "file": "虞采薇.webp", "focusY": 20 }
+  }
+}

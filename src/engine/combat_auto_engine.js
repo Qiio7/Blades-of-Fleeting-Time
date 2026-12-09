@@ -92,7 +92,7 @@
         if (!chosen || (mainArt && name === mainArt)) chosen = { name, ...obj };
       }
     }
-    return chosen || { name: '基础拳脚', 传承: '馆传', 熟练度: '拙' };
+    return chosen || { name: '基础拳脚', 传承: '馆传', 领悟度: '拙' };
   }
 
   function computeCombatPower(actor, skill) {
@@ -104,7 +104,7 @@
     const stageMod = realm >= 7 ? (STAGE_BONUS[stage] || 0) : 0;
 
     const lin = (skill && (skill.传承 || skill.阶位)) || '馆传';
-    const prof = (skill && (skill.熟练度 || skill.领悟度)) || '拙';
+    const prof = (skill && skill.领悟度) || '拙';
     const skillMod = (PROF_BONUS[lin] && PROF_BONUS[lin][prof]) ?? 1;
 
     const wpnGrade = actor.手持兵刃 && typeof actor.手持兵刃 === 'object' ? actor.手持兵刃.品阶 : '寻常';
@@ -131,17 +131,27 @@
     const heroSkill = pickBestHeroSkill(hero, userText);
     const foeSkill = (foe && foe.常用招式 && foe.常用招式.名称)
       ? foe.常用招式
-      : { name: '本门常用招', 传承: (foe && foe.境界 && foe.境界.境 >= 6) ? '脉传' : '山传', 熟练度: (foe && foe.境界 && foe.境界.境 >= 7) ? '意' : '灵' };
+      : { name: '本门常用招', 传承: (foe && foe.境界 && foe.境界.境 >= 6) ? '脉传' : '山传', 领悟度: (foe && foe.境界 && foe.境界.境 >= 7) ? '意' : '灵' };
 
     const a = computeCombatPower(hero, heroSkill);
     const b = computeCombatPower(foe, foeSkill);
     const diff = a.realm - b.realm; // >0 己方高
 
     let wall = '无';
-    if (diff <= -3) wall = isAmbush ? '破壁奇袭' : '差三境天堑';
-    else if (diff === -2) wall = '差二境压制';
-    else if (diff >= 3) wall = '差三境天堑（己方碾压）';
-    else if (diff === 2) wall = '差二境压制（己方占优）';
+    let wallNote = '无';
+    if (diff <= -3) {
+      wall = isAmbush ? '破壁奇袭' : '差三境天堑';
+      wallNote = wall;
+    } else if (diff === -2) {
+      wall = isAmbush ? '破壁奇袭' : '差二境压制';
+      wallNote = wall;
+    } else if (diff >= 3) {
+      wall = '差三境天堑';
+      wallNote = '差三境天堑（己方碾压）';
+    } else if (diff === 2) {
+      wall = '差二境压制';
+      wallNote = '差二境压制（己方占优）';
+    }
 
     const rollA = d20Fn();
     const rollB = d20Fn();
@@ -151,46 +161,63 @@
 
     const qiSpent = QI_COST[a.lineage] || 5;
     let outcome = '平分秋色，互有攻守';
+    let resultEnum = '命中';
     let heroDmg = 0;
     let foeDmg = 0;
 
-    if (wall === '差三境天堑') {
-      // 天才极高领悟度（意/心/道）可寻得一线生机脱身，但绝不可硬拼击杀
+    if (diff <= -3 && wall === '差三境天堑') {
+      // 天才甚高领悟度（意/心/道）可寻得一线生机脱身，但绝不可硬拼击杀
       const geniusEscape = ['意', '心', '道'].includes(a.prof) && rollA >= 14;
       if (action === '脱身' || geniusEscape) {
         outcome = geniusEscape
           ? `【天堑险象·招意寻隙】境差三境以上本无胜算，但凭「${a.prof}」境招意洞悉一丝空档，拼着真气激荡狼狈脱身`
           : '【天堑脱身】借地形与全力步法勉强挣出战圈，气血翻涌受震';
+        resultEnum = '脱身成功';
         heroDmg = 18;
       } else {
         outcome = '【差三境天堑·正面绝险】真气境界相差悬殊，正面一合即被雄浑劲气震退重创，切忌死斗';
+        resultEnum = '绝杀被封';
         heroDmg = 34;
         foeDmg = ['意', '心', '道'].includes(a.prof) ? 4 : 0;
       }
-    } else if (wall === '差三境天堑（己方碾压）') {
+    } else if (diff >= 3) {
       outcome = '【高境碾压】己方境界高出三境以上，敌手难挡三合即溃';
+      resultEnum = '重创';
       foeDmg = 45;
       heroDmg = 0;
     } else if (margin >= 8) {
       outcome = '【大占上风·重创敌手】招意老辣压制对方破绽，一招建功';
+      resultEnum = '重创';
       foeDmg = 28;
       heroDmg = 3;
     } else if (margin >= 2) {
       outcome = '【略占先手·命中逼退】拆招稳健抢得先机，划伤逼退对手';
+      resultEnum = '命中';
       foeDmg = 16;
       heroDmg = 6;
     } else if (margin >= -2) {
       outcome = '【势均力敌·互有消耗】双方见招拆招各不相让，衣袂受损微耗气血';
+      resultEnum = '命中';
       foeDmg = 10;
       heroDmg = 10;
     } else if (margin >= -7) {
       outcome = '【稍落胡尘·受创退却】对方气势与力道略胜一筹，格挡震麻虎口负轻伤';
+      resultEnum = '受创退却';
       foeDmg = 5;
       heroDmg = 18;
     } else {
       outcome = '【正面落败·遭创受挫】破绽被对方抓住，挨了一记实招急须稳阵或脱身';
+      resultEnum = '失败';
       foeDmg = 2;
       heroDmg = 28;
+    }
+
+    // 规则铁律（规则_战力与交锋）：差二境压制下，无破壁奇袭且无高阶招意（意/心/道）时，低境一方常规对招难破护体真气，对方伤害归零
+    if (diff === -2 && !isAmbush && !['意', '心', '道'].includes(a.prof)) {
+      foeDmg = 0;
+      if (resultEnum === '命中' || resultEnum === '重创') resultEnum = '受创退却';
+    } else if (diff === 2 && !['意', '心', '道'].includes(b.prof)) {
+      heroDmg = 0;
     }
 
     return {
@@ -202,6 +229,8 @@
       foeSummary: `${b.realmName}${b.stage !== '无' ? '·' + b.stage : ''}（战力底盘 ${b.total}）`,
       realmDiff: diff,
       wall,
+      wallNote,
+      resultEnum,
       rollA,
       rollB,
       margin,
@@ -222,11 +251,19 @@
     const truth = getTruth();
     const pubChars = (truth && truth.PUBLIC_CHARS) || {};
 
-    // 1. Prefer explicitly named in-scene NPC
+    // Record dead or off-scene NPCs so they are NEVER resurrected or teleported from PUBLIC_CHARS
+    const unavailableNames = new Set();
+    for (const [name, obj] of Object.entries(npcs)) {
+      if (name === '$meta' || !obj || typeof obj !== 'object') continue;
+      if (obj.生死 === '已死' || obj.在场 === false) unavailableNames.add(name);
+    }
+
+    // 1. Prefer explicitly named, living, AND in-scene NPC
     let foeName = null;
     let foeObj = null;
     for (const [name, obj] of Object.entries(npcs)) {
-      if (name === '$meta' || !obj || typeof obj !== 'object' || obj.生死 === '已死') continue;
+      if (name === '$meta' || !obj || typeof obj !== 'object') continue;
+      if (obj.生死 === '已死' || obj.在场 === false) continue;
       if (txt.includes(name)) { foeName = name; foeObj = obj; break; }
     }
     // 2. Any in-scene living NPC
@@ -236,15 +273,20 @@
         if (obj.在场 && obj.生死 !== '已死') { foeName = name; foeObj = obj; break; }
       }
     }
-    // 3. Named public character from static truth library (anti-spoiler surface realm)
+    // 3. Named public character from static truth library (ONLY if not recorded dead/off-scene)
     if (!foeObj) {
       for (const [name, info] of Object.entries(pubChars)) {
+        if (unavailableNames.has(name)) continue;
         if (txt.includes(name)) {
           foeName = name;
           foeObj = { 姓名: name, 境界: { 境: info.surfaceRealm, 阶段: '无' }, 伤势: [] };
           break;
         }
       }
+    }
+    // 4. If user explicitly named a dead or absent recorded NPC and no other living NPC is present, do NOT forge a fight
+    if (!foeObj && [...unavailableNames].some(n => txt.includes(n))) {
+      return null;
     }
     // 4. Generic unnamed foe fallback (capped strictly at 3生 for unnamed street thugs)
     if (!foeObj && hasIntent) {
@@ -274,7 +316,7 @@
       `【后台十三境硬裁决（正文须严格照此结果演绎，并按卡规输出 <combat_panel>）】`,
       `- 己方：${v.heroName}｜${v.heroSummary}｜招式：${v.heroSkill}`,
       `- 敌方：${v.foeName}｜${v.foeSummary}｜招式：${v.foeSkill}`,
-      `- 境差与境壁：境差 ${v.realmDiff > 0 ? '+' + v.realmDiff : v.realmDiff}｜境壁：${v.wall}｜对骰：己 ${v.rollA} vs 敌 ${v.rollB}（差值 ${v.margin > 0 ? '+' + v.margin : v.margin}）`,
+      `- 境差与境壁：境差 ${v.realmDiff > 0 ? '+' + v.realmDiff : v.realmDiff}｜触发境壁（ZOD 枚举）：${v.wall}${v.wallNote !== v.wall ? '（' + v.wallNote + '）' : ''}｜检定结果（ZOD 枚举）：${v.resultEnum}｜对骰：己 ${v.rollA} vs 敌 ${v.rollB}（差值 ${v.margin > 0 ? '+' + v.margin : v.margin}）`,
       `- 裁决结论：${v.outcome}`,
       `- 建议实耗：己方气血 -${v.heroDmg}、真气 -${v.qiSpent}｜敌方气血 -${v.foeDmg}（请据此落账 <UpdateVariable>）`,
       '</engine_combat_verdict>',
@@ -283,17 +325,42 @@
 
   function bindTavernHelper() {
     const on = typeof eventOn === 'function' ? eventOn : (rootScope.eventOn || (rootScope.parent && rootScope.parent.eventOn));
+    const off = typeof eventRemoveListener === 'function' ? eventRemoveListener : (rootScope.eventRemoveListener || (rootScope.parent && rootScope.parent.eventRemoveListener));
     const inject = typeof injectPrompts === 'function' ? injectPrompts : (rootScope.injectPrompts || (rootScope.parent && rootScope.parent.injectPrompts));
     const uninject = typeof uninjectPrompts === 'function' ? uninjectPrompts : (rootScope.uninjectPrompts || (rootScope.parent && rootScope.parent.uninjectPrompts));
     const gv = typeof getVariables === 'function' ? getVariables : (rootScope.getVariables || (rootScope.parent && rootScope.parent.getVariables));
     const getMsgs = typeof getChatMessages === 'function' ? getChatMessages : (rootScope.getChatMessages || (rootScope.parent && rootScope.parent.getChatMessages));
     if (typeof on !== 'function' || typeof gv !== 'function') return;
 
+    const disposers = [];
+    const subEvent = (evName, fn) => {
+      if (!evName) return;
+      on(evName, fn);
+      if (typeof off === 'function') disposers.push(() => { try { off(evName, fn); } catch (_) {} });
+    };
+
+    const readLatestVars = async () => {
+      const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+      if (mvu && typeof mvu.getMvuData === 'function') {
+        try {
+          const d = await mvu.getMvuData({ type: 'message', message_id: 'latest' });
+          if (d && d.stat_data) return d;
+        } catch (_) {}
+      }
+      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
+        try {
+          const v = await gv(opt);
+          if (v && v.stat_data) return v;
+        } catch (_) {}
+      }
+      return null;
+    };
+
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
-    on(evBeforeGen, async () => {
+    subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_combat_verdict']);
-        const vars = await gv({ type: 'chat' });
+        const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         let userText = '';
         if (typeof getMsgs === 'function') {
@@ -306,10 +373,24 @@
         }
       } catch (e) {}
     });
+
+    const cleanup = () => {
+      while (disposers.length) {
+        const fn = disposers.pop();
+        try { fn(); } catch (_) {}
+      }
+    };
+    try {
+      if (typeof rootScope.addEventListener === 'function') {
+        rootScope.addEventListener('pagehide', cleanup, { once: true });
+        rootScope.addEventListener('unload', cleanup, { once: true });
+        rootScope.addEventListener('script-unload', cleanup, { once: true });
+      }
+    } catch (_) {}
   }
 
   const API = Object.freeze({
-    VERSION: '0.6.1',
+    VERSION: '0.9.0',
     PROF_BONUS,
     computeCombatPower,
     resolveExchange,

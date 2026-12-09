@@ -1,19 +1,16 @@
 <div class="dj-pf-card"><style>
-.dj-pf-card{width:min(100%,46rem);margin:14px auto;border-radius:8px;overflow:hidden;border:1px solid rgba(184,148,79,.46);background:linear-gradient(155deg,#f7f3e8 0%,#eee6d4 100%);box-shadow:0 12px 30px rgba(20,28,34,.11);font-family:"Noto Serif SC","Songti SC","STSong",serif;color:#1a242b;position:relative}
-.dj-pf-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#2f5e62,#a5342e)}
-.dj-pf-in{padding:18px 24px 20px}
-.dj-pf-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:11px;border-bottom:1px solid rgba(26,36,43,.1);margin-bottom:13px;flex-wrap:wrap}
-.dj-pf-kicker{font-size:11px;letter-spacing:.24em;color:#2f5e62;margin-bottom:4px}
-.dj-pf-name{font-size:19px;font-weight:700;letter-spacing:.12em;color:#1a242b}
-.dj-pf-span{padding:3px 10px;border:1.4px solid #a5342e;border-radius:3px;color:#a5342e;font-size:13px;font-weight:700;letter-spacing:.14em;background:rgba(165,52,46,.06)}
-.dj-pf-row{padding:8px 0;border-bottom:1px dashed rgba(26,36,43,.1);font-size:13px;line-height:1.78;color:#333f47}
+.dj-pf-card{width:100%;margin:14px auto;border-radius:8px;overflow:hidden;border:1px solid var(--dj-card-line,rgba(184,148,79,.48));background:var(--dj-card-bg,#f6f2e8);box-shadow:0 12px 30px rgba(20,28,34,.12);font-family:var(--dj-story-font,"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif);color:var(--dj-card-ink,#1a242b);position:relative;transition:background .25s,color .25s,border-color .25s}
+.dj-pf-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;z-index:3;background:linear-gradient(180deg,var(--dj-card-cel,#2f5e62),var(--dj-card-red,#a5342e))}
+.dj-pf-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;opacity:.94;pointer-events:none;filter:var(--dj-card-bt-filter,none)}
+.dj-pf-veil{position:absolute;inset:0;pointer-events:none;background:var(--dj-sc-veil,linear-gradient(96deg,rgba(246,242,232,.97) 0%,rgba(246,242,232,.91) 52%,rgba(246,242,232,.24) 80%,rgba(246,242,232,.04) 100%))}
+.dj-pf-in{position:relative;z-index:2;padding:18px 24px 20px;max-width:66%}
+.dj-pf-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--dj-card-line,rgba(184,148,79,.36));margin-bottom:11px;flex-wrap:wrap}
+.dj-pf-kicker{font-size:11px;letter-spacing:.24em;color:var(--dj-card-cel,#2f5e62);margin-bottom:4px;font-weight:600}
+.dj-pf-name{font-size:19px;font-weight:700;letter-spacing:.12em;color:var(--dj-card-ink,#1a242b)}
+.dj-pf-span{padding:3px 11px;border:1.4px solid var(--dj-card-red,#a5342e);border-radius:3px;color:var(--dj-card-red,#a5342e);font-size:13px;font-weight:700;letter-spacing:.14em;background:rgba(165,52,46,.08);box-shadow:inset 0 0 0 1px rgba(255,250,240,.35)}
+.dj-pf-row{padding:7px 0;border-bottom:1px dashed var(--dj-card-line,rgba(184,148,79,.32));font-size:13px;line-height:1.8;color:var(--dj-card-soft,#333f47)}
 .dj-pf-row:last-child{border-bottom:none;padding-bottom:0}
-.dj-pf-row b{display:inline-block;min-width:74px;color:#2f5e62;letter-spacing:.12em;font-size:12px}
-.dj-pf-row.gain b{color:#a5342e}
-@media (prefers-color-scheme:dark){
-  .dj-pf-card{background:linear-gradient(155deg,#182026,#13191e);border-color:rgba(210,174,105,.32);color:#ebe4d6}
-  .dj-pf-head{border-bottom-color:rgba(235,228,214,.1)}.dj-pf-name{color:#f2ebdd}.dj-pf-kicker{color:#77babd}
-  .dj-pf-span{color:#df756c;border-color:#df756c;background:rgba(223,117,108,.12)}
-  .dj-pf-row{border-bottom-color:rgba(235,228,214,.1);color:#d7d0c3}.dj-pf-row b{color:#77babd}.dj-pf-row.gain b{color:#e2827a}
-}
-</style><div class="dj-pf-in"><div class="dj-pf-head"><div><div class="dj-pf-kicker">研武破招 · 领悟新境</div><div class="dj-pf-name">$1</div></div><span class="dj-pf-span">$2</span></div><div class="dj-pf-row"><b>破招契机</b>$3</div><div class="dj-pf-row"><b>旁观评语</b>$4</div><div class="dj-pf-row gain"><b>招式蜕变</b>$5</div></div></div>
+.dj-pf-row b{display:inline-block;min-width:74px;color:var(--dj-card-cel,#2f5e62);letter-spacing:.12em;font-size:12px}
+.dj-pf-row.gain b{color:var(--dj-card-red,#a5342e)}
+@media (max-width:680px){.dj-pf-in{max-width:100%;padding:14px 16px}.dj-pf-veil{background:var(--dj-sc-veil,linear-gradient(180deg,rgba(246,242,232,.95) 0%,rgba(246,242,232,.86) 65%,rgba(246,242,232,.55) 100%))}}
+</style><img class="dj-pf-art" src="__ART_PROFICIENCY_ART__" alt=""><div class="dj-pf-veil"></div><div class="dj-pf-in"><div class="dj-pf-head"><div><div class="dj-pf-kicker">研武破招 · 领悟新境</div><div class="dj-pf-name">$1</div></div><span class="dj-pf-span">$2</span></div><div class="dj-pf-row"><b>破招契机</b>$3</div><div class="dj-pf-row"><b>旁观评语</b>$4</div><div class="dj-pf-row gain"><b>招式蜕变</b>$5</div></div></div>

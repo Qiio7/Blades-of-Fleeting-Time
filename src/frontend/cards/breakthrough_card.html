@@ -1,27 +1,16 @@
 <div class="dj-bt-card"><style>
-.dj-bt-card{width:min(100%,46rem);margin:14px auto;border-radius:12px;overflow:hidden;position:relative;border:1px solid rgba(176,138,71,.52);box-shadow:0 16px 38px rgba(24,33,39,.16);font-family:"Noto Serif SC","Songti SC","STSong",serif;color:#1d262d;background:#f5f0e4}
-.dj-bt-bg{position:absolute;inset:0;background:url("__ART_BREAKTHROUGH_BG__") center/cover no-repeat;opacity:.92}
-.dj-bt-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(246,241,229,.52) 0%,rgba(246,241,229,.84) 55%,rgba(246,241,229,.94) 100%)}
+.dj-bt-card{width:100%;margin:14px auto;border-radius:12px;overflow:hidden;position:relative;border:1px solid var(--dj-card-line,rgba(176,138,71,.52));box-shadow:0 16px 38px rgba(24,33,39,.18);font-family:"Noto Serif SC","Songti SC","STSong",serif;color:var(--dj-card-ink,#1d262d);background:var(--dj-card-bt-bg,#f5f0e4);transition:background .25s,color .25s,border-color .25s}
+.dj-bt-bg{position:absolute;inset:0;background:url("__ART_BREAKTHROUGH_BG__") center/cover no-repeat;opacity:.92;filter:var(--dj-card-bt-filter,none);transition:filter .25s}
+.dj-bt-veil{position:absolute;inset:0;background:var(--dj-card-bt-veil,linear-gradient(180deg,rgba(246,241,229,.52) 0%,rgba(246,241,229,.84) 55%,rgba(246,241,229,.94) 100%));transition:background .25s}
 .dj-bt-inner{position:relative;z-index:2;padding:20px 24px 22px}
-.dj-bt-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(176,138,71,.36);padding-bottom:12px;margin-bottom:14px}
-.dj-bt-kicker{font-size:11px;letter-spacing:.26em;color:#2f5e62;margin-bottom:4px}
-.dj-bt-span{font-size:21px;font-weight:700;letter-spacing:.14em;color:#1b252c}
-.dj-bt-stamp{display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;border:1.6px solid #a6342e;border-radius:4px;color:#a6342e;font-size:12.5px;font-weight:700;letter-spacing:.16em;background:rgba(166,52,46,.07);flex-shrink:0}
+.dj-bt-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--dj-card-line,rgba(176,138,71,.36));padding-bottom:12px;margin-bottom:14px}
+.dj-bt-kicker{font-size:11px;letter-spacing:.26em;color:var(--dj-card-cel,#2f5e62);margin-bottom:4px}
+.dj-bt-span{font-size:21px;font-weight:700;letter-spacing:.14em;color:var(--dj-card-ink,#1b252c)}
+.dj-bt-stamp{display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;border:1.6px solid var(--dj-card-red,#a6342e);border-radius:4px;color:var(--dj-card-red,#a6342e);font-size:12.5px;font-weight:700;letter-spacing:.16em;background:rgba(166,52,46,.1);flex-shrink:0}
 .dj-bt-rows{display:grid;gap:10px}
-.dj-bt-row{padding:10px 13px;border-radius:8px;background:rgba(255,253,248,.76);border:1px solid rgba(47,94,98,.16);backdrop-filter:blur(4px)}
-.dj-bt-label{font-size:11.5px;letter-spacing:.16em;color:#2f5e62;font-weight:700;margin-bottom:4px}
-.dj-bt-val{font-size:13.5px;line-height:1.8;color:#2a353c}
-.dj-bt-row.gain{border-color:rgba(166,52,46,.28);background:rgba(255,250,245,.86)}
-.dj-bt-row.gain .dj-bt-label{color:#a6342e}
-@media (prefers-color-scheme:dark){
-  .dj-bt-card{background:#151c22;color:#eae2d4;border-color:rgba(210,174,105,.4)}
-  .dj-bt-bg{filter:brightness(.36) contrast(1.1)}
-  .dj-bt-veil{background:linear-gradient(180deg,rgba(20,27,33,.56),rgba(17,22,27,.88))}
-  .dj-bt-span{color:#f2eadb}.dj-bt-kicker{color:#7ebec0}
-  .dj-bt-stamp{color:#df736a;border-color:#df736a;background:rgba(223,115,106,.12)}
-  .dj-bt-row{background:rgba(24,32,39,.78);border-color:rgba(126,190,192,.2)}
-  .dj-bt-val{color:#d8d1c4}.dj-bt-label{color:#7ebec0}
-  .dj-bt-row.gain{background:rgba(46,24,24,.72);border-color:rgba(223,115,106,.34)}
-  .dj-bt-row.gain .dj-bt-label{color:#e68981}
-}
+.dj-bt-row{padding:10px 13px;border-radius:8px;background:var(--dj-card-surface,rgba(255,253,248,.76));border:1px solid var(--dj-card-line,rgba(47,94,98,.18));backdrop-filter:blur(4px)}
+.dj-bt-label{font-size:11.5px;letter-spacing:.16em;color:var(--dj-card-cel,#2f5e62);font-weight:700;margin-bottom:4px}
+.dj-bt-val{font-size:13.5px;line-height:1.8;color:var(--dj-card-soft,#2a353c)}
+.dj-bt-row.gain{border-color:rgba(166,52,46,.34);background:var(--dj-card-gain-bg,rgba(255,250,245,.86))}
+.dj-bt-row.gain .dj-bt-label{color:var(--dj-card-red,#a6342e)}
 </style><div class="dj-bt-bg"></div><div class="dj-bt-veil"></div><div class="dj-bt-inner"><div class="dj-bt-head"><div><div class="dj-bt-kicker">武道破境 · 经脉新成</div><div class="dj-bt-span">$1</div></div><span class="dj-bt-stamp">破境成</span></div><div class="dj-bt-rows"><div class="dj-bt-row"><div class="dj-bt-label">破关经过</div><div class="dj-bt-val">$2</div></div><div class="dj-bt-row"><div class="dj-bt-label">天地余韵</div><div class="dj-bt-val">$3</div></div><div class="dj-bt-row gain"><div class="dj-bt-label">破境获益</div><div class="dj-bt-val">$4</div></div></div></div></div>

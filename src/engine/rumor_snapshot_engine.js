@@ -59,7 +59,7 @@
       { id: 'vil_jn_1', target: '太湖水匪', place: '江南·太湖云帆古渡', text: '太湖芦苇荡近旬冒出一帮专劫夜航丝船的蒙面水贼，云帆水帮悬赏二十两寻人查清其暗桩落脚处。' },
     ],
     '杭州': [
-      { id: 'vil_hz_1', target: '钱塘采花盗', place: '杭州·西湖外堤', text: '钱塘城东连丢两户大宅银匣，贼人轻功极滑溜、墙头仅留半截墨竹签，府衙正暗贴海捕文书。' },
+      { id: 'vil_hz_1', target: '钱塘采花盗', place: '杭州·西湖外堤', text: '钱塘城东连丢两户大宅银匣，贼人轻功湿滑溜、墙头仅留半截墨竹签，府衙正暗贴海捕文书。' },
     ],
     '汴京': [
       { id: 'vil_bj_1', target: '朱仙镇暗桩', place: '汴京·朱仙镇外官道', text: '朱仙镇茶棚昨夜起了一场暗斗，两具蒙面尸首倒在官道芦丛里，腰间却无半点门派印记，京畿捕快已封了半条街。' },
@@ -77,7 +77,7 @@
       { id: 'vil_yy_1', target: '北境细作', place: '燕云·绝尘镇酒肆', text: '绝尘镇口昨夜盘查出两匹蹄铁异样的快马，肃王府玄甲斥候正悬赏寻那名连夜遁入荒沙的灰袍探子。' },
     ],
     '徐海': [
-      { id: 'vil_xh_1', target: '黑狼帐游骑', place: '徐海·赤草滩', text: '赤草滩北岸近几日频见小股黑狼帐游骑试探边堡，昭武镇东军已告诫过往商旅日落后切莫出关。' },
+      { id: 'vil_xh_1', target: '黑狼帐游骑', place: '徐海·赤草滩', text: '赤草滩北岸近几日频见小股黑狼帐游骑试探边堡，昭武镇西军已告诫过往商旅日落后切莫出关。' },
     ],
     '荆州': [
       { id: 'vil_jz_1', target: '洞庭翻江匪', place: '荆州·洞庭芦花泽', text: '洞庭湖心昨夜火光一闪，一艘楚商米船被凿沉半舱，据传是水寨里不服管束的恶蛟私下动了手。' },
@@ -135,36 +135,63 @@
   }
 
   /**
-   * 轻量楼层快照管理（支持撤回/重摇精准还原，不撑爆存档）
+   * 轻量楼层快照管理（按 chatId 隔离，支持撤回/重摇精准还原且切换聊天绝不串档）
    */
+  function resolveChatKey(explicitChatId) {
+    if (explicitChatId) return String(explicitChatId);
+    try {
+      const fn = (typeof getCurrentChatId === 'function' && getCurrentChatId)
+        || rootScope.getCurrentChatId
+        || (rootScope.parent && rootScope.parent.getCurrentChatId);
+      if (typeof fn === 'function') {
+        const cid = fn();
+        if (cid) return String(cid);
+      }
+      const st = rootScope.SillyTavern || (rootScope.parent && rootScope.parent.SillyTavern);
+      if (st && typeof st.getContext === 'function') {
+        const ctx = st.getContext();
+        if (ctx && ctx.chatId) return String(ctx.chatId);
+      }
+    } catch (e) {}
+    return 'default_chat';
+  }
+
   const snapshotStore = {
-    history: [], // [{ floorId, ts, statData }]
+    byChat: {}, // { [chatId]: [{ floorId, ts, statData }] }
     rumorLog: [], // [{ kind, title, place, text, ts }]
     idleTurnsSinceRumor: COOLDOWN_TURNS, // ready on first valid free-roam turn after cooldown
     seenRumorIds: new Set(),
   };
 
-  function saveFloorSnapshot(floorId, statData) {
+  function getChatHistory(chatId) {
+    const key = resolveChatKey(chatId);
+    if (!snapshotStore.byChat[key]) snapshotStore.byChat[key] = [];
+    return snapshotStore.byChat[key];
+  }
+
+  function saveFloorSnapshot(floorId, statData, chatId) {
     if (floorId == null || !statData || typeof statData !== 'object') return false;
+    const hist = getChatHistory(chatId);
     const clone = JSON.parse(JSON.stringify(statData));
-    const idx = snapshotStore.history.findIndex(x => x.floorId === floorId);
+    const idx = hist.findIndex(x => x.floorId === floorId);
     const entry = { floorId, ts: Date.now(), statData: clone };
-    if (idx >= 0) snapshotStore.history[idx] = entry;
-    else snapshotStore.history.push(entry);
-    if (snapshotStore.history.length > MAX_SNAPSHOTS) {
-      snapshotStore.history.splice(0, snapshotStore.history.length - MAX_SNAPSHOTS);
+    if (idx >= 0) hist[idx] = entry;
+    else hist.push(entry);
+    if (hist.length > MAX_SNAPSHOTS) {
+      hist.splice(0, hist.length - MAX_SNAPSHOTS);
     }
     return true;
   }
 
-  function restoreFloorSnapshot(floorId) {
-    const found = snapshotStore.history.find(x => x.floorId === floorId);
+  function restoreFloorSnapshot(floorId, chatId) {
+    const hist = getChatHistory(chatId);
+    const found = hist.find(x => x.floorId === floorId);
     if (!found) return null;
     return JSON.parse(JSON.stringify(found.statData));
   }
 
-  function listSnapshots() {
-    return snapshotStore.history.map(x => ({ floorId: x.floorId, ts: x.ts }));
+  function listSnapshots(chatId) {
+    return getChatHistory(chatId).map(x => ({ floorId: x.floorId, ts: x.ts }));
   }
 
   /**
@@ -290,7 +317,7 @@
   }
 
   function resetRuntimeState() {
-    snapshotStore.history = [];
+    snapshotStore.byChat = {};
     snapshotStore.rumorLog = [];
     snapshotStore.idleTurnsSinceRumor = COOLDOWN_TURNS;
     snapshotStore.seenRumorIds = new Set();
@@ -298,6 +325,7 @@
 
   function bindTavernHelper() {
     const on = typeof eventOn === 'function' ? eventOn : (rootScope.eventOn || (rootScope.parent && rootScope.parent.eventOn));
+    const off = typeof eventRemoveListener === 'function' ? eventRemoveListener : (rootScope.eventRemoveListener || (rootScope.parent && rootScope.parent.eventRemoveListener));
     const inject = typeof injectPrompts === 'function' ? injectPrompts : (rootScope.injectPrompts || (rootScope.parent && rootScope.parent.injectPrompts));
     const uninject = typeof uninjectPrompts === 'function' ? uninjectPrompts : (rootScope.uninjectPrompts || (rootScope.parent && rootScope.parent.uninjectPrompts));
     const gv = typeof getVariables === 'function' ? getVariables : (rootScope.getVariables || (rootScope.parent && rootScope.parent.getVariables));
@@ -305,15 +333,42 @@
     const getMsgs = typeof getChatMessages === 'function' ? getChatMessages : (rootScope.getChatMessages || (rootScope.parent && rootScope.parent.getChatMessages));
     if (typeof on !== 'function' || typeof gv !== 'function') return;
 
+    const disposers = [];
+    const subEvent = (evName, fn) => {
+      if (!evName) return;
+      on(evName, fn);
+      if (typeof off === 'function') disposers.push(() => { try { off(evName, fn); } catch (_) {} });
+    };
+
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
     const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
     const evMsgSwiped = resolveTavernEvent('MESSAGE_SWIPED', 'message_swiped');
     const evMsgDeleted = resolveTavernEvent('MESSAGE_DELETED', 'message_deleted');
+    const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
 
-    on(evBeforeGen, async () => {
+    const readLatest = async () => {
+      const mvu = resolveMvu();
+      if (mvu && typeof mvu.getMvuData === 'function') {
+        try {
+          const opt = { type: 'message', message_id: 'latest' };
+          const d = await mvu.getMvuData(opt);
+          if (d && d.stat_data) return { vars: d, fromMvu: true, save: () => (typeof mvu.replaceMvuData === 'function' ? mvu.replaceMvuData(d, opt) : Promise.resolve()) };
+        } catch (_) {}
+      }
+      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
+        try {
+          const v = await gv(opt);
+          if (v && v.stat_data) return { vars: v, fromMvu: false, save: () => (typeof rv === 'function' ? rv(v, opt) : Promise.resolve()) };
+        } catch (_) {}
+      }
+      return null;
+    };
+
+    subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_rumor_fact']);
-        const vars = await gv({ type: 'chat' });
+        const slot = await readLatest();
+        const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
         let leanMode = false;
         if (typeof getMsgs === 'function') {
@@ -328,9 +383,19 @@
       } catch (e) {}
     });
 
-    async function captureLatestFloorSnapshot() {
+    function hasTimeCoordinator() {
       try {
-        const vars = await gv({ type: 'chat' });
+        return Boolean(rootScope.DJQLN_TIME || (rootScope.parent && rootScope.parent.DJQLN_TIME));
+      } catch (_) { return false; }
+    }
+
+    async function captureLatestFloorSnapshot() {
+      // When Engine 04 (DJQLN_TIME) is active, 04 calls saveFloorSnapshot immediately AFTER its atomic slot.save()
+      // so the snapshot always captures post-turn time/wuji/situation instead of stale pre-04 state.
+      if (hasTimeCoordinator()) return;
+      try {
+        const slot = await readLatest();
+        const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
         let floorId = Date.now();
         if (typeof getMsgs === 'function') {
@@ -343,18 +408,27 @@
       } catch (e) {}
     }
 
-    async function restoreLatestFloorIfKnown() {
+    async function restoreLatestFloorIfNonMvu() {
       try {
-        if (typeof rv !== 'function' || typeof getMsgs !== 'function') return;
+        // MVU stores independent stat_data natively on every floor AND every swipe;
+        // never clobber an active MVU message's own stat_data with an in-memory snapshot!
+        const mvu = resolveMvu();
+        if (mvu && typeof mvu.getMvuData === 'function') {
+          try {
+            const cur = await mvu.getMvuData({ type: 'message', message_id: 'latest' });
+            if (cur && cur.stat_data) return;
+          } catch (_) {}
+        }
+        if (typeof getMsgs !== 'function') return;
         const rows = await getMsgs(-1);
         const floorId = Array.isArray(rows) && rows.length ? rows[rows.length - 1]?.message_id : null;
         if (floorId == null) return;
         const snap = restoreFloorSnapshot(floorId);
         if (!snap) return;
-        const vars = await gv({ type: 'chat' });
-        if (!vars) return;
-        vars.stat_data = snap;
-        await rv(vars, { type: 'chat' });
+        const slot = await readLatest();
+        if (!slot || !slot.vars) return;
+        slot.vars.stat_data = snap;
+        await slot.save();
       } catch (e) {}
     }
 
@@ -365,7 +439,7 @@
       const evEnd = mvu && mvu.events && mvu.events.VARIABLE_UPDATE_ENDED;
       if (!mvuBound && evEnd) {
         mvuBound = true;
-        on(evEnd, () => {
+        subEvent(evEnd, () => {
           if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
           captureLatestFloorSnapshot();
         });
@@ -381,20 +455,42 @@
       }
     }
 
-    on(evMsgRecv, () => {
+    subEvent(evMsgRecv, () => {
       if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+      if (hasTimeCoordinator()) return;
       if (tryBindMvu()) {
-        snapTimer = setTimeout(() => { snapTimer = null; captureLatestFloorSnapshot(); }, 260);
+        snapTimer = setTimeout(() => { snapTimer = null; captureLatestFloorSnapshot(); }, 3600);
         return;
       }
       return captureLatestFloorSnapshot();
     });
-    on(evMsgSwiped, restoreLatestFloorIfKnown);
-    on(evMsgDeleted, restoreLatestFloorIfKnown);
+    subEvent(evMsgSwiped, restoreLatestFloorIfNonMvu);
+    subEvent(evMsgDeleted, restoreLatestFloorIfNonMvu);
+    subEvent(evChatChanged, () => {
+      if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+      snapshotStore.idleTurnsSinceRumor = COOLDOWN_TURNS;
+      snapshotStore.rumorLog = [];
+      snapshotStore.seenRumorIds = new Set();
+    });
+
+    const cleanup = () => {
+      if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+      while (disposers.length) {
+        const fn = disposers.pop();
+        try { fn(); } catch (_) {}
+      }
+    };
+    try {
+      if (typeof rootScope.addEventListener === 'function') {
+        rootScope.addEventListener('pagehide', cleanup, { once: true });
+        rootScope.addEventListener('unload', cleanup, { once: true });
+        rootScope.addEventListener('script-unload', cleanup, { once: true });
+      }
+    } catch (_) {}
   }
 
   const API = Object.freeze({
-    VERSION: '0.6.1',
+    VERSION: '0.9.0',
     COOLDOWN_TURNS,
     BUDGET_WARN_CHARS,
     BUDGET_LEAN_CHARS,

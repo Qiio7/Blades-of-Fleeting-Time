@@ -43,16 +43,16 @@ assert.ok(fact.includes('真武与玉真观开山招生'));
 // Negation guard: "我不想前往东越" must NOT trigger route intent
 assert.strictEqual(timeEng.detectTravelIntent('我不想前往东越，也不打算启程去汴京。', '襄州'), null);
 
-// === 3. Pure Wuji Cultivation Engine: 1/3/5/10 realm-free + 5-turn pity + ZERO regex progress ===
+// === 3. Pure Wuji Cultivation Engine: 3/8/15/30 realm-free + 5-turn pity + ZERO regex progress ===
 assert.strictEqual(typeof cultEng.advanceProgress, 'undefined', 'Pure Wuji mode must not expose advanceProgress');
 
 const demoStat = {
   主角: {
-    境界: { 境: 2, 阶段: '无' }, // 二生低境奇才！
+    境界: { 境: 2, 阶段: '初入' }, // 二生低境奇才！
     武学: {
       招式: {
-        '青城松柏剑': { 流派: '剑', 传承: '山传', 熟练度: '拙' },
-        '踏泥行路步': { 流派: '剑', 传承: '馆传', 熟练度: '拙' },
+        '青城松柏剑': { 流派: '剑', 传承: '山传', 领悟度: '拙' },
+        '踏泥行路步': { 流派: '剑', 传承: '馆传', 领悟度: '拙' },
       },
     },
     悟机: { 当前: 0, 保底计数: 0 },
@@ -80,30 +80,32 @@ assert.strictEqual(pityHit.guaranteed, true);
 assert.strictEqual(demoStat.主角.悟机.当前, 1);
 assert.strictEqual(demoStat.主角.悟机.保底计数, 0);
 
-// Pure 1 / 3 / 5 / 10 realm-free genius breakthrough test (even at 境 2 = 二生, zero progress bar!)
+// Pure 3 / 8 / 15 / 30 realm-free genius breakthrough test (even at 境 2 = 二生, zero progress bar!)
+assert.strictEqual(cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑').ok, false); // only 1 wuji < 3
+demoStat.主角.悟机.当前 = 3;
 const bk1 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
 assert.strictEqual(bk1.ok, true);
 assert.strictEqual(bk1.newProf, '灵');
-assert.strictEqual(bk1.spentWuji, 1);
+assert.strictEqual(bk1.spentWuji, 3);
 assert.strictEqual(demoStat.主角.悟机.当前, 0);
 
-demoStat.主角.悟机.当前 = 2;
+demoStat.主角.悟机.当前 = 7;
 assert.strictEqual(cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑').ok, false);
-demoStat.主角.悟机.当前 = 18; // 3 + 5 + 10
+demoStat.主角.悟机.当前 = 53; // 8 + 15 + 30
 const bk2 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
 assert.strictEqual(bk2.ok, true);
 assert.strictEqual(bk2.newProf, '意');
-assert.strictEqual(bk2.spentWuji, 3);
+assert.strictEqual(bk2.spentWuji, 8);
 
 const bk3 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
 assert.strictEqual(bk3.ok, true);
 assert.strictEqual(bk3.newProf, '心');
-assert.strictEqual(bk3.spentWuji, 5);
+assert.strictEqual(bk3.spentWuji, 15);
 
 const bk4 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
 assert.strictEqual(bk4.ok, true);
 assert.strictEqual(bk4.newProf, '道');
-assert.strictEqual(bk4.spentWuji, 10);
+assert.strictEqual(bk4.spentWuji, 30);
 assert.strictEqual(demoStat.主角.悟机.当前, 0);
 
 // Pending prompt block & auto-clear after AI outputs <proficiency_panel>
@@ -116,4 +118,4 @@ const settled = cultEng.settleTurnCultivation(
 assert.strictEqual(settled.cleared, 4);
 assert.strictEqual(demoStat.主角.待报突破.length, 0);
 
-console.log('[PASS] engines v0.4/v0.6.1: Dijkstra routing + negation guard + pure 1/3/5/10 Wuji + zero-op "他没指点我。" all passed!');
+console.log('[PASS] engines v0.4/v0.6.1: Dijkstra routing + negation guard + pure 3/8/15/30 Wuji + zero-op "他没指点我。" all passed!');

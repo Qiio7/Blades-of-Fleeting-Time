@@ -24,14 +24,14 @@
   }
 
   const LIVELIHOOD_PAY = Object.freeze({
-    '镖师': { '初入行': [3000, 7000], '熟手': [8000, 18000], '名家': [22000, 50000] },
-    '跨州行商': { '初入行': [2500, 6500], '熟手': [9000, 22000], '名家': [25000, 60000] },
-    '赏金缉盗': { '初入行': [3500, 8000], '熟手': [10000, 25000], '名家': [30000, 75000] },
-    '坐堂行医': { '初入行': [400, 1200], '熟手': [1800, 4500], '名家': [6000, 18000] },
-    '文士': { '初入行': [500, 1500], '熟手': [2000, 5500], '名家': [7000, 20000] },
-    '乐伶': { '初入行': [400, 1400], '熟手': [1800, 5000], '名家': [6000, 18000] },
-    '猎户': { '初入行': [600, 1800], '熟手': [2200, 5500], '名家': [7000, 18000] },
-    '出海跑船': { '初入行': [4000, 9000], '熟手': [12000, 28000], '名家': [35000, 85000] },
+    '镖师': { '初入行': [3000, 8000], '熟手': [15000, 45000], '名家': [60000, 120000] },
+    '行商': { '初入行': [5000, 15000], '熟手': [30000, 90000], '名家': [100000, 300000] },
+    '缉盗': { '初入行': [5000, 15000], '熟手': [25000, 60000], '名家': [80000, 200000] },
+    '游医': { '初入行': [200, 500], '熟手': [1000, 8000], '名家': [30000, 100000] },
+    '文士': { '初入行': [200, 600], '熟手': [5000, 20000], '名家': [40000, 100000] },
+    '乐伶': { '初入行': [300, 800], '熟手': [5000, 25000], '名家': [50000, 120000] },
+    '猎户': { '初入行': [2000, 6000], '熟手': [12000, 35000], '名家': [50000, 120000] },
+    '海客': { '初入行': [4000, 10000], '熟手': [20000, 55000], '名家': [80000, 200000] },
   });
 
   const SHOP_SUPPLIES = Object.freeze([
@@ -130,7 +130,10 @@
     const curProv = (statData && statData.所在 && statData.所在.州) || '襄州';
     const t = (statData && statData.时序) || { 年: 2, 月: 3, 日: 1 };
     const trend = (statData && statData.江湖 && statData.江湖.天下大势) || '承平暗涌';
-    const warBoost = (trend === '北疆告急' || trend === '烽火南燃') ? 1.18 : 1.0;
+    const ws = rootScope.DJQLN_WORLD_SITUATION || (rootScope.parent && rootScope.parent.DJQLN_WORLD_SITUATION);
+    const warBoost = (ws && typeof ws.getProvincePriceFactor === 'function')
+      ? ws.getProvincePriceFactor(statData, curProv)
+      : ((trend === '北疆告急' || trend === '烽火南燃') ? 1.18 : 1.0);
 
     const localOrigin = allGoods[curProv] || [];
     const quotes = [];
@@ -164,6 +167,26 @@
     return { curProv, localNames: localOrigin.map(x => x.name), quotes, supplies };
   }
 
+  function inferItemMeta(itemName, desc = '') {
+    const sup = SHOP_SUPPLIES.find(s => s.name === itemName);
+    let cat = '杂物';
+    let grade = /精良/.test(desc) ? '精良' : '寻常';
+    if (sup) {
+      if (sup.kind === '药') cat = '丹药';
+      else if (sup.kind === '兵') cat = '兵器';
+      else if (sup.kind === '甲') cat = '护具';
+      else cat = '杂物';
+      if (/精良/.test(sup.desc)) grade = '精良';
+    } else if (/药|丸|丹|散|膏/.test(itemName)) {
+      cat = '丹药';
+    } else if (/剑|刀|枪|棍|匕|弓|弩/.test(itemName)) {
+      cat = '兵器';
+    } else if (/甲|袍|衣|袄|裘/.test(itemName)) {
+      cat = '护具';
+    }
+    return { cat, grade };
+  }
+
   function buyMarketItem(statData, itemName, unitWen, qty = 1, desc = '') {
     const gate = checkSceneGate(statData, 'market');
     if (!gate.ok) return { ok: false, reason: gate.reason };
@@ -172,13 +195,22 @@
     const have = Number((statData.主角 && statData.主角.银两) || 0);
     if (have < cost) return { ok: false, reason: `囊中仅余 ${formatSilver(have)}，不足支付 ${formatSilver(cost)}` };
 
+    const meta = inferItemMeta(itemName, desc);
     statData.主角.银两 = have - cost;
     statData.行囊 = statData.行囊 || {};
     const ex = statData.行囊[itemName];
     if (ex && typeof ex === 'object') {
+      ex.名称 = ex.名称 || itemName;
+      if (!['兵器', '护具', '丹药', '秘籍', '信物', '杂物'].includes(ex.类别)) ex.类别 = meta.cat;
       ex.数量 = (Number(ex.数量) || 0) + n;
     } else {
-      statData.行囊[itemName] = { 数量: n, 类别: '货品', 品阶: '寻常', 效用: desc || `市集购入（进价约 ${unitWen} 文/份）` };
+      statData.行囊[itemName] = {
+        名称: itemName,
+        类别: meta.cat,
+        品阶: meta.grade,
+        数量: n,
+        效用: desc || `市集购入（进价约 ${unitWen} 文/份）`,
+      };
     }
     return { ok: true, itemName, qty: n, costWen: cost, remainWen: statData.主角.银两 };
   }
@@ -225,9 +257,9 @@
         };
       })(),
       (() => {
-        const p = payOf('赏金缉盗');
+        const p = payOf('缉盗');
         return {
-          id: 'job_bounty', kind: '赏金缉盗', rank: p.rank,
+          id: 'job_bounty', kind: '缉盗', rank: p.rank,
           title: `${curProv}州府花红缉凶`,
           payText: `${formatSilver(p.lo)} ～ ${formatSilver(p.hi)}`,
           desc: `州衙榜文悬赏近郊流窜惯匪，凭人头或生擒验明领赏，兼可积攒江湖声望。`,
@@ -235,14 +267,14 @@
       })(),
       (() => {
         const coastal = curProv === '东越' || curProv === '杭州' || curProv === '江南';
-        const kind = coastal ? '出海跑船' : '坐堂行医';
+        const kind = coastal ? '海客' : '游医';
         const p = payOf(kind);
         return {
           id: 'job_local', kind, rank: p.rank,
-          title: coastal ? `${curProv}近海商船护航` : `${curProv}坊市药铺代诊`,
+          title: coastal ? `${curProv}近海商船护航` : `${curProv}坊市药铺义诊`,
           payText: `${formatSilver(p.lo)} ～ ${formatSilver(p.hi)}`,
           desc: coastal
-            ? `商舶南下装运海货，需通武艺识水性的护船客压阵，风浪暗礁与海寇皆须提防。`
+            ? `商舶南下装运海货，需通武艺识水性的护船海客压阵，风浪暗礁与海寇皆须提防。`
             : `城中老药铺掌柜人手紧缺，按诊次抽成结银，最宜听闻本地市井暗闻。`,
         };
       })(),
@@ -256,6 +288,10 @@
    */
   function parseNaturalBet(userText) {
     const txt = String(userText || '');
+    // Guard: NEVER re-roll or double-deduct a pre-settled casino receipt sent from HUD!
+    if (/(?:【瓦市赌坊实算回执】|【瓦市赌坊·|【账房驳回】|勿重复扣|已由前端实扣|已由后台实算|开盅\s*\d-\d-\d)/.test(txt)) {
+      return null;
+    }
     if (!hasPositiveMatch(txt, /(?:押大|押小|买大|买小|押单|押双|押豹子|下注|落注|压大|压小|赌一把|比大小)/g)) {
       return null;
     }
@@ -265,10 +301,12 @@
     else if (/押双/.test(txt)) kind = 'even';
     else if (/(?:豹子|围骰)/.test(txt)) kind = 'triple';
 
+    // Strip trailing balance annotations like "余银 2 两" so remaining silver is never parsed as stake
+    const cleanTxt = txt.replace(/(?:余银|实余盘缠|囊中余|剩余)[：:\s]*[一二两三四五六七八九十半\d.\s两文银]+/g, '');
     const cnMap = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '半': 0.5 };
     let stakeWen = 0;
-    const mLiang = txt.match(/([一二两三四五六七八九十半\d]+(?:\.\d+)?)\s*两/);
-    const mWen = txt.match(/(\d+)\s*文/);
+    const mLiang = cleanTxt.match(/([一二两三四五六七八九十半\d]+(?:\.\d+)?)\s*两/);
+    const mWen = cleanTxt.match(/(\d+)\s*文/);
     if (mLiang) {
       const raw = mLiang[1];
       const num = /^\d/.test(raw) ? Number(raw) : (cnMap[raw] || 1);
@@ -341,17 +379,20 @@
       }
     }
 
-    // 2. Seamless livelihood & market grounding
-    const livMatch = [
-      ['镖师', /(?:走镖|押镖|护镖|接镖|镖局)/g],
-      ['跨州行商', /(?:行商|倒卖|倒货|采买特产|贩货|跑商)/g],
-      ['赏金缉盗', /(?:揭榜|悬赏|缉盗|花红|抓贼领赏)/g],
-      ['坐堂行医', /(?:坐堂|开方|诊金|行医|看诊)/g],
-      ['文士', /(?:润笔|代书|抄书|讲学|策论)/g],
-      ['乐伶', /(?:弹琴|献艺|卖艺|茶楼说书|抚琴)/g],
-      ['猎户', /(?:打猎|进山猎|剥皮卖肉|山货)/g],
-      ['出海跑船', /(?:出海|跑船|商船护航|海货)/g],
-    ].find(([, re]) => hasPositiveMatch(txt, re));
+    // 2. Seamless livelihood & market grounding (honor explicit HUD job-board kind first; never hijack 游医/海客 via generic "揭榜"!)
+    const explicitJob = txt.match(/【揭榜承接营生】[\s\S]*?[（(](镖师|行商|缉盗|游医|文士|乐伶|猎户|海客)[）)]/);
+    const livMatch = explicitJob
+      ? [explicitJob[1]]
+      : [
+          ['游医', /(?:游医|坐堂|开方|诊金|行医|看诊|义诊|代诊|药铺|悬壶)/g],
+          ['海客', /(?:海客|出海|跑船|商船护航|近海商船|海货|福船)/g],
+          ['镖师', /(?:走镖|押镖|护镖|接镖|镖局|镖师)/g],
+          ['行商', /(?:行商|倒卖|倒货|采买特产|贩货|跑商)/g],
+          ['文士', /(?:文士|润笔|代书|抄书|讲学|策论)/g],
+          ['乐伶', /(?:乐伶|弹琴|献艺|卖艺|茶楼说书|抚琴|评弹)/g],
+          ['猎户', /(?:猎户|打猎|进山猎|剥皮卖肉|山货|采药)/g],
+          ['缉盗', /(?:缉盗|花红缉|抓贼领赏|捕盗|州府花红|通缉犯|悬赏缉)/g],
+        ].find(([, re]) => hasPositiveMatch(txt, re));
 
     if (livMatch) {
       const [kind] = livMatch;
@@ -359,11 +400,11 @@
       const rank = livs[kind] || '初入行';
       const [lo, hi] = (LIVELIHOOD_PAY[kind] && LIVELIHOOD_PAY[kind][rank]) || [1000, 3000];
       lines.push(`【营生行情锚定】当前「${kind}」口碑为【${rank}】，单次合规收益上限区间：${formatSilver(lo)} 至 ${formatSilver(hi)}（严禁超出物价凭空暴富）。`);
-      if (kind === '镖师' || kind === '跨州行商' || kind === '出海跑船') {
+      if (kind === '镖师' || kind === '行商' || kind === '海客') {
         const omen = pickRoadOmen(rng);
         lines.push(`【暗骰路途风波签】${omen.tag}：${omen.desc}`);
       }
-      if (kind === '跨州行商') {
+      if (kind === '行商') {
         const q = getMarketQuotes(statData);
         const locals = q.quotes.filter(x => x.isLocal).map(x => `${x.name}（本地买约 ${x.buyWen} 文·${x.trendTag}）`).join('、');
         if (locals) lines.push(`【${q.curProv}本地特产行情】${locals}`);
@@ -376,6 +417,7 @@
 
   function bindTavernHelper() {
     const on = typeof eventOn === 'function' ? eventOn : (rootScope.eventOn || (rootScope.parent && rootScope.parent.eventOn));
+    const off = typeof eventRemoveListener === 'function' ? eventRemoveListener : (rootScope.eventRemoveListener || (rootScope.parent && rootScope.parent.eventRemoveListener));
     const inject = typeof injectPrompts === 'function' ? injectPrompts : (rootScope.injectPrompts || (rootScope.parent && rootScope.parent.injectPrompts));
     const uninject = typeof uninjectPrompts === 'function' ? uninjectPrompts : (rootScope.uninjectPrompts || (rootScope.parent && rootScope.parent.uninjectPrompts));
     const gv = typeof getVariables === 'function' ? getVariables : (rootScope.getVariables || (rootScope.parent && rootScope.parent.getVariables));
@@ -383,12 +425,39 @@
     const getMsgs = typeof getChatMessages === 'function' ? getChatMessages : (rootScope.getChatMessages || (rootScope.parent && rootScope.parent.getChatMessages));
     if (typeof on !== 'function' || typeof gv !== 'function') return;
 
+    const disposers = [];
+    const subEvent = (evName, fn) => {
+      if (!evName) return;
+      on(evName, fn);
+      if (typeof off === 'function') disposers.push(() => { try { off(evName, fn); } catch (_) {} });
+    };
+
+    const readLatest = async () => {
+      const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+      if (mvu && typeof mvu.getMvuData === 'function') {
+        try {
+          const opt = { type: 'message', message_id: 'latest' };
+          const d = await mvu.getMvuData(opt);
+          if (d && d.stat_data) return { vars: d, save: () => (typeof mvu.replaceMvuData === 'function' ? mvu.replaceMvuData(d, opt) : Promise.resolve()) };
+        } catch (_) {}
+      }
+      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
+        try {
+          const v = await gv(opt);
+          if (v && v.stat_data) return { vars: v, save: () => (typeof rv === 'function' ? rv(v, opt) : Promise.resolve()) };
+        } catch (_) {}
+      }
+      return null;
+    };
+
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
-    on(evBeforeGen, async () => {
+    const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
+    subEvent(evBeforeGen, async () => {
       try {
-        if (typeof uninject === 'function') await uninject(['djqln_economy_fact']);
-        const vars = await gv({ type: 'chat' });
-        if (!vars || !vars.stat_data) return;
+        if (typeof uninject === 'function') await uninject(['djqln_economy_fact', 'djqln_hud_action_receipt']);
+        const slot = await readLatest();
+        if (!slot || !slot.vars || !slot.vars.stat_data) return;
+        const vars = slot.vars;
         let userText = '';
         if (typeof getMsgs === 'function') {
           const rows = await getMsgs(-1);
@@ -396,18 +465,61 @@
         }
         const beforeSilver = Number((vars.stat_data.主角 && vars.stat_data.主角.银两) || 0);
         const fact = buildPreTurnEconomyFact(vars.stat_data, userText);
-        if (Number((vars.stat_data.主角 && vars.stat_data.主角.银两) || 0) !== beforeSilver && typeof rv === 'function') {
-          await rv(vars, { type: 'chat' });
+        if (Number((vars.stat_data.主角 && vars.stat_data.主角.银两) || 0) !== beforeSilver) {
+          await slot.save();
         }
-        if (fact && typeof inject === 'function') {
-          await inject([{ id: 'djqln_economy_fact', position: 'in_chat', depth: 1, role: 'system', content: fact }]);
+        const toInject = [];
+        if (fact) {
+          toInject.push({ id: 'djqln_economy_fact', position: 'in_chat', depth: 1, role: 'system', content: fact });
+        }
+        // 读取玩家在流年匣中完成的实算操作（采买/变卖/瓦市赌坊/开宗立派等），无感喂给本轮正文自然演绎
+        try {
+          const chatV = await gv({ type: 'chat' });
+          const pending = chatV && Array.isArray(chatV.djqln_hud_pending_actions) ? chatV.djqln_hud_pending_actions.filter(Boolean) : [];
+          if (pending.length) {
+            const receipt = [
+              '<engine_hud_action_receipt>',
+              '【流年匣实算回执】玩家在上一间隙已于流年匣亲手完成以下操作（对应银两与物件/宗门均已实账更新，严禁在 JSONPatch 中重复扣款），请在本轮正文中自然带过并承接旁人反应：',
+              ...pending.map((x) => `- ${x}`),
+              '</engine_hud_action_receipt>',
+            ].join('\n');
+            toInject.push({ id: 'djqln_hud_action_receipt', position: 'in_chat', depth: 1, role: 'system', content: receipt });
+          }
+        } catch (_) {}
+        if (toInject.length && typeof inject === 'function') {
+          await inject(toInject);
         }
       } catch (e) {}
     });
+
+    subEvent(evMsgRecv, async () => {
+      try {
+        if (typeof rv !== 'function') return;
+        const chatV = await gv({ type: 'chat' });
+        if (chatV && Array.isArray(chatV.djqln_hud_pending_actions) && chatV.djqln_hud_pending_actions.length) {
+          chatV.djqln_hud_pending_actions = [];
+          await rv(chatV, { type: 'chat' });
+        }
+      } catch (_) {}
+    });
+
+    const cleanup = () => {
+      while (disposers.length) {
+        const fn = disposers.pop();
+        try { fn(); } catch (_) {}
+      }
+    };
+    try {
+      if (typeof rootScope.addEventListener === 'function') {
+        rootScope.addEventListener('pagehide', cleanup, { once: true });
+        rootScope.addEventListener('unload', cleanup, { once: true });
+        rootScope.addEventListener('script-unload', cleanup, { once: true });
+      }
+    } catch (_) {}
   }
 
   const API = Object.freeze({
-    VERSION: '0.6.1',
+    VERSION: '0.9.0',
     LIVELIHOOD_PAY,
     SHOP_SUPPLIES,
     checkSceneGate,

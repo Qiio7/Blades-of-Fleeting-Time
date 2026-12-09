@@ -66,6 +66,14 @@ BANNED_TERMS = (
     "忘机",
     "丹徒",
     "赤阳续脉丹",
+    "主修心法",
+    "玄经心法",
+    "运劲·心法",
+    "玄经·心法",
+    "记忆锚点",
+    "旧忆锚点",
+    "玄阶古兽",
+    "散修",
 )
 
 
@@ -106,12 +114,19 @@ def main() -> int:
         ("世界观_境界表现_下中段.txt", "<世界观_境界表现_下中段>"),
         ("世界观_境界表现_上段与玄门.txt", "<世界观_境界表现_上段与玄门>"),
         ("世界观_武学与兵装品评.txt", "<世界观_武学与兵装品评>"),
+        ("世界观_大景百年编年史.txt", "<世界观_大景百年编年史>"),
+        ("世界观_大景周边与塞外势力总览.txt", "<世界观_大景周边与塞外势力总览>"),
+        ("世界观_大景武道现状与名兵玄经归属.txt", "<世界观_大景武道现状与名兵玄经归属>"),
     ]
     stage_exempt = {
         "世界观_武道十三境总纲.txt",
+        "世界观_大景周边与塞外势力总览.txt",
         "规则_境界与破境.txt",
         "规则_战力与交锋.txt",
+        "规则_匪患与剿匪悬赏.txt",
         "规则_后台思维链与自检准则.txt",
+        "规则_NPC动态成长与传闻.txt",
+        "规则_随机人物与小势力生成.txt",
     }
     overview_dir = ROOT / "Source" / "Overview"
     if (ROOT / "Source" / "World Lore" / "Overview").exists():
@@ -148,6 +163,13 @@ def main() -> int:
         ("规则_奇遇险地与天材地宝.txt", "<规则_奇遇险地与天材地宝>"),
         ("规则_NPC动态成长与传闻.txt", "<规则_NPC动态成长与传闻>"),
         ("规则_招式领悟与悟机.txt", "<规则_招式领悟与悟机>"),
+        ("规则_江湖盛会与节庆运作.txt", "<规则_江湖盛会与节庆运作>"),
+        ("规则_开宗立派与堂口经营.txt", "<规则_开宗立派与堂口经营>"),
+        ("规则_匪患与剿匪悬赏.txt", "<规则_匪患与剿匪悬赏>"),
+        ("前端规范_节庆盛会卷轴.txt", "<前端规范_节庆盛会卷轴>"),
+        ("前端规范_令谕悬赏告示.txt", "<前端规范_令谕悬赏告示>"),
+        ("前端规范_营生雅艺牌.txt", "<前端规范_营生雅艺牌>"),
+        ("前端规范_结义情定红笺.txt", "<前端规范_结义情定红笺>"),
         ("规则_后台思维链与自检准则.txt", "<规则_后台思维链与自检准则>"),
     ]
     rules_dir = ROOT / "Source" / "Rules"
@@ -190,7 +212,7 @@ def main() -> int:
         "巴蜀": ["蜀中唐门", "青城剑派", "自贡井盐帮"],
         "燕云": ["娑罗教", "肃王府玄甲军", "杨家峡旧部", "瀚海沙帮"],
         "东越": ["移花仙宫", "闽海潮生帮", "天风流", "宁海市舶司"],
-        "徐海": ["昭武镇东军", "北元黑狼帐", "残剑轩", "赤草关东刀盟"],
+        "徐海": ["昭武镇西军", "北元黑狼帐", "残剑轩", "赤草关东刀盟"],
         "荆州": ["丐帮", "洞庭芦花水寨", "江陵荆楚武庠", "巴丘楚商船行"],
         "江南": ["姑苏虞氏", "四照书院", "云帆水帮", "惊雷残脉"],
     }
@@ -209,41 +231,53 @@ def main() -> int:
             for k in required_sect_keys:
                 if k not in text:
                     errors.append(f"{prov}/{p.name} missing standard section: {k}")
+            if re.search(r"未开脉[（(](?:初入|稳固|圆满)[）)]", text):
+                errors.append(f"{prov}/{p.name} has forbidden substage (初入/稳固/圆满) on 未开脉")
+            m_dip = re.search(r"(?ms)^  江湖外交:\s*\n(.*?)(?=^  \S|</势力详情)", text)
+            if m_dip:
+                for dln in m_dip.group(1).splitlines():
+                    if dln.strip().startswith("-") and not re.search(r"\[(血海深仇|势同水火|井水不犯|守望相助|同气连枝)\]", dln):
+                        errors.append(f"{prov}/{p.name} 江湖外交 line missing 5-tier tag: {dln.strip()[:60]}")
             for term in BANNED_TERMS:
+                if term == "圆满" and ("·圆满" in text or "（圆满）" in text):
+                    continue
                 if term in text:
                     errors.append(f"{prov}/{p.name} contains banned term: {term}")
 
-    # 5. 人物详情_*.txt & MBTI_*.txt
+    # 5. 人物详情_*.txt & 人物性情_*.txt
+    stray_mbti = sorted((ROOT / "Source").rglob("MBTI_*.txt"))
+    for sp in stray_mbti:
+        errors.append(f"Forbidden obsolete MBTI filename remains: {sp.relative_to(ROOT)}")
     expected_bios = {
-        "襄州": ["冰清颐", "严伯衡", "裴枯", "周断水", "宋玄度", "苏小芸", "林青栀", "谢素蘅", "叶守阳", "许玄微", "齐半策"],
-        "九华": ["蓝彩蝶", "陆沉渊", "陆明薇", "净尘", "顾铁桨", "沈寒", "姜无断", "慧明", "厉声", "顾青篙"],
-        "云滇": ["蓝玉蜓", "白云裳", "花无夜", "阴重华", "刀天德", "白月娘", "严铁山", "曲寒鸦"],
-        "杭州": ["七时", "温如晦", "温行舟", "钱九爷", "红菱", "程既明", "崔衡之"],
-        "汴京": ["李持盈", "戚梦洲", "戚晏", "戚怀璋", "魏长风", "李承宗", "李衡岳", "李空厌", "戚明朗", "高德海", "吕正清", "岳山河"],
-        "秦川": ["岑清昼", "莫寒江", "雷震关", "霍苍狼", "赫连赤", "楚寒枝"],
-        "巴蜀": ["唐无漪", "祝南星", "唐玄策", "唐守仁", "唐景尧", "唐锦棠", "薛半斤", "杜长青", "江照野", "巴铁手", "唐寄尘", "迦兰"],
-        "东越": ["纪流徽", "舒青商", "商明珠", "雾岛萤", "风间玄藏", "陈老栓", "赵克明", "郑怀舟", "陶枕石", "容素弦"],
-        "燕云": ["戚承霆", "杨青缨", "安锦娘", "傅青萍", "摩诃寂", "韩破虏", "杨铁山", "巴图尔"],
-        "徐海": ["阿史那昭月", "秦折玉", "徐镇东", "铁木尔巴颜", "乌日娜", "关老铁", "耿长河", "托雷"],
-        "荆州": ["辛小满", "黎沅芷", "鲁大川", "曹文仲", "涂万顷", "邵伯安", "熊二愣", "邹克己"],
-        "江南": ["虞采薇", "阮惊秋", "李雾月", "苏绛雪", "虞怀瑾", "戚昭仪", "柳无尘", "范沧波", "段千尺", "董小楼"],
+        "襄州": ["冰清颐", "严伯衡", "裴枯", "周澜", "宋玄度", "苏小芸", "林青栀", "谢素蘅", "叶守阳", "许玄微", "齐半策", "张梦白", "许云栖", "袁镇岳", "叶清弦", "夏知秋", "吴玄朗", "陈玄机", "袁英", "牛大力", "高长弓", "周红袖", "胡老药", "柳青霜", "严福", "陶二娘"],
+        "九华": ["蓝彩蝶", "陆沉渊", "陆明薇", "净尘", "顾铁桨", "沈寒", "姜无断", "慧明", "厉声", "顾青篙", "陆怀远", "小泥鳅", "方济", "方知意", "殷赤练", "沈微凉", "王大锤", "觉空", "了尘", "陆伯言", "青莲", "江老六", "幽影", "老胡头"],
+        "云滇": ["蓝玉蜓", "白云裳", "花无夜", "阴重华", "刀天德", "白月娘", "严铁山", "曲寒鸦", "尤奴儿", "高凤鸣", "乌蒙", "蓝素素", "冷月", "夜无声", "严青鸾", "段巴", "阿木", "刀阿朵", "岩坎", "阿婆扎", "花梦璃", "枯枝", "蓝萤儿", "蛊老七", "杨大碗", "阿彩"],
+        "杭州": ["七时", "温如晦", "温行舟", "钱九爷", "红菱", "程既明", "崔衡之", "贺云川", "孟川", "苏暮烟", "花满枝", "许清露", "宋知微", "温婉仪", "金铃儿", "卫宁", "严景", "梁伯通", "石老九", "青禾", "吴大脚", "马半仙"],
+        "汴京": ["李持盈", "戚梦洲", "戚晏", "戚怀璋", "魏长风", "李承宗", "李衡岳", "李空厌", "戚明朗", "高德海", "吕正清", "岳山河", "曹寂", "李勋", "严恪", "谢晚棠", "柳三娘", "陆缨", "裴青霓", "李舒窈", "白玉奴", "谢沉", "赵明轩", "周砚", "杜衡", "冯虎", "李怀川", "常嬷嬷", "欧阳铸", "陈瞎子"],
+        "秦川": ["岑清昼", "莫寒江", "雷震关", "霍狼", "赫连赤", "楚寒枝", "白衡", "秦岳", "萧清雪", "祁小霜", "秦红缨", "雷小宛", "卓寒舟", "施玄冰", "康猛", "冯铁衣", "盛武", "霍苍", "齐三刀", "董老汉", "乔三娘"],
+        "巴蜀": ["唐无漪", "祝南星", "唐玄策", "唐守仁", "唐景尧", "唐锦棠", "薛半斤", "杜长青", "江照野", "巴岳", "唐寄尘", "迦兰", "杜青崖", "杜若兰", "晏明月", "罗清川", "曾道远", "巴红椒", "谭大壮", "蔡老盐", "唐映雪", "唐铁手", "唐子昂", "钟大勺", "姚三哥"],
+        "东越": ["纪流徽", "舒青商", "商明珠", "雾岛萤", "风间玄藏", "陈老栓", "赵克明", "郑怀舟", "陶石", "容素弦", "郑清婉", "潘彪", "陈阿蛮", "卢大钩", "阿海", "云疏影", "凌霜华", "千鹤子", "黑木源", "林老渔", "冯娘子"],
+        "燕云": ["戚承霆", "杨青缨", "安锦娘", "傅青萍", "摩诃寂", "韩烈", "杨铁山", "巴图尔", "戚明玉", "杨灵霜", "阿依古丽", "阿茹娜", "庞镇", "郭文渊", "杨大牛", "苦陀", "铁木", "孙铁砧", "胡沙", "小沙陀"],
+        "徐海": ["阿史那昭月", "秦折玉", "徐镇西", "铁木尔巴颜", "乌日娜", "关老铁", "耿河", "托雷", "徐令仪", "关红药", "宁孤鸿", "其木格", "刘满仓", "齐守粮", "屠刚", "鲁莽", "残铁伯", "巴雅尔", "萨仁", "高驼背", "阿力木"],
+        "荆州": ["辛小满", "黎沅芷", "鲁川", "曹文仲", "涂万顷", "邵伯安", "熊二愣", "邹克己", "楚灵儿", "赵铁柱", "钱少庸", "涂绯烟", "彭黑蛟", "麻杆", "邵清荷", "丁勇", "何算盘", "莫小鱼", "洪老鬼", "甘三嫂"],
+        "江南": ["虞采薇", "阮惊秋", "李雾月", "苏绛雪", "虞怀瑾", "戚昭仪", "柳无尘", "范沧波", "段尺", "董小楼", "秦绾", "梅素兰", "叶灵犀", "虞青黛", "范云舒", "小茴", "徐清辞", "阿墨", "周福", "水老三", "阿浪", "秋月", "孙巧手", "朱胖子"],
     }
     expected_personalities = {
-        "襄州": ["冰清颐", "林青栀"],
-        "九华": ["蓝彩蝶", "姜无断", "陆明薇"],
-        "云滇": ["蓝玉蜓", "阴重华"],
-        "杭州": ["七时", "红菱"],
-        "汴京": ["李持盈", "戚梦洲", "李空厌"],
-        "秦川": ["岑清昼"],
-        "巴蜀": ["唐无漪", "唐锦棠", "迦兰"],
-        "东越": ["纪流徽", "舒青商", "商明珠", "雾岛萤", "容素弦"],
-        "燕云": ["戚承霆", "杨青缨", "安锦娘"],
-        "徐海": ["阿史那昭月", "秦折玉"],
-        "荆州": ["辛小满", "黎沅芷"],
-        "江南": ["虞采薇", "阮惊秋", "李雾月", "苏绛雪"],
+        "襄州": ["冰清颐", "林青栀", "叶清弦", "夏知秋", "袁英", "周红袖", "宋玄度"],
+        "九华": ["蓝彩蝶", "姜无断", "陆明薇", "顾青篙", "方知意", "殷赤练", "沈微凉"],
+        "云滇": ["蓝玉蜓", "阴重华", "严青鸾", "刀阿朵", "花梦璃", "蓝萤儿"],
+        "杭州": ["七时", "红菱", "苏暮烟", "花满枝", "许清露", "宋知微", "温婉仪", "金铃儿", "温行舟"],
+        "汴京": ["李持盈", "戚梦洲", "李空厌", "谢晚棠", "柳三娘", "陆缨", "裴青霓", "李舒窈", "白玉奴", "戚晏", "戚明朗", "魏长风"],
+        "秦川": ["岑清昼", "萧清雪", "祁小霜", "秦红缨", "雷小宛"],
+        "巴蜀": ["唐无漪", "唐锦棠", "迦兰", "杜若兰", "晏明月", "巴红椒", "唐映雪", "祝南星"],
+        "东越": ["纪流徽", "舒青商", "商明珠", "雾岛萤", "容素弦", "郑清婉", "陈阿蛮", "云疏影", "千鹤子"],
+        "燕云": ["戚承霆", "杨青缨", "安锦娘", "戚明玉", "杨灵霜", "阿依古丽", "阿茹娜", "傅青萍"],
+        "徐海": ["阿史那昭月", "秦折玉", "徐令仪", "关红药", "宁孤鸿", "其木格", "耿河"],
+        "荆州": ["辛小满", "黎沅芷", "楚灵儿", "涂绯烟", "邵清荷", "莫小鱼"],
+        "江南": ["虞采薇", "阮惊秋", "李雾月", "苏绛雪", "秦绾", "叶灵犀", "虞青黛", "范云舒", "小茴", "董小楼"],
     }
-    mbti_name_set = {name for names in expected_personalities.values() for name in names}
-    required_char_keys = ("境界:", "武道真意:", "身份:", "所属势力:", "年龄:", "性别:", "特征:", "使用武学:", "兵刃:", "护具:", "奇珍信物:")
+    persona_name_set = {name for names in expected_personalities.values() for name in names}
+    required_char_keys = ("境界:", "武道真意:", "身份:", "所属势力:", "年龄:", "性别:", "外貌:", "特征:", "使用武学:", "兵刃:", "护具:", "奇珍信物:")
     bio_count = 0
     pers_count = 0
     for prov, names in expected_bios.items():
@@ -254,21 +288,28 @@ def main() -> int:
                 continue
             bio_count += 1
             text = p.read_text(encoding="utf-8")
+            if f"<人物详情_{name}>" not in text or f"</人物详情_{name}>" not in text:
+                errors.append(f"{prov}/{p.name} missing <人物详情_{name}> wrapper tags")
             if "<%_" in text or "stat_data." in text:
                 errors.append(f"{prov}/{p.name} should NOT contain EJS guards")
-            if len(text) > 900:
-                errors.append(f"{prov}/{p.name} too long ({len(text)} chars > 900); keep bio as concise hard card")
-            if name in mbti_name_set:
-                if len(text) > 650:
-                    errors.append(f"{prov}/{p.name} (has MBTI) too long ({len(text)} chars > 650); keep hard card lean")
+            if len(text) > 1280:
+                errors.append(f"{prov}/{p.name} too long ({len(text)} chars > 1280); keep bio as concise hard card")
+            if name in persona_name_set:
+                if len(text) > 960:
+                    errors.append(f"{prov}/{p.name} (has 人物性情) too long ({len(text)} chars > 960); keep hard card lean")
+                if len(text) < 520:
+                    errors.append(f"{prov}/{p.name} (has 人物性情) too thin ({len(text)} chars < 520); enrich 外貌 & hard card")
             else:
                 if "性情与言行:" not in text:
-                    errors.append(f"{prov}/{p.name} (no MBTI) missing 性情与言行: section")
-                if len(text) < 580:
-                    errors.append(f"{prov}/{p.name} (no MBTI) too thin ({len(text)} chars < 580); enrich personality & voice")
+                    errors.append(f"{prov}/{p.name} (no 人物性情) missing 性情与言行: section")
+                if len(text) < 700:
+                    errors.append(f"{prov}/{p.name} (no 人物性情) too thin ({len(text)} chars < 700); enrich 外貌 & voice")
             for k in required_char_keys:
                 if k not in text:
                     errors.append(f"{prov}/{p.name} missing wuxia bio field: {k}")
+            m_app = re.search(r"(?m)^\s*外貌:\s*(.+)$", text)
+            if m_app and len(m_app.group(1).strip()) < 110:
+                errors.append(f"{prov}/{p.name} 外貌 too thin ({len(m_app.group(1).strip())} chars < 110)")
             if re.search(r"(气血|真气|体况|伤势)[:：]", text):
                 errors.append(f"{prov}/{p.name} must NOT contain runtime HP/qi/injury state")
             # Anti-inflation check for 拙/灵/意/心/道 (comprehension, NOT mere proficiency)
@@ -327,6 +368,12 @@ def main() -> int:
                 elif eff == "天楼":
                     if lvls.count("道") > 3:
                         errors.append(f"{prov}/{p.name} (天楼) exceeds max 3×道 ceiling in 使用武学: {lvls}")
+            if re.search(r"未开脉[（(](?:初入|稳固|圆满)[）)]", text):
+                errors.append(f"{prov}/{p.name} has forbidden substage (初入/稳固/圆满) on 未开脉")
+            if m_realm:
+                rv = m_realm.group(1).strip()
+                if re.match(r"^(?:[一二三四五六七八]生|玄[一二三]|天楼)", rv) and not re.search(r"[（(](?:初入|稳固|圆满)[）)]", rv):
+                    errors.append(f"{prov}/{p.name} missing substage (初入/稳固/圆满) on 1..12 realm: {rv}")
             for term in BANNED_TERMS:
                 if term == "圆满" and "（圆满）" in text:
                     continue
@@ -335,14 +382,16 @@ def main() -> int:
 
     for prov, names in expected_personalities.items():
         for name in names:
-            p = ROOT / "Source" / "Character" / prov / f"MBTI_{name}.txt"
+            p = ROOT / "Source" / "Character" / prov / f"人物性情_{name}.txt"
             if not p.exists():
-                errors.append(f"Missing MBTI file: {prov}/{p.name}")
+                errors.append(f"Missing 人物性情 file: {prov}/{p.name}")
                 continue
             pers_count += 1
             text = p.read_text(encoding="utf-8")
-            if f"<MBTI_{name}>" not in text or f"</MBTI_{name}>" not in text:
-                errors.append(f"{prov}/{p.name} missing <MBTI_{name}> wrapper tags")
+            if f"<人物性情_{name}>" not in text or f"</人物性情_{name}>" not in text:
+                errors.append(f"{prov}/{p.name} missing <人物性情_{name}> wrapper tags")
+            if re.search(r"mbti", text, re.I):
+                errors.append(f"{prov}/{p.name} contains obsolete MBTI label")
             if "@@private" not in text or "stat_data.人物" not in text:
                 errors.append(f"{prov}/{p.name} missing @@private or stat_data.人物 guard")
             for required_section in ("基调:", "核心切面:", "语料切片:", "禁忌与边界:"):
@@ -352,6 +401,8 @@ def main() -> int:
                 alt = tier_marker.replace("<=", "≤").replace(">=", "≥")
                 if tier_marker not in text and alt not in text:
                     errors.append(f"{prov}/{p.name} missing standard affection tier: {tier_marker}")
+            if re.search(r"未开脉[（(](?:初入|稳固|圆满)[）)]", text):
+                errors.append(f"{prov}/{p.name} has forbidden substage (初入/稳固/圆满) on 未开脉")
             for term in BANNED_TERMS:
                 if term in text:
                     errors.append(f"{prov}/{p.name} contains banned term: {term}")
@@ -365,6 +416,7 @@ def main() -> int:
         ("世情秘闻_国运与军煞大势.txt", "<世情秘闻_国运与军煞大势>"),
         ("世情秘闻_北患与天下大势.txt", "<世情秘闻_北患与天下大势>"),
         ("世情秘闻_阴灵鬼煞考.txt", "<世情秘闻_阴灵鬼煞考>"),
+        ("世情秘闻_教坊司与烟花雅坊.txt", "<世情秘闻_教坊司与烟花雅坊>"),
         ("玄经详考_太初无极玄经.txt", "<玄经详考_太初无极玄经>"),
         ("玄经详考_白帝太素玄经.txt", "<玄经详考_白帝太素玄经>"),
         ("玄经详考_太阿剑玄经.txt", "<玄经详考_太阿剑玄经>"),
@@ -440,16 +492,16 @@ def main() -> int:
     # 7. Storylines/*/*.txt
     expected_storylines = {
         "襄州": ["玉华血药劫", "秋坪会剑趣", "潜龙清修辩"],
-        "云滇": ["毒蛊天心", "盘虬茶马劫"],
+        "云滇": ["毒蛊天心", "盘虬茶马劫", "瘴海花影录"],
         "九华": ["断魄夜账", "绝壁僧楼案"],
         "杭州": ["金雀错牌", "雨夜空戏楼", "沧海焚舶_下"],
         "汴京": ["武成秋闱大比", "慈宁丹案", "御街弹藩录", "樊楼微服趣", "龙首开面局"],
-        "秦川": ["冻蛟开匣", "凌霄问梅", "凌霄偷雪酿"],
+        "秦川": ["冻蛟开匣", "凌霄问梅", "凌霄偷雪酿", "陈仓雪镖劫"],
         "巴蜀": ["天门千机试", "断丝画眉", "锦官火锅局"],
         "东越": ["潮生沉珠录", "嵊溪残碑", "百花琴劫", "万花洁癖劫", "沧海焚舶_上"],
         "燕云": ["鬼啸断粮案", "孤剑折沙", "瀚海焚香劫", "无头驼铃驿"],
         "徐海": ["赤草狼烟", "残剑问天"],
-        "荆州": ["青螺净污局", "聚贤楚风会"],
+        "荆州": ["青螺净污局", "聚贤楚风会", "巴丘夜航录"],
         "江南": ["惊雷残图", "烟柳叠翠劫", "素月看诊趣", "红轿冥婚夜"],
     }
     story_count = 0
@@ -473,25 +525,31 @@ def main() -> int:
                 errors.append(f"Storylines/{prov}/{p.name} missing 已完成 completion guard")
             if "_cur === ''" not in text and "_curPlot === ''" not in text:
                 errors.append(f"Storylines/{prov}/{p.name} missing single-active-storyline mutual exclusion lock")
+            if re.search(r"(?:未开脉|[一二三四五六]生)[（(](?:初入|稳固|圆满)[）)]", text):
+                errors.append(f"{prov}/{p.name} has forbidden substage (初入/稳固/圆满) on 0..6 realm")
             for term in BANNED_TERMS:
                 if term in text:
                     errors.append(f"Storylines/{prov}/{p.name} contains banned term: {term}")
 
-    # 8. Atomic Schedules (14), Festivals (8), and Livelihoods (8)
+    # 8. Atomic Schedules (21), Festivals (14), and Livelihoods (8)
     expected_schedules = [
         "日程_大景武举乡试.txt", "日程_汴京武成监秋闱会试.txt", "日程_大景文科春闱.txt",
         "日程_大景风云榜放榜.txt", "日程_真武玉真开山招生.txt", "日程_移花仙宫花朝选徒.txt",
         "日程_丐帮端午聚贤收徒.txt", "日程_白帝阁重阳试剑招生.txt", "日程_唐门霜降外堂招匠.txt",
         "日程_书院春秋入院考.txt", "日程_门派年终大比.txt", "日程_金雀画舫孤坞大拍.txt",
         "日程_云滇端午百毒药市.txt", "日程_秦川暮霜雪市.txt",
+        "日程_春水诗剑会.txt", "日程_祭海大典.txt", "日程_万寿大典.txt",
+        "日程_少年潜龙会.txt", "日程_百工机巧会.txt", "日程_群侠论剑会.txt", "日程_边军秋猎.txt",
     ]
     expected_festivals = [
-        "节日_除夕与春节.txt", "节日_上元灯会.txt", "节日_花朝与清明.txt", "节日_端午节.txt",
-        "节日_七夕节.txt", "节日_中元鬼节.txt", "节日_中秋节.txt", "节日_重阳节.txt",
+        "节日_除夕与春节.txt", "节日_上元灯会.txt", "节日_祭海神节.txt", "节日_花朝与清明.txt",
+        "节日_浴佛法会.txt", "节日_万寿节.txt", "节日_端午节.txt", "节日_七夕节.txt",
+        "节日_中元鬼节.txt", "节日_中秋节.txt", "节日_重阳节.txt",
+        "节日_寒衣节.txt", "节日_冬至祭典.txt", "节日_腊八封剑.txt",
     ]
     expected_livelihoods = [
-        "营生_镖师走镖.txt", "营生_文士润笔.txt", "营生_乐伶弹唱.txt", "营生_猎户药农.txt",
-        "营生_远洋出海.txt", "营生_赏金缉盗.txt", "营生_坐堂行医.txt", "营生_跨州行商.txt",
+        "营生_镖师.txt", "营生_文士.txt", "营生_乐伶.txt", "营生_猎户.txt",
+        "营生_海客.txt", "营生_缉盗.txt", "营生_游医.txt", "营生_行商.txt",
     ]
     sched_count = fest_count = live_count = 0
     for fname in expected_schedules:
@@ -534,6 +592,90 @@ def main() -> int:
             if term in text:
                 errors.append(f"Livelihoods/{fname} contains banned term: {term}")
 
+    # 8b. Rankings/*.txt (大景风云榜三榜 + 十大恶人凶名录) + bio age/realm cross-check
+    expected_rankings = [
+        "大景风云榜_潜龙榜.txt",
+        "大景风云榜_名宿榜.txt",
+        "大景风云榜_玄门谱.txt",
+        "大景江湖凶名录_十大恶人.txt",
+    ]
+    bio_index: dict[str, tuple[str, str]] = {}
+    for prov, names in expected_bios.items():
+        for name in names:
+            bp = ROOT / "Source" / "Character" / prov / f"人物详情_{name}.txt"
+            if bp.exists():
+                bt = bp.read_text(encoding="utf-8")
+                am = re.search(r"年龄:\s*([^\n]+)", bt)
+                rm = re.search(r"境界:\s*([^\n]+)", bt)
+                bio_index[name] = (am.group(1).strip() if am else "", rm.group(1).strip() if rm else "")
+    ranking_alias_to_bio = {"沈知白": "戚梦洲"}
+    rank_count = 0
+    rank_rows_checked = 0
+    for fname in expected_rankings:
+        p = ROOT / "Source" / "World Lore" / "Rankings" / fname
+        if not p.exists():
+            errors.append(f"Missing Ranking file: {fname}")
+            continue
+        rank_count += 1
+        text = p.read_text(encoding="utf-8")
+        tag = p.stem
+        if f"<{tag}>" not in text or f"</{tag}>" not in text:
+            errors.append(f"Rankings/{fname} missing <{tag}> wrapper tags")
+        for md_name, md_pat in MARKDOWN_PATTERNS:
+            if re.search(md_pat, text):
+                errors.append(f"Rankings/{fname} contains Markdown ({md_name})")
+        if re.search(r"未开脉[（(](?:初入|稳固|圆满)[）)]", text):
+            errors.append(f"Rankings/{fname} has forbidden substage on 未开脉")
+        for term in BANNED_TERMS:
+            if term == "圆满" and "（圆满）" in text:
+                continue
+            if term in text:
+                errors.append(f"Rankings/{fname} contains banned term: {term}")
+        for ln in text.splitlines():
+            m_row = re.match(r"^\s*-\s*(?:第[^:：]+[:：]\s*)?([^｜\s]+)｜(\d+)岁｜([^｜\s]+)｜", ln)
+            if not m_row:
+                continue
+            r_name, r_age, r_realm = m_row.group(1), m_row.group(2), m_row.group(3)
+            bio_key = ranking_alias_to_bio.get(r_name, r_name)
+            if bio_key not in bio_index:
+                errors.append(f"Rankings/{fname} lists unknown character: {r_name}")
+                continue
+            b_age_raw, b_realm_raw = bio_index[bio_key]
+            rank_rows_checked += 1
+            am_num = re.search(r"(\d+)", b_age_raw)
+            if am_num and am_num.group(1) != r_age:
+                errors.append(f"Rankings/{fname} age mismatch for {r_name}: board={r_age} vs bio={b_age_raw}")
+            if r_realm not in b_realm_raw:
+                errors.append(f"Rankings/{fname} realm mismatch for {r_name}: board={r_realm} vs bio={b_realm_raw}")
+
+    # 8c. SecretRealms/*.txt (8 standalone pure-wuxia exploration sites)
+    expected_realms = [
+        "秘境_襄州潜龙古洞.txt",
+        "秘境_荆州洞庭沉兵礁.txt",
+        "秘境_江南太湖雾隐残阁.txt",
+        "秘境_巴蜀剑门悬棺古栈.txt",
+        "秘境_秦川冻蛟古碑林.txt",
+        "秘境_燕云黑沙古烽燧.txt",
+        "秘境_云滇盘虬古药窟.txt",
+        "秘境_东越鬼哭沉舟崖.txt",
+    ]
+    realm_count = 0
+    for fname in expected_realms:
+        p = ROOT / "Source" / "World Lore" / "SecretRealms" / fname
+        if not p.exists():
+            errors.append(f"Missing SecretRealm file: {fname}")
+            continue
+        realm_count += 1
+        text = p.read_text(encoding="utf-8")
+        tag = p.stem
+        if f"<{tag}>" not in text or f"</{tag}>" not in text:
+            errors.append(f"SecretRealms/{fname} missing <{tag}> wrapper tags")
+        if re.search(r"未开脉[（(](?:初入|稳固|圆满)[）)]", text):
+            errors.append(f"SecretRealms/{fname} has forbidden substage on 未开脉")
+        for term in BANNED_TERMS:
+            if term in text:
+                errors.append(f"SecretRealms/{fname} contains banned term: {term}")
+
     # 9. MVU 4-Piece Variable Layer
     expected_mvu = [
         ("[initvar]变量初始化.txt", "天下大势:"),
@@ -552,7 +694,7 @@ def main() -> int:
         if marker not in text:
             errors.append(f"MVU/{fname} missing required marker: {marker}")
         for term in BANNED_TERMS:
-            if term == "圆满" and fname == "[mvu_update]变量更新规则.txt":
+            if term == "圆满" and fname in {"[mvu_update]变量更新规则.txt", "[mvu_update]变量输出格式.txt"}:
                 continue
             if term in text:
                 errors.append(f"MVU/{fname} contains banned term: {term}")
@@ -566,7 +708,9 @@ def main() -> int:
     print(f"[PASS] data/武学_襄州.json: {len(skills)} original skills verified.")
     print(f"[PASS] 势力人名: {len(expected_rosters)} rosters verified.")
     print(f"[PASS] 势力详情: {faction_count} standard factions across {len(expected_factions)} provinces verified.")
-    print(f"[PASS] 人物详情 & 性格: {bio_count} bios + {pers_count} MBTI personality files verified.")
+    print(f"[PASS] 人物详情 & 人物性情: {bio_count} bios + {pers_count} 人物性情 files verified.")
+    print(f"[PASS] 大景风云榜与凶名录: {rank_count} boards ({rank_rows_checked} roster rows cross-checked against bios).")
+    print(f"[PASS] 独立秘境: {realm_count} standalone secret realms verified.")
     print(f"[PASS] 奇珍玄经神兵运劲: {item_count} atomic item entries verified.")
     print(f"[PASS] 剧情线: {story_count} storyline entries verified (all single-active locked & settled).")
     print(f"[PASS] 日程/节日/营生: {sched_count} schedules + {fest_count} festivals + {live_count} livelihoods verified.")

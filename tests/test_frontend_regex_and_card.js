@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '0.6.1';
+const VERSION = '1.0.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${VERSION}.json`);
 const presetPath = path.join(ROOT, 'build', '绘绘遣流年_v1.0.json');
 
@@ -18,9 +18,30 @@ assert.strictEqual(card.spec_version, '3.0');
 assert.strictEqual(card.data.character_version, VERSION);
 assert.strictEqual(card.data.first_mes, '</djqln_welcome>');
 assert.ok(Array.isArray(card.data.character_book.entries));
-assert.strictEqual(card.data.character_book.entries.length, 380);
-assert.strictEqual(card.data.extensions.tavern_helper.scripts.length, 9);
-assert.strictEqual(card.data.extensions.regex_scripts.length, 13);
+assert.strictEqual(card.data.character_book.entries.length, 651);
+assert.ok(card.data.character_book.entries.some(e => e.comment === '大景风云榜_潜龙榜'), 'Missing 大景风云榜_潜龙榜');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '大景风云榜_名宿榜'), 'Missing 大景风云榜_名宿榜');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '大景风云榜_玄门谱'), 'Missing 大景风云榜_玄门谱');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '大景江湖凶名录_十大恶人'), 'Missing 大景江湖凶名录_十大恶人');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '世界观_大景百年编年史'), 'Missing 世界观_大景百年编年史');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '秘境_襄州潜龙古洞'), 'Missing 秘境_襄州潜龙古洞');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '叶调度_人物与性情'), 'Missing 叶调度_人物与性情');
+assert.strictEqual(card.data.character_book.entries.some(e => /MBTI/i.test(e.comment || '')), false, 'Obsolete MBTI worldbook entry remains');
+assert.strictEqual(card.data.character_book.entries.some(e => (e.keys || []).some(k => String(k).startsWith('__leaf__'))), false, 'Obsolete __leaf__ key remains in worldbook!');
+const dispatchers = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('叶调度_'));
+assert.strictEqual(dispatchers.length, 5, 'Expected 5 叶调度 entries');
+for (const d of dispatchers) {
+  assert.ok(d.content.startsWith('@@generate_before'), `${d.comment} must use @@generate_before`);
+  assert.ok(d.content.includes('activewi('), `${d.comment} must call activewi()`);
+  assert.strictEqual(d.enabled, false, `${d.comment} must be disabled so only @@generate_before runs`);
+}
+const personas = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('人物性情_'));
+assert.strictEqual(personas.length, 94, 'Expected 94 人物性情 entries');
+for (const p of personas) {
+  assert.strictEqual((p.keys || []).length, 0, `${p.comment} must have empty native keys (dispatcher-only)`);
+}
+assert.strictEqual(card.data.extensions.tavern_helper.scripts.length, 10);
+assert.strictEqual(card.data.extensions.regex_scripts.length, 21);
 
 // 2. Validate ZERO unreplaced __ART_ or __DATA_ placeholders anywhere in the card
 const rawCardStr = fs.readFileSync(cardPath, 'utf8');
@@ -39,13 +60,42 @@ function parseJsRegex(str) {
 const regexMap = {};
 for (const r of card.data.extensions.regex_scripts) {
   regexMap[r.scriptName] = { ...r, re: parseJsRegex(r.findRegex) };
+  if (r.replaceString && r.replaceString.includes('```html')) {
+    const fenceCount = (r.replaceString.match(/```/g) || []).length;
+    assert.strictEqual(
+      fenceCount, 2,
+      `Regex "${r.scriptName}" wraps an html fence but has ${fenceCount} triple-backtick occurrences (must be strictly 2 so SillyTavern Markdown never truncates <script>!)`
+    );
+    assert.strictEqual(
+      r.replaceString.includes('{{'), false,
+      `Regex "${r.scriptName}" contains raw {{ which triggers ST 1.19 MacroEngine inside HTML!`
+    );
+    // Guard against SillyTavern/TavernHelper HTML-entity decoding inside <script> (e.g., '&#39;' -> ''')
+    const entityPat = /&(?:#\d+|#x[0-9a-fA-F]+|quot|apos|lt|gt|amp);/;
+    for (const sm of r.replaceString.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+      const code = sm[1];
+      const hit = code.match(entityPat);
+      assert.strictEqual(
+        hit, null,
+        `Regex "${r.scriptName}" contains raw HTML entity ${hit && hit[0]} inside <script>, which TavernHelper decodes and breaks JS syntax!`
+      );
+      new Function(code);
+    }
+  }
 }
 
 const samples = [
+
   ['[欢迎]刀剑遣流年 · 卷首', '</djqln_welcome>', 'djWelcomeRoot'],
   ['刀剑遣流年·入世卷（显示）', '<start>\n开始\n</start>', 'ccRoot'],
-  ['[美化]大景时空页眉', '<scene_card>\n元狩二年四月初三 · 申时｜谷雨｜昼｜细雨｜江南·姑苏｜素月看诊趣·第二幕\n</scene_card>', 'dj-sc-bar'],
+  ['[封卷]刀剑遣流年 · 已封卷（显示）', '<djqln_sealed>戚南烛｜襄州·真武山｜真武｜四生｜已录入本局聊天世界书</djqln_sealed>', 'dj-sl-card'],
+  ['[美化]大景时空页眉', '<scene_card>\n元狩二年四月初三 · 申时｜谷雨｜昼｜细雨｜江南·姑苏｜素月看诊趣·第二幕\n</scene_card>', 'dj-sc-card'],
   ['[美化]刀剑遣流年正文宣纸卷', '<content>\n<p>细雨落姑苏。</p>\n</content>', 'dj-story-frame'],
+  ['[美化]武道悟机契机', '<悟机契机>偶有所得：演武坪晨练得掌教点拨剑理关窍。</悟机契机>', 'dj-wuji-card'],
+  ['[美化]岁时节庆盛景卷轴', '<festival_scene>\n[节庆名|东海祭海神节]\n[时地|元狩二年二月十九 · 东越宁海大埠]\n[盛景白描|千帆降帆齐鸣海螺，红绸平安符系满桅杆。]\n[风物注记|祭海忌言翻沉漏破。]\n</festival_scene>', 'dj-fs-card'],
+  ['[美化]榜文与门派令谕帖', '<notice_board>\n[匾题|开山立派 · 听雪剑庐]\n[落款|元狩二年六月 · 江南姑苏]\n[正文|立匾开山，重信守诺、护弱不欺。]\n[注记|规模：草创]\n</notice_board>', 'dj-nb-card'],
+  ['[美化]江湖营生雅艺牌', '<livelihood_card>\n[行当|海客 · 熟手]\n[施展|踏浪抢红旗]\n[成色|三步踏过湿滑锚链摘下红旗。]\n[收获|赏银 30 两]\n</livelihood_card>', 'dj-lv-card'],
+  ['[美化]结义与情定红笺', '<bond_scroll>\n[契名|金兰结义]\n[人物|戚南烛 × 宋玄度]\n[契语|紫霄松风为证，患难相扶。]\n[信物与印记|松纹玉佩 ｜ 生死之交]\n</bond_scroll>', 'dj-bd-card'],
   ['[美化]破境水墨卷', '<breakthrough_panel>\n[破境跨度|二生 → 三生]\n[破关经过|静坐一夜破四脉]\n[天地余韵|檐露无声]\n[破境获益|真气大增]\n</breakthrough_panel>', 'dj-bt-card'],
   ['[美化]招式领悟破招笺', '<proficiency_panel>\n[招式|绕指柔云剑（山传·剑）]\n[领悟跨度|拙 → 灵]\n[破招契机|雨夜拆招复盘]\n[旁观评语|步入正途]\n[招式蜕变|衔接无滞]\n</proficiency_panel>', 'dj-pf-card'],
   ['[美化]交锋演武笺', '<combat_panel>\n[战场|伏牛山]\n[己方|沈清舟｜三生]\n[敌方|赵铁手｜四生]\n[境差态势|敌高一境]\n[关键一招|反撩腕脉]\n[战果消耗|气血-14]\n</combat_panel>', 'dj-cb-card'],
@@ -74,6 +124,93 @@ function checkRegexHtmlScript(scriptName) {
 checkRegexHtmlScript('[欢迎]刀剑遣流年 · 卷首');
 checkRegexHtmlScript('刀剑遣流年·入世卷（显示）');
 
+// 4b. Sequential real-SillyTavern markdownOnly regex pipeline check (prevents any later regex from cannibalizing welcome/creator HTML iframe fences!)
+function runSequentialDisplayPipeline(rawInput) {
+  let out = rawInput;
+  for (const r of card.data.extensions.regex_scripts) {
+    if (!r.markdownOnly || r.disabled) continue;
+    out = out.replace(parseJsRegex(r.findRegex), r.replaceString);
+  }
+  return out;
+}
+for (const [label, sample] of [['welcome', '</djqln_welcome>'], ['creator', '<start>\n开始\n</start>']]) {
+  const piped = runSequentialDisplayPipeline(sample);
+  assert.ok(piped.startsWith('```html\n'), `${label} lost opening \`\`\`html fence after full display regex pipeline!`);
+  assert.ok(piped.trimEnd().endsWith('\n```'), `${label} lost closing \`\`\` fence after full display regex pipeline!`);
+  assert.ok(piped.includes('</html>'), `${label} lost </html> after full display regex pipeline!`);
+  const sm = piped.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(sm, `${label} lost <script> block after full display regex pipeline!`);
+  new vm.Script(sm[1], { filename: `${label}-piped` });
+}
+// 4c. Live-playtest regression: unclosed `<悟机契机>` mention in <erii_draft> + nested <悟机契机> inside <content> MUST NOT swallow or prematurely close .dj-story-frame!
+{
+  const realConflictSample = [
+    '<erii_draft>',
+    '- 招式领悟度与悟机：文末输出 `<悟机契机>` 交后台引擎结算。',
+    '</erii_draft>',
+    '<scene_card>',
+    '元狩二年三月初一 · 未时｜清明｜昼｜春晴微风｜汴京·开封皇城·慈宁宫西廊独立耳房｜慈宁丹案·第一幕',
+    '</scene_card>',
+    '<content>',
+    '上半段正文内容。',
+    '',
+    '<悟机契机>水到渠成：百余遍苦练后步法与两脉行气严丝合缝。</悟机契机>',
+    '',
+    '下半段正文内容，常嬷嬷端来绿豆百合汤。',
+    '</content>',
+  ].join('\n');
+  const out = runSequentialDisplayPipeline(realConflictSample);
+  assert.ok(out.includes('文末输出 `<悟机契机>` 交后台引擎结算。'), 'Unclosed <悟机契机> mention inside <erii_draft> must NOT be swallowed!');
+  const storyStart = out.indexOf('<div class="dj-story-frame">');
+  const storyFoot = out.indexOf('大景纪事 · 卷页既录');
+  const p1 = out.indexOf('上半段正文内容。');
+  const p2 = out.indexOf('下半段正文内容，常嬷嬷端来绿豆百合汤。');
+  const wujiIdx = out.indexOf('dj-wuji-card');
+  assert.ok(storyStart >= 0 && storyFoot > storyStart, 'Story frame start/foot missing');
+  assert.ok(p1 > storyStart && p1 < storyFoot, 'First half of prose escaped story frame!');
+  assert.ok(p2 > storyStart && p2 < storyFoot, 'Second half of prose escaped story frame!');
+  assert.ok(wujiIdx > storyStart && wujiIdx < storyFoot, 'Nested wuji card must render cleanly inside story frame');
+  assert.ok(out.includes('水到渠成') && !out.includes('<悟机契机>水到渠成'), 'Nested wuji card must parse cleanly without raw <悟机契机> leaking');
+  const cardsWuji = regexMap['[美化]武道悟机契机'].replaceString;
+  const wujiOpen = cardsWuji.match(/<div\b/g).length;
+  const wujiClose = cardsWuji.match(/<\/div>/g).length;
+  assert.strictEqual(wujiOpen, wujiClose, 'wuji card HTML divs must be strictly balanced');
+  assert.strictEqual(cardsWuji.includes('\n'), false, 'wuji card HTML must be single-line to avoid CommonMark block interruption');
+}
+assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('交给 AI'), false, 'Creator must use 天道推演 instead of 交给 AI');
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('天道推演'), 'Creator missing 天道推演');
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('天街柳色常入梦'), 'Creator missing province poems');
+for (const title of [
+  '慈宁青阶 · 河洛微枝', '绝尘孤锋 · 朔风剑童', '云海松锋 · 真武内门',
+  '断魄夜账 · 冷巷孤影', '钱塘跃鲤 · 商门求庠', '平江听雪 · 烟水青衫',
+  '楚风寒锋 · 荆楚武生', '沧海潮声 · 宁海新帆', '剑门烟雨 · 青城客剑',
+  '苍山茶铃 · 古驿马帮', '关陇风雪 · 铁马新镖', '大漠孤烟 · 昭武斥候'
+]) {
+  assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes(title), `Creator missing official preset: ${title}`);
+}
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('sceneOnly: true'), 'Creator missing sceneOnly event-start support');
+assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('沈清舟'), false, 'Creator must not prefill default name 沈清舟');
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('开场白人称'), 'Creator missing POV selector');
+assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('sceneChips'), false, 'Creator must not keep canned sceneChips');
+assert.ok(regexMap['[美化]刀剑遣流年正文宣纸卷'].replaceString.includes('white-space:pre-line'), 'Story scroll must preserve line breaks via white-space:pre-line fallback');
+assert.ok(regexMap['[美化]刀剑遣流年正文宣纸卷'].replaceString.includes('<div class="dj-story-body">\n\n$1\n\n</div>'), 'Story scroll must wrap $1 with CommonMark blank lines for paragraph rendering');
+assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('极西北'), false, 'Creator must not contain 极西北 cliché');
+assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('昭武镇东军'), false, 'Creator must use 昭武镇西军 instead of 昭武镇东军');
+for (const m of regexMap['刀剑遣流年·入世卷（显示）'].replaceString.matchAll(/sceneTpl:\s*'([^']+)'/g)) {
+  assert.strictEqual(m[1].trim().endsWith('？') || m[1].trim().endsWith('？”'), false, `Opening must not end with rhetorical question: ${m[1].slice(-40)}`);
+}
+assert.ok(regexMap['[美化]刀剑遣流年正文宣纸卷'].replaceString.includes('dj-gear-trigger'), 'Story scroll must include DOMPurify-safe reading settings trigger');
+assert.strictEqual(regexMap['[美化]刀剑遣流年正文宣纸卷'].replaceString.includes('data-dj-font='), false, 'Story scroll must not depend on data-dj-* attributes stripped by DOMPurify');
+assert.ok(regexMap['[美化]武道悟机契机'] && regexMap['[美化]武道悟机契机'].replaceString.includes('悟机契机'), 'Missing <悟机契机> beautification regex');
+assert.ok(regexMap['[封卷]刀剑遣流年 · 已封卷（显示）'] && regexMap['[封卷]刀剑遣流年 · 已封卷（显示）'].replaceString.includes('名姓既入岁录，自此山河万里，刀剑相逢。'), 'Missing permanent sealed scroll display regex');
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('getOrCreateChatWorldbook'), 'Creator must persist protagonist dossier to Chat Worldbook');
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('replaceFloorZeroWithSealed'), 'Creator must permanently rewrite floor 0 to sealed scroll tag');
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('<主角入世档案>'), 'Creator must emit <主角入世档案> XML dossier');
+assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('名姓既入岁录，自此山河万里，刀剑相逢。'), 'Creator missing Plan-A sealed scroll motto');
+for (const cname of ['[封卷]刀剑遣流年 · 已封卷（显示）', '[美化]大景时空页眉', '[美化]刀剑遣流年正文宣纸卷', '[美化]武道悟机契机', '[美化]破境水墨卷', '[美化]招式领悟破招笺', '[美化]交锋演武笺', '[美化]大景邸报与江湖录', '[美化]江湖听风笺', '[美化]岁录校验·流式中', '[美化]岁录校验·已落账']) {
+  assert.ok(regexMap[cname].replaceString.includes('--dj-'), `${cname} must consume unified --dj-* theme CSS variables`);
+}
+
 for (const s of card.data.extensions.tavern_helper.scripts) {
   if (!s.name.includes('mvu') && !s.name.includes('ZOD')) {
     new vm.Script(s.content, { filename: s.name });
@@ -82,16 +219,48 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
       assert.strictEqual(s.content.includes(badLit), false, `Found broken uppercase event literal ${badLit} in ${s.name}`);
     }
   }
+  if (s.name.includes('流年匣')) {
+    assert.ok(s.content.includes("attachShadow({ mode: 'open' })"), 'HUD must isolate styles inside Shadow DOM');
+    assert.ok(s.content.includes('djqln-hud-host'), 'HUD must mount via #djqln-hud-host');
+    assert.ok(s.content.includes('border-radius: 999px !important'), 'HUD floating orb must lock pill radius');
+    assert.ok(s.content.includes('bindOrbDrag') && s.content.includes('visualViewport'), 'HUD must support mobile viewport clamping and dragging');
+    assert.ok(s.content.includes('openReaderModal') && s.content.includes('lxgw-wenkai-screen-webfont'), 'HUD must provide mobile reading modal with cloud fonts');
+    assert.ok(s.content.includes('data-npc-toggle') && s.content.includes('data-npc-thought'), 'HUD NPC ledger must support expandable dossiers and hidden inner thoughts');
+    assert.ok(s.content.includes('832 / 1216') && s.content.includes('djhFanDock') && s.content.includes('djhCgBack'), 'HUD must include 832x1216 portrait fan dock and full-screen lightbox');
+    assert.ok(s.content.includes('resolvePortraitSpec') && s.content.includes('loadRemotePortraitManifest') && s.content.includes('djh-seal-stamp'), 'HUD must support GitHub manifest portrait resolver and vermilion seal fallback');
+    assert.ok(s.content.includes('enhanceBondScrollPortraits') && s.content.includes('dj-bd-cg-medallion'), 'HUD must inject portrait medallions on bond_scroll cards');
+    assert.ok(s.content.includes('cyclePortraitVariant') && s.content.includes('randomizeAllPortraits') && s.content.includes('data-cg-cycle'), 'HUD must support multi-portrait random & click-to-cycle interaction');
+    assert.ok(s.content.includes('Qiio7') && s.content.includes('Blades-of-Fleeting-Time'), 'HUD must embed Qiio7/Blades-of-Fleeting-Time default portrait repo');
+    assert.strictEqual(s.content.includes('__DATA_PORTRAITS_JSON__'), false, 'HUD must have __DATA_PORTRAITS_JSON__ token resolved');
+  }
 }
 
 // 5. Validate Exclusive Preset
 const idMap = Object.fromEntries(preset.prompts.map(p => [p.identifier, p]));
-assert.ok(idMap.thinking_chain_djqln && idMap.thinking_chain_djqln.enabled === true);
-assert.ok(idMap.thinking_chain_universal && idMap.thinking_chain_universal.enabled === false);
-assert.ok(idMap.scene_card_fmt_djqln && idMap.scene_card_fmt_djqln.enabled === true);
-assert.ok(idMap.scene_card_fmt && idMap.scene_card_fmt.enabled === false);
+const orderMap = Object.fromEntries(preset.prompt_order[preset.prompt_order.length - 1].order.map(o => [o.identifier, o.enabled]));
+assert.ok(idMap.thinking_chain_djqln && idMap.thinking_chain_djqln.enabled === true && orderMap.thinking_chain_djqln === true);
+assert.ok(idMap.thinking_chain_universal && idMap.thinking_chain_universal.enabled === false && orderMap.thinking_chain_universal === false);
+assert.ok(idMap.scene_card_fmt_djqln && idMap.scene_card_fmt_djqln.enabled === true && orderMap.scene_card_fmt_djqln === true);
+assert.ok(idMap.scene_card_fmt && idMap.scene_card_fmt.enabled === false && orderMap.scene_card_fmt === false);
+assert.ok(idMap.opt_game_mode_bite && idMap.opt_game_mode_bite.enabled === true && orderMap.opt_game_mode_bite === true);
+assert.ok(idMap.opt_game_mode_hatred && idMap.opt_game_mode_hatred.enabled === false && orderMap.opt_game_mode_hatred === false);
+assert.ok(idMap.opt_style_djqln_01 && idMap.opt_style_djqln_01.enabled === true && orderMap.opt_style_djqln_01 === true);
+assert.ok(idMap.opt_style_jiangnan && idMap.opt_style_jiangnan.enabled === false && orderMap.opt_style_jiangnan === false);
+for (let i = 1; i <= 6; i++) {
+  const sid = `opt_style_djqln_0${i}`;
+  assert.ok(idMap[sid] && idMap[sid].content.includes('{{setvar::style::'), `Missing style ${sid}`);
+}
 for (const tag of ['cot_p1', 'cot_p2', 'cot_p3', 'cot_p4', 'update_variable']) {
   assert.ok(idMap.thinking_chain_djqln.content.includes(`{{setvar::${tag}::`), `Missing ${tag} in CoT`);
 }
+const sbScript = preset.extensions.tavern_helper.scripts[0].content;
+assert.ok(sbScript.includes('"thinking_chain_djqln":'), 'Preset panel script missing COT_DESC for thinking_chain_djqln');
+assert.ok(sbScript.includes('/刀剑遣流年|大景/i'), 'Preset panel script missing CARD_COT auto-lock for 刀剑遣流年');
+assert.ok(sbScript.includes('--erii-paper:#f6f2e8'), 'Preset panel script THEME_CSS must use Song-dynasty palette');
+for (const rx of preset.extensions.regex_scripts) {
+  if (rx.scriptName === '✿ 时空页眉' || rx.scriptName === '✿ 时空页眉（自由文本兜底）') {
+    assert.strictEqual(rx.disabled, true, `Conflicting preset header regex ${rx.scriptName} must be disabled`);
+  }
+}
 
-console.log(`[PASS] Card v${VERSION} + 13 Regexes + 9 TH Scripts + Inline JS + 绘绘遣流年_v1.0 Preset all verified!`);
+console.log(`[PASS] Card v${VERSION} + 17 Regexes + 10 TH Scripts + Shadow HUD + Sealed Scroll + Expandable NPCs + 绘绘遣流年_v1.0 Preset all verified!`);

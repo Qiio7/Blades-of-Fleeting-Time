@@ -1,23 +1,23 @@
 /**
  * 《刀剑遣流年》Engine 05 · 纯悟机研武与自创武学结算引擎（Pure Wuji & Custom Art Engine）
- * 核心铁律（与修为解耦，绝不锁境界，不设机械火候进度条）：
- *  - 纯悟机破招：拙→灵 1 份悟机｜灵→意 3 份悟机｜意→心 5 份悟机｜心→道 10 份悟机。
- *  - 自创武学：馆/山 1 悟机→灵｜脉/朝 2 悟机→灵｜蕴意 6 悟机→意｜心传 10 悟机→心（本界无道传，不开放道级自创）。
+ * 核心铁律（修为管真气底盘，领悟度管招式悟性，两者各自精进）：
+ *  - 纯悟机破招：拙→灵 3 份悟机｜灵→意 8 份悟机｜意→心 15 份悟机｜心→道 30 份悟机。
+ *  - 自创武学：馆/山 5 悟机→灵｜脉/朝 12 悟机→灵｜蕴意 20 悟机→意｜心传 36 悟机→心（本界无道传，不开放道级自创）。
  *  - 悟机保底：仅认 AI 显式输出的 <悟机契机> 标签（绝不靠正文关键词盲扫），偶有所得(22%) / 水到渠成(32%) / 生死磨砺(45%) / 玄境观澜(65%)，连续 5 次未成则第 6 次必得 +1 悟机。
  *  - 待报突破：玩家在流年匣落印破招或自创武学后，发送前注入 <engine_pending_proficiency>，AI 演出 <proficiency_panel> 后自动清空。
  */
 (function (rootScope) {
   'use strict';
 
-  const WUJI_COST = Object.freeze({ '拙': 1, '灵': 3, '意': 5, '心': 10 });
+  const WUJI_COST = Object.freeze({ '拙': 3, '灵': 8, '意': 15, '心': 30 });
   const NEXT_PROF = Object.freeze({ '拙': '灵', '灵': '意', '意': '心', '心': '道' });
   const CREATE_ART_TIERS = Object.freeze({
-    '馆传': { cost: 1, initProf: '灵', qiCost: 4 },
-    '山传': { cost: 1, initProf: '灵', qiCost: 5 },
-    '脉传': { cost: 2, initProf: '灵', qiCost: 7 },
-    '朝传': { cost: 2, initProf: '灵', qiCost: 7 },
-    '蕴意': { cost: 6, initProf: '意', qiCost: 10 },
-    '心传': { cost: 10, initProf: '心', qiCost: 14 },
+    '馆传': { cost: 5, initProf: '灵', qiCost: 4 },
+    '山传': { cost: 5, initProf: '灵', qiCost: 5 },
+    '脉传': { cost: 12, initProf: '灵', qiCost: 7 },
+    '朝传': { cost: 12, initProf: '灵', qiCost: 7 },
+    '蕴意': { cost: 20, initProf: '意', qiCost: 10 },
+    '心传': { cost: 36, initProf: '心', qiCost: 14 },
   });
   const OPP_CHANCE = Object.freeze({
     '偶有所得': 0.22,
@@ -53,7 +53,7 @@
     const out = [];
     const wx = statData && statData.主角 && statData.主角.武学;
     if (!wx || typeof wx !== 'object') return out;
-    const buckets = ['招式', '心法', '身法', '秘艺'];
+    const buckets = ['招式', '运劲与玄经', '身法', '秘艺'];
     const hasBucket = buckets.some(k => wx[k] && typeof wx[k] === 'object');
     if (hasBucket) {
       for (const cat of buckets) {
@@ -74,12 +74,11 @@
   }
 
   function getProf(obj) {
-    return obj.熟练度 || obj.领悟度 || '拙';
+    return obj.领悟度 || '拙';
   }
 
   function setProf(obj, val) {
-    if ('熟练度' in obj || !('领悟度' in obj)) obj.熟练度 = val;
-    else obj.领悟度 = val;
+    obj.领悟度 = val;
   }
 
   /**
@@ -105,7 +104,7 @@
   }
 
   /**
-   * 纯悟机落印破关（无境界硬锁、无火候进度条！仅验悟机足够 1/3/5/10）。
+   * 纯悟机落印破关（凭 3/8/15/30 份悟机随时破招）。
    */
   function attemptBreakthrough(statData, cat, artName) {
     const found = listAllArts(statData).find(a => a.cat === cat && a.name === artName);
@@ -145,7 +144,7 @@
     if (!tier) return { ok: false, reason: `不支持自创「${lineage}」（本界开放馆传/山传/脉传/朝传/蕴意/心传）` };
 
     const validCat = ['招式', '身法', '秘艺'].includes(cat) ? cat : '招式';
-    statData.主角.武学 = statData.主角.武学 || { 心法: {}, 招式: {}, 身法: {}, 秘艺: {} };
+    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
     statData.主角.武学[validCat] = statData.主角.武学[validCat] || {};
     if (statData.主角.武学[validCat][cleanName]) {
       return { ok: false, reason: `已习得同名武学〈${cleanName}〉` };
@@ -163,17 +162,17 @@
     if (validCat === '身法') {
       const spec = ['贴身', '脱身', '长途'].includes(style) ? style : '脱身';
       statData.主角.武学.身法[cleanName] = {
-        传承: lineage, 熟练度: tier.initProf, 耗气: tier.qiCost, 专长: spec,
+        传承: lineage, 领悟度: tier.initProf, 耗气: tier.qiCost, 专长: spec,
       };
     } else if (validCat === '秘艺') {
       const mKind = ['点穴', '暗器', '毒蛊', '音律', '易容'].includes(style) ? style : '暗器';
       statData.主角.武学.秘艺[cleanName] = {
-        类别: mKind, 传承: lineage, 熟练度: tier.initProf, 耗气: tier.qiCost, 消耗物: '',
+        类别: mKind, 传承: lineage, 领悟度: tier.initProf, 耗气: tier.qiCost, 消耗物: '',
       };
     } else {
       const wStyle = ['拳脚', '刀', '剑', '枪棍', '奇门'].includes(style) ? style : '剑';
       statData.主角.武学.招式[cleanName] = {
-        流派: wStyle, 传承: lineage, 熟练度: tier.initProf, 耗气: tier.qiCost, 路数: cleanEssence, 配套同源: true,
+        流派: wStyle, 传承: lineage, 领悟度: tier.initProf, 耗气: tier.qiCost, 路数: cleanEssence, 配套同源: true,
       };
     }
 
@@ -204,18 +203,21 @@
     const text = String(aiText || '');
 
     let cleared = 0;
-    if (/<proficiency_panel>/i.test(text) && Array.isArray(statData.主角.待报突破) && statData.主角.待报突破.length) {
+    const panelMatches = [...text.matchAll(/<proficiency_panel>([\s\S]*?)<\/proficiency_panel>/gi)];
+    if (panelMatches.length && Array.isArray(statData.主角.待报突破) && statData.主角.待报突破.length) {
+      // ONLY inspect text inside <proficiency_panel>...</proficiency_panel> so mentioning an un-performed art in prose NEVER accidentally clears its pending breakthrough!
+      const panelText = panelMatches.map(m => m[1]).join('\n');
       const before = statData.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$');
       const remaining = before.filter(rec => {
         const m = rec.match(/〈([^〉]+)〉/);
-        return !(m && text.includes(m[1]));
+        return !(m && panelText.includes(m[1]));
       });
       cleared = before.length - remaining.length;
       statData.主角.待报突破 = remaining;
     }
 
     let wujiRes = null;
-    const om = text.match(/<悟机契机>\s*(偶有所得|水到渠成|生死磨砺|玄境观澜)(?:[｜|:：]([^<]+))?\s*<\/悟机契机>/);
+    const om = text.match(/<悟机契机>\s*(偶有所得|水到渠成|生死磨砺|玄境观澜)(?:\s*[｜|:：]([^<]+))?\s*<\/悟机契机>/);
     if (om) {
       wujiRes = evaluateWujiOpportunity(statData, {
         kind: om[1],
@@ -237,16 +239,41 @@
 
   function bindTavernHelper() {
     const on = typeof eventOn === 'function' ? eventOn : (rootScope.eventOn || (rootScope.parent && rootScope.parent.eventOn));
+    const off = typeof eventRemoveListener === 'function' ? eventRemoveListener : (rootScope.eventRemoveListener || (rootScope.parent && rootScope.parent.eventRemoveListener));
     const inject = typeof injectPrompts === 'function' ? injectPrompts : (rootScope.injectPrompts || (rootScope.parent && rootScope.parent.injectPrompts));
     const uninject = typeof uninjectPrompts === 'function' ? uninjectPrompts : (rootScope.uninjectPrompts || (rootScope.parent && rootScope.parent.uninjectPrompts));
     const gv = typeof getVariables === 'function' ? getVariables : (rootScope.getVariables || (rootScope.parent && rootScope.parent.getVariables));
     if (typeof on !== 'function' || typeof gv !== 'function') return;
 
+    const disposers = [];
+    const subEvent = (evName, fn) => {
+      if (!evName) return;
+      on(evName, fn);
+      if (typeof off === 'function') disposers.push(() => { try { off(evName, fn); } catch (_) {} });
+    };
+
+    const readLatestVars = async () => {
+      const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+      if (mvu && typeof mvu.getMvuData === 'function') {
+        try {
+          const d = await mvu.getMvuData({ type: 'message', message_id: 'latest' });
+          if (d && d.stat_data) return d;
+        } catch (_) {}
+      }
+      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
+        try {
+          const v = await gv(opt);
+          if (v && v.stat_data) return v;
+        } catch (_) {}
+      }
+      return null;
+    };
+
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
-    on(evBeforeGen, async () => {
+    subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_pending_prof']);
-        const vars = await gv({ type: 'chat' });
+        const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         const block = buildPendingPromptBlock(vars.stat_data);
         if (block && typeof inject === 'function') {
@@ -254,10 +281,24 @@
         }
       } catch (e) {}
     });
+
+    const cleanup = () => {
+      while (disposers.length) {
+        const fn = disposers.pop();
+        try { fn(); } catch (_) {}
+      }
+    };
+    try {
+      if (typeof rootScope.addEventListener === 'function') {
+        rootScope.addEventListener('pagehide', cleanup, { once: true });
+        rootScope.addEventListener('unload', cleanup, { once: true });
+        rootScope.addEventListener('script-unload', cleanup, { once: true });
+      }
+    } catch (_) {}
   }
 
   const API = Object.freeze({
-    VERSION: '0.6.1',
+    VERSION: '0.9.0',
     WUJI_COST,
     NEXT_PROF,
     CREATE_ART_TIERS,

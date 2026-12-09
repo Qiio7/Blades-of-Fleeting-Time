@@ -1,18 +1,28 @@
 <div class="dj-story-frame"><style>
-.dj-story-frame{width:min(100%,48rem);margin:8px auto 14px;padding:24px 28px 26px;border-radius:12px;background:var(--dj-story-bg,linear-gradient(180deg,#faf6ec 0%,#f5efe1 100%));border:1px solid rgba(176,138,71,.32);box-shadow:0 12px 32px rgba(24,33,39,.08),inset 0 0 0 1px rgba(255,255,255,.55);color:var(--dj-story-ink,#1f282e);font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif;font-size:var(--dj-story-fs,16px);line-height:var(--dj-story-lh,1.95);letter-spacing:.03em;position:relative;transition:background .25s,color .25s,font-size .2s,line-height .2s}
-.dj-story-frame::before,.dj-story-frame::after{content:"";position:absolute;width:16px;height:16px;border-color:rgba(176,138,71,.55);border-style:solid;pointer-events:none}
-.dj-story-frame::before{top:9px;left:9px;border-width:1.5px 0 0 1.5px;border-radius:3px 0 0 0}
-.dj-story-frame::after{bottom:9px;right:9px;border-width:0 1.5px 1.5px 0;border-radius:0 0 3px 0}
-.dj-story-body p{margin:0 0 1.05em;text-indent:2em}
-.dj-story-body p:last-child{margin-bottom:0}
-.dj-story-body blockquote{margin:12px 0;padding:8px 14px;border-left:2.5px solid #2f5e62;background:rgba(47,94,98,.06);border-radius:0 6px 6px 0;font-family:"LXGW WenKai","STKaiti","KaiTi",serif;color:#2f4a4d}
-.dj-story-foot{margin-top:18px;padding-top:10px;border-top:1px dashed rgba(176,138,71,.28);display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.18em;color:#8a8e8d}
-.dj-story-seal{color:#a6342e;border:1px solid rgba(166,52,46,.38);padding:1px 6px;border-radius:3px;font-weight:700;letter-spacing:.14em}
-@media (max-width:640px){.dj-story-frame{padding:18px 16px 20px;font-size:15.5px}}
-@media (prefers-color-scheme:dark){
-  .dj-story-frame{background:linear-gradient(180deg,#171e24 0%,#13181d 100%);border-color:rgba(210,174,105,.24);box-shadow:0 14px 36px rgba(0,0,0,.42),inset 0 0 0 1px rgba(255,255,255,.04);color:#e4ddd0}
-  .dj-story-body blockquote{border-left-color:#64a3a6;background:rgba(100,163,166,.1);color:#b7d5d6}
-  .dj-story-foot{border-top-color:rgba(210,174,105,.2);color:#7e878b}
-  .dj-story-seal{color:#d86a62;border-color:rgba(216,106,98,.42)}
-}
-</style><div class="dj-story-body">$1</div><div class="dj-story-foot"><span>刀剑遣流年 · 纪事卷</span><span class="dj-story-seal">流年</span></div></div>
+.dj-story-frame{width:auto;margin:8px 4px 16px;padding:14px 24px 18px;border-radius:6px;background:var(--dj-story-bg,linear-gradient(180deg,#faf6ec 0%,#f5efe1 100%)) !important;border:1px solid var(--dj-card-line,rgba(184,148,79,.42)) !important;box-shadow:0 10px 28px rgba(20,30,36,.13),0 2px 8px rgba(20,30,36,.06) !important;color:var(--dj-story-ink,#1f282e) !important;font-family:var(--dj-story-font,"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","FangSong","SimSun",serif) !important;font-size:var(--dj-story-fs,16px) !important;line-height:var(--dj-story-lh,1.95) !important;letter-spacing:.03em;position:relative;box-sizing:border-box;transition:background .25s,color .25s,border-color .25s}
+.dj-story-frame::before,.dj-story-frame::after{content:"";position:absolute;width:13px;height:13px;border-color:var(--dj-card-gold,rgba(184,148,79,.55));border-style:solid;pointer-events:none;opacity:.75}
+.dj-story-frame::before{top:7px;left:7px;border-width:1.5px 0 0 1.5px;border-radius:2px 0 0 0}
+.dj-story-frame::after{bottom:7px;right:7px;border-width:0 1.5px 1.5px 0;border-radius:0 0 2px 0}
+.dj-story-bar{display:flex;align-items:center;justify-content:space-between;padding:0 0 8px;margin-bottom:12px;border-bottom:1px dashed var(--dj-card-line,rgba(184,148,79,.28));font-size:11px;letter-spacing:.2em;color:var(--dj-card-mute,#80898d)}
+.dj-gear-trigger{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:4px;border:1px solid var(--dj-card-line,rgba(184,148,79,.42)) !important;background:var(--dj-card-surface,rgba(255,253,248,.86)) !important;color:var(--dj-card-soft,#4c5860) !important;font-family:var(--dj-story-font,"Noto Serif SC","Songti SC",serif) !important;font-size:11.5px !important;letter-spacing:.1em;line-height:1.2;transition:all .16s}
+.dj-gear-trigger:hover{border-color:var(--dj-card-cel,#2f5e62) !important;color:var(--dj-card-cel,#2f5e62) !important}
+.dj-story-body,.dj-story-body p{font-family:var(--dj-story-font,"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","FangSong","SimSun",serif) !important;font-size:var(--dj-story-fs,16px) !important;line-height:var(--dj-story-lh,1.95) !important;color:var(--dj-story-ink,#1f282e) !important}
+.dj-story-body{white-space:pre-line;word-break:break-word}
+.dj-story-body:has(p){white-space:normal}
+.dj-story-body>br:first-child,.dj-story-body>p:empty{display:none !important}
+.dj-story-body>p:first-of-type{margin-top:0 !important}
+.dj-story-body p{margin:0 0 1.05em !important;text-indent:2em !important;white-space:pre-line;padding:0 !important;background:transparent !important;border:none !important}
+.dj-story-body p:last-child{margin-bottom:0 !important}
+.dj-story-body q{display:inline !important;background:var(--dj-dlg-inline-bg,rgba(47,94,98,.075)) !important;border:none !important;border-radius:3px !important;padding:1px 4px !important;margin:0 !important;box-shadow:0 1px 4px rgba(24,42,46,.07) !important;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:var(--dj-story-quote,#22484c) !important;font-family:"LXGW WenKai Screen","LXGW WenKai","STKaiti","KaiTi",serif !important;font-size:inherit !important;line-height:inherit !important}
+.dj-story-body q::before,.dj-story-body q::after{content:none !important}
+.dj-story-body blockquote,.dj-story-body .dj-dlg-block{margin:12px 0 !important;padding:10px 16px !important;border-left:3px solid var(--dj-card-cel,#2f5e62) !important;background:var(--dj-dlg-bg,rgba(47,94,98,.085)) !important;border-radius:0 6px 6px 0 !important;box-shadow:var(--dj-dlg-shadow,0 3px 12px rgba(24,42,46,.08),inset 0 1px 0 rgba(255,253,248,.65)) !important;font-family:"LXGW WenKai Screen","LXGW WenKai","STKaiti","KaiTi",serif !important;color:var(--dj-story-quote,#22484c) !important;text-indent:0 !important}
+.dj-story-body blockquote q,.dj-story-body .dj-dlg-block q{background:transparent !important;box-shadow:none !important;padding:0 !important}
+.dj-story-body blockquote p{text-indent:0 !important;margin:0 !important}
+.dj-story-foot{margin-top:16px;padding-top:9px;border-top:1px dashed var(--dj-card-line,rgba(184,148,79,.28));display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.18em;color:var(--dj-card-mute,#8a8e8d)}
+.dj-story-seal{color:var(--dj-card-red,#a5342e);border:1px solid var(--dj-card-red,rgba(165,52,46,.38));padding:1px 6px;border-radius:2px;font-weight:700;letter-spacing:.14em}
+@media (max-width:640px){.dj-story-frame{padding:11px 14px 16px}.dj-gear-trigger{padding:5px 11px;font-size:12px !important}}
+</style><div class="dj-story-bar"><span>刀剑遣流年 · 纪事卷</span><button type="button" class="dj-gear-trigger" data-dj-reader-trigger="1" title="调整正文字体、字号、行距与纸色">⚙ 阅读设置</button></div><div class="dj-story-body">
+
+$1
+
+</div><div class="dj-story-foot"><span>大景纪事 · 卷页既录</span><span class="dj-story-seal">流年</span></div></div>

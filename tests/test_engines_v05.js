@@ -14,8 +14,8 @@ const st = {
     气血: { 当前: 100, 上限: 100 },
     真气: { 当前: 100, 上限: 100 },
     银两: 5000,
-    武学: { 心法: {}, 招式: {}, 身法: {}, 秘艺: {} },
-    悟机: { 当前: 20, 保底计数: 0 },
+    武学: { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} },
+    悟机: { 当前: 70, 保底计数: 0 },
     待报突破: [],
     营生: {},
     伤势: [],
@@ -32,27 +32,27 @@ const st = {
 const badTier = cultEng.createCustomArt(st, { name: '万道归元剑', lineage: '道传' });
 assert.strictEqual(badTier.ok, false);
 
-// 脉传 -> 2 悟机 -> creator starts at 灵
+// 脉传 -> 12 悟机 -> creator starts at 灵
 const cMai = cultEng.createCustomArt(st, { name: '听雨断流剑', cat: '招式', style: '剑', lineage: '脉传', essence: '雨声藏锋' });
 assert.strictEqual(cMai.ok, true);
-assert.strictEqual(cMai.spentWuji, 2);
+assert.strictEqual(cMai.spentWuji, 12);
 assert.strictEqual(cMai.initProf, '灵');
-assert.strictEqual(st.主角.武学.招式['听雨断流剑'].熟练度, '灵');
+assert.strictEqual(st.主角.武学.招式['听雨断流剑'].领悟度, '灵');
 
-// 蕴意 -> 6 悟机 -> creator starts at 意
+// 蕴意 -> 20 悟机 -> creator starts at 意
 const cYun = cultEng.createCustomArt(st, { name: '孤鸿照雪步', cat: '身法', style: '脱身', lineage: '蕴意' });
 assert.strictEqual(cYun.ok, true);
-assert.strictEqual(cYun.spentWuji, 6);
+assert.strictEqual(cYun.spentWuji, 20);
 assert.strictEqual(cYun.initProf, '意');
-assert.strictEqual(st.主角.武学.身法['孤鸿照雪步'].熟练度, '意');
+assert.strictEqual(st.主角.武学.身法['孤鸿照雪步'].领悟度, '意');
 
-// 心传 -> 10 悟机 -> creator starts at 心 (even at 三生!)
+// 心传 -> 36 悟机 -> creator starts at 心 (even at 三生!)
 const cXin = cultEng.createCustomArt(st, { name: '青萍斩月剑', cat: '招式', style: '剑', lineage: '心传', essence: '随心化月' });
 assert.strictEqual(cXin.ok, true);
-assert.strictEqual(cXin.spentWuji, 10);
+assert.strictEqual(cXin.spentWuji, 36);
 assert.strictEqual(cXin.initProf, '心');
-assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].熟练度, '心');
-assert.strictEqual(st.主角.悟机.当前, 2); // 20 - 2 - 6 - 10 = 2
+assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].领悟度, '心');
+assert.strictEqual(st.主角.悟机.当前, 2); // 70 - 12 - 20 - 36 = 2
 
 // === 2. Engine 06: Combat Auto-Resolver & Genius Bonus ===
 const combatFact = combatAuto.buildPreTurnCombatFact(st, '我拔出长剑使出青萍斩月剑劈向赵铁手！', () => 14);
@@ -110,4 +110,4 @@ const escortFact = econEng.buildPreTurnEconomyFact(st, '我准备接镖押镖前
 assert.ok(escortFact.includes('营生行情锚定'));
 assert.ok(escortFact.includes('暗骰路途风波签'));
 
-console.log('[PASS] engines v0.5.0: Custom Art (1/2/6/10 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/Livelihoods all passed!');
+console.log('[PASS] engines v0.5.0: Custom Art (5/12/20/36 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/Livelihoods all passed!');

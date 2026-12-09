@@ -12,7 +12,7 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v0.6.1.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v1.0.0.json');
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();
@@ -27,7 +27,7 @@ async function main() {
         境界: { 境: 2, 阶段: '无', 主修招式: '起手十式剑' },
         气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
         经脉: { 状态: '通畅', 受损处: [] }, 伤势: [], 银两: 5000, 营生: {},
-        武学: { 招式: { '起手十式剑': { 流派: '剑', 传承: '馆传', 熟练度: '拙' } }, 心法: {}, 身法: {}, 秘艺: {} },
+        武学: { 招式: { '起手十式剑': { 流派: '剑', 传承: '馆传', 领悟度: '拙' } }, 运劲与玄经: {}, 身法: {}, 秘艺: {} },
         悟机: { 当前: 2, 保底计数: 0 },
         待报突破: [],
       },
@@ -77,11 +77,11 @@ async function main() {
   sandbox.parent = sandbox;
   vm.createContext(sandbox);
 
-  // Execute packaged Engine 03..08 directly from the built V3 card!
+  // Execute packaged Engine 03..09 directly from the built V3 card!
   const engineScripts = card.data.extensions.tavern_helper.scripts.filter(s =>
-    /^0[3-8]\s*·/.test(s.name)
+    /^0[3-9]\s*·/.test(s.name)
   );
-  assert.strictEqual(engineScripts.length, 6, 'Expected 6 runtime engines (03..08)');
+  assert.strictEqual(engineScripts.length, 7, 'Expected 7 runtime engines (03..09)');
   for (const sc of engineScripts) {
     vm.runInContext(sc.content, sandbox, { filename: sc.name });
   }
@@ -143,7 +143,156 @@ async function main() {
   assert.ok((injected.get('djqln_combat_verdict') || '').includes('<engine_combat_verdict>'), 'Positive combat must inject verdict');
   assert.ok((injected.get('djqln_economy_fact') || '').includes('瓦市赌坊'), 'Positive bet must inject casino arbitration');
 
-  console.log('[PASS] Real TavernHelper lowercase event-bus integration test (message_received / generation_after_commands / message_deleted / negation guards / zero-progress "他没指点我。") all passed!');
+  // 7. Real MVU slow-async race test (>220ms) + single atomic commit + swipe non-clobber
+  await testSlowMvuRaceAndSwipeSafety(card);
+
+  console.log('[PASS] Real TavernHelper lowercase event-bus + slow-MVU race + swipe-safety integration tests all passed!');
+}
+
+async function testSlowMvuRaceAndSwipeSafety(card) {
+  const listeners = new Map();
+  const chatMessages = [];
+  let mvuSaveCount = 0;
+  let mvuLatest = {
+    stat_data: {
+      时序: { 年: 2, 月: 3, 日: 1, 时辰: '午', 节气: '清明', 出生月: 3 },
+      所在: { 州: '汴京', 具体地点: '慈宁宫西廊耳房', 环境: '春晴微风' },
+      主角: {
+        姓名: '戚南烛', 性别: '男', 年龄: 16, 生死: '存活', 势力: '慈宁宫',
+        境界: { 境: 2, 阶段: '无', 主修招式: '碧落游云步' },
+        气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+        经脉: { 状态: '通畅', 受损处: [] }, 伤势: [], 银两: 6955, 营生: {},
+        武学: { 招式: {}, 运劲与玄经: {}, 身法: { '碧落游云步': { 传承: '山传', 领悟度: '拙' } }, 秘艺: {} },
+        悟机: { 当前: 0, 保底计数: 0 },
+        待报突破: [],
+      },
+      行囊: {}, 人物: {},
+      交锋: { 是否交锋: false, 回合: 0 },
+      江湖: { 天下大势: '承平暗涌', 日程: [], 剧情线: { 当前: '慈宁丹案', 已触发: ['慈宁丹案'], 已完成: [], 结局记录: {} } },
+    },
+  };
+
+  const Mvu = {
+    events: {
+      VARIABLE_UPDATE_STARTED: 'mag_variable_update_started',
+      VARIABLE_UPDATE_ENDED: 'mag_variable_update_ended',
+    },
+    async getMvuData() {
+      return JSON.parse(JSON.stringify(mvuLatest));
+    },
+    async replaceMvuData(next) {
+      mvuSaveCount += 1;
+      mvuLatest = JSON.parse(JSON.stringify(next));
+    },
+  };
+
+  const tavern_events = Object.freeze({
+    GENERATION_AFTER_COMMANDS: 'generation_after_commands',
+    MESSAGE_RECEIVED: 'message_received',
+    CHAT_CHANGED: 'chat_changed',
+    MESSAGE_SWIPED: 'message_swiped',
+    MESSAGE_DELETED: 'message_deleted',
+  });
+
+  const sandbox = {
+    console, setTimeout, clearTimeout, tavern_events, Mvu,
+    eventOn(ev, fn) {
+      if (!listeners.has(ev)) listeners.set(ev, []);
+      listeners.get(ev).push(fn);
+    },
+    eventRemoveListener(ev, fn) {
+      const arr = listeners.get(ev);
+      if (arr) listeners.set(ev, arr.filter(x => x !== fn));
+    },
+    async getVariables() { return JSON.parse(JSON.stringify(mvuLatest)); },
+    async replaceVariables(next) { mvuLatest = JSON.parse(JSON.stringify(next)); },
+    async getChatMessages(range) {
+      if (range === -1) return chatMessages.length ? [chatMessages[chatMessages.length - 1]] : [];
+      return chatMessages.slice();
+    },
+    async injectPrompts() {},
+    async uninjectPrompts() {},
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.window = sandbox;
+  sandbox.parent = sandbox;
+  vm.createContext(sandbox);
+
+  const engineScripts = card.data.extensions.tavern_helper.scripts.filter(s => /^0[3-9]\s*·/.test(s.name));
+  for (const sc of engineScripts) vm.runInContext(sc.content, sandbox, { filename: sc.name });
+
+  const emit = async (ev, ...args) => {
+    for (const fn of (listeners.get(ev) || [])) await fn(...args);
+  };
+
+  // Timeline 1 (MagVarUpdate real order): MVU emits VARIABLE_UPDATE_ENDED(workingVars) BEFORE MVU writes workingVars to storage!
+  chatMessages.push({
+    message_id: 10,
+    swipe_id: 0,
+    message: [
+      '<scene_card>元狩二年三月初一 · 申时｜清明｜昼｜斜阳微冷｜汴京·慈宁宫主殿暖阁｜慈宁丹案·第一幕</scene_card>',
+      '<content>实战切磋。<悟机契机>生死磨砺：于西廊小夹院直面三生好手常嬷嬷考校。</悟机契机></content>',
+      '<UpdateVariable><Analysis>ok</Analysis><JSONPatch>[{"op":"replace","path":"/主角/真气/当前","value":85}]</JSONPatch></UpdateVariable>',
+    ].join('\n'),
+  });
+
+  await emit('message_received');
+  await emit(Mvu.events.VARIABLE_UPDATE_STARTED);
+
+  // Simulate slow MVU taking 360ms (longer than the old broken 220ms timer!)
+  await new Promise(r => setTimeout(r, 360));
+  assert.strictEqual(mvuSaveCount, 0, 'Engine must NOT race ahead of slow MVU (>220ms) before VARIABLE_UPDATE_ENDED!');
+
+  // MVU builds in-memory workingVars, emits VARIABLE_UPDATE_ENDED(workingVars), and THEN persists workingVars itself!
+  const workingVars = JSON.parse(JSON.stringify(mvuLatest));
+  workingVars.stat_data.主角.真气.当前 = 85;
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, workingVars, mvuLatest);
+  // Immediately after emit, MVU persists workingVars (overwriting anything that didn't mutate workingVars!)
+  mvuLatest = JSON.parse(JSON.stringify(workingVars));
+
+  // Wait past the 180ms post-commit verify timer
+  await new Promise(r => setTimeout(r, 260));
+  assert.strictEqual(mvuSaveCount, 0, 'Timeline 1: MVU itself persisted our in-place mutations -> ZERO redundant replaceMvuData needed!');
+  assert.strictEqual(mvuLatest.stat_data.主角.真气.当前, 85, 'Timeline 1: MVU JSONPatch field must survive');
+  assert.strictEqual(mvuLatest.stat_data.时序.时辰, '申', 'Timeline 1: Time must advance to 申时');
+  const t1Prog = mvuLatest.stat_data.主角.悟机.当前 + mvuLatest.stat_data.主角.悟机.保底计数;
+  assert.strictEqual(t1Prog, 1, 'Timeline 1: Wuji roll must settle ONCE (either 当前=1 or 保底计数=1), never wiped by MVU save');
+
+  // Timeline 2 (alternate MVU order): MVU already saved BEFORE emitting VARIABLE_UPDATE_ENDED(detachedClone)
+  const prevWuji = mvuLatest.stat_data.主角.悟机.当前;
+  const prevPity = mvuLatest.stat_data.主角.悟机.保底计数;
+  chatMessages.push({
+    message_id: 11,
+    swipe_id: 0,
+    message: [
+      '<scene_card>元狩二年三月初一 · 酉时｜清明｜暮｜微风｜汴京·慈宁宫主殿暖阁｜慈宁丹案·第一幕</scene_card>',
+      '<content>又逢悟机。</content>',
+      '<悟机契机>水到渠成：暖阁议事偶有灵光。</悟机契机>',
+      '<UpdateVariable><Analysis>ok</Analysis><JSONPatch>[{"op":"replace","path":"/主角/真气/当前","value":88}]</JSONPatch></UpdateVariable>',
+    ].join('\n'),
+  });
+  await emit('message_received');
+  await emit(Mvu.events.VARIABLE_UPDATE_STARTED);
+  // MVU writes to storage FIRST, then passes a detached clone to VARIABLE_UPDATE_ENDED
+  mvuLatest.stat_data.主角.真气.当前 = 88;
+  const detachedClone = JSON.parse(JSON.stringify(mvuLatest));
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, detachedClone, mvuLatest);
+  await new Promise(r => setTimeout(r, 260));
+  assert.strictEqual(mvuSaveCount, 1, 'Timeline 2: Post-commit verify must detect unpersisted in-place mutation and save ONCE');
+  assert.strictEqual(mvuLatest.stat_data.主角.真气.当前, 88, 'Timeline 2: MVU JSONPatch must survive');
+  assert.strictEqual(mvuLatest.stat_data.时序.时辰, '酉', 'Timeline 2: Time must advance to 酉时');
+  const curWuji = mvuLatest.stat_data.主角.悟机.当前;
+  const curPity = mvuLatest.stat_data.主角.悟机.保底计数;
+  assert.ok(
+    (curWuji === prevWuji + 1 && curPity === 0) || (curWuji === prevWuji && curPity === prevPity + 1),
+    `Timeline 2: Wuji must advance cleanly by exactly 1 step (prev=${prevWuji}/${prevPity}, cur=${curWuji}/${curPity})`
+  );
+
+  // Swipe to Swipe 1 (with its own native MVU stat_data: 真气=80) -> MESSAGE_SWIPED must NOT overwrite with Swipe 0 snapshot!
+  chatMessages[1].swipe_id = 1;
+  mvuLatest.stat_data.主角.真气.当前 = 80;
+  await emit('message_swiped');
+  assert.strictEqual(mvuLatest.stat_data.主角.真气.当前, 80, 'MESSAGE_SWIPED must never clobber native MVU per-swipe stat_data');
 }
 
 main().catch(err => {

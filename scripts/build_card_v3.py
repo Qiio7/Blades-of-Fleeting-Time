@@ -25,7 +25,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "0.6.1"
+APP_VERSION = "1.0.0"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -44,10 +44,23 @@ HIDDEN_STARTER_FACTIONS = {"蛰龙会", "大景皇室"}
 
 ART_SPECS = {
     "__ART_WELCOME_HERO__": ("welcome_hero.jpg", 1120, 630, 82),
-    "__ART_CREATOR_BANNER__": ("creator_banner.jpg", 1040, 585, 82),
+    "__ART_CREATOR_BANNER__": ("creator_banner.jpg", 900, 506, 72),
+    "__ART_SEALED_SCROLL__": ("sealed_scroll.jpg", 800, 450, 72),
+    "__ART_STORY_MASTHEAD__": ("story_masthead.jpg", 960, 360, 80),
+    "__ART_WUJI_EPIPHANY__": ("wuji_epiphany.jpg", 860, 480, 80),
+    "__ART_FESTIVAL_SCROLL__": ("festival_scroll.jpg", 960, 480, 80),
+    "__ART_SECT_FOUNDING__": ("sect_founding.jpg", 960, 480, 80),
+    "__ART_NOTICE_BOARD__": ("notice_board.jpg", 960, 480, 80),
+    "__ART_BOND_SCROLL__": ("bond_scroll.jpg", 960, 480, 80),
     "__ART_MAP_DAJING__": ("map_dajing.jpg", 1120, 630, 84),
     "__ART_BREAKTHROUGH_BG__": ("breakthrough_bg.jpg", 960, 540, 80),
     "__ART_SEAL_EMBLEM__": ("seal_emblem.jpg", 240, 240, 86),
+    "__ART_BLADE_DOCK__": ("blade_dock_strip.jpg", 960, 290, 80),
+    "__ART_BLADE_COMBAT__": ("blade_combat_banner.jpg", 960, 536, 78),
+    "__ART_PROFICIENCY_ART__": ("proficiency_art.jpg", 960, 540, 80),
+    "__ART_LIVELIHOOD_BANNER__": ("livelihood_banner.jpg", 960, 540, 80),
+    "__ART_GAZETTE_BANNER__": ("gazette_banner.jpg", 960, 540, 80),
+    "__ART_RUMOR_SLIP__": ("rumor_slip.jpg", 960, 540, 80),
 }
 
 
@@ -88,8 +101,9 @@ def extract_public_factions() -> dict[str, list[dict]]:
                     meta = m.group(2).strip()
                     adesc = m.group(3).strip()
                     parts = re.split(r"[·・/]", meta)
-                    lineage = parts[0].strip() if parts else "馆传"
-                    kind = parts[1].strip() if len(parts) > 1 else "剑"
+                    raw_lin = parts[0].strip() if parts else "馆传"
+                    lineage = next((v for v in ("馆传", "山传", "脉传", "朝传", "蕴意", "心传") if raw_lin.startswith(v)), "馆传")
+                    kind = parts[1].strip() if len(parts) > 1 else ("枪棍" if "阵" in raw_lin or "棒" in aname else "剑")
                     if len(adesc) > 48:
                         adesc = adesc[:47] + "…"
                     arts.append({"name": aname, "lineage": lineage, "kind": kind, "desc": adesc})
@@ -120,6 +134,7 @@ def extract_public_chars() -> dict[str, dict]:
     """Harvest surface-only public character summaries (strictly zero hidden-identity spoilers)."""
     SECRET_SURFACE_OVERRIDE = {
         "戚梦洲": {"faction": "大景武成监", "surfaceRealm": 8},
+        "曹寂": {"faction": "大景内廷", "surfaceRealm": 2},
         "李空厌": {"faction": "隐世散人", "surfaceRealm": 12},
         "姜无断": {"faction": "独行大侠", "surfaceRealm": 10},
         "阴重华": {"faction": "西北散人", "surfaceRealm": 11},
@@ -168,7 +183,7 @@ def extract_public_chars() -> dict[str, dict]:
 def extract_rumor_pool(public_chars: dict[str, dict]) -> dict:
     """Build anti-spoiler 不由己 rumor pool from public characters & 38 storylines."""
     # Exclude ultra-secret hidden boss / dead ghost from generic daytime sighting pool
-    EXCLUDE_CHAR_RUMORS = {"李空厌", "苏绛雪", "戚晏", "李持盈"}
+    EXCLUDE_CHAR_RUMORS = {"李空厌", "苏绛雪", "戚晏", "李持盈", "曹寂", "张梦白", "白衡", "陆怀远"}
     SURFACE_ALIAS = {"戚梦洲": "沈知白"}
     chars_pool: list[dict] = []
     for name, info in sorted(public_chars.items()):
@@ -215,6 +230,14 @@ def extract_rumor_pool(public_chars: dict[str, dict]) -> dict:
 
 def optimize_art() -> dict[str, str]:
     OPT_DIR.mkdir(parents=True, exist_ok=True)
+    spec_cache_path = OPT_DIR / "_spec_cache.json"
+    prev_specs = {}
+    if spec_cache_path.exists():
+        try:
+            prev_specs = json.loads(spec_cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            prev_specs = {}
+    cur_specs = {fname: [w, h, q] for _, (fname, w, h, q) in ART_SPECS.items()}
     ps_cmds = [
         "Add-Type -AssemblyName System.Drawing",
         "$enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1",
@@ -225,7 +248,8 @@ def optimize_art() -> dict[str, str]:
         dst = OPT_DIR / fname
         if not src.exists():
             raise FileNotFoundError(f"Missing generated art: {src}")
-        if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+        spec_changed = prev_specs.get(fname) != [w, h, q]
+        if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime or spec_changed:
             need_run = True
             s_esc = str(src).replace("'", "''")
             d_esc = str(dst).replace("'", "''")
@@ -245,6 +269,7 @@ def optimize_art() -> dict[str, str]:
 
     if need_run:
         subprocess.run(["pwsh", "-NoProfile", "-Command", "\n".join(ps_cmds)], check=True)
+        spec_cache_path.write_text(json.dumps(cur_specs, ensure_ascii=False, indent=2), encoding="utf-8")
 
     art_map: dict[str, str] = {}
     total_raw = 0
@@ -402,12 +427,47 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "江南·姑苏平江坊",
         "茶楼客旅闲谈间提及，素月医庐那位白发女大夫近几日傍晚常去云帆古渡收鲜药，手旁总提着一盏青竹药笼，有心人顺着河埠走上一遭或许能碰个正着。"
     ])
+    sample_wuji = render_sample(cards["wuji"], [
+        "偶有所得",
+        "演武坪晨练《绕指柔云剑》转《真武两仪剑》真气滞涩时，得玄二掌教叶守阳真人当面点拨「先把自家门户守圆、气机留腕三分」之剑理关窍，腕底燥气归海，对两仪剑势有所触动。"
+    ])
+    sample_sealed = render_sample(cards["sealed"], [
+        "戚南烛",
+        "襄州·真武山",
+        "真武",
+        "四生",
+        "已录入本局聊天世界书「刀剑遣流年·戚南烛岁录」"
+    ])
+    sample_festival = render_sample(cards["festival"], [
+        "东海祭海神节 · 宁海大典",
+        "元狩二年二月十九 · 东越宁海大埠十三行栈桥",
+        "早春东南海雾如纱，千艘福船降帆齐鸣海螺。红绸平安符系满桅杆，三牲清酒敬入深浪，木栈尽头鼓声震耳，年轻海客踏浪抢旗水花飞溅。",
+        "祭海期间忌言翻沉漏破；潮生帮与市舶司同颁开春远洋水牌。"
+    ])
+    sample_notice = render_sample(cards["notice"], [
+        "开山立派 · 听雪剑庐门规令谕",
+        "元狩二年六月初八 · 江南姑苏",
+        "今于太湖畔立匾开山，设听雪剑庐，以《绕指柔云剑》镇山。凡入门者须重信守诺、护弱不欺，每月初一演武考校，违规欺民者立逐山门。",
+        "宗门规模：草创 ｜ 驻地：江南·姑苏 ｜ 宗主：戚南烛"
+    ])
+    sample_livelihood = render_sample(cards["livelihood"], [
+        "海客 · 熟手",
+        "宁海大埠踏浪抢红旗",
+        "借东南涌浪三步踏过湿滑铁锚链，反手稳稳摘下海神红旗，衣摆仅沾半寸咸水。",
+        "赏银 30 两 ｜ 海客口碑大涨 ｜ 潮生帮商明珠青眼相看"
+    ])
+    sample_bond = render_sample(cards["bond"], [
+        "金兰结义 · 义结同心",
+        "戚南烛 × 宋玄度",
+        "紫霄松风为证，自此患难相扶、生死不负；若违此誓，剑折山前。",
+        "半块旧松纹玉佩 ｜ 情谊：生死之交"
+    ])
     sample_vu = render_sample(cards["var_done"], [
         "时序：推进至元狩二年四月初三·申时（谷雨）\n所在：切换至 江南·姑苏·平江坊素月医庐\n主角：银两 -120 文（诊金与金疮药），绕指柔云剑领悟度升至「灵」\n人物：李雾月在场置 true，好感 +8（当前 +42）",
         json.dumps([
             {"op": "replace", "path": "/时序/日", "value": 3},
             {"op": "replace", "path": "/主角/银两", "value": 4880},
-            {"op": "replace", "path": "/主角/武学/招式/绕指柔云剑/熟练度", "value": "灵"},
+            {"op": "replace", "path": "/主角/武学/招式/绕指柔云剑/领悟度", "value": "灵"},
             {"op": "replace", "path": "/人物/李雾月/好感", "value": 42}
         ], ensure_ascii=False, indent=2)
     ])
@@ -429,19 +489,19 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
             "护具衣物": {"名称": "洗白青布袍", "品阶": "寻常"},
             "武学": {
                 "招式": {
-                    "起手十式剑": {"流派": "剑", "传承": "馆传", "熟练度": "灵"},
-                    "绕指柔云剑": {"流派": "剑", "传承": "山传", "熟练度": "拙"},
-                    "松风长拳": {"流派": "拳脚", "传承": "山传", "熟练度": "拙"}
+                    "起手十式剑": {"流派": "剑", "传承": "馆传", "领悟度": "灵"},
+                    "绕指柔云剑": {"流派": "剑", "传承": "山传", "领悟度": "拙"},
+                    "松风长拳": {"流派": "拳脚", "传承": "山传", "领悟度": "拙"}
                 },
                 "身法": {
-                    "踏泥行路步": {"传承": "馆传", "熟练度": "灵"}
+                    "踏泥行路步": {"传承": "馆传", "领悟度": "灵"}
                 },
-                "心法": {},
+                "运劲与玄经": {},
                 "秘艺": {}
             },
             "悟机": {"当前": 12, "保底计数": 2},
             "待报突破": [],
-            "营生": {"镖师": "初入行", "坐堂行医": "初入行"},
+            "营生": {"镖师": "初入行", "游医": "初入行"},
             "破境": {
                 "下一目标": "七生·初入",
                 "目标条件": [
@@ -460,23 +520,37 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "人物": {
             "李雾月": {
                 "在场": True, "性别": "女", "年龄": 24, "身份": "素月医庐游方女医", "势力": "移花仙宫（暗）",
-                "位置": "江南·姑苏·平江坊", "生死": "存活", "客观关系": "友邻",
-                "好感": 42, "情谊": "萌芽", "记忆锚点": ["雨夜诊脉留药", "识破假药贩子骗局"]
+                "位置": "江南·姑苏·平江坊", "生死": "存活",
+                "境界": {"境": 5, "阶段": "无", "武道真意": ""},
+                "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 94, "上限": 100},
+                "运劲与玄经": {"名称": "明玉回风运劲法", "类别": "运劲", "领悟度": "意"},
+                "常用招式": {"名称": "落英拂袖掌", "流派": "拳脚", "传承": "脉传", "领悟度": "意"},
+                "手持兵刃": {"名称": "青竹药针匣", "品阶": "精良"},
+                "随身物": {"青黛止血膏": {"名称": "青黛止血膏", "数量": 2}, "玉露银针": {"名称": "玉露银针", "数量": 1}},
+                "客观关系": "医庐熟客", "好感": 42, "情谊": "萌芽",
+                "心声": "这小子脉象倒是干净，比姑苏城里那群满嘴客套的世家子弟顺眼几分，只是别查到我药匣最底那层才好。"
             },
             "冰清颐": {
                 "在场": False, "性别": "女", "年龄": 23, "身份": "玉真观大师姐", "势力": "玉真观",
-                "位置": "襄州·朝阳岭", "生死": "存活", "客观关系": "友邻",
-                "好感": 65, "情谊": "倾心", "记忆锚点": ["玉华集赠剑指点", "伏牛山外遥相一揖"]
+                "位置": "襄州·朝阳岭", "生死": "存活",
+                "境界": {"境": 5, "阶段": "无", "武道真意": ""},
+                "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 100, "上限": 100},
+                "运劲与玄经": {"名称": "冰泉运劲法", "类别": "运劲", "领悟度": "灵"},
+                "常用招式": {"名称": "青萍软剑", "流派": "剑", "传承": "脉传", "领悟度": "意"},
+                "手持兵刃": {"名称": "青萍软剑", "品阶": "名器"},
+                "随身物": {"暖手铜炉": {"名称": "暖手铜炉", "数量": 1}},
+                "客观关系": "邻峰道脉同道", "好感": 65, "情谊": "倾心",
+                "心声": "山风又冷了，也不知他下山这几日有没有好好添衣，上次茶摊的事还没来得及郑重谢过。"
             },
             "苏绛雪": {
                 "在场": False, "性别": "女", "年龄": 21, "身份": "红玉簪寄魂旧主", "势力": "独行灵体",
                 "位置": "江南·枫林古宅", "生死": "已死", "客观关系": "友邻",
-                "好感": 58, "情谊": "萌芽", "记忆锚点": ["红轿冥婚夜解怨", "月下暂寄绛雪红玉簪"]
+                "好感": 58, "情谊": "萌芽"
             },
             "姜无断": {
                 "在场": False, "性别": "男", "年龄": 46, "身份": "江南高义儒侠", "势力": "独行大侠（明）",
                 "位置": "杭州·西湖茶舫", "生死": "存活", "客观关系": "陌路",
-                "好感": 18, "情谊": "无", "记忆锚点": ["钱塘雨棚共饮半盏龙井"]
+                "好感": 18, "情谊": "无"
             }
         },
         "江湖": {
@@ -494,6 +568,55 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
             "当前牵挂": ["查清平江坊假药来路", "研习绕指柔云剑至纯熟"],
             "恩怨": {}
         }
+    }
+
+    def make_demo_cg_svg(title: str, sub: str, bg1: str, bg2: str, accent: str) -> str:
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1216">'
+            f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0%" stop-color="{bg1}"/><stop offset="100%" stop-color="{bg2}"/></linearGradient></defs>'
+            f'<rect width="832" height="1216" fill="url(#g)"/>'
+            f'<rect x="34" y="34" width="764" height="1148" fill="none" stroke="{accent}" stroke-opacity="0.45" stroke-width="3"/>'
+            f'<circle cx="416" cy="400" r="190" fill="{accent}" fill-opacity="0.16"/>'
+            f'<path d="M160 1120 C220 790, 310 660, 416 640 C522 660, 612 790, 672 1120 Z" fill="#1e2a30" fill-opacity="0.72"/>'
+            f'<circle cx="416" cy="420" r="110" fill="#efe6d6" fill-opacity="0.92"/>'
+            f'<path d="M300 410 C310 270, 522 270, 532 410 C500 340, 332 340, 300 410 Z" fill="#1a2228"/>'
+            f'<rect x="650" y="96" width="84" height="196" rx="6" fill="none" stroke="#a5342e" stroke-width="4"/>'
+            f'<text x="692" y="156" text-anchor="middle" fill="#a5342e" font-size="38" font-family="serif">{title[0]}</text>'
+            f'<text x="692" y="210" text-anchor="middle" fill="#a5342e" font-size="38" font-family="serif">{title[1] if len(title)>1 else "侠"}</text>'
+            f'<text x="692" y="264" text-anchor="middle" fill="#a5342e" font-size="38" font-family="serif">{title[2] if len(title)>2 else "印"}</text>'
+            f'<text x="416" y="1080" text-anchor="middle" fill="#f7f1e3" font-size="44" letter-spacing="12" font-family="serif">{title}</text>'
+            f'<text x="416" y="1136" text-anchor="middle" fill="#dfd2b8" font-size="24" letter-spacing="4" font-family="serif">{sub} · 832×1216 预览占位</text>'
+            f'</svg>'
+        )
+        return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
+
+    demo_portraits = {
+        "李雾月": {
+            "urls": [
+                make_demo_cg_svg("李雾月", "素月医庐 · 江南烟雨（壹）", "#dbe4e0", "#3a5558", "#b8944f"),
+                make_demo_cg_svg("李雾月", "素月医庐 · 寒渊碎月（贰）", "#d2dce2", "#2c4650", "#a5342e"),
+                make_demo_cg_svg("李雾月", "素月医庐 · 伞底孤灯（叁）", "#e4ded4", "#36464a", "#c8a45c"),
+            ],
+            "focusY": 20,
+            "caption": "江南 · 素月医庐游方女医",
+        },
+        "冰清颐": {
+            "urls": [
+                make_demo_cg_svg("冰清颐", "玉真观 · 寒梅青萍（壹）", "#e4e8ec", "#415463", "#8ea7b5"),
+                make_demo_cg_svg("冰清颐", "玉真观 · 折雪烤炉（贰）", "#dce6e8", "#354e56", "#b8944f"),
+                make_demo_cg_svg("冰清颐", "玉真观 · 晨雪道袍（叁）", "#eae6de", "#3e525c", "#a5342e"),
+            ],
+            "focusY": 20,
+            "caption": "襄州 · 玉真观真传大师姐",
+        },
+        "宋玄度": {
+            "urls": [
+                make_demo_cg_svg("宋玄度", "真武剑峰 · 紫霄松风", "#e6dfd1", "#3e4640", "#b08a47"),
+            ],
+            "focusY": 20,
+            "caption": "襄州 · 真武大师兄",
+        },
     }
 
     preview = f"""<!doctype html>
@@ -528,7 +651,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
 <body>
   <div class="pv-top">
     <h1>刀剑遣流年 v{APP_VERSION} · 宋韵前端视觉预览</h1>
-    <p>点击右下角「流年匣」圆印可体验完整引擎联动：<strong>研武（无锁 1/3/5/10 破招 + 自创武学）</strong>、<strong>岁时（全年十二月江湖历）</strong>、<strong>十二州舆图</strong>、<strong>营生委托榜与十二州行市买卖</strong>及<strong>场景门控瓦市骰宝</strong>。</p>
+    <p><strong>双界面分离架构：</strong>点击底部细条「岁录状态」可自底部滑出<strong>档案抽屉（人物详情 / 人物志含隐藏心声 / 剧情与 41 项大景岁时历 / 行囊装备）</strong>；点击可拖拽悬浮圆印「流年匣」可打开<strong>江湖工坊（研武破招与自创武学 / 开宗立派与堂口经营 / 十二州舆图 / 坊市买卖与瓦市骰宝）</strong>。</p>
   </div>
 
   <div class="pv-sec">
@@ -537,24 +660,31 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
   </div>
 
   <div class="pv-sec">
-    <div class="pv-lbl">贰 · 入世卷（官方身世/自行造册 · 12州44势力180+真武学 · 仿龙卡交给AI）</div>
+    <div class="pv-lbl">贰 · 入世卷（官方身世/自行造册 · 12州44势力261真武学 · 实时天道推演可二次修改）</div>
     <iframe class="pv-frame" style="height:860px;" srcdoc="{creator_srcdoc}"></iframe>
   </div>
 
   <div class="pv-sec">
-    <div class="pv-lbl">叁 · 正文宣纸卷（可在流年匣「身世」底部实时调字号/行距/纸色）+ 六张专属武侠卡片 + 岁录校验抽屉</div>
+    <div class="pv-lbl">叁 · 正文宣纸卷（右上角「⚙ 阅读设置」云端字体大窗）+ 十张专属宋画水墨场景卡 + 岁录校验抽屉</div>
+    {sample_sealed}
     {sample_scene}
     {sample_story}
+    {sample_festival}
+    {sample_notice}
+    {sample_livelihood}
+    {sample_bond}
     {sample_rumor}
     {sample_prof}
     {sample_combat}
     {sample_bt}
     {sample_gazette}
+    {sample_wuji}
     {sample_vu}
   </div>
 
   <script>
     window.__DJQLN_DEMO_STATE__ = {json.dumps(demo_state, ensure_ascii=False)};
+    window.__DJQLN_DEMO_PORTRAITS__ = {json.dumps(demo_portraits, ensure_ascii=False)};
   </script>
   {"".join(f"<script>\n{s}\n</script>\n" for s in engine_scripts)}
   <script>
@@ -577,6 +707,8 @@ def main() -> None:
     rumor_pool = extract_rumor_pool(public_chars)
     realms_raw = json.loads((ROOT / "data" / "境界.json").read_text(encoding="utf-8"))
     road_raw = json.loads((ROOT / "data" / "十二州路网.json").read_text(encoding="utf-8"))
+    portraits_path = ROOT / "data" / "人物立绘配置.json"
+    portraits_cfg = json.loads(portraits_path.read_text(encoding="utf-8")) if portraits_path.exists() else {}
     truth_bundle = {
         "realms": realms_raw.get("realms", []),
         "provinces": road_raw.get("provinces", {}),
@@ -588,6 +720,7 @@ def main() -> None:
         "__DATA_FACTIONS_JSON__": json.dumps(factions_data, ensure_ascii=False),
         "__DATA_TRUTH_JSON__": json.dumps(truth_bundle, ensure_ascii=False),
         "__DATA_RUMOR_POOL_JSON__": json.dumps(rumor_pool, ensure_ascii=False),
+        "__DATA_PORTRAITS_JSON__": json.dumps(portraits_cfg, ensure_ascii=False),
     }
 
     welcome_html = inject_tokens((FE_DIR / "welcome.html").read_text(encoding="utf-8"), token_map)
@@ -599,17 +732,29 @@ def main() -> None:
     combat_auto_js = (ENGINE_DIR / "combat_auto_engine.js").read_text(encoding="utf-8")
     econ_engine_js = (ENGINE_DIR / "economy_livelihood_engine.js").read_text(encoding="utf-8")
     rumor_guard_js = inject_tokens((ENGINE_DIR / "rumor_snapshot_engine.js").read_text(encoding="utf-8"), token_map)
+    world_sit_js = (ENGINE_DIR / "world_situation_engine.js").read_text(encoding="utf-8")
+
+    def compact_card(raw: str) -> str:
+        # Collapse multi-line card HTML/CSS into one clean line so even if a model nests a card
+        # (such as <悟机契机>) inside <content>, CommonMark/marked.js can never prematurely close .dj-story-frame.
+        return re.sub(r"\s*\n+\s*", "", raw).strip()
 
     cards = {
-        "scene": inject_tokens((FE_DIR / "cards" / "scene_header.html").read_text(encoding="utf-8"), token_map),
+        "scene": compact_card(inject_tokens((FE_DIR / "cards" / "scene_header.html").read_text(encoding="utf-8"), token_map)),
         "story": inject_tokens((FE_DIR / "cards" / "story_scroll.html").read_text(encoding="utf-8"), token_map),
-        "bt": inject_tokens((FE_DIR / "cards" / "breakthrough_card.html").read_text(encoding="utf-8"), token_map),
-        "prof": inject_tokens((FE_DIR / "cards" / "proficiency_card.html").read_text(encoding="utf-8"), token_map),
-        "combat": inject_tokens((FE_DIR / "cards" / "combat_card.html").read_text(encoding="utf-8"), token_map),
-        "gazette": inject_tokens((FE_DIR / "cards" / "gazette_card.html").read_text(encoding="utf-8"), token_map),
-        "rumor": inject_tokens((FE_DIR / "cards" / "rumor_slip.html").read_text(encoding="utf-8"), token_map),
-        "var_pend": inject_tokens((FE_DIR / "cards" / "var_pending.html").read_text(encoding="utf-8"), token_map),
-        "var_done": inject_tokens((FE_DIR / "cards" / "var_complete.html").read_text(encoding="utf-8"), token_map),
+        "bt": compact_card(inject_tokens((FE_DIR / "cards" / "breakthrough_card.html").read_text(encoding="utf-8"), token_map)),
+        "prof": compact_card(inject_tokens((FE_DIR / "cards" / "proficiency_card.html").read_text(encoding="utf-8"), token_map)),
+        "combat": compact_card(inject_tokens((FE_DIR / "cards" / "combat_card.html").read_text(encoding="utf-8"), token_map)),
+        "gazette": compact_card(inject_tokens((FE_DIR / "cards" / "gazette_card.html").read_text(encoding="utf-8"), token_map)),
+        "rumor": compact_card(inject_tokens((FE_DIR / "cards" / "rumor_slip.html").read_text(encoding="utf-8"), token_map)),
+        "wuji": compact_card(inject_tokens((FE_DIR / "cards" / "wuji_epiphany.html").read_text(encoding="utf-8"), token_map)),
+        "sealed": compact_card(inject_tokens((FE_DIR / "cards" / "sealed_scroll.html").read_text(encoding="utf-8"), token_map)),
+        "festival": compact_card(inject_tokens((FE_DIR / "cards" / "festival_scroll.html").read_text(encoding="utf-8"), token_map)),
+        "notice": compact_card(inject_tokens((FE_DIR / "cards" / "notice_board.html").read_text(encoding="utf-8"), token_map)),
+        "livelihood": compact_card(inject_tokens((FE_DIR / "cards" / "livelihood_card.html").read_text(encoding="utf-8"), token_map)),
+        "bond": compact_card(inject_tokens((FE_DIR / "cards" / "bond_scroll.html").read_text(encoding="utf-8"), token_map)),
+        "var_pend": compact_card(inject_tokens((FE_DIR / "cards" / "var_pending.html").read_text(encoding="utf-8"), token_map)),
+        "var_done": compact_card(inject_tokens((FE_DIR / "cards" / "var_complete.html").read_text(encoding="utf-8"), token_map)),
     }
 
     regex_scripts = [
@@ -622,13 +767,25 @@ def main() -> None:
         make_regex(
             "刀剑遣流年·入世卷（显示）",
             r"/<start>([\s\S]*?)<\/start>/gsi",
-            "```html\n" + creator_html + "\n```",
+            "```html\n" + creator_html.strip() + "\n```",
+            markdown_only=True, prompt_only=False,
+        ),
+        make_regex(
+            "[封卷]刀剑遣流年 · 已封卷（提示清理）",
+            r"/<djqln_sealed>[\s\S]*?<\/djqln_sealed>/gsi",
+            "（玩家已通过「入世卷」完成身世定格并封卷）",
+            markdown_only=False, prompt_only=True,
+        ),
+        make_regex(
+            "[封卷]刀剑遣流年 · 已封卷（显示）",
+            r"/<djqln_sealed>\s*([^｜|\n<]*?)\s*[｜|]\s*([^｜|\n<]*?)\s*[｜|]\s*([^｜|\n<]*?)\s*[｜|]\s*([^｜|\n<]*?)\s*[｜|]\s*([^｜|\n<]*?)\s*<\/djqln_sealed>/gs",
+            cards["sealed"],
             markdown_only=True, prompt_only=False,
         ),
         make_regex(
             "[欢迎]刀剑遣流年 · 卷首",
             r"/<\/djqln_welcome>/gi",
-            "```html\n" + welcome_html + "\n```",
+            "```html\n" + welcome_html.strip() + "\n```",
             markdown_only=True, prompt_only=False,
         ),
         make_regex(
@@ -638,43 +795,74 @@ def main() -> None:
             markdown_only=False, prompt_only=True, min_depth=3,
         ),
         make_regex(
+            "过滤截断历史变量块",
+            r"/<UpdateVariable(?:\s[^<>]*)?>(?:(?!<\/UpdateVariable\s*>)[\s\S])*$|<Analysis(?:\s[^<>]*)?>(?:(?!<\/Analysis\s*>)[\s\S])*$/gi",
+            "",
+            markdown_only=False, prompt_only=True, min_depth=1,
+        ),
+        make_regex(
             "[美化]破境水墨卷",
-            r"/<breakthrough_panel>\s*\[破境跨度\|([^\]]+)\]\s*\[破关经过\|([^\]]+)\]\s*\[天地余韵\|([^\]]+)\]\s*\[破境获益\|([^\]]+)\]\s*<\/breakthrough_panel>/gs",
+            r"/(?<!`)<breakthrough_panel>\s*\[破境跨度\|([^\]<>]+)\]\s*\[破关经过\|([^\]<>]+)\]\s*\[天地余韵\|([^\]<>]+)\]\s*\[破境获益\|([^\]<>]+)\]\s*<\/breakthrough_panel>(?!`)/gs",
             cards["bt"],
         ),
         make_regex(
             "[美化]招式领悟破招笺",
-            r"/<proficiency_panel>\s*\[招式\|([^\]]+)\]\s*\[领悟跨度\|([^\]]+)\]\s*\[破招契机\|([^\]]+)\]\s*\[旁观评语\|([^\]]+)\]\s*\[招式蜕变\|([^\]]+)\]\s*<\/proficiency_panel>/gs",
+            r"/(?<!`)<proficiency_panel>\s*\[招式\|([^\]<>]+)\]\s*\[领悟跨度\|([^\]<>]+)\]\s*\[破招契机\|([^\]<>]+)\]\s*\[旁观评语\|([^\]<>]+)\]\s*\[招式蜕变\|([^\]<>]+)\]\s*<\/proficiency_panel>(?!`)/gs",
             cards["prof"],
         ),
         make_regex(
             "[美化]交锋演武笺",
-            r"/<combat_panel>\s*\[战场\|([^\]]+)\]\s*\[己方\|([^\]]+)\]\s*\[敌方\|([^\]]+)\]\s*\[境差态势\|([^\]]+)\]\s*\[关键一招\|([^\]]+)\]\s*\[战果消耗\|([^\]]+)\]\s*<\/combat_panel>/gs",
+            r"/(?<!`)<combat_panel>\s*\[战场\|([^\]<>]+)\]\s*\[己方\|([^\]<>]+)\]\s*\[敌方\|([^\]<>]+)\]\s*\[境差态势\|([^\]<>]+)\]\s*\[关键一招\|([^\]<>]+)\]\s*\[战果消耗\|([^\]<>]+)\]\s*<\/combat_panel>(?!`)/gs",
             cards["combat"],
         ),
         make_regex(
             "[美化]大景邸报与江湖录",
-            r"/<jianghu_gazette>\s*\[刊名\|([^\]]+)\]\s*\[刊期\|([^\]]+)\]\s*\[头版\|([^\]]+)\]\s*\[纪事\|([^\]]+)\]\s*\[名家短评\|([^\]]+)\]\s*\[江湖风声\|([^\]]+)\]\s*<\/jianghu_gazette>/gs",
+            r"/(?<!`)<jianghu_gazette>\s*\[刊名\|([^\]<>]+)\]\s*\[刊期\|([^\]<>]+)\]\s*\[头版\|([^\]<>]+)\]\s*\[纪事\|([^\]<>]+)\]\s*\[名家短评\|([^\]<>]+)\]\s*\[江湖风声\|([^\]<>]+)\]\s*<\/jianghu_gazette>(?!`)/gs",
             cards["gazette"],
         ),
         make_regex(
             "[美化]江湖听风笺",
-            r"/<rumor_slip>\s*\[类目\|([^\]]+)\]\s*\[地点\|([^\]]+)\]\s*\[风声\|([^\]]+)\]\s*<\/rumor_slip>/gs",
+            r"/(?<!`)<rumor_slip>\s*\[类目\|([^\]<>]+)\]\s*\[地点\|([^\]<>]+)\]\s*\[风声\|([^\]<>]+)\]\s*<\/rumor_slip>(?!`)/gs",
             cards["rumor"],
         ),
         make_regex(
             "[美化]大景时空页眉",
-            r"/<scene_card>\s*([^｜|\n<]+?)\s*[｜|]\s*([^｜|\n<]+?)\s*[｜|]\s*([^｜|\n<]+?)\s*[｜|]\s*([^｜|\n<]+?)\s*[｜|]\s*([^｜|\n<]+?)\s*[｜|]\s*([^｜|\n<]+?)\s*<\/scene_card>/gs",
+            r"/(?<!`)<scene_card>\s*([^｜|\n<>]+?)\s*[｜|]\s*([^｜|\n<>]+?)\s*[｜|]\s*([^｜|\n<>]+?)\s*[｜|]\s*([^｜|\n<>]+?)\s*[｜|]\s*([^｜|\n<>]+?)\s*[｜|]\s*([^｜|\n<>]+?)\s*<\/scene_card>(?!`)/gs",
             cards["scene"],
         ),
         make_regex(
+            "[美化]武道悟机契机",
+            r"/(?<!`)<悟机契机>\s*(?:([^：:\n<>]{2,10})[：:]\s*)?([^<>]{2,500}?)\s*<\/悟机契机>(?!`)/gs",
+            cards["wuji"],
+        ),
+        make_regex(
             "[美化]刀剑遣流年正文宣纸卷",
-            r"/<content>\s*([\s\S]*?)\s*<\/content>/gs",
+            r"/(?<!`)<content>\s*((?:(?!<content>)[\s\S])*?)\s*<\/content>(?!`)/gs",
             cards["story"],
         ),
         make_regex(
+            "[美化]岁时节庆盛景卷轴",
+            r"/(?<!`)<festival_scene>\s*\[节庆名\|([^\]<>]+)\]\s*\[时地\|([^\]<>]+)\]\s*\[盛景白描\|([^\]<>]+)\]\s*\[风物注记\|([^\]<>]+)\]\s*<\/festival_scene>(?!`)/gs",
+            cards["festival"],
+        ),
+        make_regex(
+            "[美化]榜文与门派令谕帖",
+            r"/(?<!`)<notice_board>\s*\[匾题\|([^\]<>]+)\]\s*\[落款\|([^\]<>]+)\]\s*\[正文\|([^\]<>]+)\]\s*\[注记\|([^\]<>]+)\]\s*<\/notice_board>(?!`)/gs",
+            cards["notice"],
+        ),
+        make_regex(
+            "[美化]江湖营生雅艺牌",
+            r"/(?<!`)<livelihood_card>\s*\[行当\|([^\]<>]+)\]\s*\[施展\|([^\]<>]+)\]\s*\[成色\|([^\]<>]+)\]\s*\[收获\|([^\]<>]+)\]\s*<\/livelihood_card>(?!`)/gs",
+            cards["livelihood"],
+        ),
+        make_regex(
+            "[美化]结义与情定红笺",
+            r"/(?<!`)<bond_scroll>\s*\[契名\|([^\]<>]+)\]\s*\[人物\|([^\]<>]+)\]\s*\[契语\|([^\]<>]+)\]\s*\[信物与印记\|([^\]<>]+)\]\s*<\/bond_scroll>(?!`)/gs",
+            cards["bond"],
+        ),
+        make_regex(
             "[美化]岁录校验·流式中",
-            r"/<UpdateVariable>(?![\s\S]*<\/UpdateVariable>)[\s\S]*$/g",
+            r"/(?:^|\n)\s*<UpdateVariable>(?![\s\S]*<\/UpdateVariable>)[\s\S]*$/g",
             cards["var_pend"],
         ),
         make_regex(
@@ -684,19 +872,38 @@ def main() -> None:
         ),
     ]
 
+    mvu_loader_th = (
+        "// Pinned MagVarUpdate commit SHA with dual CDN mirror fallback (replaces floating @beta)\n"
+        "(async () => {\n"
+        "  const path = '/gh/MagicalAstrogy/MagVarUpdate@571f5d6439fc66415effb6fc45547cec88ab4062/artifact/bundle.js';\n"
+        "  for (const host of ['testingcf.jsdelivr.net', 'cdn.jsdelivr.net']) {\n"
+        "    try { await import(`https://${host}${path}`); return; } catch (e) {}\n"
+        "  }\n"
+        "})();\n"
+    )
     zod_src = (ROOT / "src" / "schema" / "stat_data.zod.js").read_text(encoding="utf-8")
     zod_th = (
-        "import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';\n\n"
-        + zod_src
-        + "\n\nif (typeof registerMvuSchema === 'function' && typeof z !== 'undefined') {\n"
-        + "  registerMvuSchema(createStatDataSchema(z));\n"
-        + "}\n"
+        zod_src
+        + "\n\n// Pinned mvu_zod commit SHA with dual CDN mirror fallback\n"
+        + "(async () => {\n"
+        + "  const path = '/gh/StageDog/tavern_resource@a796a5da2cc5993182d2ed44ddefac156e11af1c/dist/util/mvu_zod.js';\n"
+        + "  let registerMvuSchema = null;\n"
+        + "  for (const host of ['testingcf.jsdelivr.net', 'cdn.jsdelivr.net']) {\n"
+        + "    try {\n"
+        + "      const mod = await import(`https://${host}${path}`);\n"
+        + "      if (mod && typeof mod.registerMvuSchema === 'function') { registerMvuSchema = mod.registerMvuSchema; break; }\n"
+        + "    } catch (e) {}\n"
+        + "  }\n"
+        + "  if (typeof registerMvuSchema === 'function' && typeof z !== 'undefined') {\n"
+        + "    registerMvuSchema(createStatDataSchema(z));\n"
+        + "  }\n"
+        + "})();\n"
     )
     th_scripts = [
         make_th_script(
             "01 · mvu",
-            "import 'https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate@beta/artifact/bundle.js'\n",
-            info="MagVarUpdate 核心变量运行时",
+            mvu_loader_th,
+            info="MagVarUpdate 核心变量运行时（锁定稳定提交哈希 + 双 CDN 镜像回退）",
             buttons=[
                 {"name": "重新读取初始变量", "visible": False},
                 {"name": "重新处理变量", "visible": False},
@@ -706,13 +913,14 @@ def main() -> None:
             ],
         ),
         make_th_script("02 · ZOD 变量结构", zod_th, info="十三境经脉树与无锁悟机 MVU ZOD 校验模型"),
-        make_th_script("03 · 大景静态真理库", static_truth_js, info="零 Token 只读真理源：13 境、12 州 Dijkstra 路网、44 势力武学、110 明面人物与 28 岁时历"),
+        make_th_script("03 · 大景静态真理库", static_truth_js, info="零 Token 只读真理源：13 境、12 州 Dijkstra 路网、44 势力武学、126 明面人物与 28 岁时历"),
         make_th_script("04 · 时序与路网结算引擎", time_engine_js, info="自动解析时空页眉推进日历/节气/生辰/日程，跨州自动算最短路径与路费"),
-        make_th_script("05 · 研武与悟机结算引擎", cult_engine_js, info="纯悟机 1/3/5/10 无锁破招、5 次保底悟机、自创武功与待报队列"),
+        make_th_script("05 · 研武与悟机结算引擎", cult_engine_js, info="纯悟机 3/8/15/30 无锁破招、5 次保底悟机、自创武功与待报队列"),
         make_th_script("06 · 十三境战力自动裁决引擎", combat_auto_js, info="浏览器原生十三境战力自动裁决注入，兼顾天才高领悟加值与差二/差三境壁"),
         make_th_script("07 · 双轨赌坊与营生行市引擎", econ_engine_js, info="主轨剧情无感赌局仲裁与营生行情风波锚定 + 副轨场景门控十二州货栈与委托榜"),
         make_th_script("08 · 不由己听风与快照守护", rumor_guard_js, info="四重门控空闲江湖听风（芳闻/恶闻/奇闻）+ 30楼快照防串档 + 上下文预算精简守护"),
-        make_th_script("09 · 流年匣宋韵状态栏", hud_js, info="宋版书刻悬浮状态面板：身世与阅读调校、研武自创武功、岁时日历、人物志、十二州舆图听风录与营生行市"),
+        make_th_script("09 · 天下大势与三方暗流引擎", world_sit_js, info="零常驻Token驱动北疆战云、朝堂权衡与反全知加密暗涌，自动切变天下大势、触发大景邸报与分州边警物价"),
+        make_th_script("10 · 流年匣宋韵状态栏", hud_js, info="宋版书刻悬浮状态面板：身世与全卷明暗调校、研武自创武功、岁时日历、人物志、十二州题诗舆图边报与营生行市"),
     ]
 
     wb = json.loads(WORLDBOOK_PATH.read_text(encoding="utf-8"))
@@ -726,11 +934,11 @@ def main() -> None:
         "scenario": "大景朝元狩二年，承平之下暗潮初动。",
         "first_mes": "</djqln_welcome>",
         "mes_example": "",
-        "creatorcomment": "配套使用专属预设《绘绘遣流年_v1.0.json》，并开启酒馆助手（TavernHelper）与卡内正则/脚本。",
+        "creatorcomment": "",
         "avatar": "none",
         "talkativeness": "0.5",
         "fav": False,
-        "tags": ["武侠", "古风", "开放世界", "MVU", "大景", "刀剑遣流年"],
+        "tags": [],
         "spec": "chara_card_v3",
         "spec_version": "3.0",
         "create_date": now_iso,
@@ -741,10 +949,10 @@ def main() -> None:
             "scenario": "大景朝元狩二年，承平之下暗潮初动。",
             "first_mes": "</djqln_welcome>",
             "mes_example": "",
-            "creator_notes": "配套导入专属预设《绘绘遣流年_v1.0.json》体验最佳；第一楼为开卷欢迎页，右滑第 2 条开场白进入「入世卷」身世定制。",
+            "creator_notes": "",
             "system_prompt": "",
             "post_history_instructions": "",
-            "tags": ["武侠", "古风", "开放世界", "MVU", "刀剑遣流年"],
+            "tags": [],
             "creator": "Qiio7",
             "character_version": APP_VERSION,
             "alternate_greetings": ["<start>\n开始\n</start>"],
@@ -767,7 +975,7 @@ def main() -> None:
         f"       Worldbook entries: {len(char_book['entries'])} | Regex scripts: {len(regex_scripts)} | TH scripts: {len(th_scripts)}"
     )
 
-    build_preview_html(cards, welcome_html, creator_html, [static_truth_js, cult_engine_js, econ_engine_js, rumor_guard_js], hud_js)
+    build_preview_html(cards, welcome_html, creator_html, [static_truth_js, world_sit_js, cult_engine_js, econ_engine_js, rumor_guard_js], hud_js)
 
 
 if __name__ == "__main__":
