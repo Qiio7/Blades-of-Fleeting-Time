@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "Source" / "Portraits"
 OUT_DIR = ROOT / "portraits"
 CFG_PATH = ROOT / "data" / "人物立绘配置.json"
+PROMPTS_CFG_PATH = ROOT / "data" / "nai_portrait_prompts.json"
 MANIFEST_PATH = OUT_DIR / "manifest.json"
 
 GITHUB_OWNER = "Qiio7"
@@ -30,25 +31,74 @@ GITHUB_BASE_PATH = "portraits"
 
 PREFIX_META: dict[str, tuple[str, str, int]] = {
     "asnzy": ("阿史那昭月", "徐海 · 北元黑狼帐草原郡主", 20),
+    "bahj": ("巴红椒", "巴蜀 · 自贡井盐帮大小姐", 20),
+    "baiyn": ("白玉奴", "汴京 · 樊楼云想雅院二牌舞伎", 20),
     "bingqy": ("冰清颐", "襄州 · 玉真观真传大师姐", 20),
     "cenqz": ("岑清昼", "秦川 · 白帝阁首席大弟子", 20),
+    "chengs": ("澄霜", "汴京 · 慈云别庵戒律大师姐", 20),
+    "chenam": ("陈阿蛮", "东越 · 闽海潮生帮小女水手", 20),
     "jial": ("迦兰", "巴蜀 · 西域娑罗教当代圣女", 20),
     "jilh": ("纪流徽", "东越 · 移花仙宫宫主", 20),
+    "jingsh": ("静姝", "汴京 · 慈云别庵带发遗妃", 20),
     "lancd": ("蓝彩蝶", "九华 · 修罗楼当代女楼主", 20),
+    "lanyt": ("蓝玉蜓", "云滇 · 五毒教灵蛇使", 20),
+    "leixw": ("雷小宛", "秦川 · 陈仓铁马局少镖头", 20),
     "licy": ("李持盈", "汴京 · 大景崇宁太后", 20),
+    "linqz": ("林青栀", "襄州 · 玉真观巡诊女冠", 20),
     "lirz": ("黎沅芷", "荆州 · 荆楚武庠主事女教习", 20),
+    "lisy": ("李舒窈", "汴京 · 河洛李氏嫡脉二小姐", 20),
     "liwy": ("李雾月", "江南 · 素月医庐游方女医", 20),
+    "miaoy": ("妙音", "汴京 · 慈云别庵药堂女尼", 20),
+    "mingx": ("明心", "汴京 · 慈云别庵当代庵主", 20),
     "peiqn": ("裴青霓", "汴京 · 司玄阁汴京总阁女缉事", 20),
     "qimz": ("戚梦洲", "汴京 · 大景永宁长公主", 20),
+    "qinhy": ("秦红缨", "秦川 · 雍州武庠女枪手兼骑射助教", 20),
+    "qinw": ("秦绾", "江南 · 姑苏平江坊听雪坊头牌琴姬", 20),
     "qis": ("七时", "杭州 · 市井滑头女贼", 20),
+    "qixs": ("祁小霜", "秦川 · 白帝阁雪宫外门守碑弟子", 20),
+    "rongsx": ("容素弦", "东越 · 移花仙宫药阁兼音律大长老", 20),
     "shangmz": ("商明珠", "东越 · 闽海潮生帮少帮主", 20),
+    "shuqs": ("舒青商", "东越 · 移花仙宫年轻真传兼桃源医庐执事", 20),
     "sujx": ("苏绛雪", "江南 · 红枫荒渡阴灵故魂", 20),
+    "sumy": ("苏暮烟", "杭州 · 西湖醉月楼首席花魁", 20),
     "tangxt": ("唐锦棠", "巴蜀 · 蜀中唐门嫡脉小师妹", 20),
+    "tangyx": ("唐映雪", "巴蜀 · 蜀中唐门内楼毒药房女执事", 20),
+    "wudaoy": ("雾岛萤", "东越 · 天风流影忍暗组中坚女忍者", 20),
+    "xiaoj": ("小觉", "汴京 · 慈云别庵守门小沙弥尼", 20),
+    "xiaoqx": ("萧清雪", "秦川 · 白帝阁雪宫冰弦师姐", 20),
+    "xiazq": ("夏知秋", "襄州 · 真武内门小师妹", 20),
+    "xiewt": ("谢晚棠", "汴京 · 教坊司录籍头牌清倌", 20),
     "yangqy": ("杨青缨", "燕云 · 杨家峡旧部少主", 20),
+    "yeqx": ("叶清弦", "襄州 · 真武内门大师姐", 20),
     "yinch": ("阴重华", "云滇 · 蛰龙会南路高层散人", 20),
+    "yucw": ("虞采薇", "江南 · 叠翠茶庄少东家", 20),
 }
 
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def load_prefix_meta() -> dict[str, tuple[str, str, int]]:
+    """Merge static PREFIX_META with entries from `data/nai_portrait_prompts.json` if present."""
+    merged = dict(PREFIX_META)
+    if not PROMPTS_CFG_PATH.is_file():
+        return merged
+
+    data = json.loads(PROMPTS_CFG_PATH.read_text(encoding="utf-8"))
+    for ch in data.get("characters", []):
+        if not isinstance(ch, dict):
+            continue
+        prefix = str(ch.get("prefix", "")).strip().lower()
+        name = str(ch.get("name", "")).strip()
+        if not prefix or not name:
+            continue
+        caption = str(ch.get("caption", "")).strip()
+        if not caption:
+            prov = str(ch.get("province", "")).strip()
+            caption = f"{prov} · {name}" if prov else name
+        existing_focus = merged[prefix][2] if prefix in merged else 20
+        focus_y = int(ch.get("focusY", existing_focus))
+        merged[prefix] = (name, caption, focus_y)
+    return merged
 
 
 def natural_num(path: Path) -> tuple[int, str]:
@@ -60,6 +110,8 @@ def main() -> None:
     if not SRC_DIR.is_dir():
         raise FileNotFoundError(f"Missing portrait source dir: {SRC_DIR}")
 
+    prefix_meta = load_prefix_meta()
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     grouped: dict[str, list[Path]] = defaultdict(list)
     unknown: list[str] = []
@@ -68,7 +120,7 @@ def main() -> None:
         if not fp.is_file() or fp.suffix.lower() not in IMG_EXTS:
             continue
         prefix = fp.stem.split("_")[0].lower()
-        if prefix not in PREFIX_META:
+        if prefix not in prefix_meta:
             unknown.append(fp.name)
             continue
         grouped[prefix].append(fp)
@@ -82,8 +134,8 @@ def main() -> None:
     total_imgs = 0
     expected_webps: set[str] = set()
 
-    for prefix in sorted(grouped.keys(), key=lambda k: PREFIX_META[k][0]):
-        char_name, caption, focus_y = PREFIX_META[prefix]
+    for prefix in sorted(grouped.keys(), key=lambda k: prefix_meta[k][0]):
+        char_name, caption, focus_y = prefix_meta[prefix]
         files_sorted = sorted(grouped[prefix], key=natural_num)
         out_files: list[str] = []
         for idx, src_fp in enumerate(files_sorted, 1):

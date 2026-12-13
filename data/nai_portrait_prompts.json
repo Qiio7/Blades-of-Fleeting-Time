@@ -1,0 +1,611 @@
+{
+  "schema_version": 1,
+  "defaults": {
+    "model": "nai-diffusion-4-5-full",
+    "width": 832,
+    "height": 1216,
+    "steps": 28,
+    "scale": 5.5,
+    "sampler": "k_euler_ancestral",
+    "noise_schedule": "karras",
+    "skip_cfg_above_sigma": 58
+  },
+  "common_positive": "1girl, solo, cowboy shot, looking at viewer, chinese clothes, wuxia, year 2025, liduke, 3::muted colors, minimalist, clean lines, soft colors::, 15::best quality, ultra-detailed, absurdres, very aesthetic, masterpiece::, 2.2::kagami_hirotaka, bm94199, nixeu, perfect anatomy, sharp focus, highly detailed texture::, 1.45::sos_adult, shiroshisu, kome_cola, photorealistic, highly detailed skin, intricate details, finely detailed features, illustration::, 0.85::beautiful detailed eyes, detailed face, highres, clean rendering, realistic skin texture, zynxy, 96yottea, nakamura_regura, sabamori::, 0.4::official art, wlop, au_(d_elete)::",
+  "common_negative": "nsfw, lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page, bad anatomy, bad proportions, bad hands, extra fingers, missing fingers, fused fingers, too many fingers, fewer fingers, poorly drawn hands, bad feet, extra toes, missing toes, fused toes, poorly drawn feet, extra limbs, missing limbs, fused limbs, malformed limbs, disconnected limbs, 1.1::flat face, 2d face, simple face::, {{triangle nose, dot nose, button nose, flat nose, pig nose}}, western face, european face, blurry, disproportional philtrum, out of focus, low sharpness, compression artifacts, buck teeth, Big Mouth, noise, neck abnormality, long neck, sweat, 1.1::plastic skin, doll-like skin, shiny skin::, waxy skin, airbrushed, 1.0::pale colors, flat colors, desaturated, washed out, dull colors, grayscale, monochrome, sepia::, overexposed, blown highlights, harsh lighting, oversaturated, fluorescent colors, neon colors, flat lighting, subsurface scattering error, [[messy lineart]], sketch lines, noisy lines, 1.2::artist collaboration::, modern clothes, kimono, japanese clothes, 0.4::nameo_(judgemasterkou)::, 0.4::gaoo_(frpjx283)::",
+  "characters": [
+    {
+      "name": "秦折玉",
+      "prefix": "qinzy",
+      "province": "徐海",
+      "caption": "徐海 · 残剑轩当代轩主",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, slender, thin, 1.15::pale skin, narrow sharp eyes, cold expression::, long black hair, partially pinned, thin black iron hairpin, single small iron earring, 1.15::chinese clothes, hanfu, matte charcoal-grey coarse linen robe::, rolled sleeves, black wrist bracers, 1.1::heavy wide blunt broken black iron sword on back::, austere, wuxia swordsmith",
+      "character1_uc": "smiling, blush, rosy cheeks, plump, round face, modern clothes, glossy fabric, shiny armor, bright colorful dress, ornate jewelry, pointed sword tip, intact sharp sword"
+    },
+    {
+      "name": "徐令仪",
+      "prefix": "xuly",
+      "province": "徐海",
+      "caption": "徐海 · 昭武镇西军女参军兼轻骑校尉",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, tall, athletic, light tan skin, straight sword eyebrows, calm resolute eyes, 1.1::black hair, high topknot, plain silver hair crown::, 1.2::chinese armor, silver-white light scale armor, matte dark tunic::, 1.15::crimson cloak, shoulder cape::, silver waist tally, holding silver steel spear",
+      "character1_uc": "modern military uniform, glossy plastic armor, bikini armor, loose hair, ornate golden crown, cute blush, timid"
+    },
+    {
+      "name": "关红药",
+      "prefix": "guanhy",
+      "province": "徐海",
+      "caption": "徐海 · 赤草关东刀盟少盟主",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, tall, curvy, athletic build, 1.15::warm sun-flushed skin, bold eyebrows, bright spirited eyes, confident smile::, thick black hair, high ponytail, 1.2::chinese clothes, matte crimson sheepskin winter coat, thick white wolf-fur trim::, leather belt, ceramic wine jug at waist, 1.1::heavy nine-ring broadsword strapped on back::",
+      "character1_uc": "frail, skinny, pale sickly, modern jacket, glossy vinyl, delicate silk, timid expression"
+    },
+    {
+      "name": "宁孤鸿",
+      "prefix": "ninggh",
+      "province": "徐海",
+      "caption": "徐海 · 残剑轩独行女剑客",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, medium build, 1.15::wheat-tan skin, angular thin face, faint thin scar on right cheek, guarded expression::, black hair, simple low bun, worn iron hairpin, windswept strands, 1.2::chinese clothes, hanfu, faded dusty coarse linen sword robe, matte fabric, high cloth collar::, hemp-cord tied cuffs, 1.1::sheathless rusted broken iron sword::",
+      "character1_uc": "cheerful, bright smile, pristine luxury silk, modern clothes, ornate hairpins, glossy fabric, clean spotless outfit"
+    },
+    {
+      "name": "其木格",
+      "prefix": "qimuge",
+      "province": "徐海",
+      "caption": "徐海 · 北元黑狼帐金雕骑女箭手",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, short, sturdy athletic build, 1.15::round face, sun-kissed skin, rosy cheeks, bright dark eyes, honest smile::, black hair, shoulder-length braids, silver ornaments, colored beads, 1.2::emerald-green steppe soft hide robe, white rabbit-fur trim, matte fabric::, 1.1::carved bone short bow on back, curved waist dagger::",
+      "character1_uc": "tall skinny, pale frail, modern clothes, glossy leather, gloomy expression, hanfu princess gown"
+    },
+    {
+      "name": "戚明玉",
+      "prefix": "qimy",
+      "province": "燕云",
+      "caption": "燕云 · 肃王府明玉郡主",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, tall, slender athletic build, 1.15::fair skin, subtle cheek flush, sharp upturned eyes, proud regal expression::, thick black hair, half-up high ponytail, gilded red-agate coronet, 1.2::chinese clothes, hanfu, dark crimson and black gold-patterned brocade robe, black fox fur trim, matte fabric::, 1.1::gilded leather belt, jewel-inlaid short curved saber::",
+      "character1_uc": "meek, crying, cheap peasant rags, modern outfit, glossy latex, blonde hair"
+    },
+    {
+      "name": "安锦娘",
+      "prefix": "anjn",
+      "province": "燕云",
+      "caption": "燕云 · 绝尘镇一碗水客栈女东家",
+      "group": "core",
+      "character1": "1girl, solo, mature female, tall, curvaceous yet agile, 1.15::warm honey-tan skin, narrow upturned eyes, teasing clever smirk::, thick black hair, loose low bun, gold hairpin, 1.2::crimson fitted matte cloth and soft-hide desert dress, fluffy red fox-fur trim::, 1.1::holding slim brass tobacco pipe::, curved dagger at waist",
+      "character1_uc": "childlike, flat cute teen, modern evening gown, glossy PVC, timid innocent expression"
+    },
+    {
+      "name": "杨灵霜",
+      "prefix": "yangls",
+      "province": "燕云",
+      "caption": "燕云 · 杨家峡旧部女军医兼女枪手",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, petite, slender, 1.1::fair skin, oval face, straight eyebrows, calm dark eyes::, black hair, neat low round bun, plain wooden hairpin, 1.2::chinese clothes, faded ash-grey matte short battle tunic, rolled sleeves::, diagonal coarse linen medical satchel, 1.1::holding short steel spear with red tassel::",
+      "character1_uc": "modern nurse uniform, white lab coat, glossy armor, heavy ornate dress, flashy gold jewelry"
+    },
+    {
+      "name": "阿依古丽",
+      "prefix": "ayiguli",
+      "province": "燕云",
+      "caption": "燕云 · 西域娑罗教赤莲香姬",
+      "group": "core",
+      "character1": "girl, young woman, 21 years old, tall lithe sinuous dancer figure, ultra-slender waist, warm sunlit light-tan oasis skin, deep-set exotic Silk Road features, high nose bridge, 1.35::vivid turquoise-emerald green eyes with thick dark lashes, sheer translucent peacock-blue gold-threaded lower-face silk veil, turquoise-inlaid gold forehead circlet chain, lazy shrewd amused gaze::, 1.3::rich dark chestnut-copper wavy hair woven into one thick loose over-the-shoulder side braid threaded with silver bells and turquoise beads::, 1.35::traditional Silk Road exotic peacock-blue and gold layered sheer silk dance robe, flowing draped long skirt, ornate silver-and-turquoise waist sash::, holding a slim hammered-copper Silk Road wine ewer and ruby-inlaid curved crescent dagger at sash, atmospheric desert caravan tavern at night, woven tapestries, warm oil-lamp lantern light",
+      "character1_uc": "1.5::amber eyes, yellow eyes, red veil, crimson red dress, black hair, loose unbound hair, modern belly dance bra, modern clothes, bodysuit::, heavy winter fur coat, armor, snow, temple incense censer"
+    },
+    {
+      "name": "阿茹娜",
+      "prefix": "aruna",
+      "province": "燕云",
+      "caption": "燕云 · 瀚海沙帮年轻女驼导",
+      "group": "core",
+      "character1": "1girl, solo, adult woman, petite sturdy build, 1.1::warm wheat-tan skin, light freckles, thick dark brows, cheerful crescent-moon smile::, black hair, twin chest braids, 1.15::bright yellow windproof headscarf::, 1.2::bright yellow fine-linen desert robe, matte fabric::, leather belt with wrapped short curved saber",
+      "character1_uc": "pale princess, heavy dark winter cloak, modern sunglasses, glossy fabric, gloomy expression"
+    },
+    {
+      "name": "云疏影",
+      "prefix": "yunsy",
+      "province": "东越",
+      "caption": "东越 · 移花仙宫万花溪接引弟子",
+      "group": "core",
+      "character1": "1girl, solo, petite-medium delicate build, soft sloping shoulders, cautious modest posture, fair warm-toned skin, soft rounded cheeks, small gentle chin, thin curved brows slightly furrowed, clear moist dark eyes, timid gentle gaze, small lips pressed nervously, 1.15::long black hair in a neat flying-immortal topknot, single peach-blossom jade hairpin, tidy flat forehead wisps::, 1.2::traditional ancient chinese hanfu, pale pink sheer-layered cloud-brocade dress, subtle woven peach-blossom pattern, wide flowing sleeves::, twin jade-ribbed folding fans tucked in sleeves, carved jade waist token, soft spring mist and faint peach blossoms lighting",
+      "character1_uc": "1.15::bold aggressive smirk, heavy armor, dark gothic outfit, modern clothes, school uniform, sailor collar::, wide shoulders, muscular, harsh shadows"
+    },
+    {
+      "name": "千鹤子",
+      "prefix": "qianhz",
+      "province": "东越",
+      "caption": "东越 · 天风流东瀛草药女医",
+      "group": "core",
+      "character1": "1girl, solo, tall slender frame, soft slightly sloped shoulders, serene still posture, cool pale sea-mist skin, slender oval face, thin slightly drooping brows, quiet compassionate pitch-black eyes, lowered long eyelashes, pale serene lips, 1.15::long straight black hair flowing down back, loosely tied behind shoulder with a plain white cloth ribbon::, 1.2::washed off-white traditional coastal apothecary cross-collar hemp tunic, narrow sleeves, muted crimson lower hem, cloth waist wrap, loose matte linen trousers::, white-crane embroidered herb pouch, short straight blade in plain white scabbard at waist, overcast coastal mist light",
+      "character1_uc": "1.2::kimono, miko, hakama, obi, furisode, bodysuit, leotard, latex, modern clothes, school uniform, sailor collar::, aggressive grin, bright neon colors"
+    },
+    {
+      "name": "郑清婉",
+      "prefix": "zhengqw",
+      "province": "东越",
+      "caption": "东越 · 宁海市舶司海图抄录吏",
+      "group": "core",
+      "character1": "1girl, solo, slender medium build, ruler-straight upright posture, steady composed stance, cool fair coastal skin, lean refined face, firm chin, straight fine brows, calm unflinching deep-black eyes, plain unornamented lips, 1.15::black hair neatly combed into a tight low bun, single plain wooden hairpin, no jewelry::, 1.2::traditional ancient chinese hanfu, plain white fine-ramie inner robe under a pale cyan matte ramie travel cloak::, hemp-wrapped short steel fish-knife at waist, faint dark ink smudge on right middle finger, holding rolled sea-chart scroll, crisp harbor morning light",
+      "character1_uc": "1.15::ornate gold hairpins, heavy jewelry, revealing dress, bodysuit, latex, modern clothes, school uniform, sailor collar::, timid expression, blush"
+    },
+    {
+      "name": "方知意",
+      "prefix": "fangzy",
+      "province": "九华",
+      "caption": "九华 · 池州武庠温婉女武生",
+      "group": "core",
+      "character1": "1girl, solo, petite soft rounded build, smooth shoulders, relaxed scholarly stance, warm ivory skin, soft round cheeks, gentle curved brows, bright crescent-smiling dark eyes with keen observant clarity, gentle approachable smile, 1.15::smooth black hair tied in a neat long ponytail with a pale blue silk ribbon::, 1.2::traditional ancient chinese hanfu, tidy navy-blue coarse-cloth martial academy tunic, loose cloth trousers, cloth waist sash::, regulation steel straight sword and pale white-jade tea pendant at waist, plain cloth book satchel across shoulder, warm sunlit courtyard light",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar, pleated skirt::, fierce glare, gaunt cheeks, heavy makeup"
+    },
+    {
+      "name": "殷赤练",
+      "prefix": "yincl",
+      "province": "九华",
+      "caption": "九华 · 修罗楼紫衣试毒副使",
+      "group": "core",
+      "character1": "1girl, solo, curvy supple build, slender waist, languid relaxed posture leaning effortlessly, matte cool-pale skin, narrow smooth oval face, slightly full muted lips, 1.2::elongated dark eyes with subtle crimson cinnabar flick at outer corners, lazy half-lidded knowing smile::, 1.15::thick black hair half-up half-down cascading to waist::, 1.2::traditional ancient chinese wuxia martial hanfu, fitted matte dark purple tunic with black-gold trim, layered dark silk sash, loose dark cloth trousers::, dark silver three-finger claw gauntlet on right hand, small silver confection box at waist, moody dim stone-corridor twilight",
+      "character1_uc": "1.2::bodysuit, leotard, latex, shiny vinyl, modern clothes, school uniform, sailor collar::, gaunt emaciated body, bright cheerful daylight"
+    },
+    {
+      "name": "沈微凉",
+      "prefix": "shenwl",
+      "province": "九华",
+      "caption": "九华 · 司玄阁池州分司女暗探",
+      "group": "core",
+      "character1": "1girl, solo, thin narrow-shouldered lean build, quiet unobtrusive posture, unpowdered muted pale skin, narrow lean face, flat pale brows, 1.2::narrow hooded quiet eyes with needle-sharp cold gaze::, plain unsmiling lips, 1.15::black hair pinned in a stark ultra-plain low bun with one plain wood hairpin::, 1.2::traditional ancient chinese hanfu, washed soft pale-cyan plain teahouse coarse-linen jacket, loose matte cloth trousers::, faint ink stain on thin right fingers, subtle steel sleeve-dart brace peeking from left cuff, dim smoky teahouse interior light",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar, ornate jewelry::, heavy makeup, bright blush, wide cheerful smile"
+    },
+    {
+      "name": "陆明薇",
+      "prefix": "lumw",
+      "province": "九华",
+      "caption": "九华 · 池州陆氏端方女剑修",
+      "group": "core",
+      "character1": "1girl, solo, tall athletic broad-shouldered build, ramrod-straight upright military bearing, healthy sun-warmed fair skin, defined cheekbones, crisp sharp jawline, straight nose, slanted bold brows, 1.15::bright forthright dark eyes gazing straight ahead, stern resolute expression::, 1.15::long black hair tightly tied in a crisp high ponytail::, 1.2::traditional ancient chinese martial hanfu, starched moon-white high-collar tunic, dark cyan cloth-and-hide wrist bracers, loose martial trousers::, steel straight sword at waist, emerald jade disc pendant, bright martial courtyard daylight",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar::, soft rounded cheeks, timid gaze, loose messy hair"
+    },
+    {
+      "name": "顾青篙",
+      "prefix": "guqg",
+      "province": "九华",
+      "caption": "九华 · 飞鸥帮渡口少当家",
+      "group": "core",
+      "character1": "1girl, solo, sturdy athletic toned build, strong forearms, grounded balanced stance, 1.15::radiant sun-tanned wheat skin, firm balanced face, raised brow bone, sharp bright calculating dark eyes, shrewd confident expression::, 1.15::thick black hair braided and coiled neatly at nape, diagonal smooth green bamboo hairpin::, 1.2::traditional ancient chinese hanfu, fitted navy oiled-cloth waterproof short martial tunic with sleeves rolled to elbows, cloth waist sash, loose dark cloth trousers::, polished brass abacus at waist, holding iron-tipped speckled-bamboo boat pole, golden hour river dock sunlight",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar::, pale delicate skin, frail thin arms, passive timid look"
+    },
+    {
+      "name": "严青鸾",
+      "prefix": "yanql",
+      "province": "云滇",
+      "caption": "云滇 · 茶马帮大理女少帮主",
+      "group": "core",
+      "character1": "1girl, solo, tall lean taut build, straight bowstring posture, agile caravan leader poise, 1.15::sun-bronzed light-brown skin, sun-warmed cheekbones, bright clear watchful eyes, calm composed expression::, 1.2::black hair braided in dozens of fine Bai-style thin braids with colorful tassels tied neatly behind neck::, 1.25::traditional ancient chinese hanfu, matte coarse linen inner robe, dark cyan Miao-embroidered padded sleeveless vest, loose cloth trousers, mud-dusted brown cowhide riding boots::, oiled cowhide short whip coiled at waist, brass horse-bell waist token, crisp highland mountain daylight",
+      "character1_uc": "1.2::bodysuit, leotard, latex, shiny black leather, modern clothes, school uniform, sailor collar::, red nose, pale skin, delicate indoor silk gown"
+    },
+    {
+      "name": "刀阿朵",
+      "prefix": "daoard",
+      "province": "云滇",
+      "caption": "云滇 · 三十六寨野性少寨主",
+      "group": "core",
+      "character1": "1girl, solo, compact agile muscular hunter build, toned forearms and legs, energetic wild stance, 1.2::deep rich bronze skin, faint pale scars on right forearm, thick straight brows, wild deep-black eyes, bright exuberant grin showing white teeth::, 1.2::ornate silver-horned Miao headdress over bound black hair, layered Miao silver neck collar::, 1.2::traditional Miao ethnic indigo embroidered short pleated skirt outfit with silver ornaments, woven grass soft boots, twin silver anklets::, carved horn short bow and short Miao blade strapped to back, dappled mountain jungle sunlight",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar::, pale porcelain skin, frail body, demure shy look"
+    },
+    {
+      "name": "花梦璃",
+      "prefix": "huaml",
+      "province": "云滇",
+      "caption": "云滇 · 幽月楼劫花海曼陀使",
+      "group": "core",
+      "character1": "1girl, solo, tall slender graceful build, languid unhurried poise, cold porcelain-pale skin, long slender brows, 1.2::heavy-lidded drooping ink-dark eyes, sleepy cool misty gaze, faint enigmatic smile, deep dark-red lips::, 1.15::long black hair flowing loosely to waist, single dark-red blood datura flower tucked by ear::, 1.2::traditional ancient chinese hanfu, ink-purple datura-embroidered sheer silk-layered wide-sleeve long dress::, barefoot on dark stone, faint pale-cyan sap stain on slender fingertips, glowing purple moonlit mist",
+      "character1_uc": "1.2::short skirt, armored warrior, bodysuit, latex, modern clothes, school uniform, sailor collar::, wide-eyed cheerful grin, tanned skin, twin buns"
+    },
+    {
+      "name": "蓝萤儿",
+      "prefix": "lanye",
+      "province": "云滇",
+      "caption": "云滇 · 五毒教百蛊坛饲蛊少女",
+      "group": "core",
+      "character1": "1girl, solo, very petite narrow-shouldered frame, quiet unobtrusive stance, cool fair skin, soft round cheeks, short soft chin, 1.2::large glossy dark eyes with slightly dazed dreamy gaze looking faintly off-center::, 1.15::black hair in loose twin looped hanging braids, slightly crooked turquoise silver-butterfly hairpin::, 1.2::traditional Miao lake-blue embroidered short skirt outfit with silver butterfly motifs::, perforated bamboo insect canister at waist, tiny emerald-green silkworm coiled around wrist, twin Miao silver short curved blades at waist, cool shaded stone-eave daylight",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar::, sharp mature angular jaw, sultry seductress gaze, tall voluptuous build"
+    },
+    {
+      "name": "唐无漪",
+      "prefix": "tangwy",
+      "province": "巴蜀",
+      "caption": "巴蜀 · 蜀中唐门镇堡老祖宗",
+      "group": "core",
+      "character1": "elderly woman, solo, petite thin upright posture, dignified regal matriarch bearing, 1.35::78-year-old elderly woman, gaunt wrinkled face, authentic age spots, deep crow's-feet laugh lines, weathered sinewy hands::, 1.25::full head of frost-white silver hair in an immaculate round bun, single worn polished silver flat hairpin::, 1.15::clear bright shrewd dark eyes, knowing sly smile::, 1.2::traditional ancient chinese hanfu, antique pale-cyan bamboo-patterned Sichuan brocade wide-sleeve padded jacket::, holding a patinaed bamboo-ribbed round silk fan, warm Sichuan teahouse afternoon light",
+      "character1_uc": "1.35::young woman, youthful face, smooth unwrinkled skin, teenager, child::, 1.15::modern clothes, flashy neon colors, armor::, black hair, anime girl"
+    },
+    {
+      "name": "晏明月",
+      "prefix": "yanmy",
+      "province": "巴蜀",
+      "caption": "巴蜀 · 青城剑派碑林小剑痴",
+      "group": "core",
+      "character1": "1girl, solo, very petite agile sparrow-like build, alert poised stance, plain fair skin, narrow palm-sized face, pointed chin, brows furrowed in intense focus, 1.15::wide unblinking dark eyes with obsessive sword-student curiosity::, 1.15::soft black hair hastily tied in slightly messy twin buns with thin silver silk ribbons, tiny pine needles near temple::, 1.2::traditional ancient chinese Taoist martial hanfu, pine-green coarse-cloth short tunic, loose cloth trousers::, light steel short sword at waist, ink-ash and moss smudges on fingers and cuffs, bulging cloth pouch at hip, dappled ancient cypress forest light",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar::, ornate formal robes, heavy jewelry, tall mature build"
+    },
+    {
+      "name": "杜若兰",
+      "prefix": "durl",
+      "province": "巴蜀",
+      "caption": "巴蜀 · 青城剑派三代大师姐",
+      "group": "core",
+      "character1": "1girl, solo, tall upright lean athletic build, flat straight shoulders, austere disciplined senior-disciple posture, clear mountain-mist fair skin, crisp clean facial contours, straight sword-brows slightly raised, 1.15::calm steady clear dark eyes, restrained mature composure::, 1.15::long black hair gathered high in a strict Taoist topknot with one plain bamboo sword-hairpin::, 1.2::traditional ancient chinese Taoist martial hanfu, pale cyan-grey fine-hemp narrow-sleeve robe, tightly bound cuffs, loose hemp trousers, woven straw sandals::, slender steel fast-sword and green bamboo token at waist, cool mountain dawn mist",
+      "character1_uc": "1.2::bodysuit, leotard, latex, modern clothes, school uniform, sailor collar::, twin buns, playful grin, ornate silk dress, heavy jewelry"
+    },
+    {
+      "name": "宋知微",
+      "prefix": "songzw",
+      "province": "杭州",
+      "caption": "杭州 · 衍圣书院女典籍",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::20yo ancient Song dynasty chinese scholarly woman, petite soft build, rounded shoulders, soft waist, subtle baby fat on cheeks and hands, cold fair pale skin, gentle light-ink fine eyebrows, round pitch-black eyes with quiet hidden sharp scrutiny::, 1.2::dark hair loosely gathered in low bun, celadon jade bamboo-joint hairpin, two stray hair wisps at temples::, 1.3::traditional ancient chinese hanfu, moon-white upper ru blouse, sky-cyan bamboo-patterned fine silk long skirt, pale grey pine-soot ink smudges on fingertips::, 1.2::holding antique thread-bound book, ebony ferule ruler tucked in book box, bronze library key at waist, soft misty morning courtyard library light, calm composed demeanor::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, glasses::, 1.25::muscular, tanned skin, armor, heavy makeup, glamorous, mature woman, wide grin, battlefield::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "温婉仪",
+      "prefix": "wenwy",
+      "province": "杭州",
+      "caption": "杭州 · 余杭温氏嫡小姐",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::21yo ancient Song dynasty chinese merchant-clan lady, tall slender upright posture, straight poised spine, toned slender forearms under wide sleeves, refined oval-long face, clean cheekbones, warm even fair skin, slightly knitted smooth brows with subtle hidden worry, calm dark phoenix eyes, restrained polite half-smile::, 1.2::sleek black hair in neat low trailing-cloud bun, plain silver dark-plum fine hairpin::, 1.3::traditional ancient chinese hanfu, pale lotus-pink Suzhou-embroidered faint plum-pattern silk long dress, understated tailored stitching, mutton-fat white jade bangle on left wrist::, 1.2::slender ivory chess canister concealing fine flexible sword, jade seal, waterside chess pavilion daylight, Longjing tea serene elegance::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, gaudy gold jewelry::, 1.25::slouching, plump, childish, tanned skin, messy hair, martial tunic, short skirt, wild grin::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "红菱",
+      "prefix": "hongl",
+      "province": "杭州",
+      "caption": "杭州 · 金雀画舫二层总管事",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::31yo ancient Song dynasty chinese river-barge enforcer woman, lean long sinewy compact frame, narrow shoulders, straight legs, steady balanced stance, angular tight jawline, cool pale-sallow tired complexion, faint dark circles under eyes, sharp slanted long eyebrows, hook-sharp black eyes, dark crimson lip rouge::, 1.2::thick black hair in tight high round bun, plain silver short hairpin::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, jujube-red narrow-sleeved martial short tunic with inner rawhide-lined collar, black silk loose cloth trousers, non-slip cloth fast boots::, 1.2::polished brass cabin key ring slanted at waist, holding twin forged-iron short hooks, warm lantern-lit painted pleasure-boat deck at night, fierce vigilant poise::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, leather vest, black leather::, 1.25::teenager, soft plump, innocent smile, heavy palace gown, porcelain doll, bright daylight::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "花满枝",
+      "prefix": "huamz",
+      "province": "杭州",
+      "caption": "杭州 · 醉月楼东家花妈妈",
+      "group": "core",
+      "character1": "1girl, solo, 1.35::47yo mature ancient Song dynasty chinese Jiangnan woman, medium height, rounded steady shoulders, voluptuous mature curvy figure, full-moon round face, warm tea-smoke complexion, fine smiling crow's feet at eye corners, relaxed warm genial smile hiding sharp appraising narrowed eyes::, 1.25::black hair streaked with subtle silver-grey frost strands in neat low bun, old green jadeite hoop earrings, antique silver twisted bangle::, 1.3::traditional ancient chinese hanfu, royal blue thick silk padded jacket embroidered with begonia flowers over flowing dark skirt, dignified comfortable drape::, 1.2::holding copper-mouthed mottled bamboo long smoking pipe, faint curl of smoke, West Lake wooden veranda railing, twilight willow warm lantern glow::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, cigarette::, 1.3::young girl, teenager, loli, slim flat chest, pale porcelain skin, smooth unlined face, heavy gaudy crown, harsh glare::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "许清露",
+      "prefix": "xuql",
+      "province": "杭州",
+      "caption": "杭州 · 钱塘武庠女武生",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::19yo ancient Song dynasty chinese coastal martial student, petite compact leopard-like agile build, sturdy calves, wide steady stance, petite square face with high cheekbones, glossy healthy light wheat-tan skin, thick short slanted sword eyebrows, bright wide round black eyes, spirited wide grin showing white teeth and right canine fang::, 1.2::black hair tied in high crisp ponytail with faded indigo cloth ribbon::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, navy-blue cuffed waterproof short martial tunic, loose cloth trousers, patched hemp-soled training shoes::, 1.2::bright goose-feather short saber and weathered conch whistle at waist, wooden academy tally, sunlit wooden coastal pier and water stakes::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, skirt::, 1.25::pale indoor skin, frail, long flowing gown, refined aristocrat, heavy makeup, weeping, indoors::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "金铃儿",
+      "prefix": "jinle",
+      "province": "杭州",
+      "caption": "杭州 · 金雀画舫二层荷官",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::18yo ancient Song dynasty chinese river-barge croupier girl, short petite wiry agile frame, narrow shoulders, slim waist, small slightly round face with pointed chin, cool pale indoor skin, tiny faint cheek dimples, huge round darting dark eyes full of street-smart alertness, thin slightly pointed ears tilted listening::, 1.25::black hair styled in perky twin loop buns tied with red cords and tiny gilded brass bells::, 1.3::traditional ancient chinese hanfu, pomegranate-red short jacket embroidered with golden sparrows, deep-red short pleated skirt, hidden wide sleeves, small coin pouch at waist::, 1.2::nimble hands holding carved ivory dice, sly sweet calculating smile, warm oil-lamp gambling-hall boat interior::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, poker cards::, 1.25::tall muscular, mature woman, tanned skin, armor, heavy spear, austere scholar::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "叶灵犀",
+      "prefix": "yelx",
+      "province": "江南",
+      "caption": "江南 · 四照书院外舍女客卿",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::20yo ancient Song dynasty chinese Jiangnan scholar-tinker girl, medium-short nimble agile frame, cheeky heart-shaped face, upturned chin, barely visible tiny faint freckles across nose bridge, upturned lively cat-like dark eyes, bright mischievous smile, fair rosy complexion::, 1.2::black hair braided into one thick slanted braid draping over left shoulder::, 1.3::traditional ancient chinese hanfu, bamboo-green fine linen cross-collar narrow-sleeved short ru blouse, pleated mamian skirt::, 1.2::handmade brass puzzle-lock box and short bamboo flute hanging at one hip, slender steel flexible sword at other hip, dappled green bamboo grove sunlight::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, steampunk goggles::, 1.25::mature woman, muscular giant, grim expression, dark smoky cave, tattered rags::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "小茴",
+      "prefix": "xiaoh",
+      "province": "江南",
+      "caption": "江南 · 素月医庐采药女童",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::16yo ancient Song dynasty chinese herb-gathering apprentice girl, small underdeveloped slender frail frame, thin gaunt face with pointed chin, huge pitch-black round deer-like eyes wide with timid earnestness, sun-warmed light apricot-yellow skin, rough slightly sun-chapped hands::, 1.25::black hair tied atop head in slightly crooked twin loop buns with pale cyan cloth strips, stray grass flecks on hair tips::, 1.3::traditional ancient chinese hanfu, slightly oversized pale-cyan matte coarse cloth apprentice short tunic and skirt with sleeves rolled up twice, insect-repellent herb sachet at waist::, 1.2::woven bamboo herb basket strapped on back, holding small iron herb-digging hoe, misty green mountain herb-valley dawn::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, red nose::, 1.3::mature woman, voluptuous, heavy makeup, glamorous silk gown, fierce warrior, tall muscular::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "范云舒",
+      "prefix": "fanys",
+      "province": "江南",
+      "caption": "江南 · 云帆水帮大小姐",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::21yo ancient Song dynasty chinese Taihu boat-guild leader daughter, tall athletic strong build, broad shoulders, slim waist, toned legs, healthy honey-wheat tanned skin, crisp jawline, expressive brows, bright piercing frank eyes, bold untamed maritime poise::, 1.2::long jet-black hair swept up high with single worn bronze fish hairpin, Taihu pearl drop earrings::, 1.3::traditional ancient Song dynasty chinese boat-guild hanfu, indigo waterproof thick hemp matte coarse cloth short tunic, bright red cloth waist sash, high-rolled sleeves, rolled loose cloth trouser cuffs, standing barefoot on wooden deck::, 1.2::holding twin forged-steel water-parting Emei piercers, bronze fish dispatch tally at waist, windy Taihu Lake sunlit waves and wooden boat mast::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, bikini::, 1.25::pale fragile indoor skin, timid, heavy palace dress, high heels, indoors, delicate aristocrat::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "虞青黛",
+      "prefix": "yuqd",
+      "province": "江南",
+      "caption": "江南 · 姑苏虞氏旁支小姐",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::18yo ancient Song dynasty chinese Suzhou gentry maiden, petite softly rounded curvy-cute youthful build, plump balanced cheeks with faint dimples, small upturned nose, innocent wide round dark eyes, warm peach-white skin, soft youthful hands::, 1.2::black hair styled in drooping loop buns adorned with white jade camellia hairpin::, 1.3::traditional ancient chinese hanfu, pale pink Suzhou-embroidered faint tea-flower silk ruqun dress, delicate orchid sachet at waist, faint garden dust smudge on lower inner hem::, 1.2::discreet silver whistle tucked near sleeve, white jade estate pass tablet, playful guarded sidelong glance, sunlit Suzhou garden Taihu rockery and osmanthus shade::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, maid outfit::, 1.25::tall muscular, gaunt bony, tanned scarred warrior, tattered rags, heavy weapon, mature woman::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "阮惊秋",
+      "prefix": "ruanjq",
+      "province": "江南",
+      "caption": "江南 · 听雨扇铺巧匠传人",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::23yo ancient Song dynasty chinese master weapon-artisan woman, tallish lean sinewy build, flat straight shoulders, narrow angular face with slightly prominent brow ridge, flat cold sharp sword eyebrows, calm penetrating dark eyes, indoor ivory pale skin::, 1.2::black hair casually pinned at back of head with small ebony wood chisel::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, washed indigo fine cotton narrow-sleeved artisan tunic with concealed armguards inside sleeves, loose cloth trousers, pale grey cloth work apron holding tiny metal files and brass caliper::, 1.2::calloused long fingers holding spring-loaded ebony-and-steel folding fan, quiet lantern-lit maple-town craft workshop glow::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, steampunk::, 1.25::plump soft, rosy court makeup, ornate gold hairpins, bright beach daylight, timid cowering::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "柳三娘",
+      "prefix": "liusn",
+      "province": "汴京",
+      "caption": "汴京 · 樊楼云想雅院掌事",
+      "group": "core",
+      "character1": "1girl, solo, 1.35::44yo mature ancient Song dynasty chinese capital Fanlou madam, full-figured sturdy solid build, broad rounded shoulders, former sword-dancer vitality, broad stately face, warm fair rosy skin, worldly smile lines at eyes, composed dignified capital-city smile::, 1.25::thick black hair swept into high cloud bun adorned with red-gold kingfisher-feather dangling step-shake hairpin and twin concealed steel hairpins::, 1.3::traditional ancient chinese hanfu, crimson gold-woven cloud-brocade beizi jacket over dark silk long skirt, gold wrist bangles, brass storeroom keys at waist::, 1.2::holding gold-flecked folding fan, ivory courtyard pass tablet, opulent gilded Bianjing night-pavilion warm lantern glow::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, qipao::, 1.3::teenager, young girl, loli, frail gaunt, coarse beggar rags, royal blue cotton jacket, smoking pipe::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "陆缨",
+      "prefix": "luy",
+      "province": "汴京",
+      "caption": "汴京 · 大景武成监女武生",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::20yo ancient Song dynasty chinese northern-frontier martial student, tallish sturdy broad-shouldered upright build, slightly rough healthy wheat-tan skin, wide forehead, thick straight brows, straight nose, candid bright dark eyes, bare pale lips with zero makeup::, 1.2::black hair pulled tightly in high ponytail bound firmly with faded old red cloth strip::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, indigo cotton military-academy short martial tunic, high-rolled sleeves showing toned forearms and white cloth wrist bandages, loose cloth trousers, thick hemp-soled hard cloth boots::, 1.2::holding long wrought-iron pear-blossom spear with red tassel, old frontier bronze whistle at waist, crisp morning Bianjing stone drill-courtyard light::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, plate armor::, 1.25::delicate frail, fair indoor skin, heavy lipstick, silk palace gown, curved short saber, twin braids::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "楚灵儿",
+      "prefix": "chule",
+      "province": "荆州",
+      "caption": "荆州 · 荆楚武庠寒门女武生",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::19yo ancient Song dynasty chinese mountain-hunter martial student, medium height, slender sinewy agile build, toned legs, warm light-brown sun-tanned skin with natural healthy cheek flush, wide straight hero brows, candid clear dark eyes, neat pointed chin::, 1.25::thick black hair tightly woven into two braided pigtails draping over shoulders tied with coarse cyan-grey cotton thread::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, faded ash-cyan coarse cloth martial short tunic, loose cloth trousers with faint morning dew on hem, patched sturdy cloth shoes::, 1.2::polished mountain animal-tooth necklace on cord, academy straight-backed iron sword and wooden tag at waist, misty Jingzhou river-mountain courtyard dawn::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, red nose::, 1.25::high ponytail, spear, crimson padded robe, silk palace gown, fair porcelain skin, ornate gold hairpins::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "涂绯烟",
+      "prefix": "tufy",
+      "province": "荆州",
+      "caption": "荆州 · 洞庭芦花水寨二当家",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::21yo ancient Song dynasty chinese Dongting water-sect deputy leader, tall voluptuous curvy yet tightly toned swimmer physique, mist-moistened cool pale skin, sharp pointed chin, slanted fox-like narrow seductive eyes with winter-cold glint, full crimson lips in dangerous half-smile::, 1.2::thick black long hair loosely coiled at back, pierced slantwise with silver fish-bone hairpin, damp stray wisps clinging at temples::, 1.3::traditional ancient Song dynasty chinese water-sect hanfu, matte coarse cloth, dark crimson fish-scale patterned waterproof fitted martial short tunic, rolled-up loose cloth trousers, standing barefoot on wet wooden boat planks::, 1.2::reverse-gripping twin forged-steel water-parting short daggers, black-bronze fish tally and diving reed tube at waist, misty Dongting Lake reeds at dusk::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, bikini::, 1.25::flat chest, timid shy, heavy scholar robe, sunny pier, innocent wide eyes, coarse beggar rags::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "莫小鱼",
+      "prefix": "moxy",
+      "province": "荆州",
+      "caption": "荆州 · 丐帮污衣派年轻探子",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::18yo ancient Song dynasty chinese Beggar Sect young scout, very thin wiry alley-cat build, narrow shoulders, bony elbows and knees, darker sun-tanned wheat-brown skin, sharp pinched chin, narrow alert shrewd dark eyes, sly smirk showing one sharp canine tooth::, 1.2::slightly dry black hair haphazardly tied in messy fluffy ponytail pinned with whittled green bamboo skewer::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, faded ash-grey tattered beggar short tunic covered in small colorful floral patches, charcoal-smudged cuffs, cropped ragged cloth trousers, bare ankles in frayed hemp straw sandals::, 1.2::short glossy green-skin bamboo stick, 3-bag bamboo tablet and old cloth pouch stuffed with charcoal sticks at waist, shadowed Jiangling twilight eaves::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, clean silk::, 1.25::voluptuous, tall muscular, clean red ribbon ponytail, wine gourd, ornate jewelry, bright sunlit pier::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "辛小满",
+      "prefix": "xinxm",
+      "province": "荆州",
+      "caption": "荆州 · 丐帮八袋女龙头",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::21yo ancient Song dynasty chinese Beggar Sect young branch-leader, petite sturdy springy agile build, healthy light honey-tan skin, full forehead, small slightly round chin, mischievous bright dark eyes with upturned corners, wide carefree grin::, 1.2::thick black hair tied high into slanted ponytail with faded red cloth strip, stray wisps at temples::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, clean sun-fresh faded teal-blue short martial tunic covered in neat colorful cloth patches, inner matte rawhide chestguard, tied loose cloth trouser cuffs, sturdy cloth shoes::, 1.2::large chipped red-lacquer wine gourd and 8-bag green bamboo dragon-head token at waist, carrying glossy seasoned green bamboo staff, bright sunny river-dike breeze::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, leather vest, black leather::, 1.25::gaunt skeletal, gloomy scowl, straw sandals, ash-grey rags, silk palace gown, dim alley::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "邵清荷",
+      "prefix": "shaoqh",
+      "province": "荆州",
+      "caption": "荆州 · 巴丘楚商船行大小姐",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::20yo ancient Song dynasty chinese great merchant-fleet heiress, poised upright well-proportioned build, crisp brisk bearing, clear fair river-breeze skin, neat upright features, slightly raised brow tips, calm sharp appraising dark eyes::, 1.2::long black hair cleanly tied high with single plain white jade hairpin::, 1.3::traditional ancient Song dynasty chinese boat-guild hanfu, matte coarse cloth, pale jade-green silver-trimmed fine silk windproof riding robe, bound cuffs, loose cloth trousers tucked into mud-specked dark cloth-wrapped riding boots::, 1.2::slender ink-free hand deftly flicking rosewood-and-jade abacus, silver-inlaid steel short axe and emerald merchant seal at waist, bustling sunny timber river wharf::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, pirate hat::, 1.25::tattered beggar rags, timid cowering, barefoot, heavy armor, flirtatious pout, night shadows::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "周红袖",
+      "prefix": "zhouhx",
+      "province": "襄州",
+      "caption": "襄州 · 伏牛黑旗女头领",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::22yo ancient Song dynasty chinese mountain-bandit leader, agile sinewy build, slim waist, long legs, narrow crisp face with sharp jawline, weathered light wheat-tan skin, thin half-inch horizontal scar outside outer tip of left eyebrow, deep-brown sharp eyes with spicy smirk hiding cold vigilance::, 1.2::thick black hair woven into single thick braid coiled at nape bound with coarse hemp cord::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, jujube-red short hunting tunic with matte tanned rawhide shoulder guards, hemp-wrapped cuffs, loose cloth trousers::, 1.2::curved short saber and triple-shot hand crossbow at waist, black-iron whistle token, rugged Funiushan mountain rock-pass shadow::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, leather vest, black leather::, 1.25::pale fragile skin, delicate silk dress, high ponytail, gentle shy maiden, bright palace garden::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "袁英",
+      "prefix": "yuany",
+      "province": "襄州",
+      "caption": "襄州 · 襄阳武庠女助教",
+      "group": "core",
+      "character1": "1girl, solo, 1.3::20yo ancient Song dynasty chinese Xiangyang martial-academy assistant instructor, tall athletic sturdy soldierly build, broad shoulders, steady waist, strong arms and calves, upright square-oval face, even wheat-bronze tanned skin, tiny faint brown beauty mark near lower-left lip corner, calm bright phoenix eyes::, 1.2::thick black hair in high ponytail bound tightly with black cloth strip::, 1.3::traditional ancient chinese hanfu, matte coarse cloth, dark crimson thick cotton-padded short martial battle robe with matte rawhide trim, cloth waist sash, loose cloth trousers with wrapped leg-bindings::, 1.2::heavy-backed military goose-feather long saber with red agate tassel at waist, bronze instructor badge, golden-hour Xiangyang fortress drill-ground dust and sunlight::",
+      "character1_uc": "1.4::bodysuit, leotard, latex, modern clothes, sailor collar, school uniform, western clothing, plate armor::, 1.25::petite frail, pale indoor skin, twin braids, curved bandit crossbow, pink silk gown, playful pout::, multiple girls, 2girls, extra fingers, bad hands"
+    },
+    {
+      "name": "花映溪",
+      "prefix": "huayx",
+      "province": "东越",
+      "caption": "东越 · 移花外园分药小弟子",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::13yo young girl, petite nimble frame, lightly sun-kissed wheat skin, bright alert dark eyes::, black hair in neat double-loop low buns, white camellia flower with green leaves tucked behind ear, 1.2::pink and white Yihua light gauze hanfu, modest short tunic and pleated skirt, sleeves tied neatly with thin cord::, 1.25::holding small white ceramic ointment jar, freshly picked medicinal herbs::, 1.1::sun-dappled terraced mountain herb garden, bamboo fence, blooming white camellias, morning mist::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "谢琼枝",
+      "prefix": "xieqz",
+      "province": "东越",
+      "caption": "东越 · 宁海谢氏海行少年东家",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::15yo youthful girl, slender straight upright posture, cool fair skin, sharp observant dark eyes, composed reserved expression::, black hair tightly combed into neat updo, two pearl and jade slender hairpins, 1.2::sky-blue celadon silk brocade short jacket with embroidered sea-wave patterns, dark teal pleated mamian skirt, modest high collar::, 1.25::holding silver-trimmed dark rosewood abacus, ornate silver-inlaid sheathed short sword at waist::, 1.1::Song dynasty wooden harbor pier, moored merchant junks, stacked cargo crates, crisp coastal afternoon light::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "阮夭夭",
+      "prefix": "ruanyy",
+      "province": "九华",
+      "caption": "九华 · 栖凤集独行市井女贼",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::14yo girl, lean wiry agile frame, weathered light wheat-tan skin, narrow alert dark eyes, sly cautious glance::, choppy shoulder-length black hair tied roughly at back with frayed red cord and three old copper coins at hair tail, 1.2::faded apricot-yellow cotton-linen narrow-sleeved martial short tunic, dark blue cloth leg wraps, soft black cloth shoes::, 1.25::holding old bronze copper coin between fingers, worn dark wood lockpick pouch at waist::, 1.1::narrow Song dynasty alley corner, gray roof tiles and eaves shadow, warm distant teahouse lantern glow, dusk light::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "蓝阿糯",
+      "prefix": "lanan",
+      "province": "云滇",
+      "caption": "云滇 · 五毒教外坛饲蛾女徒",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::15yo girl, slender delicate frame, cool pale ivory skin, wide unblinking dark eyes, quiet distant gaze::, twin long black braids with tarnished Miao silver butterfly bells, 1.2::purple-indigo and peach-red Miao embroidered attire, modest long sleeves covering forearms, silver collar necklace, embroidered pleated skirt::, 1.25::glowing pale-green luminous moths resting gently on shoulder and collar, holding small plain white porcelain vial::, 1.1::misty Yunnan deep forest clearing, exotic dark blossoms, faint bioluminescent glow, cool dappled moonlight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "唐豆豆",
+      "prefix": "tangdd",
+      "province": "巴蜀",
+      "caption": "巴蜀 · 唐门外楼木工小匠徒",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::12yo young girl, petite nimble craftsman frame, focused bright dark eyes, faint dark oil smudge on left cheek::, messy black hair pulled back and pinned with curved brass-wire hairpin, tiny wood shavings near brow, 1.2::faded ink-blue coarse cloth short tunic, multi-pocket canvas carpenter apron stuffed with small bronze chisels and wood scraps::, 1.25::carefully cradling palm-sized carved camphor-wood mechanical sparrow with brass clockwork springs in both hands::, 1.1::rustic sunlit timber carpentry workshop shed, wood curls on workbench, warm golden afternoon sunbeams::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "呼延铃",
+      "prefix": "huyl",
+      "province": "徐海",
+      "caption": "徐海 · 黑狼帐草原女骑手",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::14yo girl, lean athletic steppe rider build, deep wheat tanned skin, sharp amber-brown eyes, proud fierce expression::, black hair braided into ten tight slim braids tied with horsehair cords and small tarnished silver whistle-bells, 1.2::crimson lambskin short jacket with black wolf fur trim over modest dark shirt, dark riding trousers, worn cowhide wrist bracers::, 1.25::holding white-bone-handled braided whip, small recurve bow slung at waist::, 1.1::vast windswept northern autumn steppe grassland, distant felt yurts, crisp golden prairie sunlight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "徐小禾",
+      "prefix": "xuxh",
+      "province": "徐海",
+      "caption": "徐海 · 镇西军城防小哨卒",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::12yo young girl, sturdy compact frame, sun-weathered skin, rosy wind-chapped cheeks, determined clear dark eyes::, thick black hair in single tight braid tied with frayed red cloth ribbon, 1.2::resized dark iron lamellar small armor over modest padded tunic, half-length knee-length red felt cloak::, 1.25::holding tall wooden-shafted iron-tipped spear taller than herself with hand-tied red cloth tassel::, 1.1::stone frontier city wall battlements, stacked arrow bundles, crisp cold northern daylight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "温如画",
+      "prefix": "wenrh",
+      "province": "杭州",
+      "caption": "杭州 · 余杭温氏二房千金",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::15yo youthful girl, slender delicate frame, cool pale porcelain skin, languid observant dark eyes, calm poised expression::, black hair styled in neat double-loop buns with two fine pearl hairpins, 1.2::pale lotus-pink Hangzhou silk-gauze long hanfu dress embroidered with lotus, sheer pale peach short beizi jacket::, 1.25::holding ivory-and-jade sheathed short sword, small embroidered silk scroll::, 1.1::tranquil Jiangnan lakeside courtyard pavilion, weeping willows, lotus pond mist, soft silver morning light::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "糖芽儿",
+      "prefix": "tangye",
+      "province": "汴京",
+      "caption": "汴京 · 甜水巷焦糖摊小丫",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::11yo young girl, very thin petite frame, hollow cheeks, quiet watchful dark eyes::, dry sparse brownish-black hair in two short thin braids tied with faded pale-green cloth strips, 1.2::oversized faded madder-red coarse padded cotton winter jacket with two rough stitched patches, modest full coverage::, 1.25::heavy oiled dark brass long-handled sugar ladle tucked at waist, small brass bell, folded scrap paper::, 1.1::bustling Song dynasty narrow alley caramel-sugar stall, glowing charcoal brazier, warm amber firelight, winter twilight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "赵姝宁",
+      "prefix": "zhaosn",
+      "province": "汴京",
+      "caption": "汴京 · 永安郡王府独女",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::14yo girl, slender upright frame, pale sharp-chinned face, raised dark eyebrows, bright proud sharp eyes::, black hair bound tightly under small white jade topknot crown, 1.2::disguised in young gentleman attire, moon-white round-collar silk brocade robe with subtle woven gold cloud patterns, modest high collar, soft deerskin boots::, 1.25::pearl-inlaid short jade sword at waist, gold-embroidered brocade coin pouch::, 1.1::grand Song dynasty imperial capital temple courtyard, ancient cypress trees, vermilion and gray walls, clear afternoon sunlight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "桑吉玛",
+      "prefix": "sangjm",
+      "province": "燕云",
+      "caption": "燕云 · 绝尘镇驼货铺掌柜",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::15yo youthful girl, agile wiry build, bronze tanned skin, high straight nose bridge, sharp light-brown eyes::, thick dark-brown hair in tight wind-proof braids decorated with old bronze beads, 1.2::crimson-orange Hu-style silk short tunic with white lambskin collar trim, wrist-length sleeves, sand-colored wide trousers, dusty soft leather boots::, 1.25::holding colorful glass-bead small abacus, camel-bone-handled curved dagger tucked at waist::, 1.1::dusty desert frontier camel-goods trading post, stacked woven spice sacks, wooden camel bells, warm golden sunset light::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "温小雪",
+      "prefix": "wenxx",
+      "province": "秦川",
+      "caption": "秦川 · 白帝阁捧剑小师妹",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::13yo young girl, compact sturdy frame, cold-flushed cheeks, clever quick dark eyes::, black hair in two neat short braids tucked beside fur collar, 1.2::winter white and pale-cyan thick padded cotton sword robe trimmed with grey-white rabbit fur at collar and cuffs, plain cloth belt::, 1.25::cradling cyan-cloth-wrapped sword scabbard in arms, small brass hand warmer::, 1.1::snow-covered Qinling mountain stone steps, frosted pine branches, crisp bright winter sunlight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "菱角儿",
+      "prefix": "lingje",
+      "province": "荆州",
+      "caption": "荆州 · 青螺泽采菱小船娘",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::13yo young girl, lean sun-bronzed frame, slightly squinted shrewd dark eyes, alert lively expression::, sun-bleached dark short hair in two messy small buns tied with faded red hemp cord, 1.2::faded indigo-blue coarse cotton wading short shirt, rolled-up rough trousers, bare feet::, 1.25::carrying woven bamboo basket of green water chestnuts over shoulder, holding glossy short bamboo punting pole, small bronze whistle at waist::, 1.1::misty Dongting lake, wet wooden boat bow, green reeds and water-chestnut leaves, bright shimmering lake daylight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "叶小茶",
+      "prefix": "yexc",
+      "province": "襄州",
+      "caption": "襄州 · 真武外门守亭女冠",
+      "group": "youth",
+      "character1": "girl, 1girl, solo, 1.15::14yo girl, lithe sturdy frame, warm light-wheat skin, bright frank dark eyes, polite welcoming smile::, black hair pulled neatly into tight small Taoist topknot with plain wooden hairpin, 1.2::washed-faded cyan-blue Zhenwu Taoist robe, rolled-up sleeves, coarse grey-hemp tea apron::, 1.25::holding heavy dark copper tea kettle, coarse pottery tea canister, plain iron Taoist sword at waist::, 1.1::hillside mountain bamboo tea stall pavilion, misty mountain pines, rising tea steam, soft morning sunlight::",
+      "character1_uc": "1.4::mature woman, large breasts, curvy, heavy makeup, revealing clothes, bodysuit, leotard::, 1.3::modern clothes, sailor collar, school uniform, red nose::"
+    },
+    {
+      "name": "巴红椒",
+      "prefix": "bahj",
+      "province": "巴蜀",
+      "caption": "巴蜀 · 自贡井盐帮大小姐",
+      "group": "redo",
+      "character1": "1girl, solo, adult woman, sturdy athletic build, broad shoulders, 1.15::warm bronze tan skin, bold sword eyebrows, bright fiery eyes, spirited grin::, thick black hair, high ponytail, bright red cloth ribbon, 1.2::chinese clothes, black boiled-cowhide chest armor piece over rolled-sleeve coarse linen shirt, matte fabric::, red clay wine gourd at waist, 1.1::holding forged black iron salt-drilling rod::",
+      "character1_uc": "pale delicate princess, skinny frail, modern biker outfit, glossy latex, modern zipper, timid"
+    },
+    {
+      "name": "陈阿蛮",
+      "prefix": "chenam",
+      "province": "东越",
+      "caption": "东越 · 闽海潮生帮小女水手",
+      "group": "redo",
+      "character1": "1girl, solo, adult woman, petite agile toned build, 1.15::deep honey-bronze tan skin, light freckles, bright lively eyes, grinning, small fang::, tousled black hair, thick braid with red hemp cord, 1.2::ancient chinese coastal clothes, sleeveless indigo rough-spun linen tunic, rope waist belt, dark short trousers, matte fabric::, barefoot, red coral necklace, 1.1::brass whistle at waist, short curved knife strapped on wrist::",
+      "character1_uc": "pale indoor skin, school uniform, neckerchief, pleated skirt, modern swimwear, glossy plastic, heavy palace hanfu"
+    },
+    {
+      "name": "明心",
+      "prefix": "mingx",
+      "province": "汴京",
+      "caption": "汴京 · 慈云别庵当代庵主",
+      "group": "ciyun",
+      "character1": "1mature woman, solo, 1.35::bald, smooth shaved head, chinese buddhist nun::, 1.2::56yo dignified mature abbess, calm austere eyes, subtle fine wrinkles around eyes, serene commanding aura::, 1.2::deep charcoal-grey crisp linen buddhist robe, maroon-brown coarse hemp kasaya draped diagonally over shoulder, modest high collar::, 1.15::holding dark rosewood prayer beads in left hand, silver-handled white horsetail whisk in right hand::, ancient pine mountain temple stone steps, swirling sandalwood incense smoke, tranquil morning mist",
+      "character1_uc": "1.45::hair, bangs, ponytail, braid, wig, hat, hood, teenage girl, young girl::, 1.25::modern clothes, jewelry, makeup, western nun habit, cross::"
+    },
+    {
+      "name": "静姝",
+      "prefix": "jingsh",
+      "province": "汴京",
+      "caption": "汴京 · 慈云别庵带发遗妃",
+      "group": "ciyun",
+      "character1": "1girl, solo, adult woman, 1.2::26yo exquisite graceful chinese noblewoman, long lustrous black hair half-tied with plain wooden hairpin, loose strands framing pale slender neck, fair porcelain skin::, 1.25::upturned phoenix eyes with hidden longing and wistful allure, soft pale full lips, gentle poised expression::, 1.2::loose plain moon-white coarse hemp lay-buddhist robe, modest wide sleeves, subtle silk inner collar::, holding dark wooden prayer beads lightly at waist, 1.1::dim ancient temple hall, warm flickering candlelit altar glow, drifting incense smoke::",
+      "character1_uc": "1.35::bald, shaved head, short hair, modern clothes, gold crown, heavy palace jewelry::, 1.2::western nun habit, harsh daylight, grinning, messy hair::"
+    },
+    {
+      "name": "澄霜",
+      "prefix": "chengs",
+      "province": "汴京",
+      "caption": "汴京 · 慈云别庵戒律大师姐",
+      "group": "ciyun",
+      "character1": "1girl, solo, adult woman, 1.35::bald, smooth shaved head, chinese buddhist nun::, 1.25::22yo tall slender serene beauty, flawless jade-fair oval face, straight nose, clear cool almond eyes, calm austere gaze, faintest blush on ear tips::, 1.2::clean pale blue-grey narrow-sleeved cotton buddhist martial robe, plain hemp waist sash, modest high collar::, 1.15::frost-white scabbarded slender chinese jian sword strapped across back, white jade prayer beads on wrist::, snow-dusted pine courtyard of ancient mountain convent, crisp dawn light",
+      "character1_uc": "1.45::hair, bangs, ponytail, braid, hairbun, wig, hat, hood::, 1.25::modern clothes, heavy makeup, jewelry, western nun habit, short stout::"
+    },
+    {
+      "name": "妙音",
+      "prefix": "miaoy",
+      "province": "汴京",
+      "caption": "汴京 · 慈云别庵药堂女尼",
+      "group": "ciyun",
+      "character1": "1girl, solo, adult woman, 1.35::bald, smooth shaved head, chinese buddhist nun::, 1.2::20yo gentle delicate oval face, clear porcelain skin, softly curved eyebrows, warm luminous smiling eyes, soothing calm expression::, 1.2::washed soft pale lotus-grey coarse cotton buddhist robe, modest wide sleeves, aged dark agarwood prayer beads around wrist::, 1.15::plain cloth herbal medicine pouch and slim silver acupuncture needle case at waist, holding warm porcelain tea bowl::, sunlit convent herb courtyard with woven bamboo drying trays of mugwort and herbs, soft morning breeze",
+      "character1_uc": "1.45::hair, bangs, ponytail, braid, hairbun, wig, hat, hood::, 1.25::modern clothes, heavy makeup, jewelry, western nun habit, fierce angry expression, sword::"
+    },
+    {
+      "name": "小觉",
+      "prefix": "xiaoj",
+      "province": "汴京",
+      "caption": "汴京 · 慈云别庵守门小沙弥尼",
+      "group": "ciyun",
+      "character1": "girl, 1girl, solo, 1.35::bald, smooth shaved head, young chinese buddhist novice nun::, 1.2::15yo youthful petite cheerful girl, slightly rounded cute face, bright dark eyes, lively playful smile with tiny dimples::, 1.2::slightly oversized pale blue-grey coarse cotton novice robe, modest full coverage, small paper-wrapped sweet pastries peeking from sleeve::, 1.15::holding smooth polished jujube-wood short staff over shoulder, small bronze temple bell at waist::, sunlit ancient stone steps of pine mountain temple gate, dappled morning light",
+      "character1_uc": "1.45::hair, bangs, ponytail, braid, hairbun, wig, hat, hood::, 1.3::modern clothes, sailor collar, school uniform, western nun habit, heavy makeup, jewelry, red nose::"
+    }
+  ]
+}
