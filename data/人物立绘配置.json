@@ -69,6 +69,24 @@
       "focusY": 20,
       "caption": "襄州 · 玉真观真传大师姐"
     },
+    "冷月": {
+      "files": [
+        "lengy_01.webp",
+        "lengy_02.webp",
+        "lengy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 幽月楼刺客头领"
+    },
+    "凌霜华": {
+      "files": [
+        "lingsh_01.webp",
+        "lingsh_02.webp",
+        "lingsh_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "东越 · 移花仙宫护溪女执事"
+    },
     "刀阿朵": {
       "files": [
         "daoard_01.webp",
@@ -249,6 +267,15 @@
       "focusY": 20,
       "caption": "汴京 · 慈云别庵守门小沙弥尼"
     },
+    "尤奴儿": {
+      "files": [
+        "youne_01.webp",
+        "youne_02.webp",
+        "youne_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 五毒教毒蛛使"
+    },
     "岑清昼": {
       "files": [
         "cenqz_01.webp",
@@ -293,6 +320,15 @@
       ],
       "focusY": 20,
       "caption": "燕云 · 肃王府明玉郡主"
+    },
+    "戚昭仪": {
+      "files": [
+        "qizy_01.webp",
+        "qizy_02.webp",
+        "qizy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "江南 · 静海大长公主"
     },
     "戚梦洲": {
       "files": [
@@ -402,6 +438,15 @@
       "focusY": 20,
       "caption": "汴京 · 樊楼云想雅院掌事"
     },
+    "柳青霜": {
+      "files": [
+        "liuqs_01.webp",
+        "liuqs_02.webp",
+        "liuqs_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "襄州 · 玉真观外务执事女冠"
+    },
     "桑吉玛": {
       "files": [
         "sangjm_01.webp",
@@ -410,6 +455,24 @@
       ],
       "focusY": 20,
       "caption": "燕云 · 绝尘镇驼货铺掌柜"
+    },
+    "梅素兰": {
+      "files": [
+        "meisl_01.webp",
+        "meisl_02.webp",
+        "meisl_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "江南 · 姑苏平江坊听雪坊坊主"
+    },
+    "楚寒枝": {
+      "files": [
+        "chuhz_01.webp",
+        "chuhz_02.webp",
+        "chuhz_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "秦川 · 白帝阁剑律女首座"
     },
     "楚灵儿": {
       "files": [
@@ -482,6 +545,24 @@
       ],
       "focusY": 20,
       "caption": "汴京 · 慈云别庵戒律大师姐"
+    },
+    "白云裳": {
+      "files": [
+        "baiys_01.webp",
+        "baiys_02.webp",
+        "baiys_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 五毒教当代教主"
+    },
+    "白月娘": {
+      "files": [
+        "baiyuen_01.webp",
+        "baiyuen_02.webp",
+        "baiyuen_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 三十六寨药寨寨主"
     },
     "白玉奴": {
       "files": [
@@ -564,6 +645,15 @@
       "focusY": 20,
       "caption": "东越 · 移花仙宫年轻真传兼桃源医庐执事"
     },
+    "花无夜": {
+      "files": [
+        "huawy_01.webp",
+        "huawy_02.webp",
+        "huawy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 幽月楼当代楼主"
+    },
     "花映溪": {
       "files": [
         "huayx_01.webp",
@@ -590,6 +680,15 @@
       ],
       "focusY": 20,
       "caption": "杭州 · 醉月楼东家花妈妈"
+    },
+    "苏小芸": {
+      "files": [
+        "suxy_01.webp",
+        "suxy_02.webp",
+        "suxy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "襄州 · 玉真观记名采药女徒"
     },
     "苏暮烟": {
       "files": [
@@ -645,6 +744,15 @@
       "focusY": 20,
       "caption": "秦川 · 白帝阁雪宫冰弦师姐"
     },
+    "萨仁": {
+      "files": [
+        "saren_01.webp",
+        "saren_02.webp",
+        "saren_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "徐海 · 北元黑狼帐年轻女萨满祭司"
+    },
     "蓝彩蝶": {
       "files": [
         "lancd_01.webp",
@@ -663,6 +771,15 @@
       ],
       "focusY": 20,
       "caption": "云滇 · 五毒教灵蛇使"
+    },
+    "蓝素素": {
+      "files": [
+        "lanss_01.webp",
+        "lanss_02.webp",
+        "lanss_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 五毒教尤奴儿关门弟子"
     },
     "蓝萤儿": {
       "files": [
@@ -718,6 +835,15 @@
       "focusY": 20,
       "caption": "汴京 · 司玄阁汴京总阁女缉事"
     },
+    "许云栖": {
+      "files": [
+        "xuyq_01.webp",
+        "xuyq_02.webp",
+        "xuyq_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "襄州 · 玉真观现任观主"
+    },
     "许清露": {
       "files": [
         "xuql_01.webp",
@@ -744,6 +870,15 @@
       ],
       "focusY": 20,
       "caption": "东越 · 宁海谢氏海行少年东家"
+    },
+    "谢素蘅": {
+      "files": [
+        "xiesh_01.webp",
+        "xiesh_02.webp",
+        "xiesh_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "襄州 · 玉真观主事师叔"
     },
     "赵姝宁": {
       "files": [
@@ -844,6 +979,15 @@
       "focusY": 20,
       "caption": "徐海 · 北元黑狼帐草原郡主"
     },
+    "阿彩": {
+      "files": [
+        "acai_01.webp",
+        "acai_02.webp",
+        "acai_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "云滇 · 漱玉集百草香坊苗族女药商"
+    },
     "阿茹娜": {
       "files": [
         "aruna_01.webp",
@@ -897,6 +1041,15 @@
       ],
       "focusY": 20,
       "caption": "东越 · 天风流影忍暗组中坚女忍者"
+    },
+    "青禾": {
+      "files": [
+        "qingh_01.webp",
+        "qingh_02.webp",
+        "qingh_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "杭州 · 西湖醉月楼侍女兼小账房"
     },
     "静姝": {
       "files": [

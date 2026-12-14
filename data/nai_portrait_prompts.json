@@ -606,6 +606,159 @@
       "group": "ciyun",
       "character1": "girl, 1girl, solo, 1.35::bald, smooth shaved head, young chinese buddhist novice nun::, 1.2::15yo youthful petite cheerful girl, slightly rounded cute face, bright dark eyes, lively playful smile with tiny dimples::, 1.2::slightly oversized pale blue-grey coarse cotton novice robe, modest full coverage, small paper-wrapped sweet pastries peeking from sleeve::, 1.15::holding smooth polished jujube-wood short staff over shoulder, small bronze temple bell at waist::, sunlit ancient stone steps of pine mountain temple gate, dappled morning light",
       "character1_uc": "1.45::hair, bangs, ponytail, braid, hairbun, wig, hat, hood::, 1.3::modern clothes, sailor collar, school uniform, western nun habit, heavy makeup, jewelry, red nose::"
+    },
+    {
+      "name": "楚寒枝",
+      "prefix": "chuhz",
+      "province": "秦川",
+      "caption": "秦川 · 白帝阁剑律女首座",
+      "group": "wave4_17",
+      "character1": "1girl, solo, mature dignified woman, 41yo lean upright swordmistress, 1.2::pale sculpted angular face, fine faint corner lines around eyes, still cold dark eyes, frost-silver streaks at temples, black hair in strict high bun with single plain white jade plum-blossom hairpin::, 1.25::traditional ancient chinese hanfu, matte cloth, pale lotus-lilac silk inner tunic layered under silver-white fox-fur lined winter cloak::, 1.15::calloused fingers resting on frost-jade hilt of straight sword at waist, white jade discipline tablet::, 1.1::snow-dusted Qinling mountain plum grove courtyard, crisp cold winter dusk light::",
+      "character1_uc": "1.35::young teenager, playful grin, heavy makeup, bright pink dress, glossy vinyl::, 1.2::modern clothes, bodysuit, leotard, short skirt::"
+    },
+    {
+      "name": "凌霜华",
+      "prefix": "lingsh",
+      "province": "东越",
+      "caption": "东越 · 移花仙宫护溪女执事",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 32yo tall upright martial enforcer woman, 1.2::cool pale angular face, straight slanted sword-brows, narrow vigilant dark eyes, unsmiling tight lips, sleek black hair in rigid high topknot with straight white jade pin::, 1.25::traditional ancient chinese martial hanfu, matte cloth, crisp moon-white silver-trimmed fitted protective tunic, loose cloth trousers, high cloth sash::, 1.15::jade-patterned steel straight sword strapped across back, white jade enforcement plaque and bronze array bell at waist::, 1.1::misty stone bridge over mountain flower-stream, drifting white petal mist, cool morning daylight::",
+      "character1_uc": "1.35::pink dress, floral hairpin, coy blush, timid smile, heavy jewelry, glossy fabric::, 1.2::modern clothes, bodysuit, leotard, western armor::"
+    },
+    {
+      "name": "戚昭仪",
+      "prefix": "qizy",
+      "province": "江南",
+      "caption": "江南 · 静海大长公主",
+      "group": "wave4_17",
+      "character1": "1mature woman, solo, 51yo stately imperial elder princess, 1.25::dignified full-featured noble face, luminous fair complexion, subtle regal creases at brow and eye corners, half-lidded perceptive phoenix eyes, silver-streaked black hair in lofty cloud bun with pearl-inlaid gold hairpin::, 1.25::traditional ancient chinese hanfu, matte cloth, imperial deep plum-purple phoenix-patterned Suzhou brocade wide-sleeve robe, layered silk collar::, 1.15::poised hand resting on carved gilded jade ruyi scepter::, 1.1::serene bamboo-shaded Suzhou scholar-garden pavilion veranda, warm afternoon tea mist::",
+      "character1_uc": "1.35::young girl, teenager, gaunt thin face, tattered rags, flashy neon colors, combat pose::, 1.2::modern clothes, bodysuit, leotard, western crown::"
+    },
+    {
+      "name": "梅素兰",
+      "prefix": "meisl",
+      "province": "江南",
+      "caption": "江南 · 姑苏平江坊听雪坊坊主",
+      "group": "wave4_17",
+      "character1": "1mature woman, solo, 49yo crisp lean Suzhou music-hall proprietress, 1.25::lean refined narrow face, fine laughing crow's-feet and smile lines, shrewd appraising narrow dark eyes, neat frost-streaked black hair pinned in tight low bun with plain silver flat bar::, 1.25::traditional ancient chinese hanfu, matte cloth, tailored crow-black orchid-patterned Suzhou embroidered beizi jacket over muted cream skirt, plain silk neckerchief::, 1.15::holding plain ebony-ribbed round silk fan and worn wooden account ledger::, 1.1::lantern-lit Pingjiang waterside wooden lattice pavilion window at twilight, warm amber glow::",
+      "character1_uc": "1.35::young girl, teenager, gaudy red gown, heavy gold jewelry, youthful smooth face, martial armor::, 1.2::modern clothes, bodysuit, leotard, glossy satin::"
+    },
+    {
+      "name": "白云裳",
+      "prefix": "baiys",
+      "province": "云滇",
+      "caption": "云滇 · 五毒教当代教主",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 34yo tall imperious Yunnan witch-sect grandmistress, 1.2::warm pale high-cheekboned face, upturned sharp amused eyes, vivid crimson-painted lips, thick waist-length black hair under ornate nine-tiered Miao silver horned crown with dangling silver chimes::, 1.25::traditional ancient chinese Miao ethnic attire, matte cloth, sumptuous black-purple silk witch robe embroidered with five-venom golden patterns, gilded silver bell waist-chain::, 1.15::red-tinted fingertips holding folded dark fan and curved twin-fang gilded blade::, 1.1::dim candlelit Yunnan mountain altar hall, carved dark wood screen, drifting incense smoke::",
+      "character1_uc": "1.35::plain peasant clothes, innocent shy teen, short hair, pale uncolored lips, bright daylight::, 1.2::modern clothes, bodysuit, leotard, glossy latex::"
+    },
+    {
+      "name": "尤奴儿",
+      "prefix": "youne",
+      "province": "云滇",
+      "caption": "云滇 · 五毒教毒蛛使",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 34yo slender agile Miao venom-craftswoman, 1.2::narrow sharp-chinned face, shrewd upturned fox-like dark eyes, tiny pale-purple spider mark on left cheek, dense black Miao braids threaded with tiny silver bells::, 1.25::traditional ancient chinese Miao ethnic attire, matte cloth, dark aubergine-violet fitted embroidered short jacket and pleated long skirt, dark sheer fingerless poison-silk gloves::, 1.15::pale blue-tinted fingertips, silver spider medallion and bamboo needle box at waist::, 1.1::dim wooden Yunnan herb-market gallery, hanging dried herbs and ceramic venom jars, warm oil-lamp glow::",
+      "character1_uc": "1.35::round innocent face, ornate silver horn crown, cheerful bright meadow, heavy armor::, 1.2::modern clothes, bodysuit, leotard, glossy vinyl::"
+    },
+    {
+      "name": "蓝素素",
+      "prefix": "lanss",
+      "province": "云滇",
+      "caption": "云滇 · 五毒教尤奴儿关门弟子",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 18yo lively petite Miao herb-apprentice maiden, 1.2::warm rosy fair round cheeks with faint dimples, bright sparkling curious round dark eyes, twin black braids wrapped with sky-blue silk ribbons and small silver beads::, 1.25::traditional ancient chinese Miao ethnic attire, matte cloth, vibrant lake-teal embroidered short blouse and pleated skirt, simple silver collar ring::, 1.15::woven bamboo herb basket slung on arm filled with wild mountain blossoms, yellow pollen on fingertips, bamboo blowpipe at waist::, 1.1::sun-drenched lush Yunnan mountain wildflower meadow, bright morning sunbeams::",
+      "character1_uc": "1.35::gloomy dazed stare, purple dress, heavy horned crown, dark cave, grim expression::, 1.2::modern clothes, bodysuit, leotard, western uniform::"
+    },
+    {
+      "name": "花无夜",
+      "prefix": "huawy",
+      "province": "云滇",
+      "caption": "云滇 · 幽月楼当代楼主",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 33yo lithe lethal Yunnan assassin guildmaster, 1.25::half-face carved silver mask covering upper bridge and brow, smoky half-lidded dark eyes, cold pale sharp chin, stark dark-crimson lips, sleek black high bun with zero hair flowers::, 1.25::traditional ancient chinese hanfu, matte cloth, obsidian-black silk-armored long dress with dark blood-red piping::, 1.15::holding cold dark-iron double-crescent ring blades, silver blood-order plaque at sash::, 1.1::eerie moonlit Yunnan field of dark night-blooming datura flowers, cool silver-blue moonlight::",
+      "character1_uc": "1.35::flowers in hair, loose hair, warm cheerful smile, full bright face, vibrant colorful dress::, 1.2::modern clothes, bodysuit, leotard, glossy plastic armor::"
+    },
+    {
+      "name": "冷月",
+      "prefix": "lengy",
+      "province": "云滇",
+      "caption": "云滇 · 幽月楼刺客头领",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 27yo ultra-lean silent assassin captain, 1.2::deliberately plain pale narrow face, flat straight brows, expressionless still dark eyes, thin pale lips, straight black hair pulled tightly back with single matte black iron hairpin::, 1.25::traditional ancient chinese martial hanfu, matte cloth, crow-grey fitted fish-scale soft-armor night tunic draped with plain ash-grey half-cloak::, 1.15::thin white scar on left hand, holding slim dark-scabbarded flexible sword::, 1.1::shadowed ancient stone eaves and dark bamboo silhouettes under mist-veiled midnight moonlight::",
+      "character1_uc": "1.35::silver mask, ornate jewelry, bright colorful silk, heavy makeup, smiling, curvy glamour::, 1.2::modern clothes, bodysuit, leotard, glossy leather::"
+    },
+    {
+      "name": "白月娘",
+      "prefix": "baiyuen",
+      "province": "云滇",
+      "caption": "云滇 · 三十六寨药寨寨主",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 34yo sturdy dependable Yunnan mountain-village chieftain, 1.2::healthy sun-warmed wheat-red complexion, open dignified face with cheerful eye-corner smile lines, clear steady dark eyes, black hair wrapped in indigo-white floral headcloth with plain silver neck-ring::, 1.25::traditional ancient chinese Miao ethnic attire, matte cloth, practical indigo-blue coarse-hemp embroidered tunic and skirt with bound cloth leggings::, 1.15::holding dark steel silver-inlaid curved herb-sickle, bamboo antidote tubes and silver herb box at waist::, 1.1::misty green Yunnan terraced mountain herb garden, bamboo drying trays, soft overcast forest daylight::",
+      "character1_uc": "1.35::pale frail indoor skin, silver face mask, ornate gold crown, dark night shadows, delicate silk gown::, 1.2::modern clothes, bodysuit, leotard, high heels::"
+    },
+    {
+      "name": "阿彩",
+      "prefix": "acai",
+      "province": "云滇",
+      "caption": "云滇 · 漱玉集百草香坊苗族女药商",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 23yo cheerful Miao herb-shopkeeper woman, 1.2::warm honey-wheat skin, rounded oval face, curved crescent-smiling bright eyes, welcoming grin, black hair wrapped in bright multicolored floral-embroidered headscarf with dangling silver bell earrings::, 1.25::traditional ancient chinese Miao ethnic attire, matte cloth, vibrant crimson-magenta embroidered short-sleeved blouse with rolled cuffs, practical herb-scented cloth apron::, 1.15::holding small brass herb-scale and colorful embroidered miasma-repellent spice sachets::, 1.1::bustling sunlit Yunnan stone market herb-stall counter, baskets of dried herbs, warm golden afternoon light::",
+      "character1_uc": "1.35::cold grim scowl, dark purple assassin robe, pale sickly face, gloomy night alley::, 1.2::modern clothes, bodysuit, leotard, glossy fabric::"
+    },
+    {
+      "name": "许云栖",
+      "prefix": "xuyq",
+      "province": "襄州",
+      "caption": "襄州 · 玉真观现任观主",
+      "group": "wave4_17",
+      "character1": "1mature woman, solo, 43yo serene dignified Taoist abbess, 1.2::warm fair oval face, gentle calm eye-corner lines, fine curved mountain-brows, benevolent yet deeply steady dark eyes, thick black hair in neat high Taoist bun with single lustrous white jade hairpin::, 1.25::traditional ancient chinese Taoist hanfu, matte cloth, refined moon-white layered silk Taoist robe with celadon-teal collar trim and muted violet abbess over-stole::, 1.15::holding frost-white tasseled long sword and golden acupuncture-needle pouch::, 1.1::tranquil ancient mountain stone Taoist temple courtyard, rising mugwort incense, soft golden morning sunbeams::",
+      "character1_uc": "1.35::young teenager, dark grey austere robe, angry glare, gaudy crown, heavy makeup::, 1.2::modern clothes, bodysuit, leotard, western nun habit::"
+    },
+    {
+      "name": "谢素蘅",
+      "prefix": "xiesh",
+      "province": "襄州",
+      "caption": "襄州 · 玉真观主事师叔",
+      "group": "wave4_17",
+      "character1": "1girl, solo, mature dignified woman, 39yo tall lean austere Taoist disciplinarian, 1.2::narrow sharp-cheekboned face, shallow crisp crease lines at eye corners, subtle silver frost strands at temples, ruler-straight watchful dark eyes, flat unsmiling lips, black hair pulled tight in high bun with plain silver lotus hairpin::, 1.25::traditional ancient chinese Taoist hanfu, matte cloth, deep slate-charcoal grey coarse-silk Taoist robe with dark plum-purple collar trim::, 1.15::holding dark-scabbarded straight sword, bamboo discipline ledger and brass storeroom keys at waist::, 1.1::austere timber corridor of mountain Taoist academy, drying medicinal roots, crisp cool morning daylight::",
+      "character1_uc": "1.35::plump gentle face, cheerful grin, bright pastel pink dress, ornate gold hairpins::, 1.2::modern clothes, bodysuit, leotard, glossy satin::"
+    },
+    {
+      "name": "柳青霜",
+      "prefix": "liuqs",
+      "province": "襄州",
+      "caption": "襄州 · 玉真观外务执事女冠",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 24yo brisk capable Taoist stewardess, 1.2::defined long oval face, clear warm ivory skin, raised sharp sword-brows, shrewd observant phoenix eyes, knowing capable half-smile, sleek black hair in tight Taoist bun pierced horizontally with green jade hairpin::, 1.25::traditional ancient chinese Taoist hanfu, matte cloth, light sky-cyan fine-linen narrow-sleeved outdoor Taoist tunic with tied cuffs and dark cloth sash::, 1.15::holding slim blue-steel sword and small wooden abacus, linen herb satchel at hip::, 1.1::lively sunlit mountain-town stone archway clinic stall, woven herb baskets, warm late-morning daylight::",
+      "character1_uc": "1.35::sleepy frail expression, thick fur cloak, twin low braids, dark purple robe, timid posture::, 1.2::modern clothes, bodysuit, leotard, heavy gold crown::"
+    },
+    {
+      "name": "苏小芸",
+      "prefix": "suxy",
+      "province": "襄州",
+      "caption": "襄州 · 玉真观记名采药女徒",
+      "group": "wave4_17",
+      "character1": "girl, 1girl, solo, 1.15::16yo cheerful mountain herb-apprentice girl, sun-warmed rosy face, bright wide dark eyes, cheerful dimpled smile::, black hair in twin small loop buns with plain wooden hairpins and small wild mountain flowers, 1.2::traditional ancient chinese hanfu, matte cloth, washed soft cyan-blue coarse-cloth Taoist apprentice long tunic and modest full-length skirt with muddy hem, cloth shoes::, 1.25::carrying woven rattan herb basket slung over shoulder, holding small iron herb-trowel::, 1.1::sunlit lush green forest trail on Wudang mountain foothills, fresh medicinal herbs, bright crisp morning sunlight::",
+      "character1_uc": "1.3::modern clothes, school uniform, western dress, heavy makeup, ornate gold jewelry::, 1.2::dark gloomy cave, armor, battle scene, winter snow::"
+    },
+    {
+      "name": "青禾",
+      "prefix": "qingh",
+      "province": "杭州",
+      "caption": "杭州 · 西湖醉月楼侍女兼小账房",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 19yo nimble witty West Lake teahouse maid, 1.2::fair lively oval face, playfully arched brows, bright deer-like dark eyes, clever mischievous half-smile, black hair styled in twin pert buns tied with pale-green silk ribbons and tiny copper hairpin::, 1.25::traditional ancient chinese hanfu, matte cloth, fresh spring willow-green fitted cotton sleeveless vest over crisp pure-white pleated ruqun blouse and long skirt with bound cuffs::, 1.15::carrying black-lacquer gold-painted tea tray with celadon teapot of steaming Longjing green tea::, 1.1::lakeside Song dynasty wooden waterside pavilion railing, swaying green willow fronds, shimmering West Lake morning mist::",
+      "character1_uc": "1.35::grim warrior, heavy armor, mature elderly face, dark purple assassin attire, gloomy cave::, 1.2::modern clothes, bodysuit, leotard, glossy fabric::"
+    },
+    {
+      "name": "萨仁",
+      "prefix": "saren",
+      "province": "徐海",
+      "caption": "徐海 · 北元黑狼帐年轻女萨满祭司",
+      "group": "wave4_17",
+      "character1": "1girl, solo, 28yo tall gaunt solemn northern steppe shamaness, 1.2::pale cold snow-mist narrow face, defined brow ridge, faint pale-grey ash ceremonial markings at brow and cheekbones, deep still black eyes, waist-length black hair in fine braids threaded with smooth white bone beads and dark red coral::, 1.25::traditional ancient northern steppe shaman robe, matte felt cloth, thick obsidian-black felt robe embroidered with silver-white sun, moon, and wolf motifs, wide hide ceremonial belt::, 1.15::holding carved white eagle-bone wolf-calling flute and wolf-tooth divination pouch, short bright ritual knife at waist::, 1.1::vast windswept snow-dusted northern steppe twilight under cold silver sky::",
+      "character1_uc": "1.35::warm cheerful grin, delicate pink silk palace dress, rosy sunlit meadow, floral hairpins::, 1.2::modern clothes, bodysuit, leotard, glossy vinyl::"
     }
   ]
 }
