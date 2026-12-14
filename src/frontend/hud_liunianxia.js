@@ -7,23 +7,26 @@
   const SECT_IMG = '__ART_SECT_FOUNDING__';
   const BLADE_DOCK_IMG = '__ART_BLADE_DOCK__';
   const BLADE_COMBAT_IMG = '__ART_BLADE_COMBAT__';
+  const FORGE_DARK_IMG = '__ART_FORGE_DARK__';
+  const FORGE_XUAN_IMG = '__ART_FORGE_XUAN__';
   const PORTRAIT_BASE_CFG = __DATA_PORTRAITS_JSON__;
+  const FW_LITE = /*__DJH_FW_LITE__*/null;
   const BLADE_SVG = '<svg viewBox="0 0 28 28" width="18" height="18" fill="none" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M5.5 22.5L21.5 6.5M18.5 5.2L22.8 9.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><path d="M22.5 22.5L7.2 7.2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><circle cx="6.2" cy="6.2" r="2.1" stroke="currentColor" stroke-width="1.4"/><path d="M9.6 5.2L5.2 9.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/><path d="M20.2 8.2C22.2 10.2 22.6 12.6 21.8 14.8" stroke="#a5342e" stroke-width="1.5" stroke-linecap="round"/><circle cx="14" cy="14" r="1.4" fill="#b8944f"/></svg>';
 
-  // 十二州标准坐标与题诗（徐海居西北西域戈壁、九华居齐鲁山东一带，诗句悉出《景国区域概览》）
+  // 十二州标准坐标与题诗（精准贴合淡墨宋画舆图与天刀/路网地理：西北燕云黄沙、北疆/东北徐海草原、关陇秦川白雪、中原汴京襄州、西南巴蜀云滇、荆州云梦大泽、皖南九华山、东南江南杭州东越）
   const MAP_NODES = {
-    '徐海': { x: 16, y: 22, cap: '辽阳府', macro: '西北', desc: '西域边风，赤草滩、昭武关与残剑轩', poem: '斜阳望断尽野草，穷山密林恶狼嚎。白骨嶙峋石滩乱，猎猎罡风吹狂刀。' },
-    '燕云': { x: 40, y: 20, cap: '苍梧边城', macro: '西北', desc: '北疆铁骑，龙骧堡与大漠孤烟', poem: '长河落日归瀚海，大漠霜气冽寒秋。斑驳碧血洗枯藤，万里黄沙葬吴钩。' },
-    '秦川': { x: 35, y: 44, cap: '雍州府', macro: '中原', desc: '关陇剑风，凌霄峰与白帝阁', poem: '一点剑意千川缈，两袖白云万仞遥。侠影迷踪知何处？琼宫玉阙空寂寥。' },
-    '汴京': { x: 58, y: 40, cap: '开封皇城', macro: '中原', desc: '大景帝都，三省六部与武成监', poem: '天街柳色常入梦，汴水烟华动春风。梁园天光影落日，醉裹貂裘向开封。' },
-    '九华': { x: 79, y: 42, cap: '池州府', macro: '东海', desc: '齐鲁望岳，石佛禅钟、栖凤集与幽谷剑影', poem: '水榭藏锋山得意，孔雀离魂燕归来。敢与云台争秀色，妙雨莲华九重开。' },
-    '襄州': { x: 52, y: 56, cap: '襄阳府', macro: '中原', desc: '汉水要冲，真武山与玉华集', poem: '茫茫高岭千云驻，巍巍秋风万木苏。玄冥何足画真武？以天为墨地为书。' },
-    '巴蜀': { x: 25, y: 62, cap: '锦官城', macro: '西南', desc: '剑门天险，青城剑派与唐门', poem: '瞿塘白帝梦瑶女，巴山蜀道困朱颜。翠竹黄花犹似梦，情关不渡剑门关。' },
-    '荆州': { x: 48, y: 71, cap: '江陵府', macro: '东南', desc: '洞庭烟波，水陆州与聚贤围', poem: '楚地烟波蒸云梦，潇湘雁叫锁晴岚。何须渔樵送风月？一片江天绕远帆。' },
-    '江南': { x: 76, y: 59, cap: '姑苏府', macro: '东南', desc: '太湖烟雨，素月医庐与世家茶岭', poem: '淡淡炊烟窄窄桥，青青莲子熟菱角。点点流光醉浮灯，寸寸水墨怜芳草。' },
-    '杭州': { x: 79, y: 71, cap: '杭州城', macro: '东南', desc: '钱塘大潮，衍圣书院与金雀画舫', poem: '千风不解杨柳态，明月看尽长堤媚。迤逦花港锁绣户，白鹭惊得烟波碎。' },
-    '东越': { x: 72, y: 84, cap: '福州府', macro: '东南', desc: '移花仙宫，宁海市舶与海疆暗潮', poem: '山青青，水盈盈，两岸翠袖绕闲云。寂寞芙蓉寻江岸，晚霞泼溅石榴裙。' },
-    '云滇': { x: 26, y: 84, cap: '大理府', macro: '西南', desc: '茶马古驿，劫花瘴海与古蛊秘传', poem: '毒火瘴烟何鲜妍，花海流萤抵万劫。焚断夕阳空山尽，枯树如灰鸦如血。' }
+    '燕云': { x: 22, y: 19, cap: '苍梧边城', macro: '西北', desc: '西北大漠黄沙，龙骧堡与边关长河', poem: '长河落日归瀚海，大漠霜气冽寒秋。斑驳碧血洗枯藤，万里黄沙葬吴钩。' },
+    '徐海': { x: 68, y: 21, cap: '辽阳府', macro: '西北', desc: '北疆辽阳草原与赤草戈壁，昭武关与残剑轩', poem: '斜阳望断尽野草，穷山密林恶狼嚎。白骨嶙峋石滩乱，猎猎罡风吹狂刀。' },
+    '秦川': { x: 18, y: 41, cap: '雍州府', macro: '中原', desc: '关陇白雪险峰，凌霄峰与白帝阁', poem: '一点剑意千川缈，两袖白云万仞遥。侠影迷踪知何处？琼宫玉阙空寂寥。' },
+    '汴京': { x: 58, y: 44, cap: '开封皇城', macro: '中原', desc: '大景帝都，中原大河与武成监', poem: '天街柳色常入梦，汴水烟华动春风。梁园天光影落日，醉裹貂裘向开封。' },
+    '襄州': { x: 45, y: 57, cap: '襄阳府', macro: '中原', desc: '汉水要冲，云海真武山与玉华集', poem: '茫茫高岭千云驻，巍巍秋风万木苏。玄冥何足画真武？以天为墨地为书。' },
+    '巴蜀': { x: 16, y: 65, cap: '锦官城', macro: '西南', desc: '剑门翠竹峡谷，青城剑派与唐门', poem: '瞿塘白帝梦瑶女，巴山蜀道困朱颜。翠竹黄花犹似梦，情关不渡剑门关。' },
+    '荆州': { x: 43, y: 80, cap: '江陵府', macro: '东南', desc: '洞庭烟波大泽，水陆州与聚贤围', poem: '楚地烟波蒸云梦，潇湘雁叫锁晴岚。何须渔樵送风月？一片江天绕远帆。' },
+    '九华': { x: 65, y: 72, cap: '池州府', macro: '东南', desc: '皖南灵秀山岳，池州九华、石佛禅钟与幽谷剑影', poem: '水榭藏锋山得意，孔雀离魂燕归来。敢与云台争秀色，妙雨莲华九重开。' },
+    '江南': { x: 78, y: 58, cap: '姑苏府', macro: '东南', desc: '太湖烟雨水乡，素月医庐与世家茶岭', poem: '淡淡炊烟窄窄桥，青青莲子熟菱角。点点流光醉浮灯，寸寸水墨怜芳草。' },
+    '杭州': { x: 84, y: 71, cap: '杭州城', macro: '东南', desc: '钱塘江湾大潮，衍圣书院与金雀画舫', poem: '千风不解杨柳态，明月看尽长堤媚。迤逦花港锁绣户，白鹭惊得烟波碎。' },
+    '东越': { x: 75, y: 86, cap: '福州府', macro: '东南', desc: '东南海疆群山，移花仙宫与宁海市舶', poem: '山青青，水盈盈，两岸翠袖绕闲云。寂寞芙蓉寻江岸，晚霞泼溅石榴裙。' },
+    '云滇': { x: 18, y: 87, cap: '大理府', macro: '西南', desc: '南疆云雾苍山，茶马古驿与古蛊秘传', poem: '毒火瘴烟何鲜妍，花海流萤抵万劫。焚断夕阳空山尽，枯树如灰鸦如血。' }
   };
 
   const ROAD_NETWORK = {
@@ -264,7 +267,7 @@
       }
     }
     return hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__ || {
-      时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰', 节气: '清明', 出生月: 3 },
+      时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰', 刻: 1, 节气: '清明', 出生月: 3 },
       所在: { 州: '襄州', 具体地点: '襄阳府·玉华集', 环境: '晨雾微凉' },
       主角: {
         姓名: '未录名姓', 性别: '男', 年龄: 18, 生死: '存活', 势力: '真武',
@@ -321,8 +324,9 @@
       if (typeof gv !== 'function' || typeof rv !== 'function') return;
       const v = (await gv({ type: 'chat' })) || {};
       const arr = Array.isArray(v.djqln_hud_pending_actions) ? v.djqln_hud_pending_actions.filter(Boolean) : [];
-      arr.push(clean);
-      v.djqln_hud_pending_actions = arr.slice(-5);
+      const id = hostWin.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      arr.push({ id, summary: clean });
+      v.djqln_hud_pending_actions = arr;
       await rv(v, { type: 'chat' });
     } catch (_) {}
   }
@@ -364,27 +368,39 @@
       overflow: visible;
       z-index: 2147483000;
       pointer-events: none;
+      color-scheme: light;
+      color-scheme: only light;
+      forced-color-adjust: none;
     }
     *, *::before, *::after { box-sizing: border-box; }
     button, input, select { font-family: inherit; }
     #djqln-hud-root, #djqln-dock-root {
-      --f-paper: #f6f2e8; --f-paper2: #eee7d7; --f-spine: #121d24; --f-spine2: #0d161c;
-      --f-ink: #1a242b; --f-soft: #4c5860; --f-mute: #7c858a;
-      --f-cel: #2f5e62; --f-cel-bg: rgba(47,94,98,.09);
-      --f-gold: #b8944f; --f-gold-l: rgba(184,148,79,.46);
-      --f-red: #a5342e; --f-red-bg: rgba(165,52,46,.10);
-      --f-line: rgba(26,36,43,.11);
-      --f-dock-bg: linear-gradient(180deg, #faf6ec 0%, #f1e9d8 100%);
-      --f-dock-veil: linear-gradient(90deg, rgba(250,246,236,.97) 0%, rgba(250,246,236,.90) 48%, rgba(246,239,224,.30) 76%, rgba(246,239,224,.10) 100%);
-      --f-dock-img-filter: none;
-      --f-dock-img-op: .82;
-      --f-dock-btn-bg: rgba(255,253,248,.82);
-      --f-dock-btn-hover: rgba(184,148,79,.22);
-      --f-dock-track: rgba(26,36,43,.12);
-      --f-dock-shadow: inset 0 1px 0 rgba(255,253,248,.92), inset 0 -1px 0 rgba(184,148,79,.22);
-      --f-orb-bg: linear-gradient(180deg, #faf6ec 0%, #efe6d4 100%);
-      --f-orb-ink: #1c262d;
-      --f-orb-sub: #7a6437;
+      /* 素宣 · 次世代（高定冷玉宣纸：底条/悬浮匣/八角栏全原生亮宣风，显式锁 only light 防手机浏览器深色反色） */
+      color-scheme: light;
+      color-scheme: only light;
+      forced-color-adjust: none;
+      --f-paper: #f7f4ec; --f-paper2: #efeadf; --f-panel: rgba(249,246,239,.96);
+      --f-spine: #10161b; --f-spine2: #0a0f13;
+      --f-ink: #162026; --f-soft: #38464e; --f-mute: #5d6a70;
+      --f-cel: #2a5b60; --f-cel-bg: rgba(42,91,96,.08);
+      --f-gold: #ad8a4b; --f-gold-l: rgba(173,138,75,.40); --f-gold-hi: #cfa962;
+      --f-red: #a9322c; --f-red-bg: rgba(169,50,44,.09);
+      --f-line: rgba(26,35,40,.11); --f-hair: rgba(173,138,75,.30);
+      --f-dock-bg: linear-gradient(180deg, rgba(250,248,242,.95) 0%, rgba(242,237,225,.98) 100%);
+      --f-dock-ink: #1a2328; --f-dock-soft: #4c5960; --f-dock-mute: #79848a;
+      --f-dock-realm: #8f6b2d; --f-dock-border: rgba(173,138,75,.42);
+      --f-dock-btn-bg: rgba(255,254,250,.72); --f-dock-btn-hover: rgba(173,138,75,.16);
+      --f-dock-btn-pri-bg: rgba(42,91,96,.10); --f-dock-btn-pri-ink: #225156;
+      --f-dock-seal-bg: rgba(169,50,44,.10); --f-dock-seal-ink: #a9322c;
+      --f-dock-rail: rgba(26,35,40,.16);
+      --f-dock-shadow: 0 -4px 18px rgba(22,32,38,.10), inset 0 1px 0 rgba(255,255,255,.92);
+      --f-orb-bg: linear-gradient(155deg, rgba(251,249,243,.95) 0%, rgba(241,235,221,.97) 100%);
+      --f-orb-ink: #1a2328; --f-orb-sub: #7f6434; --f-orb-badge: rgba(173,138,75,.14);
+      --f-fan-tag-bg: rgba(250,247,240,.92); --f-fan-tag-ink: #1a2328; --f-fan-tag-bd: rgba(173,138,75,.45);
+      --f-fan-oct-bg: linear-gradient(145deg, rgba(196,158,86,.92), rgba(154,126,76,.62) 55%, rgba(42,91,96,.72));
+      --f-stage-bg: radial-gradient(ellipse at 54% 48%, #182128 0%, #0e1419 56%, #090d10 100%);
+      --f-npc-stage-bg: radial-gradient(ellipse at 28% 44%, rgba(255,253,247,.98) 0%, #f7f4ec 58%, #efeadf 100%);
+      --f-npc-glow: radial-gradient(circle at 34% 48%, rgba(42,91,96,.08) 0%, rgba(173,138,75,.07) 44%, transparent 74%);
       --f-serif: "Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif;
       font-family: var(--f-serif); color: var(--f-ink);
       line-height: 1.5; -webkit-font-smoothing: antialiased;
@@ -393,123 +409,249 @@
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9998; pointer-events: none; overflow: visible;
     }
     #djqln-hud-root[data-tone="warm"], #djqln-dock-root[data-tone="warm"] {
-      --f-paper: #f3e7cc; --f-paper2: #eadab7;
-      --f-ink: #261d12; --f-soft: #4e3f2b; --f-mute: #7a6950;
+      /* 暖笺 · 经典原味古宣（全套温润仿古暖宣手卷质感） */
+      color-scheme: light;
+      color-scheme: only light;
+      forced-color-adjust: none;
+      --f-paper: #f3e7cc; --f-paper2: #eadab7; --f-panel: rgba(244,232,205,.96);
+      --f-ink: #22190f; --f-soft: #443523; --f-mute: #6b5a42;
       --f-cel: #2b575b; --f-cel-bg: rgba(43,87,91,.10);
-      --f-gold: #9d7738; --f-gold-l: rgba(157,119,56,.48);
+      --f-gold: #9d7738; --f-gold-l: rgba(157,119,56,.48); --f-gold-hi: #bd944d;
       --f-red: #9b2f2a; --f-red-bg: rgba(155,47,42,.11);
-      --f-line: rgba(38,29,18,.12);
-      --f-dock-bg: linear-gradient(180deg, #f4e8cd 0%, #e8d7b2 100%);
-      --f-dock-veil: linear-gradient(90deg, rgba(244,232,205,.97) 0%, rgba(244,232,205,.90) 48%, rgba(236,220,186,.32) 76%, rgba(236,220,186,.12) 100%);
-      --f-dock-img-filter: sepia(.24) contrast(1.03);
-      --f-dock-img-op: .80;
-      --f-dock-btn-bg: rgba(252,244,225,.84);
-      --f-dock-btn-hover: rgba(157,119,56,.22);
-      --f-dock-track: rgba(38,29,18,.13);
-      --f-dock-shadow: inset 0 1px 0 rgba(255,248,232,.84), inset 0 -1px 0 rgba(157,119,56,.24);
-      --f-orb-bg: linear-gradient(180deg, #f4e8cd 0%, #e7d5af 100%);
-      --f-orb-ink: #261d12;
-      --f-orb-sub: #7a5c28;
+      --f-line: rgba(38,29,18,.12); --f-hair: rgba(157,119,56,.36);
+      --f-dock-bg: linear-gradient(180deg, rgba(244,232,205,.96) 0%, rgba(232,216,180,.98) 100%);
+      --f-dock-ink: #261d12; --f-dock-soft: #594730; --f-dock-mute: #806c50;
+      --f-dock-realm: #875d22; --f-dock-border: rgba(157,119,56,.52);
+      --f-dock-btn-bg: rgba(252,244,224,.76); --f-dock-btn-hover: rgba(157,119,56,.20);
+      --f-dock-btn-pri-bg: rgba(155,47,42,.10); --f-dock-btn-pri-ink: #8c2824;
+      --f-dock-seal-bg: rgba(155,47,42,.12); --f-dock-seal-ink: #9b2f2a;
+      --f-dock-rail: rgba(38,29,18,.18);
+      --f-dock-shadow: 0 -4px 18px rgba(42,30,14,.14), inset 0 1px 0 rgba(255,248,230,.85);
+      --f-orb-bg: linear-gradient(155deg, rgba(246,234,207,.96) 0%, rgba(233,216,179,.98) 100%);
+      --f-orb-ink: #261d12; --f-orb-sub: #7a5822; --f-orb-badge: rgba(157,119,56,.16);
+      --f-fan-tag-bg: rgba(244,232,204,.94); --f-fan-tag-ink: #261d12; --f-fan-tag-bd: rgba(157,119,56,.52);
+      --f-fan-oct-bg: linear-gradient(145deg, rgba(186,142,68,.95), rgba(140,104,48,.68) 55%, rgba(43,87,91,.68));
+      --f-npc-stage-bg: radial-gradient(ellipse at 28% 44%, rgba(249,240,219,.98) 0%, #f3e7cc 58%, #eadab7 100%);
+      --f-npc-glow: radial-gradient(circle at 34% 48%, rgba(157,119,56,.12) 0%, rgba(155,47,42,.06) 44%, transparent 74%);
     }
     #djqln-hud-root[data-theme="dark"], #djqln-dock-root[data-theme="dark"],
     #djqln-hud-root[data-tone="night"], #djqln-dock-root[data-tone="night"] {
-      --f-paper: #151c22; --f-paper2: #1b242c; --f-spine: #0c1217; --f-spine2: #090e12;
-      --f-ink: #ebe4d6; --f-soft: #b8b2a6; --f-mute: #828d94;
-      --f-cel: #72b4b6; --f-cel-bg: rgba(114,180,182,.14);
-      --f-gold: #d2ae69; --f-gold-l: rgba(210,174,105,.38);
-      --f-red: #da6b63; --f-red-bg: rgba(218,107,99,.16);
-      --f-line: rgba(235,228,214,.11);
-      --f-dock-bg: linear-gradient(180deg, #182128 0%, #11181e 100%);
-      --f-dock-veil: linear-gradient(90deg, rgba(20,28,34,.96) 0%, rgba(20,28,34,.88) 48%, rgba(17,24,30,.42) 76%, rgba(17,24,30,.22) 100%);
-      --f-dock-img-filter: invert(.92) hue-rotate(180deg) brightness(.84) contrast(1.12);
-      --f-dock-img-op: .48;
-      --f-dock-btn-bg: rgba(255,255,255,.07);
-      --f-dock-btn-hover: rgba(210,174,105,.24);
-      --f-dock-track: rgba(255,255,255,.14);
-      --f-dock-shadow: inset 0 1px 0 rgba(210,174,105,.18), inset 0 -1px 0 rgba(0,0,0,.4);
-      --f-orb-bg: linear-gradient(180deg, #162028 0%, #0f171d 100%);
-      --f-orb-ink: #f4eddf;
-      --f-orb-sub: #c7ad78;
+      /* 玄墨 · 3A 黑金沉浸（100% 复刻概念图深玄墨琉璃金锋） */
+      color-scheme: dark;
+      forced-color-adjust: none;
+      --f-paper: #0d1216; --f-paper2: #131a20; --f-panel: rgba(13,18,22,.96);
+      --f-spine: #090d10; --f-spine2: #06090c;
+      --f-ink: #ede6d8; --f-soft: #b6b0a3; --f-mute: #7c878e;
+      --f-cel: #7bc2c4; --f-cel-bg: rgba(123,194,196,.12);
+      --f-gold: #d6b676; --f-gold-l: rgba(214,182,118,.34); --f-gold-hi: #f0d79e;
+      --f-red: #d45850; --f-red-bg: rgba(212,88,80,.15);
+      --f-line: rgba(237,230,216,.10); --f-hair: rgba(214,182,118,.26);
+      --f-dock-bg: linear-gradient(180deg, rgba(16,22,27,.95) 0%, rgba(9,13,17,.98) 100%);
+      --f-dock-ink: #efe8da; --f-dock-soft: #a6b0b5; --f-dock-mute: #727e85;
+      --f-dock-realm: #e2cfa4; --f-dock-border: rgba(214,182,118,.36);
+      --f-dock-btn-bg: rgba(255,255,255,.045); --f-dock-btn-hover: rgba(214,182,118,.18);
+      --f-dock-btn-pri-bg: rgba(214,182,118,.10); --f-dock-btn-pri-ink: #f0d79e;
+      --f-dock-seal-bg: rgba(120,26,22,.38); --f-dock-seal-ink: #de6f67;
+      --f-dock-rail: rgba(255,255,255,.16);
+      --f-dock-shadow: 0 -6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(214,182,118,.26);
+      --f-orb-bg: linear-gradient(155deg, rgba(16,23,29,.95) 0%, rgba(9,13,17,.98) 100%);
+      --f-orb-ink: #f3ecde; --f-orb-sub: #d6b676; --f-orb-badge: rgba(214,182,118,.12);
+      --f-fan-tag-bg: rgba(12,18,23,.82); --f-fan-tag-ink: #efe7d8; --f-fan-tag-bd: rgba(214,182,118,.32);
+      --f-fan-oct-bg: linear-gradient(145deg, rgba(242,218,162,.90), rgba(140,115,72,.52) 55%, rgba(123,194,196,.68));
+      --f-npc-stage-bg: radial-gradient(ellipse at 28% 44%, #172028 0%, #0d1216 56%, #080b0f 100%);
+      --f-npc-glow: radial-gradient(circle at 34% 48%, rgba(214,182,118,.12) 0%, rgba(123,194,196,.06) 44%, transparent 74%);
     }
 
-    /* Floating Orb (Desktop & Mobile Draggable, synced with Xuan/Warm/Night theme) */
+    /* 3A 悬墨菱形玉印挂坠（彻底告别胶囊条与纸箱图标：无底板双层冷金菱形玉印 + 竖排流年 + 青玉悬丝，三套皮肤原生适配） */
     .djh-orb {
       appearance: none; -webkit-appearance: none; margin: 0;
-      position: fixed; right: 16px; bottom: 108px; z-index: 2147483001; pointer-events: auto;
-      display: flex; align-items: center; gap: 9px;
-      padding: 4px 14px 4px 4px; border-radius: 999px !important;
-      background: var(--f-orb-bg); color: var(--f-orb-ink);
-      border: 1px solid var(--f-gold-l);
-      box-shadow: 0 8px 24px rgba(16,24,30,.22);
+      position: fixed; right: 18px; bottom: 112px; z-index: 2147483001; pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; gap: 0;
+      padding: 4px; border: none; border-radius: 0 !important;
+      background: transparent; color: var(--f-orb-ink);
       cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
-      transition: border-color .2s, box-shadow .2s, background .25s, color .25s;
+      transition: transform .2s ease;
     }
-    .djh-orb:hover { border-color: var(--f-gold); }
-    .djh-orb.dragging { cursor: grabbing; opacity: .92; box-shadow: 0 14px 34px rgba(10,16,22,.42); }
-    .djh-orb img { display: block; width: 36px; height: 36px; border-radius: 50% !important; object-fit: cover; border: 1px solid var(--f-gold-l); pointer-events: none; }
-    .djh-orb-txt { display: flex; flex-direction: column; text-align: left; line-height: 1.25; pointer-events: none; }
-    .djh-orb-t { font-size: 12.5px; letter-spacing: .18em; font-weight: 700; color: var(--f-orb-ink); }
-    .djh-orb-s { font-size: 10.5px; letter-spacing: .06em; color: var(--f-orb-sub); }
+    .djh-orb:hover { transform: translateY(-2px); }
+    .djh-orb.dragging { cursor: grabbing; opacity: .92; }
+    .djh-orb-seal {
+      position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .djh-orb-diamond {
+      position: absolute; inset: 4px; transform: rotate(45deg);
+      border: 1px solid var(--f-gold); background: var(--f-orb-bg);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(8,14,20,.26), inset 0 0 0 1px rgba(255,255,255,.10);
+      transition: border-color .22s, box-shadow .22s, background .25s;
+    }
+    .djh-orb-diamond-in {
+      position: absolute; inset: 9px; transform: rotate(45deg);
+      border: 1px solid var(--f-gold-l); pointer-events: none; opacity: .78;
+    }
+    .djh-orb:hover .djh-orb-diamond {
+      border-color: var(--f-gold-hi);
+      box-shadow: 0 10px 28px rgba(8,14,20,.34), 0 0 18px var(--f-gold-l);
+    }
+    .djh-orb-glyph {
+      position: relative; z-index: 2; font-size: 12.5px; font-weight: 600;
+      letter-spacing: .12em; text-indent: .12em; line-height: 1.15;
+      color: var(--f-orb-ink); pointer-events: none;
+      writing-mode: vertical-rl; text-orientation: upright;
+    }
+    .djh-orb-dot {
+      position: absolute; top: 7px; right: 7px; z-index: 3;
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--f-red); box-shadow: 0 0 7px var(--f-red); pointer-events: none;
+    }
+    .djh-orb-cord {
+      position: relative; width: 1px; height: 15px; margin-top: -1px; pointer-events: none;
+      background: linear-gradient(180deg, var(--f-gold) 0%, var(--f-cel) 100%); opacity: .82;
+    }
+    .djh-orb-cord::after {
+      content: ""; position: absolute; left: 50%; bottom: -2px; width: 5px; height: 5px; border-radius: 50%;
+      transform: translateX(-50%); background: var(--f-cel); border: 1px solid var(--f-gold-l);
+    }
+    .djh-orb-tip {
+      position: absolute; right: calc(100% + 10px); top: 12px; transform: translateX(6px);
+      padding: 4px 11px; border-radius: 2px; white-space: nowrap; pointer-events: none;
+      background: var(--f-fan-tag-bg); color: var(--f-fan-tag-ink);
+      border: 1px solid var(--f-fan-tag-bd); backdrop-filter: blur(8px);
+      font-size: 11px; letter-spacing: .1em; opacity: 0;
+      box-shadow: 0 6px 18px rgba(8,14,20,.20); transition: opacity .18s ease, transform .18s ease;
+    }
+    .djh-orb:hover .djh-orb-tip { opacity: 1; transform: translateX(0); }
+    #djqln-hud-root.is-compact .djh-orb-seal { width: 44px; height: 44px; }
+    #djqln-hud-root.is-compact .djh-orb-glyph { font-size: 11px; }
+    #djqln-hud-root.is-compact .djh-orb-cord { height: 11px; }
+    #djqln-hud-root.is-compact .djh-orb-tip { display: none; }
 
-    /* Folio Shell (Dragon-Raja pixel-locked geometry via visualViewport; zero %/vw collapse) */
+    /* ── 流年匣全画幅一体式画布（彻底去掉旧侧边书脊，1:1 对标 3A 水墨飞白全幅布局）── */
     .djh-back {
       position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(10,16,22,.56);
-      backdrop-filter: blur(4px); z-index: 2147483002; display: none;
-      align-items: center; justify-content: center; padding: 14px;
+      background: rgba(5,9,13,.76);
+      backdrop-filter: blur(10px); z-index: 2147483002; display: none;
+      align-items: center; justify-content: center; padding: 16px;
       pointer-events: auto; overflow: hidden;
     }
     .djh-back.open { display: flex; }
     .djh-folio {
-      width: 960px; max-width: 100%;
+      position: relative;
+      width: 1120px; max-width: 100%;
       height: 700px; max-height: 100%;
       background: var(--f-paper); border: 1px solid var(--f-gold-l);
-      border-radius: 10px !important; overflow: hidden;
-      display: grid; grid-template-columns: 168px minmax(0, 1fr);
-      box-shadow: 0 28px 72px rgba(6,12,18,.48);
-      flex-shrink: 0;
+      border-radius: 3px !important; overflow: hidden;
+      display: flex; flex-direction: column;
+      isolation: isolate;
+      color-scheme: inherit;
+      forced-color-adjust: none;
+      box-shadow: 0 36px 96px rgba(2,6,10,.68), inset 0 0 0 1px rgba(214,182,118,.12);
+      flex-shrink: 0; color: var(--f-ink);
+    }
+    .djh-folio::before, .djh-folio::after {
+      content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 12;
+      border-color: var(--f-gold); border-style: solid; opacity: .72;
+    }
+    .djh-folio::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+    .djh-folio::after { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
+
+    /* 全幅水墨飞白双主题底图（玄墨黑金 / 素宣青墨 / 暖笺柔古；亮宣以 multiply 融纸防反色白底白字） */
+    .djh-folio-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 54% 50%;
+      pointer-events: none; z-index: 0; transition: opacity .3s ease, filter .3s ease;
+    }
+    .djh-folio-bg.is-dark { opacity: 0; mix-blend-mode: normal; }
+    .djh-folio-bg.is-xuan { opacity: .76; mix-blend-mode: multiply; }
+    #djqln-hud-root[data-tone="warm"] .djh-folio-bg.is-xuan { filter: sepia(.14) saturate(.94) brightness(.99); opacity: .74; mix-blend-mode: multiply; }
+    #djqln-hud-root[data-theme="dark"] .djh-folio-bg.is-dark { opacity: .96; }
+    #djqln-hud-root[data-theme="dark"] .djh-folio-bg.is-xuan { opacity: 0; }
+    .djh-folio-veil {
+      position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: radial-gradient(ellipse at 52% 48%, rgba(248,245,238,.12) 0%, rgba(247,244,236,.44) 72%, rgba(244,239,229,.72) 100%);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-folio-veil {
+      background: radial-gradient(ellipse at 52% 48%, rgba(243,231,204,.14) 0%, rgba(240,226,196,.48) 72%, rgba(234,218,183,.78) 100%);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-folio-veil {
+      background: radial-gradient(ellipse at 54% 48%, rgba(10,14,18,.04) 0%, rgba(8,12,16,.38) 70%, rgba(6,9,13,.76) 100%);
     }
 
-    /* Left Book Spine */
-    .djh-spine {
-      min-width: 0; max-width: 100%;
-      background: linear-gradient(180deg, var(--f-spine) 0%, var(--f-spine2) 100%);
-      color: #e9e2d4; display: flex; flex-direction: column; justify-content: space-between;
-      border-right: 1px solid rgba(184,148,79,.22); padding: 22px 0 16px;
+    /* 极简单行顶栏（1:1 对标图 2 顶部） */
+    .djh-f-top {
+      position: relative; z-index: 6; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 15px 28px 12px;
+      background: rgba(247,244,236,.52); backdrop-filter: blur(4px);
+      border-bottom: 1px solid var(--f-hair);
     }
-    .djh-sp-top { padding: 0 18px 18px; border-bottom: 1px solid rgba(255,255,255,.07); text-align: center; }
-    .djh-sp-top img { display: inline-block; width: 44px; height: 44px; border-radius: 50% !important; object-fit: cover; border: 1px solid rgba(194,158,89,.55); margin-bottom: 8px; }
-    .djh-sp-name { font-size: 16px; letter-spacing: .24em; font-weight: 600; color: #f4eddf; padding-left: .24em; }
-    .djh-sp-date { font-size: 11px; letter-spacing: .08em; color: rgba(214,182,118,.82); margin-top: 5px; line-height: 1.5; }
-
-    .djh-nav { display: flex; flex-direction: column; padding: 12px 0; gap: 2px; flex: 1; }
-    .djh-nav-btn {
-      cursor: pointer; border: none; background: transparent; text-align: left;
-      padding: 11px 20px; color: rgba(233,226,212,.58); font-family: var(--f-serif);
-      font-size: 13px; letter-spacing: .16em; display: flex; align-items: center; gap: 10px;
-      border-left: 2.5px solid transparent; transition: all .18s;
+    #djqln-hud-root[data-tone="warm"] .djh-f-top { background: rgba(243,231,204,.56); }
+    #djqln-hud-root[data-theme="dark"] .djh-f-top { background: rgba(10,14,19,.46); }
+    .djh-f-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .djh-f-brand-title {
+      font-size: 13.5px; letter-spacing: .24em; font-weight: 600; color: var(--f-ink);
+      padding-bottom: 3px; border-bottom: 1.5px solid var(--f-gold);
     }
-    .djh-nav-btn i { font-style: normal; font-size: 11px; color: rgba(194,158,89,.65); }
-    .djh-nav-btn:hover { color: #f4eddf; background: rgba(255,255,255,.03); }
-    .djh-nav-btn.active {
-      color: #faf5ea; border-left-color: #c94e47;
-      background: rgba(201,78,71,.12); font-weight: 600;
-    }
-    .djh-nav-btn.active i { color: #e2827a; }
-
+    .djh-f-brand-sep { width: 1px; height: 13px; background: var(--f-hair); }
+    .djh-f-brand-sub { font-size: 13px; letter-spacing: .18em; color: var(--f-soft); white-space: nowrap; }
+    .djh-f-brand-date { font-size: 11px; letter-spacing: .1em; color: var(--f-mute); margin-left: 4px; white-space: nowrap; }
     .djh-sp-foot {
-      padding: 12px 16px 0; border-top: 1px solid rgba(255,255,255,.07);
-      display: flex; justify-content: space-between; gap: 6px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
     }
     .djh-sp-act {
-      cursor: pointer; border: none; background: transparent;
-      color: rgba(233,226,212,.55); font-family: var(--f-serif);
-      font-size: 11.5px; letter-spacing: .1em; padding: 4px 6px;
+      appearance: none; cursor: pointer; border: 1px solid var(--f-hair); background: transparent;
+      color: var(--f-soft); font-family: var(--f-serif); border-radius: 2px;
+      font-size: 11.5px; letter-spacing: .14em; padding: 4px 10px; transition: all .16s; white-space: nowrap;
     }
-    .djh-sp-act:hover { color: #f2d59b; }
+    .djh-sp-act:hover { color: var(--f-ink); border-color: var(--f-gold); background: rgba(214,182,118,.10); }
 
-    /* Right Spacious Paper Canvas */
-    .djh-main { min-width: 0; max-width: 100%; overflow-y: auto; overflow-x: hidden; padding: 28px 34px 32px; background: var(--f-paper); }
+    /* 全幅舞台体：左侧透明悬浮竖轨 + 右侧无边界主画布 */
+    .djh-f-stage {
+      position: relative; z-index: 4; flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 112px minmax(0, 1fr); overflow: hidden;
+    }
+    .djh-spine {
+      min-width: 0; background: transparent; display: flex; flex-direction: column;
+      justify-content: center; padding: 20px 0 36px 26px; position: relative;
+    }
+    .djh-nav { display: flex; flex-direction: column; gap: 14px; position: relative; }
+    .djh-nav::before {
+      content: ""; position: absolute; left: 2px; top: -28px; bottom: -28px; width: 1px;
+      background: linear-gradient(180deg, transparent 0%, var(--f-hair) 18%, var(--f-hair) 82%, transparent 100%);
+      pointer-events: none;
+    }
+    .djh-nav-btn {
+      position: relative; cursor: pointer; border: none; background: transparent; text-align: left;
+      padding: 8px 10px 8px 18px; color: var(--f-mute); font-family: var(--f-serif);
+      font-size: 14.5px; letter-spacing: .24em; display: flex; align-items: center; gap: 6px;
+      transition: all .2s ease;
+    }
+    .djh-nav-btn::before {
+      content: ""; position: absolute; left: -1px; top: 50%; width: 6px; height: 6px;
+      transform: translateY(-50%) rotate(45deg);
+      background: var(--f-paper); border: 1px solid var(--f-gold-l); transition: all .2s ease;
+    }
+    .djh-nav-btn:hover { color: var(--f-ink); }
+    .djh-nav-btn.active {
+      color: var(--f-ink); font-weight: 600;
+      background: linear-gradient(90deg, rgba(214,182,118,.16) 0%, rgba(214,182,118,.02) 78%, transparent 100%);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-nav-btn.active { color: #f6e3b6; }
+    .djh-nav-btn.active::before {
+      width: 8px; height: 8px; left: -2px;
+      background: var(--f-gold); border-color: var(--f-gold-hi);
+      box-shadow: 0 0 10px var(--f-gold-l);
+    }
+    .djh-nav-btn.active::after {
+      content: ""; width: 5px; height: 5px; border-radius: 50%; margin-left: 1px;
+      background: var(--f-red); box-shadow: 0 0 8px var(--f-red);
+    }
+
+    /* 主画布区域（完全透明承接水墨底图） */
+    .djh-main {
+      min-width: 0; max-width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden;
+      padding: 18px 34px 26px 14px; background: transparent;
+      display: flex; flex-direction: column;
+    }
     .djh-page-head {
       display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
       padding-bottom: 14px; border-bottom: 1px solid var(--f-line); margin-bottom: 22px;
@@ -537,19 +679,140 @@
     .djh-stat-v.red { color: var(--f-red); }
     .djh-stat-v.cel { color: var(--f-cel); }
 
+    /* 3A Flowing Ink Vital Bars (Red Ink HP / Gold-Cyan Qi) & Breakthrough Triad Slips */
     .djh-vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 18px; }
-    .djh-v-lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--f-soft); margin-bottom: 6px; letter-spacing: .1em; }
-    .djh-v-track { height: 5px; background: var(--f-line); overflow: hidden; }
-    .djh-v-fill { height: 100%; transition: width .35s ease; }
-    .djh-v-fill.hp { background: linear-gradient(90deg, #8e241f, #c44c44); }
-    .djh-v-fill.qi { background: linear-gradient(90deg, #275357, #599ea0); }
-    .djh-v-fill.gold { background: linear-gradient(90deg, #9d7937, #d2ae69); }
+    .djh-v-lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--f-soft); margin-bottom: 5px; letter-spacing: .14em; }
+    .djh-v-lbl span:last-child { font-variant-numeric: tabular-nums; color: var(--f-ink); font-weight: 600; font-size: 11.5px; }
+    .djh-v-track { position: relative; height: 8px; background: transparent; overflow: visible; display: flex; align-items: center; }
+    .djh-v-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--f-line); transform: translateY(-50%); }
+    .djh-v-fill { position: relative; height: 3px; border-radius: 99px; transition: width .35s ease; }
+    .djh-v-fill::after { content: ""; position: absolute; right: -2px; top: 50%; width: 6px; height: 6px; border-radius: 50%; transform: translateY(-50%); }
+    .djh-v-fill.hp { background: linear-gradient(90deg, rgba(142,36,31,.42) 0%, #c8423a 68%, #ff7a6b 100%); box-shadow: 0 0 10px rgba(212,72,62,.52); }
+    .djh-v-fill.hp::after { background: #ffb0a4; box-shadow: 0 0 8px #ff6d5e; }
+    .djh-v-fill.qi { background: linear-gradient(90deg, rgba(214,182,118,.88) 0%, #7ec9cb 62%, #479ea3 100%); box-shadow: 0 0 10px rgba(123,194,196,.48); }
+    .djh-v-fill.qi::after { background: #d6f5f6; box-shadow: 0 0 8px #7bc2c4; }
+    .djh-v-fill.gold { background: linear-gradient(90deg, rgba(184,148,79,.45) 0%, #d6b676 75%, #f5dfb0 100%); box-shadow: 0 0 8px rgba(214,182,118,.45); }
+    .djh-v-fill.gold::after { background: #f8e8c2; box-shadow: 0 0 8px #d6b676; }
+
+    /* Breakthrough 3-Lock Slips (Aligned with v1.1.6 3-task substage progression) */
+    .djh-bt-triad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 16px; }
+    .djh-bt-slip {
+      position: relative; padding: 13px 14px 12px; border: 1px solid var(--f-line);
+      background: linear-gradient(180deg, rgba(214,182,118,.04) 0%, transparent 100%);
+      display: flex; flex-direction: column; gap: 7px; transition: border-color .2s;
+    }
+    .djh-bt-slip.done { border-color: var(--f-gold-l); background: linear-gradient(180deg, rgba(214,182,118,.11) 0%, rgba(214,182,118,.02) 100%); }
+    .djh-bt-slip-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .djh-bt-type { font-size: 13px; font-weight: 600; letter-spacing: .2em; color: var(--f-ink); }
+    .djh-bt-seal {
+      font-size: 10.5px; letter-spacing: .16em; text-indent: .16em; padding: 1px 6px;
+      border: 1px solid var(--f-line); color: var(--f-mute); border-radius: 2px;
+    }
+    .djh-bt-slip.done .djh-bt-seal { border-color: var(--f-red); color: var(--f-red); background: var(--f-red-bg); font-weight: 600; }
+    .djh-bt-desc { font-size: 12px; color: var(--f-soft); line-height: 1.7; }
+    #djqln-hud-root.is-compact .djh-bt-triad, #djqln-hud-root.is-narrow .djh-bt-triad { grid-template-columns: 1fr; }
+
+    /* ── 流年匣 · 研武全画幅星轨舞台（透明铺在真实水墨飞白底图上，三套皮肤全适配）── */
+    .djh-star-stage {
+      position: relative; flex: 1; min-height: 520px; display: flex; flex-direction: column;
+      justify-content: space-between; background: transparent; border: none; padding: 2px 0 4px;
+    }
+    .djh-star-bar {
+      position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 14px; padding-bottom: 10px;
+    }
+    .djh-art-tabs { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .djh-art-pill {
+      appearance: none; cursor: pointer; padding: 3px 2px 5px; border: none; border-bottom: 1.5px solid transparent;
+      background: transparent; color: var(--f-mute); font-family: var(--f-serif);
+      font-size: 13px; letter-spacing: .12em; transition: all .18s;
+    }
+    .djh-art-pill:hover { color: var(--f-ink); }
+    .djh-art-pill.on {
+      color: var(--f-ink); border-bottom-color: var(--f-gold); font-weight: 600;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-art-pill.on { color: #f6e1b2; }
+    .djh-wuji-meter { display: inline-flex; align-items: center; gap: 14px; font-size: 12px; color: var(--f-soft); letter-spacing: .1em; }
+    .djh-wuji-num { color: var(--f-gold); font-weight: 700; font-size: 15px; }
+    #djqln-hud-root[data-theme="dark"] .djh-wuji-num { color: #f4d898; }
+    .djh-pity-dots { display: inline-flex; align-items: center; gap: 4px; }
+    .djh-pity-dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--f-cel); background: transparent; opacity: .55; }
+    .djh-pity-dot.on { background: var(--f-cel); opacity: 1; box-shadow: 0 0 6px var(--f-cel); }
+
+    .djh-star-canvas {
+      position: relative; flex: 1; min-height: 410px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .djh-star-meta {
+      position: absolute; top: 14px; left: 8px; z-index: 4;
+      border-left: 1.5px solid var(--f-gold-l); padding-left: 12px;
+      font-size: 12px; line-height: 1.9; color: var(--f-soft); letter-spacing: .1em; pointer-events: none;
+    }
+    .djh-star-meta b { color: var(--f-ink); font-weight: 600; }
+    #djqln-hud-root[data-theme="dark"] .djh-star-meta b { color: #f4e6c8; }
+    .djh-star-svg { width: 100%; height: 340px; display: block; overflow: visible; margin: auto 0; }
+    .djh-star-bottom {
+      position: relative; z-index: 5; display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-top: auto;
+    }
+    .djh-star-foot-note {
+      display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--f-soft); letter-spacing: .08em;
+    }
+    .djh-star-card {
+      width: min(350px, 100%); padding: 15px 18px 14px; border-radius: 2px;
+      border: 1px solid var(--f-hair);
+      background: rgba(248,245,238,.78); backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(16,24,30,.12);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-star-card { background: rgba(242,229,200,.82); }
+    #djqln-hud-root[data-theme="dark"] .djh-star-card {
+      background: rgba(12,17,22,.78); border-color: rgba(214,182,118,.26);
+      box-shadow: 0 14px 36px rgba(0,0,0,.52);
+    }
+    .djh-star-card h4 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: .18em; color: var(--f-ink); }
+    .djh-star-card p { margin: 0; font-size: 12px; line-height: 1.72; color: var(--f-soft); }
+    .djh-star-card-acts { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .djh-seal-action {
+      appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+      padding: 6px 14px 6px 8px; border: 1px solid rgba(186,62,56,.68);
+      background: var(--f-red-bg); color: var(--f-ink); font-family: var(--f-serif);
+      border-radius: 2px; transition: all .2s;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-seal-action {
+      background: linear-gradient(135deg, rgba(169,50,44,.26) 0%, rgba(24,12,12,.86) 100%);
+      color: #f6e9d5;
+    }
+    .djh-seal-action:hover:not(:disabled) { border-color: var(--f-red); box-shadow: 0 0 18px rgba(212,88,80,.32); transform: translateY(-1px); }
+    .djh-seal-action:disabled { opacity: .44; cursor: not-allowed; border-color: var(--f-line); background: transparent; }
+    .djh-seal-chop {
+      display: inline-grid; grid-template-columns: 1fr 1fr; place-items: center;
+      width: 32px; height: 32px; border: 1.3px solid var(--f-red); border-radius: 2px;
+      color: var(--f-red); font-size: 10.5px; line-height: 1.02; font-weight: 700;
+      box-shadow: inset 0 0 0 1px rgba(186,62,56,.22);
+    }
+    .djh-seal-action-txt { display: flex; flex-direction: column; text-align: left; gap: 1px; }
+    .djh-seal-action-txt strong { font-size: 13px; letter-spacing: .16em; }
+    .djh-seal-action-txt span { font-size: 10.5px; letter-spacing: .08em; color: var(--f-gold); }
+    .djh-craft-panel {
+      position: relative; z-index: 6; margin-top: 12px; padding: 14px 18px;
+      border: 1px solid var(--f-hair); border-radius: 3px;
+      background: rgba(248,245,238,.88); backdrop-filter: blur(10px);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-craft-panel { background: rgba(243,231,204,.90); }
+    #djqln-hud-root[data-theme="dark"] .djh-craft-panel { background: rgba(13,18,24,.90); }
+    #djqln-hud-root.is-compact .djh-star-meta { position: static; margin-bottom: 6px; }
+    #djqln-hud-root.is-compact .djh-star-svg { height: 220px; }
+    #djqln-hud-root.is-compact .djh-star-card { width: 100%; }
 
     .djh-row {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 11px 0; border-bottom: 1px solid var(--f-line); font-size: 13px;
     }
     .djh-row:last-child { border-bottom: none; }
+    .djh-sched-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .djh-sched-sub { font-size: 11.5px; color: var(--f-mute); letter-spacing: .06em; }
+    .djh-sched-tip { font-size: 11.5px; color: var(--f-mute); line-height: 1.7; margin: -4px 0 6px; }
     .djh-chop {
       display: inline-block; font-size: 11px; padding: 1px 7px;
       border: 1px solid var(--f-red); color: var(--f-red); border-radius: 2px;
@@ -569,12 +832,17 @@
     .djh-btn.red:hover { filter: brightness(1.08); }
     .djh-btn:disabled { opacity: .4; cursor: not-allowed; }
 
+    /* 题签式批注：无底色、无色块；行首一枚小印签 + 正文，行间以细线相隔 */
     .djh-note-bar {
-      padding: 11px 15px; border-left: 2.5px solid var(--f-cel);
-      background: var(--f-cel-bg); font-size: 12.5px; line-height: 1.75;
-      color: var(--f-soft); margin: 12px 0;
+      padding: 11px 0; border: none; border-bottom: 1px solid var(--f-line); background: none;
+      font-size: 12.5px; line-height: 1.9; color: var(--f-soft); margin: 0;
     }
-    .djh-note-bar.red { border-left-color: var(--f-red); background: var(--f-red-bg); }
+    .djh-note-bar > strong:first-child {
+      display: inline-block; margin-right: 10px; padding: 0 7px; line-height: 1.55;
+      font-size: 11px; font-weight: 600; letter-spacing: .2em; text-indent: .2em;
+      color: var(--f-cel); border: 1px solid currentColor; border-radius: 2px; vertical-align: 1px;
+    }
+    .djh-note-bar.red > strong:first-child { color: var(--f-red); }
 
     /* Almanac */
     .djh-filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
@@ -587,7 +855,7 @@
     .djh-month-head.now b { color: var(--f-red); }
     .djh-cal-item {
       display: grid; grid-template-columns: 118px 1fr auto; gap: 12px;
-      padding: 9px 0; border-bottom: 1px dashed var(--f-line); font-size: 12.5px; align-items: baseline;
+      padding: 9px 0; border-bottom: 1px solid var(--f-line); font-size: 12.5px; align-items: baseline;
     }
     .djh-cal-date { color: var(--f-cel); font-size: 12px; letter-spacing: .04em; }
     .djh-cal-desc { color: var(--f-soft); font-size: 12px; margin-top: 3px; line-height: 1.6; }
@@ -602,25 +870,44 @@
     .djh-npc-item.open { grid-column: 1 / -1; border-color: var(--f-gold-l); background: var(--f-paper2); }
     .djh-npc-head { cursor: pointer; user-select: none; }
     .djh-npc-toggle { font-size: 11px; color: var(--f-cel); letter-spacing: .1em; margin-left: 8px; }
+    .djh-npc-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .djh-npc-act { font: inherit; font-size: 11px; letter-spacing: .06em; padding: 3px 9px; min-height: 28px; cursor: pointer; color: var(--f-soft); background: transparent; border: 1px solid var(--f-gold-l); border-radius: 3px; }
+    .djh-npc-act:hover:not(:disabled) { color: var(--f-ink); border-color: var(--f-cel); }
+    .djh-npc-act:disabled { opacity: .35; cursor: default; }
+    .djh-npc-act.danger { margin-left: auto; color: var(--f-red); }
+    .djh-npc-act.danger.armed { background: var(--f-red); color: #fff; border-color: var(--f-red); }
     .djh-npc-detail {
-      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--f-gold-l);
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--f-line);
       display: flex; flex-direction: column; gap: 10px; font-size: 12.5px;
     }
     .djh-npc-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 16px; }
     .djh-npc-kv { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; border-left: 2px solid var(--f-gold-l); background: var(--f-paper); }
     .djh-npc-kv span { font-size: 10.5px; color: var(--f-mute); letter-spacing: .14em; }
     .djh-npc-kv b { font-size: 12.5px; font-weight: 600; color: var(--f-ink); line-height: 1.5; }
-    .djh-thought-box {
-      padding: 10px 13px; border-radius: 5px; border: 1px dashed var(--f-cel);
-      background: var(--f-cel-bg);
+    .djh-thought-box { padding: 10px 0 0; border-top: 1px solid var(--f-line); }
+    .djh-th-lbl { display: inline-flex; align-items: center; gap: 10px; }
+    .djh-th-seal {
+      font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .2em; text-indent: .2em;
+      padding: 0 6px; line-height: 1.5; border: 1px solid var(--f-mute); border-radius: 2px; color: var(--f-mute);
+      transition: color .18s, border-color .18s;
     }
+    .djh-thought-btn:hover .djh-th-seal, .djh-thought-btn.open .djh-th-seal { color: var(--f-red); border-color: var(--f-red); }
+    .djh-th-act { display: inline-flex; align-items: center; gap: 7px; letter-spacing: .2em; }
+    .djh-th-act::after {
+      content: ""; width: 5px; height: 5px; margin-top: -3px;
+      border-right: 1.3px solid currentColor; border-bottom: 1.3px solid currentColor; transform: rotate(45deg);
+      transition: transform .2s, margin .2s;
+    }
+    .djh-thought-btn.open .djh-th-act::after { transform: rotate(225deg); margin-top: 3px; }
     .djh-thought-btn {
       appearance: none; cursor: pointer; width: 100%; text-align: left; border: none;
-      background: transparent; color: var(--f-cel); font-family: var(--f-serif);
+      background: transparent; color: var(--f-mute); font-family: var(--f-serif);
       font-size: 12px; letter-spacing: .14em; display: flex; align-items: center; justify-content: space-between; padding: 2px 0;
+      transition: color .18s;
     }
+    .djh-thought-btn:hover { color: var(--f-cel); }
     .djh-thought-txt {
-      margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--f-line);
+      margin-top: 6px; padding: 6px 2px 2px; letter-spacing: .04em;
       font-family: "LXGW WenKai Screen","LXGW WenKai","STKaiti","KaiTi",serif;
       font-size: 13px; line-height: 1.75; color: var(--f-ink);
     }
@@ -676,26 +963,322 @@
       .djh-npc-meta-grid { grid-template-columns: 1fr; }
     }
 
-    /* Map */
+    /* Map (flex-shrink:0 彻底杜绝被 flexbox 压扁；去框融合淡墨宋画 + 宣纸直书州名) */
     .djh-map-stage {
-      position: relative; width: 100%; aspect-ratio: 16 / 9;
-      overflow: hidden; border: 1px solid var(--f-gold-l);
-      background: #ece1c6; margin-bottom: 16px;
+      position: relative; flex-shrink: 0; width: 100%; aspect-ratio: 16 / 9; min-height: 360px;
+      overflow: hidden; border: none; border-radius: 6px;
+      background: transparent; margin-bottom: 18px;
+      box-shadow: none;
     }
-    .djh-map-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .94; }
-    #djqln-hud-root[data-theme="dark"] .djh-map-bg { filter: brightness(.5) contrast(1.08); }
-    .djh-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .djh-map-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .95;
+      transition: filter .25s ease;
+      -webkit-mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 78%, rgba(0,0,0,.62) 92%, transparent 100%);
+      mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 78%, rgba(0,0,0,.62) 92%, transparent 100%);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-map-bg { filter: sepia(.22) contrast(1.03); }
+    #djqln-hud-root[data-theme="dark"] .djh-map-bg { filter: invert(.90) hue-rotate(180deg) brightness(.84) contrast(1.08); }
     .djh-pin {
       position: absolute; transform: translate(-50%,-50%);
-      cursor: pointer; border: 1px solid var(--f-gold);
-      background: rgba(248,244,234,.92); color: #1a242b;
-      padding: 2px 8px; border-radius: 2px; font-family: var(--f-serif);
-      font-size: 11.5px; font-weight: 600; letter-spacing: .1em;
-      box-shadow: 0 3px 10px rgba(0,0,0,.16); transition: all .16s; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+      appearance: none; -webkit-appearance: none; cursor: pointer;
+      background: transparent; border: none; border-radius: 0; box-shadow: none; outline: none;
+      padding: 4px 6px; margin: 0; white-space: nowrap;
+      font-family: "ZCOOL XiaoWei","LXGW WenKai Screen","STKaiti","KaiTi","Noto Serif SC",serif;
+      font-size: 16px; font-weight: 600; letter-spacing: .24em; line-height: 1.25;
+      color: #1c262c;
+      text-shadow: 0 0 8px rgba(247,244,236,.96), 0 0 16px rgba(247,244,236,.88), 0 1px 2px rgba(247,244,236,.94);
+      transition: color .18s ease, transform .18s ease, text-shadow .18s ease;
     }
-    .djh-pin:hover { border-color: #2f5e62; transform: translate(-50%,-54%); }
-    .djh-pin.here { background: #a5342e; color: #fff8ef; border-color: #ecd095; box-shadow: 0 0 0 4px rgba(165,52,46,.28); }
-    .djh-pin.sel { background: #2f5e62; color: #f6f3eb; border-color: #2f5e62; }
+    #djqln-hud-root[data-tone="warm"] .djh-pin {
+      color: #2b2013;
+      text-shadow: 0 0 8px rgba(243,231,204,.96), 0 0 16px rgba(243,231,204,.88), 0 1px 2px rgba(243,231,204,.94);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-pin {
+      color: #e8dec9;
+      text-shadow: 0 0 9px rgba(10,14,18,.96), 0 0 18px rgba(10,14,18,.88), 0 1px 2px rgba(0,0,0,.95);
+    }
+    .djh-pin:hover { color: var(--f-cel); transform: translate(-50%,-55%) scale(1.06); }
+    #djqln-hud-root[data-tone="warm"] .djh-pin:hover { color: #7a5620; }
+    #djqln-hud-root[data-theme="dark"] .djh-pin:hover { color: #f0d79e; }
+    .djh-pin.here,
+    .djh-pin.here:hover {
+      color: #a9322c; background: transparent; border: none; box-shadow: none;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-pin.here,
+    #djqln-hud-root[data-theme="dark"] .djh-pin.here:hover { color: #e0635a; }
+    .djh-pin-dot {
+      display: inline-block; flex-shrink: 0;
+      width: 6px; height: 6px;
+      background: #a9322c;
+      transform: rotate(45deg);
+      box-shadow: 0 0 0 2.5px rgba(247,244,236,.78), 0 0 8px rgba(169,50,44,.42);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-pin-dot {
+      box-shadow: 0 0 0 2.5px rgba(243,231,204,.82), 0 0 8px rgba(169,50,44,.42);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-pin-dot {
+      background: #e0635a;
+      box-shadow: 0 0 0 2.5px rgba(13,18,22,.82), 0 0 10px rgba(224,99,90,.55);
+    }
+    .djh-pin.sel,
+    .djh-pin.sel:hover {
+      color: #215358; background: transparent; border: none; box-shadow: none;
+    }
+    .djh-pin.sel::after {
+      content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 1.5px; pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, #215358 22%, var(--f-gold) 50%, #215358 78%, transparent 100%);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-pin.sel,
+    #djqln-hud-root[data-tone="warm"] .djh-pin.sel:hover { color: #215358; }
+    #djqln-hud-root[data-theme="dark"] .djh-pin.sel,
+    #djqln-hud-root[data-theme="dark"] .djh-pin.sel:hover { color: #8ad3d5; }
+    #djqln-hud-root[data-theme="dark"] .djh-pin.sel::after {
+      background: linear-gradient(90deg, transparent 0%, #8ad3d5 22%, #e6c684 50%, #8ad3d5 78%, transparent 100%);
+    }
+    .djh-pin-bdg { font-size: 10px; letter-spacing: .08em; color: var(--f-red); font-weight: 600; }
+
+    /* ── 独立创招页（三途分仪：立招 / 束劲 / 证经 · 三主题全适配）── */
+    .djh-craft-pillars {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 18px;
+    }
+    .djh-pillar-btn {
+      position: relative; appearance: none; cursor: pointer; text-align: left;
+      padding: 13px 15px 12px; border-radius: 3px; border: 1px solid var(--f-line);
+      background: rgba(248,245,238,.52); backdrop-filter: blur(8px);
+      color: var(--f-ink); font-family: var(--f-serif);
+      display: flex; align-items: flex-start; gap: 12px; transition: all .2s ease; overflow: hidden;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-pillar-btn { background: rgba(243,231,204,.58); }
+    #djqln-hud-root[data-theme="dark"] .djh-pillar-btn { background: rgba(14,19,25,.64); border-color: rgba(214,182,118,.18); }
+    .djh-pillar-btn::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; opacity: 0; transition: opacity .2s;
+      background: linear-gradient(90deg, transparent, var(--f-gold), transparent);
+    }
+    .djh-pillar-btn:hover { border-color: var(--f-gold-l); transform: translateY(-1px); }
+    .djh-pillar-btn.on { border-color: var(--f-gold); background: rgba(214,182,118,.14); box-shadow: 0 8px 24px rgba(16,24,30,.08); }
+    #djqln-hud-root[data-theme="dark"] .djh-pillar-btn.on { background: linear-gradient(150deg, rgba(214,182,118,.18) 0%, rgba(14,19,25,.88) 100%); box-shadow: 0 10px 28px rgba(0,0,0,.42); }
+    .djh-pillar-btn.on::after { opacity: 1; }
+    .djh-pillar-btn.yj.on { border-color: var(--f-cel); }
+    .djh-pillar-btn.yj.on::after { background: linear-gradient(90deg, transparent, var(--f-cel), transparent); }
+    .djh-pillar-btn.xj.on { border-color: var(--f-red); }
+    .djh-pillar-btn.xj.on::after { background: linear-gradient(90deg, transparent, var(--f-red), var(--f-gold), transparent); }
+    .djh-pillar-seal {
+      flex-shrink: 0; width: 34px; height: 34px; border-radius: 2px;
+      border: 1px solid var(--f-gold-l); color: var(--f-gold);
+      display: grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: .04em;
+      background: rgba(214,182,118,.08);
+    }
+    .djh-pillar-btn.yj .djh-pillar-seal { border-color: var(--f-cel); color: var(--f-cel); background: rgba(42,91,96,.08); }
+    .djh-pillar-btn.xj .djh-pillar-seal { border-color: var(--f-red); color: var(--f-red); background: var(--f-red-bg); }
+    .djh-pillar-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .djh-pillar-copy strong { font-size: 14px; letter-spacing: .16em; color: var(--f-ink); }
+    .djh-pillar-copy span { font-size: 11px; color: var(--f-soft); line-height: 1.5; }
+    .djh-pillar-copy em { font-style: normal; font-size: 11px; color: var(--f-red); font-weight: 600; letter-spacing: .06em; }
+    .djh-pillar-btn.yj .djh-pillar-copy em { color: var(--f-cel); }
+
+    .djh-craft-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .djh-tier-card {
+      position: relative; appearance: none; cursor: pointer; text-align: left; padding: 12px 14px; border-radius: 3px;
+      border: 1px solid var(--f-line); background: rgba(248,245,238,.52); backdrop-filter: blur(6px);
+      color: var(--f-ink); font-family: var(--f-serif); display: flex; flex-direction: column; gap: 4px; transition: all .18s;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-tier-card { background: rgba(243,231,204,.55); }
+    #djqln-hud-root[data-theme="dark"] .djh-tier-card { background: rgba(14,19,25,.62); }
+    .djh-tier-card:hover { border-color: var(--f-gold-l); transform: translateY(-1px); }
+    .djh-tier-card.on { border-color: var(--f-gold); background: rgba(214,182,118,.15); box-shadow: 0 6px 18px rgba(184,148,79,.16); }
+    .djh-tier-card strong { font-size: 14.5px; letter-spacing: .18em; display: flex; align-items: center; justify-content: space-between; }
+    .djh-tier-card span { font-size: 11px; color: var(--f-soft); letter-spacing: .06em; }
+    .djh-tier-card em { font-style: normal; font-size: 11.5px; color: var(--f-red); font-weight: 600; margin-top: 2px; }
+
+    .djh-craft-split { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(240px, .88fr); gap: 16px; align-items: stretch; }
+    .djh-gate-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 14px;
+    }
+    .djh-gate-pill {
+      display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 3px;
+      border: 1px solid var(--f-line); background: rgba(248,245,238,.48); font-size: 11.5px; color: var(--f-soft); line-height: 1.45;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-gate-pill { background: rgba(243,231,204,.54); }
+    #djqln-hud-root[data-theme="dark"] .djh-gate-pill { background: rgba(14,19,25,.62); }
+    .djh-gate-pill.ok { border-color: var(--f-cel); color: var(--f-ink); background: rgba(42,91,96,.09); }
+    #djqln-hud-root[data-theme="dark"] .djh-gate-pill.ok { background: rgba(123,194,196,.12); }
+    .djh-gate-mark {
+      flex-shrink: 0; width: 16px; height: 16px; border-radius: 2px; display: grid; place-items: center;
+      font-size: 10px; font-weight: 700; border: 1px solid var(--f-line); color: var(--f-mute);
+    }
+    .djh-gate-pill.ok .djh-gate-mark { border-color: var(--f-cel); background: var(--f-cel); color: #faf6ec; }
+
+    .djh-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .djh-chip {
+      appearance: none; cursor: pointer; padding: 4px 10px; border-radius: 2px;
+      border: 1px solid var(--f-line); background: transparent; color: var(--f-soft);
+      font-family: var(--f-serif); font-size: 12px; letter-spacing: .1em; transition: all .15s;
+    }
+    .djh-chip:hover { border-color: var(--f-gold-l); color: var(--f-ink); }
+    .djh-chip.on { border-color: var(--f-gold); background: rgba(214,182,118,.18); color: var(--f-ink); font-weight: 600; }
+    .djh-chip.cel.on { border-color: var(--f-cel); background: rgba(42,91,96,.15); color: var(--f-cel); }
+    .djh-chip.red.on { border-color: var(--f-red); background: var(--f-red-bg); color: var(--f-red); }
+    #djqln-hud-root[data-theme="dark"] .djh-chip.on { color: #f6e1b2; }
+    #djqln-hud-root[data-theme="dark"] .djh-chip.cel.on { color: #8ad3d5; }
+
+    .djh-draft-scroll {
+      position: relative; padding: 18px 18px 16px; border-radius: 3px;
+      border: 1px solid var(--f-hair); background: rgba(248,245,238,.78); backdrop-filter: blur(10px);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px; overflow: hidden;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-draft-scroll { background: rgba(242,229,200,.82); }
+    #djqln-hud-root[data-theme="dark"] .djh-draft-scroll { background: rgba(12,17,23,.82); border-color: rgba(214,182,118,.26); }
+    .djh-draft-scroll::before {
+      content: ""; position: absolute; inset: 5px; border: 1px solid var(--f-line); pointer-events: none; opacity: .55;
+    }
+    .djh-draft-scroll.yj { border-color: rgba(42,91,96,.42); }
+    #djqln-hud-root[data-theme="dark"] .djh-draft-scroll.yj { border-color: rgba(123,194,196,.36); }
+    .djh-draft-scroll.xj { border-color: rgba(186,62,56,.46); box-shadow: inset 0 0 36px rgba(186,62,56,.06); }
+    .djh-draft-top { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .djh-draft-title { font-size: 19px; font-weight: 600; letter-spacing: .2em; color: var(--f-ink); line-height: 1.35; }
+    .djh-draft-sub { font-size: 11.5px; color: var(--f-cel); letter-spacing: .12em; margin-top: 3px; }
+    .djh-draft-body { position: relative; z-index: 1; font-size: 12px; color: var(--f-soft); line-height: 1.8; display: flex; flex-direction: column; gap: 8px; }
+    .djh-draft-kv { padding: 7px 10px; border-left: 2px solid var(--f-gold-l); background: rgba(214,182,118,.06); }
+    .djh-draft-kv.red { border-left-color: var(--f-red); background: var(--f-red-bg); }
+    .djh-draft-kv.cel { border-left-color: var(--f-cel); background: rgba(42,91,96,.07); }
+    .djh-draft-kv b { display: block; font-size: 10.5px; letter-spacing: .16em; color: var(--f-mute); margin-bottom: 2px; font-weight: 600; }
+    .djh-emblem-svg { width: 100%; height: 86px; display: block; opacity: .92; }
+    .djh-xj-flaw-box {
+      padding: 11px 12px; border: 1px dashed rgba(186,62,56,.52); border-radius: 3px;
+      background: var(--f-red-bg); margin-top: 10px;
+    }
+
+    /* ── 开宗立派 · 悬匾山门与堂口图谱 ── */
+    .djh-plaque-stage {
+      position: relative; border-radius: 4px; overflow: hidden; min-height: 146px;
+      border: 1px solid var(--f-hair); margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 22px; flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(24,34,40,.92) 0%, rgba(16,22,27,.86) 100%);
+    }
+    .djh-plaque-stage > img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .48; pointer-events: none;
+    }
+    .djh-plaque-stage::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, rgba(12,17,22,.82) 0%, rgba(12,17,22,.46) 58%, rgba(12,17,22,.78) 100%);
+    }
+    .djh-plaque-board {
+      position: relative; z-index: 2; padding: 12px 24px 11px; border-radius: 2px;
+      border: 1.5px solid rgba(214,182,118,.78);
+      background: linear-gradient(180deg, rgba(24,18,15,.92) 0%, rgba(14,11,10,.96) 100%);
+      box-shadow: inset 0 0 0 3px rgba(24,18,15,.9), inset 0 0 0 4px rgba(214,182,118,.34), 0 10px 28px rgba(0,0,0,.45);
+      display: flex; align-items: center; gap: 14px;
+    }
+    .djh-plaque-name {
+      font-family: "ZCOOL XiaoWei","LXGW WenKai Screen","STKaiti","KaiTi","Noto Serif SC",serif;
+      font-size: 24px; font-weight: 600; letter-spacing: .28em; color: #f6dfaa;
+      text-shadow: 0 2px 10px rgba(214,182,118,.28);
+    }
+    .djh-plaque-seal {
+      width: 24px; height: 24px; border: 1px solid #d45850; color: #e86c64; border-radius: 2px;
+      display: grid; place-items: center; font-size: 10px; font-weight: 700; line-height: 1;
+      background: rgba(169,50,44,.22); flex-shrink: 0;
+    }
+    .djh-plaque-meta { position: relative; z-index: 2; color: #e8dec9; max-width: 420px; }
+    .djh-plaque-meta p { margin: 0; font-size: 12px; line-height: 1.75; color: rgba(232,222,201,.84); letter-spacing: .06em; }
+    .djh-plaque-meta b { color: #f5dfb0; font-weight: 600; }
+
+    .djh-cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .djh-cmd-card {
+      appearance: none; cursor: pointer; text-align: left; padding: 12px 13px; border-radius: 3px;
+      border: 1px solid var(--f-line); background: rgba(248,245,238,.54); backdrop-filter: blur(6px);
+      color: var(--f-ink); font-family: var(--f-serif); display: flex; flex-direction: column; gap: 4px; transition: all .18s;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-cmd-card { background: rgba(243,231,204,.58); }
+    #djqln-hud-root[data-theme="dark"] .djh-cmd-card { background: rgba(14,19,25,.66); }
+    .djh-cmd-card:hover:not(:disabled) { border-color: var(--f-gold); transform: translateY(-1px); }
+    .djh-cmd-card.red { border-color: rgba(186,62,56,.58); background: var(--f-red-bg); }
+    .djh-cmd-card:disabled { opacity: .42; cursor: not-allowed; }
+    .djh-cmd-card strong { font-size: 13px; letter-spacing: .12em; color: var(--f-ink); }
+    .djh-cmd-card span { font-size: 11px; color: var(--f-soft); line-height: 1.5; }
+    .djh-fac-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .djh-fac-card {
+      padding: 13px 14px; border-radius: 3px; border: 1px solid var(--f-line);
+      background: rgba(248,245,238,.52); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-fac-card { background: rgba(243,231,204,.56); }
+    #djqln-hud-root[data-theme="dark"] .djh-fac-card { background: rgba(14,19,25,.64); }
+    .djh-fac-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .djh-fac-top strong { font-size: 13.5px; letter-spacing: .14em; color: var(--f-ink); }
+    .djh-fac-card p { margin: 0; font-size: 11.5px; color: var(--f-soft); line-height: 1.65; }
+
+    /* ── 坊市与瓦市 · 宋版行市坊牌与演武沙盘 ── */
+    .djh-bounty-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .djh-bounty-card {
+      position: relative; padding: 14px 15px; border-radius: 3px; border: 1px solid var(--f-line);
+      border-top: 2px solid var(--f-gold-l);
+      background: rgba(248,245,238,.60); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: border-color .18s;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-bounty-card { background: rgba(243,231,204,.64); }
+    #djqln-hud-root[data-theme="dark"] .djh-bounty-card { background: rgba(14,19,25,.70); }
+    .djh-bounty-card:hover { border-color: var(--f-gold); }
+    .djh-bounty-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .djh-bounty-title { font-size: 14px; font-weight: 600; letter-spacing: .12em; color: var(--f-ink); line-height: 1.4; }
+    .djh-bounty-desc { font-size: 12px; color: var(--f-soft); line-height: 1.7; }
+    .djh-bounty-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 9px; border-top: 1px solid var(--f-line);
+    }
+    .djh-goods-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .djh-goods-card {
+      padding: 12px 14px; border-radius: 3px; border: 1px solid var(--f-line);
+      background: rgba(248,245,238,.56); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-goods-card { background: rgba(243,231,204,.60); }
+    #djqln-hud-root[data-theme="dark"] .djh-goods-card { background: rgba(14,19,25,.66); }
+    .djh-goods-card.owned { border-color: var(--f-cel); }
+    .djh-goods-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .djh-goods-head strong { font-size: 13.5px; letter-spacing: .1em; color: var(--f-ink); }
+    .djh-goods-price { font-size: 12.5px; font-weight: 600; color: var(--f-gold); font-variant-numeric: tabular-nums; }
+    #djqln-hud-root[data-theme="dark"] .djh-goods-price { color: #f4d898; }
+    .djh-goods-sub { font-size: 11.5px; color: var(--f-mute); line-height: 1.5; }
+    .djh-goods-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--f-line); }
+
+    .djh-casino-tray {
+      padding: 16px 18px; border-radius: 4px; border: 1px solid var(--f-hair);
+      background: rgba(248,245,238,.66); backdrop-filter: blur(8px);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-casino-tray { background: rgba(243,231,204,.72); }
+    #djqln-hud-root[data-theme="dark"] .djh-casino-tray { background: rgba(13,18,24,.78); border-color: rgba(214,182,118,.24); }
+    .djh-spar-meter {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+      padding: 12px 14px; border-radius: 3px; border: 1px solid var(--f-line); background: rgba(214,182,118,.06);
+    }
+    .djh-spar-side { display: flex; flex-direction: column; gap: 4px; }
+    .djh-spar-side.right { text-align: right; }
+    .djh-spar-side b { font-size: 15px; letter-spacing: .12em; color: var(--f-ink); }
+    .djh-spar-side span { font-size: 11px; color: var(--f-soft); }
+    .djh-spar-vs {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--f-gold-l);
+      display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--f-gold);
+    }
+
+    #djqln-hud-root.is-compact .djh-craft-pillars,
+    #djqln-hud-root.is-compact .djh-craft-split,
+    #djqln-hud-root.is-compact .djh-bounty-grid,
+    #djqln-hud-root.is-compact .djh-goods-grid,
+    #djqln-hud-root.is-compact .djh-fac-grid { grid-template-columns: minmax(0, 1fr); }
+    #djqln-hud-root.is-compact .djh-craft-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #djqln-hud-root.is-compact .djh-map-stage { min-height: 220px; }
+    #djqln-hud-root.is-compact .djh-pin { font-size: 13px; letter-spacing: .16em; padding: 3px 4px; gap: 4px; }
+    #djqln-hud-root.is-compact .djh-pin-dot { width: 5px; height: 5px; }
+    @media (max-width: 640px) {
+      .djh-craft-pillars, .djh-craft-split, .djh-bounty-grid, .djh-goods-grid, .djh-fac-grid { grid-template-columns: minmax(0, 1fr); }
+      .djh-craft-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .djh-map-stage { min-height: 220px; }
+      .djh-pin { font-size: 13px; letter-spacing: .16em; padding: 3px 4px; gap: 4px; }
+      .djh-pin-dot { width: 5px; height: 5px; }
+    }
 
     /* Casino */
     .djh-2col { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 26px; }
@@ -724,8 +1307,8 @@
     }
     #djqln-hud-root.is-compact .djh-sp-top { display: none; }
     #djqln-hud-root.is-compact .djh-nav {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      padding: 0; gap: 4px; overflow: visible;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 0; gap: 2px; overflow: visible;
     }
     #djqln-hud-root.is-compact .djh-nav-btn {
       justify-content: center; padding: 8px 4px; border-left: none;
@@ -746,14 +1329,13 @@
     #djqln-hud-root.is-compact .djh-npc-grid,
     #djqln-hud-root.is-compact .djh-2col { grid-template-columns: minmax(0, 1fr); }
     #djqln-hud-root.is-compact .djh-cal-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-    #djqln-hud-root.is-compact .djh-orb { padding: 3px 10px 3px 3px; gap: 6px; }
-    #djqln-hud-root.is-compact .djh-orb img { width: 32px; height: 32px; }
-    #djqln-hud-root.is-compact .djh-orb-t { font-size: 11.5px; letter-spacing: .12em; }
-    #djqln-hud-root.is-compact .djh-orb-s { display: none; }
-    #djqln-hud-root.is-compact .djh-drawer-back { align-items: stretch; justify-content: stretch; }
+    #djqln-hud-root.is-compact .djh-orb-seal { width: 44px; height: 44px; }
+    #djqln-hud-root.is-compact .djh-orb-glyph { font-size: 11px; }
+    #djqln-hud-root.is-compact .djh-orb-cord { height: 11px; }
+    #djqln-hud-root.is-compact .djh-orb-tip { display: none; }
+    #djqln-hud-root.is-compact .djh-drawer-back { align-items: flex-end; justify-content: center; }
     #djqln-hud-root.is-compact .djh-drawer {
-      border-radius: 0 !important; border: none;
-      padding-top: env(safe-area-inset-top, 0px);
+      border-radius: 14px 14px 0 0 !important; border-left: none; border-right: none; border-bottom: none;
     }
     #djqln-hud-root.is-compact .djh-dr-head { padding: 6px 10px 10px; gap: 8px; min-width: 0; max-width: 100%; }
     #djqln-hud-root.is-compact .djh-dr-tabs {
@@ -761,11 +1343,18 @@
       width: 100%; gap: 5px; overflow: visible;
     }
     #djqln-hud-root.is-compact .djh-dr-tab {
-      width: 100%; text-align: center; padding: 7px 4px; font-size: 12px;
+      width: 100%; text-align: center; padding: 7px 2px; font-size: 12px;
       letter-spacing: .04em; min-height: 36px; overflow: hidden; text-overflow: ellipsis;
     }
-    #djqln-hud-root.is-compact .djh-dr-acts { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
-    #djqln-hud-root.is-compact .djh-dr-acts .djh-btn { padding: 5px 9px; font-size: 11.5px; min-height: 32px; }
+    #djqln-hud-root.is-compact .djh-dr-acts {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: 100%; gap: 4px; padding-bottom: 4px;
+    }
+    #djqln-hud-root.is-compact .djh-dr-acts .djh-sp-act,
+    #djqln-hud-root.is-compact .djh-dr-acts .djh-btn {
+      width: 100%; text-align: center; padding: 5px 2px; font-size: 11px; letter-spacing: .04em; min-height: 30px;
+    }
+    #djqln-hud-root.is-compact .djh-row { flex-wrap: wrap; gap: 8px 10px; }
     #djqln-hud-root.is-compact .djh-dr-body { padding: 14px 12px calc(28px + env(safe-area-inset-bottom, 0px)); }
     #djqln-hud-root.is-compact .djh-sect-copy { max-width: 100%; padding: 12px 14px; }
     #djqln-hud-root.is-compact .djh-form-grid { grid-template-columns: minmax(0, 1fr); }
@@ -783,8 +1372,8 @@
       }
       .djh-sp-top { display: none; }
       .djh-nav {
-        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-        padding: 0; gap: 4px; overflow: visible;
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+        padding: 0; gap: 2px; overflow: visible;
       }
       .djh-nav-btn {
         justify-content: center; padding: 8px 4px; border-left: none;
@@ -803,152 +1392,171 @@
       .djh-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .djh-vitals, .djh-npc-grid, .djh-2col { grid-template-columns: minmax(0, 1fr); }
       .djh-cal-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-      .djh-orb { padding: 3px 10px 3px 3px; gap: 6px; }
-      .djh-orb img { width: 32px; height: 32px; }
-      .djh-orb-t { font-size: 11.5px; letter-spacing: .12em; }
-      .djh-orb-s { display: none; }
+      .djh-orb-seal { width: 44px; height: 44px; }
+      .djh-orb-glyph { font-size: 11px; }
+      .djh-orb-cord { height: 11px; }
+      .djh-orb-tip { display: none; }
     }
 
-    /* Bottom Status Dock (Seamless Song-Dynasty Xuan/Warm/Night strip with Dao-Jian art) & Slide-up Archive Drawer */
+    /* Bottom Status Dock (3A Obsidian Strip: Vermilion Seal + Flowing Red-Ink HP & Gold-Cyan Qi + Casket Trigger) */
     .djh-dock-wrap {
       position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
       z-index: 2147483001; pointer-events: auto;
-      width: min(96vw, 960px);
+      width: min(96vw, 980px);
       display: flex; align-items: center; justify-content: center;
     }
     .djh-dock {
       position: relative;
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap;
-      width: 100%; min-height: 48px;
-      padding: 6px 14px 6px 16px;
-      border-radius: 8px !important;
+      width: 100%; min-height: 44px;
+      padding: 5px 14px 5px 14px;
+      border-radius: 4px !important;
       background: var(--f-dock-bg);
-      border: 1px solid var(--f-gold-l);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--f-dock-border);
       box-shadow: var(--f-dock-shadow);
-      color: var(--f-ink); cursor: pointer; user-select: none; touch-action: manipulation;
+      color: var(--f-dock-ink); cursor: pointer; user-select: none; touch-action: manipulation;
       transition: background .25s ease, color .25s ease, border-color .2s ease;
       overflow: hidden;
     }
-    .djh-dock::before, .djh-dock::after {
-      content: ""; position: absolute; width: 10px; height: 10px; pointer-events: none; z-index: 3;
-      border-color: var(--f-gold); border-style: solid; opacity: .72;
+    .djh-dock::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; pointer-events: none; z-index: 3;
+      background: linear-gradient(90deg, transparent 0%, rgba(214,182,118,.58) 18%, rgba(214,182,118,.58) 82%, transparent 100%);
     }
-    .djh-dock::before { top: 4px; left: 5px; border-width: 1.5px 0 0 1.5px; }
-    .djh-dock::after { bottom: 4px; right: 5px; border-width: 0 1.5px 1.5px 0; }
-    .djh-dock-bg {
-      position: absolute; top: 0; bottom: 0; right: 0; width: 420px; max-width: 62%; height: 100%;
-      object-fit: cover; object-position: right 64%;
-      opacity: var(--f-dock-img-op); filter: var(--f-dock-img-filter);
-      pointer-events: none; z-index: 0; transition: filter .25s, opacity .25s;
-    }
-    .djh-dock-veil {
-      position: absolute; inset: 0; background: var(--f-dock-veil);
-      pointer-events: none; z-index: 1; transition: background .25s;
-    }
-    .djh-dock:hover { border-color: var(--f-gold); }
+    .djh-dock-bg, .djh-dock-veil { display: none; }
+    .djh-dock:hover { border-color: rgba(214,182,118,.62); }
     .djh-dock-left, .djh-dock-right { position: relative; z-index: 2; }
-    .djh-dock-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; overflow: hidden; }
+    .djh-dock-left { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; overflow: hidden; }
     .djh-dock-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .djh-dock-crest {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 26px; height: 26px; border-radius: 5px; flex-shrink: 0;
-      border: 1px solid var(--f-gold-l); background: var(--f-dock-btn-bg);
-      color: var(--f-cel);
+    .djh-dock-seal {
+      display: inline-grid; grid-template-columns: 1fr 1fr; place-items: center;
+      width: 24px; height: 24px; flex-shrink: 0; border-radius: 2px;
+      border: 1px solid var(--f-dock-seal-ink); background: var(--f-dock-seal-bg);
+      color: var(--f-dock-seal-ink); font-size: 9px; line-height: 1; font-weight: 700;
+      box-shadow: inset 0 0 0 1px rgba(196,74,66,.18);
     }
-    .djh-dock-name { font-size: 14px; font-weight: 700; letter-spacing: .12em; white-space: nowrap; color: var(--f-ink); }
-    .djh-dock-realm {
-      font-size: 11px; padding: 1.5px 8px; border-radius: 3px; white-space: nowrap;
-      border: 1px solid var(--f-red); background: var(--f-red); color: #fffaf2; letter-spacing: .1em; font-weight: 600;
-    }
-    .djh-dock-bars { display: inline-flex; align-items: center; gap: 10px; }
-    .djh-dock-bar { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--f-soft); white-space: nowrap; }
-    .djh-dock-bar b { color: var(--f-ink); font-weight: 600; }
-    .djh-dock-track { display: inline-block; width: 52px; height: 6px; border-radius: 99px; background: var(--f-dock-track); overflow: hidden; vertical-align: middle; }
-    .djh-dock-fill { display: block; height: 100%; border-radius: 99px; transition: width .35s ease; }
-    .djh-dock-fill.hp { background: linear-gradient(90deg, #982822, #d45850); }
-    .djh-dock-fill.qi { background: linear-gradient(90deg, #27565a, #5ca5a8); }
+    .djh-dock-identity { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+    .djh-dock-name { font-size: 13.5px; font-weight: 600; letter-spacing: .12em; color: var(--f-dock-ink); }
+    .djh-dock-dot { color: var(--f-gold); font-size: 11px; opacity: .75; }
+    .djh-dock-realm { font-size: 12.5px; font-weight: 600; letter-spacing: .08em; color: var(--f-dock-realm); white-space: nowrap; }
+    .djh-dock-sep { width: 1px; height: 15px; background: var(--f-dock-border); flex-shrink: 0; }
+    .djh-dock-bars { display: inline-flex; align-items: center; gap: 14px; }
+    .djh-dock-bar { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; letter-spacing: .1em; color: var(--f-dock-soft); white-space: nowrap; }
+    .djh-dock-bar b { color: var(--f-dock-ink); font-weight: 500; font-size: 11px; font-variant-numeric: tabular-nums; opacity: .82; }
+    .djh-dock-flow { position: relative; display: inline-block; width: 92px; height: 18px; vertical-align: middle; flex-shrink: 0; }
+    .djh-dock-flow svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+    .djh-dock-flow .djh-rail-line { stroke: var(--f-dock-rail); }
+    .djh-dock-flow-clip { position: absolute; inset: 0; overflow: hidden; transition: width .35s ease; }
+    .djh-dock-flow-clip svg { width: 92px; height: 18px; }
     .djh-dock-plot {
-      font-size: 11px; padding: 1.5px 9px; border-radius: 4px; white-space: nowrap;
+      font-size: 11px; padding: 1px 8px; border-radius: 2px; white-space: nowrap;
       border: 1px solid var(--f-cel); color: var(--f-cel); background: var(--f-cel-bg);
-      max-width: 165px; overflow: hidden; text-overflow: ellipsis; letter-spacing: .06em;
+      max-width: 140px; overflow: hidden; text-overflow: ellipsis; letter-spacing: .08em;
     }
     .djh-dock-plot.active { border-color: var(--f-red); color: var(--f-red); background: var(--f-red-bg); font-weight: 600; }
-    .djh-dock-loc { font-size: 12px; color: var(--f-soft); white-space: nowrap; letter-spacing: .04em; }
+    .djh-dock-loc { font-size: 11.5px; color: var(--f-dock-mute); white-space: nowrap; letter-spacing: .06em; }
     .djh-dock-btn {
-      appearance: none; cursor: pointer; border: 1px solid var(--f-gold-l);
-      background: var(--f-dock-btn-bg); color: var(--f-ink); border-radius: 5px;
-      padding: 4px 10px; font-family: var(--f-serif); font-size: 12px; letter-spacing: .08em; white-space: nowrap;
-      min-height: 30px; transition: all .16s;
+      appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--f-dock-border);
+      background: var(--f-dock-btn-bg); color: var(--f-dock-ink); border-radius: 3px;
+      padding: 4px 10px; font-family: var(--f-serif); font-size: 11.5px; letter-spacing: .1em; white-space: nowrap;
+      min-height: 28px; transition: all .16s;
     }
-    .djh-dock-btn:hover { background: var(--f-dock-btn-hover); border-color: var(--f-gold); color: var(--f-ink); }
-    .djh-dock-btn.primary { border-color: var(--f-cel); color: var(--f-cel); font-weight: 600; }
-    .djh-dock-btn.primary:hover { background: var(--f-cel); color: #faf6ee; }
+    .djh-dock-btn:hover { background: var(--f-dock-btn-hover); border-color: var(--f-gold); color: var(--f-dock-ink); }
+    .djh-dock-btn.primary { border-color: var(--f-gold); color: var(--f-dock-btn-pri-ink); background: var(--f-dock-btn-pri-bg); font-weight: 600; }
+    .djh-dock-btn.primary:hover { filter: brightness(1.06); }
+    .djh-dock-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
     .djh-dock-mini {
       display: none; appearance: none; cursor: pointer; width: 100%;
-      padding: 4px 14px; border-radius: 0 !important;
+      padding: 5px 14px; border-radius: 0 !important;
       background: var(--f-dock-bg); border: none;
-      border-top: 1px solid var(--f-gold-l); border-bottom: 1px solid var(--f-gold-l);
-      color: var(--f-soft); font-family: var(--f-serif); font-size: 11.5px; letter-spacing: .16em;
-      justify-content: center; align-items: center; gap: 8px; min-height: 26px;
-      transition: background .2s, color .2s;
+      border-top: 1px solid var(--f-dock-border); border-bottom: 1px solid var(--f-dock-border);
+      color: var(--f-dock-ink); font-family: var(--f-serif); font-size: 11.5px; letter-spacing: .2em;
+      justify-content: center; align-items: center; gap: 8px; min-height: 28px;
+      box-shadow: var(--f-dock-shadow); transition: background .25s, color .25s, border-color .25s;
     }
-    .djh-dock-mini:hover { color: var(--f-ink); }
+    .djh-dock-mini:hover { color: var(--f-gold); }
     .djh-dock-wrap.collapsed .djh-dock { display: none; }
     .djh-dock-wrap.collapsed .djh-dock-mini { display: flex; }
 
+    @keyframes djhDrawerRise {
+      from { transform: translateY(28px); opacity: .76; }
+      to { transform: translateY(0); opacity: 1; }
+    }
     .djh-drawer-back {
       position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2147483004;
-      background: rgba(12, 18, 23, 0.54); backdrop-filter: blur(5px);
-      display: none; align-items: flex-end; justify-content: center;
+      background: rgba(5, 9, 13, 0.54); backdrop-filter: blur(5px);
+      display: none; align-items: flex-end; justify-content: center; padding: 0;
       pointer-events: auto; overflow: hidden;
     }
     .djh-drawer-back.open { display: flex; }
+    .djh-drawer-back.open .djh-drawer { animation: djhDrawerRise .22s cubic-bezier(.22,1,.36,1); }
     .djh-drawer {
-      width: 960px; max-width: 100%; height: 640px; max-height: 100%;
+      position: relative;
+      width: min(1140px, 100%); max-width: 100%; height: min(84vh, 740px); max-height: 92vh;
       background: var(--f-paper); border: 1px solid var(--f-gold-l); border-bottom: none;
-      border-radius: 14px 14px 0 0 !important; overflow: hidden;
+      border-radius: 12px 12px 0 0 !important; overflow: hidden;
       display: flex; flex-direction: column; min-width: 0; flex-shrink: 0;
-      box-shadow: 0 -22px 64px rgba(10, 16, 22, 0.40);
+      box-shadow: 0 -18px 56px rgba(2, 6, 10, 0.42), inset 0 1px 0 rgba(214,182,118,.28);
       color: var(--f-ink);
     }
+    .djh-drawer::before, .djh-drawer::after {
+      content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; z-index: 12;
+      border-color: var(--f-gold); border-style: solid; opacity: .62;
+    }
+    .djh-drawer::before { top: 8px; left: 10px; border-width: 1px 0 0 1px; }
+    .djh-drawer::after { top: 8px; right: 10px; border-width: 1px 1px 0 0; }
     .djh-dr-grab {
-      display: flex; justify-content: center; padding: 7px 0 2px;
-      background: var(--f-paper2); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 8px 0 2px; cursor: pointer; flex-shrink: 0;
     }
     .djh-dr-grab i {
-      display: block; width: 42px; height: 3.5px; border-radius: 99px;
-      background: var(--f-gold-l);
+      display: block; width: 42px; height: 4px; border-radius: 99px;
+      background: var(--f-gold-l); opacity: .65; transition: opacity .18s, width .18s;
     }
+    .djh-dr-grab:hover i { opacity: 1; width: 56px; }
     .djh-dr-head {
-      position: relative; overflow: hidden;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding: 8px 24px 12px; background: var(--f-paper2); border-bottom: 1px solid var(--f-gold-l);
+      position: relative; overflow: hidden; flex-shrink: 0;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+      padding: 6px 28px 0; background: transparent; border-bottom: 1px solid var(--f-hair);
     }
-    .djh-dr-head-bg {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center;
-      opacity: calc(var(--f-dock-img-op) * 0.55); filter: var(--f-dock-img-filter); pointer-events: none; z-index: 0;
+    .djh-dr-brand {
+      font-size: 13.5px; letter-spacing: .24em; font-weight: 600; color: var(--f-soft);
+      padding-bottom: 6px; white-space: nowrap;
     }
-    .djh-dr-head-veil {
-      position: absolute; inset: 0; background: var(--f-dock-veil); pointer-events: none; z-index: 1;
-    }
+    .djh-dr-head-bg, .djh-dr-head-veil { display: none; }
     .djh-dr-tabs, .djh-dr-acts { position: relative; z-index: 2; }
-    .djh-dr-tabs { display: flex; align-items: center; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .djh-dr-tabs { display: flex; align-items: stretch; justify-content: center; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
     .djh-dr-tabs::-webkit-scrollbar { display: none; }
     .djh-dr-tab {
-      appearance: none; cursor: pointer; border: 1px solid var(--f-line); background: var(--f-paper);
-      color: var(--f-soft); font-family: var(--f-serif); font-size: 14px; letter-spacing: .12em;
-      padding: 8px 18px; min-height: 38px; border-radius: 6px; white-space: nowrap; transition: all .16s;
+      position: relative; appearance: none; cursor: pointer; border: none; background: transparent;
+      color: var(--f-mute); font-family: var(--f-serif); font-size: 14px; letter-spacing: .18em;
+      padding: 12px 16px 13px; min-height: 44px; white-space: nowrap; transition: color .18s;
     }
-    .djh-dr-tab:hover { color: var(--f-ink); border-color: var(--f-cel); }
-    .djh-dr-tab.active {
-      background: var(--f-cel); color: #faf6ee; font-weight: 600; border-color: var(--f-cel);
+    .djh-dr-tab::before {
+      content: ""; position: absolute; right: -3px; top: 34%; bottom: 34%; width: 1px; background: var(--f-line);
     }
-    .djh-dr-acts { display: flex; align-items: center; gap: 8px; }
+    .djh-dr-tab:last-child::before { display: none; }
+    .djh-dr-tab:hover { color: var(--f-ink); }
+    .djh-dr-tab.active { color: var(--f-ink); font-weight: 600; }
+    #djqln-hud-root[data-theme="dark"] .djh-dr-tab.active { color: #f4e1b6; }
+    .djh-dr-tab.active::after {
+      content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--f-gold), transparent);
+      box-shadow: 0 0 8px var(--f-gold-l);
+    }
+    .djh-dr-tab.active .djh-tab-dot { display: inline-block; }
+    .djh-tab-dot {
+      display: none; width: 5px; height: 5px; border-radius: 50%; margin-left: 5px; vertical-align: super;
+      background: var(--f-red); box-shadow: 0 0 6px var(--f-red);
+    }
+    .djh-dr-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-bottom: 6px; }
     .djh-dr-body {
       flex: 1; min-width: 0; max-width: 100%; overflow-y: auto; overflow-x: hidden;
-      padding: 24px 32px calc(32px + env(safe-area-inset-bottom, 0px));
-      -webkit-overflow-scrolling: touch;
+      padding: 20px 32px calc(26px + env(safe-area-inset-bottom, 0px));
+      -webkit-overflow-scrolling: touch; display: flex; flex-direction: column;
     }
+    .djh-dr-body.is-npc-stage { padding: 0; overflow: hidden; }
 
     /* Sect & Martial Training Hero Banners (Dao-Jian + Mountain Gate) */
     .djh-sect-hero, .djh-train-hero {
@@ -989,8 +1597,8 @@
     }
     #djqln-hud-root.is-compact .djh-sp-top { display: none; }
     #djqln-hud-root.is-compact .djh-nav {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      padding: 0; gap: 4px; overflow: visible;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 0; gap: 2px; overflow: visible;
     }
     #djqln-hud-root.is-compact .djh-nav-btn {
       justify-content: center; padding: 8px 4px; border-left: none;
@@ -1011,14 +1619,13 @@
     #djqln-hud-root.is-compact .djh-npc-grid,
     #djqln-hud-root.is-compact .djh-2col { grid-template-columns: minmax(0, 1fr); }
     #djqln-hud-root.is-compact .djh-cal-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-    #djqln-hud-root.is-compact .djh-orb { padding: 3px 10px 3px 3px; gap: 6px; }
-    #djqln-hud-root.is-compact .djh-orb img { width: 32px; height: 32px; }
-    #djqln-hud-root.is-compact .djh-orb-t { font-size: 11.5px; letter-spacing: .12em; }
-    #djqln-hud-root.is-compact .djh-orb-s { display: none; }
-    #djqln-hud-root.is-compact .djh-drawer-back { align-items: stretch; justify-content: stretch; }
+    #djqln-hud-root.is-compact .djh-orb-seal { width: 44px; height: 44px; }
+    #djqln-hud-root.is-compact .djh-orb-glyph { font-size: 11px; }
+    #djqln-hud-root.is-compact .djh-orb-cord { height: 11px; }
+    #djqln-hud-root.is-compact .djh-orb-tip { display: none; }
+    #djqln-hud-root.is-compact .djh-drawer-back { align-items: flex-end; justify-content: center; }
     #djqln-hud-root.is-compact .djh-drawer {
-      border-radius: 0 !important; border: none;
-      padding-top: env(safe-area-inset-top, 0px);
+      border-radius: 14px 14px 0 0 !important; border-left: none; border-right: none; border-bottom: none;
     }
     #djqln-hud-root.is-compact .djh-dr-head { padding: 6px 10px 10px; gap: 8px; min-width: 0; max-width: 100%; }
     #djqln-hud-root.is-compact .djh-dr-tabs {
@@ -1026,11 +1633,18 @@
       width: 100%; gap: 5px; overflow: visible;
     }
     #djqln-hud-root.is-compact .djh-dr-tab {
-      width: 100%; text-align: center; padding: 7px 4px; font-size: 12px;
+      width: 100%; text-align: center; padding: 7px 2px; font-size: 12px;
       letter-spacing: .04em; min-height: 36px; overflow: hidden; text-overflow: ellipsis;
     }
-    #djqln-hud-root.is-compact .djh-dr-acts { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
-    #djqln-hud-root.is-compact .djh-dr-acts .djh-btn { padding: 5px 9px; font-size: 11.5px; min-height: 32px; }
+    #djqln-hud-root.is-compact .djh-dr-acts {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: 100%; gap: 4px; padding-bottom: 4px;
+    }
+    #djqln-hud-root.is-compact .djh-dr-acts .djh-sp-act,
+    #djqln-hud-root.is-compact .djh-dr-acts .djh-btn {
+      width: 100%; text-align: center; padding: 5px 2px; font-size: 11px; letter-spacing: .04em; min-height: 30px;
+    }
+    #djqln-hud-root.is-compact .djh-row { flex-wrap: wrap; gap: 8px 10px; }
     #djqln-hud-root.is-compact .djh-dr-body { padding: 14px 12px calc(28px + env(safe-area-inset-bottom, 0px)); }
     #djqln-hud-root.is-compact .djh-sect-copy { max-width: 100%; padding: 12px 14px; }
     #djqln-hud-root.is-compact .djh-form-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1038,169 +1652,361 @@
     @media (max-width: 760px) {
       .djh-dock-wrap { bottom: 0; width: 100%; max-width: 100%; }
       .djh-dock { min-height: 44px; padding: 5px 8px 5px 10px !important; gap: 6px; }
-      .djh-dock-left { gap: 6px; }
-      .djh-dock-name { font-size: 13px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; }
-      .djh-dock-loc, .djh-dock-plot { display: none; }
-      .djh-dock-bars { gap: 6px; }
-      .djh-dock-track { width: 24px; }
-      .djh-dock-btn { padding: 4px 8px; font-size: 11.5px; min-height: 30px; touch-action: manipulation; }
-      .djh-drawer-back { align-items: stretch; justify-content: stretch; bottom: 0 !important; }
+      .djh-dock-left { gap: 7px; }
+      .djh-dock-name { font-size: 13px; max-width: 74px; overflow: hidden; text-overflow: ellipsis; }
+      .djh-dock-loc, .djh-dock-plot, .djh-dock-sep { display: none; }
+      .djh-dock-bars { gap: 8px; }
+      .djh-dock-flow { width: 42px; }
+      .djh-dock-flow-clip svg { width: 42px; }
+      .djh-dock-btn { padding: 4px 8px; font-size: 11.5px; min-height: 28px; touch-action: manipulation; }
+      .djh-drawer-back { align-items: flex-end; justify-content: center; bottom: 0 !important; }
       .djh-drawer {
-        width: 100%; max-width: 100%; height: 100%; max-height: 100% !important;
-        border-radius: 0 !important; border: none;
-        padding-top: env(safe-area-inset-top, 0px);
+        width: 100%; max-width: 100%; height: 92vh; max-height: 94vh !important;
+        border-radius: 14px 14px 0 0 !important; border-left: none; border-right: none; border-bottom: none;
       }
-      .djh-dr-head { padding: 6px 10px 10px; gap: 8px; min-width: 0; max-width: 100%; }
+      .djh-dr-head { padding: 4px 10px 6px; gap: 6px; min-width: 0; max-width: 100%; }
       .djh-dr-tabs {
         display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-        width: 100%; gap: 5px; overflow: visible;
+        width: 100%; gap: 2px; overflow: visible;
       }
       .djh-dr-tab {
-        width: 100%; text-align: center; padding: 7px 4px; font-size: 12px;
+        width: 100%; text-align: center; padding: 8px 2px 9px; font-size: 12px;
         letter-spacing: .04em; min-height: 36px; overflow: hidden; text-overflow: ellipsis;
       }
-      .djh-dr-acts { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
-      .djh-dr-acts .djh-btn { padding: 5px 9px; font-size: 11.5px; min-height: 32px; }
+      .djh-dr-acts {
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+        width: 100%; gap: 4px; padding-bottom: 4px;
+      }
+      .djh-dr-acts .djh-sp-act,
+      .djh-dr-acts .djh-btn {
+        width: 100%; text-align: center; padding: 5px 2px; font-size: 11px; letter-spacing: .04em; min-height: 30px;
+      }
+      .djh-row { flex-wrap: wrap; gap: 8px 10px; }
       .djh-dr-body { padding: 14px 12px calc(28px + env(safe-area-inset-bottom, 0px)); }
       .djh-sect-copy { max-width: 100%; padding: 12px 14px; }
       .djh-form-grid { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 520px) {
-      .djh-dock-crest { display: none; }
-      .djh-dock-track { display: none; }
-      .djh-dock-bar { gap: 2px; font-size: 11px; }
-      .djh-dock-bar:first-child b { color: var(--f-red); }
-      .djh-dock-bar:last-child b { color: var(--f-cel); }
-      #djhDockToneBtn { display: none; }
-      .djh-dock-btn { padding: 4px 9px; font-size: 12px; }
+      .djh-dock-seal, .djh-dock-flow, #djhDockToneBtn { display: none; }
+      .djh-dock-bar { gap: 3px; font-size: 11px; }
+      .djh-dock-bar:first-child b { color: #e8776e; opacity: 1; }
+      .djh-dock-bar:last-child b { color: #8ad3d5; opacity: 1; }
+      .djh-dock-btn { padding: 4px 8px; font-size: 11.5px; }
     }
 
-    /* ── 丹青人物立绘体系（832×1216 竖幅 · GitHub 多镜像）── */
+    /* ── 3A 在场人物八角冷金浮窗（含极细青玉流苏与竖排雅名）── */
     .djh-fan-dock {
-      position: fixed; right: 14px; top: 50%; transform: translateY(-50%);
-      z-index: 2147483002; pointer-events: auto;
-      display: none; flex-direction: column; align-items: center; gap: 8px;
-      padding: 8px 6px; border-radius: 999px;
-      background: rgba(251,248,240,.88); backdrop-filter: blur(8px);
-      border: 1px solid rgba(184,148,79,.46);
-      box-shadow: 0 10px 26px rgba(24,42,46,.16), inset 0 1px 0 rgba(255,253,248,.85);
+      position: fixed; left: 0; top: 0; right: auto; bottom: auto; transform: none;
+      z-index: 2147483002; pointer-events: auto; touch-action: none; user-select: none; cursor: grab;
+      display: none; flex-direction: column; align-items: center; gap: 10px;
+      padding: 6px 4px; border-radius: 6px; box-sizing: border-box;
+      background: transparent; border: 1px solid transparent;
+      transition: background .2s, border-color .2s;
     }
-    [data-theme="dark"] .djh-fan-dock {
-      background: rgba(22,29,35,.88); border-color: rgba(184,148,79,.36);
-      box-shadow: 0 10px 28px rgba(0,0,0,.44);
+    .djh-fan-dock.dragging {
+      cursor: grabbing; background: rgba(12,17,22,.62); border-color: rgba(214,182,118,.38);
+      backdrop-filter: blur(8px);
     }
     .djh-fan-dock.has-items { display: flex; }
-    .djh-fan-dock.folded { padding: 4px; gap: 0; }
+    .djh-fan-dock.folded { padding: 2px; gap: 0; }
     .djh-fan-dock.folded .djh-fan-list { display: none; }
-    .djh-fan-list { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .djh-fan-list { display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .djh-fan-btn {
       appearance: none; background: transparent; border: none; padding: 0; margin: 0;
-      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
-      color: var(--f-ink); font-family: inherit; transition: transform .18s ease;
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+      color: #f0e8d8; font-family: var(--f-serif); transition: transform .2s ease;
     }
-    .djh-fan-btn:hover { transform: translateY(-2px) scale(1.04); }
+    .djh-fan-btn:hover { transform: translateX(-3px); }
+    .djh-fan-frame { position: relative; display: flex; flex-direction: column; align-items: center; }
+    .djh-fan-oct-outer {
+      width: 54px; height: 54px; padding: 2px;
+      clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+      background: var(--f-fan-oct-bg);
+      filter: drop-shadow(0 5px 12px rgba(10,16,22,.28));
+      transition: filter .2s ease, background .25s ease;
+    }
+    .djh-fan-btn:hover .djh-fan-oct-outer {
+      filter: drop-shadow(0 0 12px var(--f-gold-l));
+    }
     .djh-fan-ring {
-      width: 48px; height: 48px; border-radius: 999px; overflow: hidden;
-      border: 2px solid #b8944f; box-shadow: 0 3px 10px rgba(24,42,46,.22);
-      background: linear-gradient(145deg,#efe6d2,#e2d3b5); position: relative;
+      width: 100%; height: 100%; overflow: hidden; display: block;
+      clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+      background: var(--f-paper2);
     }
-    [data-theme="dark"] .djh-fan-ring { background: linear-gradient(145deg,#25303a,#1b232a); border-color: #c8a45c; }
     .djh-fan-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .djh-fan-tassel {
+      display: block; width: 10px; height: 18px; margin-top: -2px; pointer-events: none;
+      opacity: .9; filter: drop-shadow(0 2px 3px rgba(0,0,0,.22));
+    }
     .djh-fan-name {
-      font-size: 10.5px; font-weight: 600; letter-spacing: .06em; line-height: 1.2;
-      padding: 1px 6px; border-radius: 999px;
-      background: rgba(248,243,231,.94); color: var(--f-ink);
-      border: 1px solid rgba(184,148,79,.38); max-width: 60px;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      writing-mode: vertical-rl; text-orientation: upright;
+      font-size: 11px; font-weight: 600; letter-spacing: .16em; line-height: 1.1;
+      padding: 4px 3px; border-radius: 2px;
+      background: var(--f-fan-tag-bg); color: var(--f-fan-tag-ink);
+      border: 1px solid var(--f-fan-tag-bd); backdrop-filter: blur(6px);
+      max-height: 62px; overflow: hidden; transition: background .25s, color .25s, border-color .25s;
     }
-    [data-theme="dark"] .djh-fan-name { background: rgba(26,34,40,.94); color: #e8e1d4; }
     .djh-fan-fold {
-      appearance: none; cursor: pointer; width: 28px; height: 22px; border-radius: 999px;
-      border: 1px solid rgba(184,148,79,.45); background: transparent;
-      color: var(--f-soft); font-size: 10.5px; font-family: inherit;
+      appearance: none; cursor: pointer; min-width: 34px; height: 24px; padding: 0 8px; border-radius: 3px;
+      border: 1px solid var(--f-fan-tag-bd); background: var(--f-fan-tag-bg); backdrop-filter: blur(8px);
+      color: var(--f-fan-tag-ink); font-size: 10.5px; letter-spacing: .1em; font-family: var(--f-serif);
       display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(10,16,22,.18); transition: all .2s;
     }
-    .djh-fan-fold:hover { border-color: var(--f-red); color: var(--f-red); }
-    #djqln-hud-root.is-compact .djh-fan-dock { right: 8px; padding: 6px 4px; gap: 6px; }
-    #djqln-hud-root.is-compact .djh-fan-ring { width: 42px; height: 42px; }
+    .djh-fan-fold:hover { border-color: var(--f-gold); color: var(--f-red); }
+    #djqln-hud-root.is-compact .djh-fan-oct-outer { width: 44px; height: 44px; }
+    #djqln-hud-root.is-compact .djh-fan-tassel { height: 13px; }
+    #djqln-hud-root.is-compact .djh-fan-name { font-size: 10px; padding: 3px 2px; }
 
-    /* 人物志头像圆窗 & 朱砂篆印回退 & 832×1216 展开立轴卡 */
-    .djh-npc-head-row { display: flex; align-items: flex-start; gap: 11px; }
+    /* ── 3A 人物志：八角小像、2×2朱砂方印、纵轴时间线与「四向羽化+环境微光」立绘融合 ── */
+    .djh-npc-head-row { display: flex; align-items: flex-start; gap: 12px; }
     .djh-npc-head-main { flex: 1; min-width: 0; }
     .djh-npc-ava-btn {
-      appearance: none; padding: 0; margin: 2px 0 0; cursor: pointer; flex-shrink: 0;
-      width: 48px; height: 48px; border-radius: 999px; overflow: hidden;
-      border: 1.8px solid rgba(184,148,79,.75);
-      background: linear-gradient(145deg,#efe6d2,#e4d5b7);
-      box-shadow: 0 3px 10px rgba(24,42,46,.16); position: relative;
-      transition: transform .16s ease, border-color .16s ease;
+      appearance: none; padding: 1.5px; margin: 1px 0 0; cursor: pointer; flex-shrink: 0;
+      width: 48px; height: 48px; border: none;
+      clip-path: polygon(28% 0%, 72% 0%, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0% 72%, 0% 28%);
+      background: linear-gradient(145deg, rgba(214,182,118,.82), rgba(123,194,196,.48));
+      transition: transform .18s ease, filter .18s ease;
     }
-    .djh-npc-ava-btn:hover { transform: scale(1.06); border-color: var(--f-red); }
-    .djh-npc-ava-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .djh-npc-ava-btn:hover { transform: scale(1.06); filter: drop-shadow(0 0 8px rgba(214,182,118,.45)); }
+    .djh-npc-ava-btn img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      clip-path: polygon(28% 0%, 72% 0%, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0% 72%, 0% 28%);
+    }
     .djh-seal-stamp {
-      flex-shrink: 0; width: 44px; height: 44px; margin-top: 2px; border-radius: 5px;
-      border: 1.5px solid rgba(165,52,46,.62);
-      background: linear-gradient(145deg, rgba(165,52,46,.11), rgba(184,148,79,.08));
+      flex-shrink: 0; width: 46px; height: 46px; margin-top: 2px; border-radius: 3px;
+      border: 1.4px solid rgba(186,62,56,.72);
+      background: linear-gradient(145deg, rgba(169,50,44,.12), rgba(184,148,79,.06));
       color: var(--f-red); display: inline-flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 1px;
-      box-shadow: inset 0 0 0 2px rgba(165,52,46,.16);
+      box-shadow: inset 0 0 0 2px rgba(169,50,44,.16);
       font-family: "ZCOOL XiaoWei","Noto Serif SC","STSong",serif;
-      user-select: none; line-height: 1.05;
+      user-select: none; line-height: 1.05; box-sizing: border-box;
     }
     .djh-seal-stamp b { font-size: 16px; letter-spacing: .04em; font-weight: 700; }
     .djh-seal-stamp span { font-size: 9px; letter-spacing: .12em; opacity: .82; }
-    .djh-npc-cg-split {
-      display: grid; grid-template-columns: 186px minmax(0, 1fr); gap: 14px; align-items: start;
+    .djh-seal-stamp.is-grid {
+      display: inline-grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr);
+      place-items: center; gap: 0; padding: 3px; line-height: 1;
+    }
+    .djh-seal-stamp.is-grid b { font-size: 14px; letter-spacing: 0; font-weight: 700; line-height: 1; }
+    .djh-seal-stamp.is-grid i { font-style: normal; font-size: 11px; font-weight: 600; line-height: 1; opacity: .74; transform: scale(.94); }
+
+    /* ── 全画幅 3A 人物志主展台（素宣 / 暖笺 / 玄墨 三套皮肤原生适配，告别手风琴黑盒！）── */
+    .djh-npc-shell {
+      position: relative; flex: 1; min-height: 0; height: 100%;
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--f-paper); color: var(--f-ink);
+    }
+    .djh-npc-ambient {
+      position: absolute; inset: -32px; width: calc(100% + 64px); height: calc(100% + 64px);
+      object-fit: cover; pointer-events: none; z-index: 0;
+      filter: blur(42px) saturate(.65) brightness(1.06); opacity: .16;
+      transition: opacity .3s ease, filter .3s ease;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-npc-ambient { filter: blur(42px) sepia(.28) brightness(1.02); opacity: .18; }
+    #djqln-hud-root[data-theme="dark"] .djh-npc-ambient { filter: blur(40px) brightness(.24) saturate(.82); opacity: .82; }
+
+    .djh-npc-topbar {
+      position: relative; z-index: 5; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 28px; border-bottom: 1px solid var(--f-line);
+    }
+    .djh-npc-topbar-l { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; }
+    .djh-npc-topbar-r { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .djh-npc-search {
+      width: 200px; max-width: 100%; padding: 4px 8px; border: none; border-bottom: 1px solid var(--f-hair);
+      background: transparent; color: var(--f-ink); font-family: var(--f-serif); font-size: 12.5px; outline: none;
+    }
+    .djh-npc-search:focus { border-bottom-color: var(--f-gold); }
+    .djh-npc-ftag {
+      appearance: none; cursor: pointer; padding: 3px 9px; border: 1px solid transparent; background: transparent;
+      color: var(--f-mute); font-family: var(--f-serif); font-size: 12px; letter-spacing: .1em; border-radius: 2px;
+      transition: all .15s;
+    }
+    .djh-npc-ftag:hover { color: var(--f-ink); }
+    .djh-npc-ftag.on { color: var(--f-ink); border-color: var(--f-gold-l); background: rgba(214,182,118,.10); font-weight: 600; }
+
+    .djh-npc-dossier {
+      position: relative; z-index: 3; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      display: grid; grid-template-columns: minmax(280px, 44%) minmax(0, 1fr); gap: 36px; align-items: center;
+      padding: 12px 46px 14px 28px; background: transparent;
+    }
+    .djh-npc-dossier.no-art { grid-template-columns: minmax(220px, 34%) minmax(0, 1fr); }
+    .djh-npc-cg-wrap {
+      position: relative; width: 100%; height: 100%; max-height: 495px;
+      display: flex; align-items: center; justify-content: center;
     }
     .djh-npc-cg-card {
-      appearance: none; padding: 0; margin: 0; cursor: pointer; display: block; width: 100%;
-      aspect-ratio: 832 / 1216; border-radius: 6px; overflow: hidden; position: relative;
-      border: 1px solid rgba(184,148,79,.58);
-      background: linear-gradient(160deg,#ede3cd,#ddd0b3);
-      box-shadow: 0 8px 22px rgba(24,42,46,.18);
-      transition: transform .18s ease, box-shadow .18s ease;
+      appearance: none; padding: 0; margin: 0; cursor: pointer; display: block;
+      width: 100%; height: 100%; max-width: 390px; aspect-ratio: 832 / 1216;
+      border: none; background: transparent; overflow: hidden; position: relative;
+      -webkit-mask-image:
+        linear-gradient(90deg, transparent 0%, #000 10%, #000 72%, transparent 100%),
+        linear-gradient(180deg, transparent 0%, #000 8%, #000 84%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(90deg, transparent 0%, #000 10%, #000 72%, transparent 100%),
+        linear-gradient(180deg, transparent 0%, #000 8%, #000 84%, transparent 100%);
+      mask-composite: intersect;
+      transition: transform .25s ease;
     }
-    [data-theme="dark"] .djh-npc-cg-card { background: linear-gradient(160deg,#232d36,#182027); }
-    .djh-npc-cg-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(24,42,46,.24); }
-    .djh-npc-cg-wrap { position: relative; width: 100%; }
-    .djh-npc-cg-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .djh-npc-cg-card:hover { transform: scale(1.018); }
+    .djh-npc-cg-card img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
     .djh-npc-cg-swap {
-      position: absolute; top: 7px; right: 7px; z-index: 3;
-      appearance: none; cursor: pointer; padding: 3px 8px; border-radius: 999px;
-      border: 1px solid rgba(244,235,212,.52); background: rgba(18,25,30,.72);
-      color: #f6efe2; font-size: 10.5px; letter-spacing: .06em; font-family: inherit;
-      backdrop-filter: blur(4px); transition: border-color .16s ease, transform .16s ease;
+      position: absolute; top: 10px; right: 16px; z-index: 5;
+      appearance: none; cursor: pointer; padding: 3px 10px; border-radius: 2px;
+      border: 1px solid var(--f-gold-l); background: var(--f-panel); color: var(--f-ink);
+      font-size: 11px; letter-spacing: .08em; font-family: var(--f-serif);
+      backdrop-filter: blur(6px); transition: all .16s ease;
     }
-    .djh-npc-cg-swap:hover { border-color: #d6b267; transform: scale(1.04); }
-    .djh-npc-cg-bar {
-      position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 9px 7px;
-      background: linear-gradient(180deg, rgba(16,22,26,0) 0%, rgba(16,22,26,.78) 100%);
-      color: #f6efe2; display: flex; justify-content: space-between; align-items: flex-end; gap: 6px;
-      font-size: 11px; letter-spacing: .08em; text-align: left;
+    .djh-npc-cg-swap:hover { border-color: var(--f-gold); }
+    .djh-npc-cg-open-hint {
+      position: absolute; left: 14px; bottom: 10px; z-index: 5; pointer-events: none;
+      font-size: 11px; letter-spacing: .14em; color: var(--f-soft); opacity: .78;
     }
-    .djh-npc-cg-bar em { font-style: normal; opacity: .9; font-size: 10.5px; white-space: nowrap; }
-    .djh-npc-cg-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    #djqln-hud-root.is-compact .djh-npc-cg-split,
-    #djqln-hud-root.is-narrow .djh-npc-cg-split {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    #djqln-hud-root.is-compact .djh-npc-cg-wrap { max-width: 240px; margin: 0 auto; }
+    #djqln-hud-root[data-theme="dark"] .djh-npc-cg-open-hint { color: rgba(242,229,200,.72); text-shadow: 0 1px 6px rgba(0,0,0,.9); }
 
-    /* 全屏丹青鉴赏窗（832×1216 立绘大图） */
+    .djh-npc-seal-stage {
+      position: relative; min-height: 300px; width: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      background: radial-gradient(circle at 50% 48%, var(--f-red-bg) 0%, transparent 66%);
+    }
+    .djh-npc-seal-stage .djh-seal-stamp { width: 92px; height: 92px; border-width: 2px; }
+    .djh-npc-seal-stage .djh-seal-stamp b { font-size: 28px; }
+    .djh-npc-seal-stage .djh-seal-stamp.is-grid b { font-size: 26px; }
+    .djh-npc-seal-stage .djh-seal-stamp.is-grid i { font-size: 18px; }
+    .djh-npc-seal-wm { writing-mode: vertical-rl; font-size: 12px; letter-spacing: .28em; color: var(--f-mute); }
+
+    /* Right Editorial Vertical Timeline (1:1 对标图 4，全三套皮肤原生色！) */
+    .djh-npc-ed { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 6px 0; }
+    .djh-npc-ed-head { padding-bottom: 14px; border-bottom: 1px solid var(--f-hair); }
+    .djh-npc-ed-name-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .djh-npc-ed-name { margin: 0; font-size: 34px; font-weight: 500; letter-spacing: .26em; color: var(--f-ink); line-height: 1.2; }
+    #djqln-hud-root[data-theme="dark"] .djh-npc-ed-name { color: #f5ecdc; }
+    .djh-npc-ed-badges { display: inline-flex; align-items: center; gap: 6px; }
+    .djh-npc-ed-sub {
+      margin-top: 10px; padding-left: 13px; border-left: 1.5px solid var(--f-gold);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .djh-npc-ed-realm { display: flex; align-items: center; gap: 9px; font-size: 15.5px; letter-spacing: .18em; color: var(--f-ink); }
+    #djqln-hud-root[data-theme="dark"] .djh-npc-ed-realm { color: #ebe0ca; }
+    .djh-mini-seal {
+      display: inline-block; padding: 0 5px; font-size: 10.5px; line-height: 1.45;
+      border: 1px solid var(--f-red); color: var(--f-red); border-radius: 2px; letter-spacing: .08em;
+    }
+    .djh-mini-seal.cel { border-color: var(--f-cel); color: var(--f-cel); }
+    .djh-mini-seal.gold { border-color: var(--f-gold-l); color: var(--f-dock-realm); }
+    #djqln-hud-root[data-theme="dark"] .djh-mini-seal.gold { border-color: rgba(214,182,118,.45); color: #d6b676; }
+    .djh-npc-ed-id { font-size: 12.5px; color: var(--f-soft); letter-spacing: .1em; }
+    .djh-npc-tl { position: relative; padding-left: 20px; display: flex; flex-direction: column; gap: 15px; }
+    .djh-npc-tl::before {
+      content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 1px;
+      background: linear-gradient(180deg, var(--f-gold-l) 0%, var(--f-line) 100%);
+    }
+    .djh-tl-node { position: relative; }
+    .djh-tl-node::before {
+      content: ""; position: absolute; left: -19px; top: 7px; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--f-gold); box-shadow: 0 0 6px var(--f-gold-l);
+    }
+    .djh-tl-k { font-size: 13px; letter-spacing: .2em; color: var(--f-cel); margin-bottom: 4px; font-weight: 600; }
+    #djqln-hud-root[data-theme="dark"] .djh-tl-k { color: #e6d1a4; font-weight: 500; }
+    .djh-tl-v { font-size: 13px; line-height: 1.8; color: var(--f-soft); }
+    #djqln-hud-root[data-theme="dark"] .djh-tl-v { color: rgba(238,231,217,.84); }
+    .djh-bond-line { display: flex; align-items: center; gap: 14px; margin-top: 5px; }
+    .djh-bond-rail { position: relative; flex: 1; height: 1px; background: var(--f-hair); }
+    .djh-bond-dot {
+      position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%,-50%);
+      background: var(--f-gold); box-shadow: 0 0 10px var(--f-gold-l);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-bond-dot { background: #f5dd9f; }
+    .djh-bond-word { font-size: 13.5px; letter-spacing: .18em; color: var(--f-red); font-weight: 600; white-space: nowrap; }
+    .djh-bond-num { font-size: 11.5px; color: var(--f-mute); font-variant-numeric: tabular-nums; font-weight: 400; }
+
+    /* 底部极薄人物画廊切换条 */
+    .djh-npc-strip {
+      position: relative; z-index: 5; flex-shrink: 0;
+      display: flex; align-items: center; gap: 8px; overflow-x: auto;
+      padding: 10px 26px 12px; border-top: 1px solid var(--f-hair);
+      background: linear-gradient(180deg, transparent 0%, rgba(173,138,75,.06) 100%);
+      scrollbar-width: thin;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-npc-strip { background: rgba(7,11,15,.65); }
+    .djh-npc-chip {
+      appearance: none; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px;
+      border: 1px solid var(--f-line); border-radius: 2px; background: transparent;
+      color: var(--f-soft); font-family: var(--f-serif); transition: all .18s;
+    }
+    .djh-npc-chip:hover { border-color: var(--f-gold-l); color: var(--f-ink); }
+    .djh-npc-chip.on {
+      border-color: var(--f-gold); color: var(--f-ink); font-weight: 600;
+      background: linear-gradient(90deg, rgba(214,182,118,.16), rgba(214,182,118,.04));
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-npc-chip.on { color: #f6e3b6; }
+    .djh-npc-chip-ava {
+      width: 28px; height: 28px; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      clip-path: polygon(28% 0%, 72% 0%, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0% 72%, 0% 28%);
+      background: var(--f-paper2); font-size: 11px; color: var(--f-red); font-weight: 700;
+    }
+    .djh-npc-chip-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .djh-npc-chip-meta { display: flex; flex-direction: column; text-align: left; line-height: 1.25; }
+    .djh-npc-chip-name { font-size: 12.5px; letter-spacing: .1em; white-space: nowrap; }
+    .djh-npc-chip-sub { font-size: 10px; color: var(--f-mute); letter-spacing: .04em; white-space: nowrap; }
+    .djh-npc-edit-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px;
+      padding-top: 10px; border-top: 1px solid var(--f-line);
+    }
+
+    #djqln-hud-root.is-compact .djh-f-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    #djqln-hud-root.is-compact .djh-spine { padding: 6px 12px; justify-content: flex-start; border-bottom: 1px solid var(--f-hair); }
+    #djqln-hud-root.is-compact .djh-nav { flex-direction: row; justify-content: space-around; gap: 4px; }
+    #djqln-hud-root.is-compact .djh-nav::before, #djqln-hud-root.is-compact .djh-nav-btn::before { display: none; }
+    #djqln-hud-root.is-compact .djh-nav-btn { padding: 6px 2px; font-size: 12.5px; letter-spacing: .04em; justify-content: center; }
+    #djqln-hud-root.is-compact .djh-f-top { padding: 10px 14px; flex-wrap: wrap; gap: 6px; }
+    #djqln-hud-root.is-compact .djh-f-brand-date { display: none; }
+    #djqln-hud-root.is-compact .djh-dr-head { grid-template-columns: minmax(0, 1fr); padding: 6px 12px 4px; }
+    #djqln-hud-root.is-compact .djh-dr-brand { display: none; }
+    #djqln-hud-root.is-compact .djh-npc-dossier,
+    #djqln-hud-root.is-narrow .djh-npc-dossier {
+      grid-template-columns: minmax(0, 1fr); padding: 12px 16px 18px; gap: 16px; align-items: start;
+    }
+    #djqln-hud-root.is-compact .djh-npc-cg-wrap,
+    #djqln-hud-root.is-narrow .djh-npc-cg-wrap { max-height: 320px; }
+    #djqln-hud-root.is-compact .djh-npc-cg-card,
+    #djqln-hud-root.is-narrow .djh-npc-cg-card {
+      max-width: 240px;
+      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.95) 0%, #000 72%, transparent 100%);
+      mask-image: linear-gradient(180deg, rgba(0,0,0,.95) 0%, #000 72%, transparent 100%);
+    }
+    #djqln-hud-root.is-compact .djh-npc-ed-name { font-size: 24px; }
+    #djqln-hud-root.is-compact .djh-npc-seal-stage { min-height: 120px; }
+
+    /* 全屏丹青鉴赏窗（素宣 / 暖笺 / 玄墨 三套皮肤原生适配 + 羽化融边） */
     .djh-cg-back {
       position: fixed; inset: 0; z-index: 2147483008;
-      background: rgba(12,18,22,.74); backdrop-filter: blur(5px);
+      background: rgba(14,19,24,.56); backdrop-filter: blur(8px);
       display: none; align-items: center; justify-content: center;
       padding: 16px; box-sizing: border-box; pointer-events: auto;
     }
+    #djqln-hud-root[data-tone="warm"] .djh-cg-back { background: rgba(24,18,12,.58); }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-back { background: rgba(5,9,13,.82); }
     .djh-cg-back.open { display: flex; }
     .djh-cg-modal {
-      width: min(860px, calc(100% - 8px)); max-height: 92%;
-      background: var(--f-paper); color: var(--f-ink);
-      border: 1px solid rgba(184,148,79,.56); border-radius: 8px;
-      box-shadow: 0 24px 64px rgba(0,0,0,.48);
-      display: grid; grid-template-columns: minmax(260px, 416px) minmax(0, 1fr);
+      position: relative; width: min(920px, calc(100% - 8px)); max-height: 92%;
+      background: var(--f-npc-stage-bg); color: var(--f-ink);
+      border: 1px solid var(--f-gold-l); border-radius: 4px;
+      box-shadow: 0 28px 72px rgba(10,16,22,.34), inset 0 0 0 1px var(--f-hair);
+      display: grid; grid-template-columns: minmax(280px, 430px) minmax(0, 1fr);
       overflow: hidden; box-sizing: border-box;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-modal {
+      border-color: rgba(214,182,118,.42);
+      box-shadow: 0 32px 84px rgba(0,0,0,.72), inset 0 0 0 1px rgba(214,182,118,.14);
+    }
+    .djh-cg-modal::before {
+      content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: var(--f-npc-glow);
     }
     .djh-cg-modal.pure {
       width: auto; max-width: min(560px, calc(100% - 16px));
@@ -1208,48 +2014,72 @@
     }
     .djh-cg-modal.pure .djh-cg-side { display: none; }
     .djh-cg-art {
-      position: relative; background: #141b21;
+      position: relative; z-index: 2; background: transparent;
       aspect-ratio: 832 / 1216; max-height: 88vh; width: 100%;
       display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
     .djh-cg-art.can-cycle { cursor: pointer; }
-    .djh-cg-art img { width: 100%; height: 100%; object-fit: contain; display: block; transition: opacity .18s ease; }
+    .djh-cg-art img.djh-cg-main-img {
+      position: relative; z-index: 2; width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .18s ease;
+    }
+    .djh-cg-modal:not(.pure) .djh-cg-art img.djh-cg-main-img {
+      -webkit-mask-image:
+        linear-gradient(90deg, transparent 0%, #000 8%, #000 72%, transparent 100%),
+        linear-gradient(180deg, transparent 0%, #000 6%, #000 86%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(90deg, transparent 0%, #000 8%, #000 72%, transparent 100%),
+        linear-gradient(180deg, transparent 0%, #000 6%, #000 86%, transparent 100%);
+      mask-composite: intersect;
+    }
     .djh-cg-art-hint {
-      position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2;
-      padding: 3px 11px; border-radius: 999px; pointer-events: none;
-      background: rgba(18,25,30,.66); border: 1px solid rgba(244,235,212,.32);
-      color: rgba(246,239,226,.92); font-size: 11px; letter-spacing: .08em; white-space: nowrap;
-      backdrop-filter: blur(4px);
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4;
+      padding: 3px 12px; border-radius: 2px; pointer-events: none;
+      background: var(--f-panel); border: 1px solid var(--f-gold-l);
+      color: var(--f-soft); font-size: 11px; letter-spacing: .1em; white-space: nowrap;
+      backdrop-filter: blur(6px);
     }
     .djh-cg-art-tools {
-      position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; z-index: 2;
+      position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; z-index: 4;
     }
     .djh-cg-pill {
-      appearance: none; cursor: pointer; padding: 4px 10px; border-radius: 999px;
-      border: 1px solid rgba(244,235,212,.45); background: rgba(18,25,30,.72);
-      color: #f6efe2; font-size: 11.5px; letter-spacing: .08em; font-family: inherit;
-      backdrop-filter: blur(4px);
+      appearance: none; cursor: pointer; padding: 4px 10px; border-radius: 2px;
+      border: 1px solid var(--f-gold-l); background: var(--f-panel);
+      color: var(--f-ink); font-size: 11px; letter-spacing: .1em; font-family: var(--f-serif);
+      backdrop-filter: blur(6px); transition: all .16s;
     }
-    .djh-cg-pill:hover { border-color: #d6b267; color: #fff; }
+    .djh-cg-pill:hover { border-color: var(--f-gold); color: var(--f-cel); }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-pill { color: #f3e6cc; }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-pill:hover { border-color: #f0d79e; color: #fff; }
     .djh-cg-side {
-      padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
-      min-width: 0; box-sizing: border-box;
+      position: relative; z-index: 2; padding: 26px 26px 22px 22px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px; min-width: 0; box-sizing: border-box;
     }
-    .djh-cg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--f-line); padding-bottom: 10px; }
-    .djh-cg-title { margin: 0; font-size: 20px; letter-spacing: .16em; font-weight: 700; }
-    .djh-cg-cap { font-size: 12.5px; color: var(--f-cel); line-height: 1.65; border-left: 2.5px solid var(--f-gold); padding-left: 10px; }
+    .djh-cg-cap { font-size: 12.5px; color: var(--f-cel); line-height: 1.7; border-left: 1.5px solid var(--f-gold); padding-left: 10px; }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-cap { color: #b7d7d8; border-left-color: rgba(214,182,118,.58); }
+    .djh-cg-foot { margin-top: auto; font-size: 11px; color: var(--f-mute); letter-spacing: .1em; }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-foot { color: rgba(214,182,118,.68); }
     #djqln-hud-root.is-compact .djh-cg-back { padding: 8px; }
     #djqln-hud-root.is-compact .djh-cg-modal {
-      grid-template-columns: minmax(0, 1fr); overflow-y: auto; display: flex; flex-direction: column;
-      max-height: 94%;
+      grid-template-columns: minmax(0, 1fr); overflow-y: auto; display: flex; flex-direction: column; max-height: 94%;
     }
-    #djqln-hud-root.is-compact .djh-cg-art { max-height: 62vh; width: 100%; flex-shrink: 0; }
+    #djqln-hud-root.is-compact .djh-cg-art { max-height: 58vh; width: 100%; flex-shrink: 0; }
+    #djqln-hud-root.is-compact .djh-cg-modal:not(.pure) .djh-cg-art img.djh-cg-main-img {
+      -webkit-mask-image:
+        linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%),
+        linear-gradient(180deg, transparent 0%, #000 5%, #000 74%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%),
+        linear-gradient(180deg, transparent 0%, #000 5%, #000 74%, transparent 100%);
+      mask-composite: intersect;
+    }
     #djqln-hud-root.is-compact .djh-cg-modal.pure .djh-cg-art { max-height: 86vh; }
-    #djqln-hud-root.is-compact .djh-cg-side { padding: 14px; overflow: visible; }
+    #djqln-hud-root.is-compact .djh-cg-side { padding: 16px; overflow: visible; }
 
     /* 阅读设置里的立绘库配置微组件 */
     .djh-cg-cfg-box {
-      border-top: 1px dashed var(--f-line); padding-top: 12px; margin-top: 12px;
+      border-top: 1px solid var(--f-line); padding-top: 12px; margin-top: 12px;
       display: flex; flex-direction: column; gap: 8px;
     }
     .djh-cg-cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -1260,6 +2090,257 @@
     }
     .djh-cg-cfg-inp:focus { border-color: var(--f-cel); }
     .djh-cg-cfg-msg { font-size: 11.5px; color: var(--f-cel); line-height: 1.5; }
+
+    /* ── 流年风物志（零常驻DOM懒加载 · 三套主题原生继承 · 移动端窄屏全适配）── */
+    .djh-fw-back {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2147483006;
+      background: rgba(5,9,13,.66); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      pointer-events: auto; overflow: hidden; box-sizing: border-box;
+    }
+    .djh-fw-modal {
+      position: relative; width: 1140px; max-width: 100%; height: 780px; max-height: 100%;
+      background: var(--f-paper); color: var(--f-ink);
+      border: 1px solid var(--f-gold-l); border-radius: 4px !important;
+      box-shadow: 0 32px 90px rgba(2,6,10,.55), inset 0 0 0 1px var(--f-hair);
+      display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+    }
+    .djh-fw-modal::before, .djh-fw-modal::after {
+      content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; z-index: 12;
+      border-color: var(--f-gold); border-style: solid; opacity: .68;
+    }
+    .djh-fw-modal::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+    .djh-fw-modal::after { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
+    .djh-fw-head {
+      position: relative; z-index: 6; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 12px 22px 10px; border-bottom: 1px solid var(--f-hair); background: var(--f-panel);
+    }
+    .djh-fw-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+    .djh-fw-seal {
+      width: 28px; height: 28px; border: 1.4px solid var(--f-red); color: var(--f-red);
+      background: var(--f-red-bg); display: grid; place-items: center;
+      font-size: 9.5px; font-weight: 700; line-height: 1.02; border-radius: 2px; flex-shrink: 0;
+    }
+    .djh-fw-title { font-size: 16.5px; font-weight: 600; letter-spacing: .22em; color: var(--f-ink); white-space: nowrap; }
+    .djh-fw-status { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .djh-fw-pill {
+      font-size: 10.5px; padding: 1px 7px; border-radius: 2px; letter-spacing: .06em;
+      border: 1px solid var(--f-hair); color: var(--f-soft); background: var(--f-paper2); white-space: nowrap;
+    }
+    .djh-fw-pill.cloud { border-color: var(--f-cel); color: var(--f-cel); background: var(--f-cel-bg); }
+    .djh-fw-pill.warn { border-color: var(--f-gold); color: var(--f-gold); }
+    .djh-fw-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .djh-fw-search-wrap { position: relative; display: flex; align-items: center; }
+    .djh-fw-search {
+      width: 195px; max-width: 52vw; padding: 5px 24px 5px 9px;
+      border: 1px solid var(--f-hair); background: var(--f-paper); color: var(--f-ink);
+      border-radius: 2px; font-size: 12px; font-family: inherit; outline: none;
+    }
+    .djh-fw-search:focus { border-color: var(--f-gold); }
+    .djh-fw-search-clr {
+      position: absolute; right: 4px; top: 0; bottom: 0;
+      display: flex; align-items: center; justify-content: center;
+      appearance: none; border: none; background: transparent; color: var(--f-mute);
+      cursor: pointer; font-size: 14px; line-height: 1; padding: 0 5px;
+    }
+    .djh-fw-nav {
+      position: relative; z-index: 5; flex-shrink: 0;
+      display: flex; align-items: stretch; gap: 4px; padding: 0 20px;
+      border-bottom: 1px solid var(--f-line); background: var(--f-paper2);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .djh-fw-nav::-webkit-scrollbar { display: none; }
+    .djh-fw-tab {
+      position: relative; appearance: none; cursor: pointer; border: none; background: transparent;
+      color: var(--f-mute); font-family: var(--f-serif); font-size: 13px; letter-spacing: .14em;
+      padding: 10px 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+      transition: color .16s;
+    }
+    .djh-fw-tab:hover { color: var(--f-ink); }
+    .djh-fw-tab.on { color: var(--f-ink); font-weight: 600; }
+    .djh-fw-tab.on::after {
+      content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--f-gold), transparent);
+    }
+    .djh-fw-hit {
+      font-size: 10px; padding: 0 5px; border-radius: 99px;
+      background: var(--f-red-bg); color: var(--f-red); font-weight: 600; letter-spacing: 0;
+    }
+    .djh-fw-body {
+      position: relative; z-index: 3; flex: 1; min-height: 0;
+      overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+      padding: 18px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+    .djh-fw-sec-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding-bottom: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--f-hair);
+    }
+    .djh-fw-sec-head h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .18em; }
+    .djh-fw-sec-note { font-size: 12px; color: var(--f-mute); }
+    .djh-fw-filter {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 14px;
+      padding: 10px 12px; border: 1px solid var(--f-hair); border-radius: 3px; background: var(--f-paper2);
+    }
+    .djh-fw-chip {
+      appearance: none; cursor: pointer; padding: 4px 10px; border: 1px solid var(--f-hair);
+      background: var(--f-paper); color: var(--f-soft); font-size: 11.5px; letter-spacing: .06em;
+      border-radius: 2px; font-family: inherit; transition: all .15s;
+    }
+    .djh-fw-chip:hover { border-color: var(--f-gold); color: var(--f-ink); }
+    .djh-fw-chip.on { border-color: var(--f-gold); background: rgba(173,138,75,.18); color: var(--f-ink); font-weight: 600; }
+    .djh-fw-map-grid {
+      display: grid; grid-template-columns: minmax(320px, 1.15fr) minmax(280px, 0.85fr);
+      gap: 18px; margin-bottom: 16px; align-items: start;
+    }
+    .djh-fw-prov-card {
+      border: 1px solid var(--f-hair); border-radius: 4px; padding: 15px 17px;
+      background: var(--f-panel); display: flex; flex-direction: column; gap: 9px;
+    }
+    .djh-fw-poem {
+      padding: 7px 11px; border-left: 2px solid var(--f-gold); font-size: 12.5px;
+      color: var(--f-soft); background: rgba(173,138,75,.07); font-style: italic;
+    }
+    .djh-fw-cards-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+    .djh-fw-card {
+      border: 1px solid var(--f-hair); border-radius: 4px; padding: 14px 16px;
+      background: var(--f-panel); display: flex; flex-direction: column; gap: 8px;
+      transition: border-color .16s;
+    }
+    .djh-fw-card:hover { border-color: var(--f-gold); }
+    .djh-fw-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .djh-fw-card-title { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: .12em; }
+    .djh-fw-badge {
+      display: inline-block; padding: 1px 7px; font-size: 11px; border-radius: 2px;
+      border: 1px solid var(--f-hair); color: var(--f-soft); letter-spacing: .06em;
+    }
+    .djh-fw-badge.red { border-color: var(--f-red); color: var(--f-red); background: var(--f-red-bg); }
+    .djh-fw-badge.cel { border-color: var(--f-cel); color: var(--f-cel); background: var(--f-cel-bg); }
+    .djh-fw-badge.gold { border-color: var(--f-gold); color: var(--f-gold); background: rgba(173,138,75,.12); }
+    .djh-fw-dip-row { display: flex; align-items: baseline; gap: 7px; font-size: 12px; flex-wrap: wrap; }
+    .djh-fw-dip { padding: 1px 6px; font-size: 10.5px; border-radius: 2px; font-weight: 600; white-space: nowrap; }
+    .djh-fw-dip.ally { background: rgba(42,115,96,.13); color: #226654; border: 1px solid rgba(42,115,96,.4); }
+    .djh-fw-dip.help { background: rgba(176,130,45,.15); color: #8c631c; border: 1px solid rgba(176,130,45,.45); }
+    .djh-fw-dip.neutral { background: rgba(120,120,115,.12); color: var(--f-soft); border: 1px solid var(--f-line); }
+    .djh-fw-dip.hostile { background: rgba(206,92,42,.14); color: #b44618; border: 1px solid rgba(206,92,42,.42); }
+    .djh-fw-dip.blood { background: rgba(169,42,36,.16); color: #9e2a22; border: 1px solid rgba(169,42,36,.5); }
+    #djqln-hud-root[data-theme="dark"] .djh-fw-dip.ally { color: #7cd4bd; }
+    #djqln-hud-root[data-theme="dark"] .djh-fw-dip.help { color: #ecc478; }
+    #djqln-hud-root[data-theme="dark"] .djh-fw-dip.hostile { color: #f19165; }
+    #djqln-hud-root[data-theme="dark"] .djh-fw-dip.blood { color: #eb736b; }
+    .djh-fw-subblock { border-top: 1px dashed var(--f-line); padding-top: 8px; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: var(--f-soft); }
+    .djh-fw-subblock h4 { margin: 0; font-size: 12px; color: var(--f-cel); letter-spacing: .1em; }
+    .djh-fw-ul { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 4px; }
+    .djh-fw-cast-chip {
+      appearance: none; cursor: pointer; padding: 2px 8px; border: 1px solid var(--f-gold-l);
+      background: rgba(173,138,75,.09); color: var(--f-ink); font-size: 11.5px; border-radius: 2px;
+      font-family: inherit; transition: all .14s;
+    }
+    .djh-fw-cast-chip:hover { border-color: var(--f-red); color: var(--f-red); }
+    .djh-fw-char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px; }
+    .djh-fw-char-card {
+      appearance: none; text-align: left; cursor: pointer; padding: 0;
+      background: var(--f-panel); border: 1px solid var(--f-hair); border-radius: 4px;
+      overflow: hidden; display: flex; flex-direction: column; color: var(--f-ink); font-family: inherit;
+      transition: transform .18s, border-color .18s;
+    }
+    .djh-fw-char-card:hover { transform: translateY(-2px); border-color: var(--f-gold); }
+    .djh-fw-char-art {
+      position: relative; width: 100%; aspect-ratio: 832 / 1100; background: var(--f-paper2);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .djh-fw-char-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .djh-fw-char-cnt {
+      position: absolute; top: 6px; right: 6px; padding: 1px 6px; font-size: 10px;
+      background: rgba(15,16,18,.76); color: #f3e6cc; border: 1px solid rgba(214,182,118,.45); border-radius: 2px;
+    }
+    .djh-fw-char-body { padding: 10px 11px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .djh-fw-char-name { font-size: 15px; font-weight: 600; letter-spacing: .12em; color: var(--f-ink); }
+    .djh-fw-char-meta { font-size: 11px; color: var(--f-gold); letter-spacing: .04em; }
+    .djh-fw-char-id {
+      font-size: 11.5px; color: var(--f-soft); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .djh-fw-rumor {
+      padding: 9px 12px; border-left: 2px solid var(--f-red); background: var(--f-red-bg);
+      font-size: 12.5px; color: var(--f-ink); line-height: 1.72; white-space: pre-line;
+    }
+    .djh-fw-ov-layout { display: grid; grid-template-columns: 225px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .djh-fw-ov-nav {
+      background: var(--f-panel); border: 1px solid var(--f-hair); border-radius: 4px; padding: 7px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .djh-fw-ov-btn {
+      appearance: none; text-align: left; cursor: pointer; padding: 7px 9px; border: 1px solid transparent;
+      background: transparent; color: var(--f-soft); font-size: 12px; border-radius: 2px; font-family: inherit;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .djh-fw-ov-btn:hover { color: var(--f-ink); background: rgba(173,138,75,.08); }
+    .djh-fw-ov-btn.on { border-color: var(--f-gold); background: rgba(173,138,75,.16); color: var(--f-ink); font-weight: 600; }
+    .djh-fw-ov-body {
+      background: var(--f-panel); border: 1px solid var(--f-hair); border-radius: 4px; padding: 18px 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .djh-fw-ov-sec h4 {
+      margin: 0 0 7px; font-size: 14.5px; letter-spacing: .12em; color: var(--f-cel);
+      padding-bottom: 4px; border-bottom: 1px solid var(--f-line);
+    }
+    .djh-fw-detail-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--f-hair);
+    }
+    .djh-fw-detail {
+      display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 22px; align-items: start;
+    }
+    .djh-fw-detail.pure { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .djh-fw-detail.pure .djh-fw-detail-side { display: none; }
+    .djh-fw-detail.pure .djh-fw-detail-art { max-width: 480px; }
+    .djh-fw-detail-art {
+      position: relative; width: 100%; aspect-ratio: 832 / 1216; background: var(--f-npc-stage-bg);
+      border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--f-hair);
+    }
+    .djh-fw-detail-art.can-cycle { cursor: pointer; }
+    .djh-fw-detail-art img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .djh-fw-detail-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .djh-fw-empty {
+      text-align: center; padding: 36px 16px; color: var(--f-mute);
+      border: 1px dashed var(--f-hair); border-radius: 4px; font-size: 13px; line-height: 1.8;
+    }
+    #djqln-hud-root.is-compact .djh-fw-back,
+    #djqln-hud-root.is-narrow .djh-fw-back { padding: 0; align-items: stretch; justify-content: stretch; }
+    #djqln-hud-root.is-compact .djh-fw-modal,
+    #djqln-hud-root.is-narrow .djh-fw-modal { border-radius: 0 !important; border: none; }
+    #djqln-hud-root.is-compact .djh-fw-head,
+    #djqln-hud-root.is-narrow .djh-fw-head { padding: 10px 12px 8px; gap: 8px; }
+    #djqln-hud-root.is-compact .djh-fw-tools,
+    #djqln-hud-root.is-narrow .djh-fw-tools { width: 100%; justify-content: space-between; }
+    #djqln-hud-root.is-compact .djh-fw-search-wrap,
+    #djqln-hud-root.is-narrow .djh-fw-search-wrap { flex: 1; min-width: 120px; }
+    #djqln-hud-root.is-compact .djh-fw-search,
+    #djqln-hud-root.is-narrow .djh-fw-search { width: 100%; max-width: 100%; }
+    #djqln-hud-root.is-compact .djh-fw-nav,
+    #djqln-hud-root.is-narrow .djh-fw-nav { padding: 0 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+    #djqln-hud-root.is-compact .djh-fw-tab,
+    #djqln-hud-root.is-narrow .djh-fw-tab { justify-content: center; padding: 9px 2px; font-size: 11.5px; letter-spacing: .03em; }
+    #djqln-hud-root.is-compact .djh-fw-body,
+    #djqln-hud-root.is-narrow .djh-fw-body { padding: 12px 12px calc(28px + env(safe-area-inset-bottom, 0px)); }
+    #djqln-hud-root.is-compact .djh-fw-map-grid,
+    #djqln-hud-root.is-narrow .djh-fw-map-grid,
+    #djqln-hud-root.is-compact .djh-fw-cards-2,
+    #djqln-hud-root.is-narrow .djh-fw-cards-2,
+    #djqln-hud-root.is-compact .djh-fw-ov-layout,
+    #djqln-hud-root.is-narrow .djh-fw-ov-layout,
+    #djqln-hud-root.is-compact .djh-fw-detail,
+    #djqln-hud-root.is-narrow .djh-fw-detail { grid-template-columns: minmax(0, 1fr); }
+    #djqln-hud-root.is-compact .djh-fw-ov-nav,
+    #djqln-hud-root.is-narrow .djh-fw-ov-nav { flex-direction: row; flex-wrap: wrap; }
+    #djqln-hud-root.is-compact .djh-fw-char-grid,
+    #djqln-hud-root.is-narrow .djh-fw-char-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    #djqln-hud-root.is-compact .djh-fw-detail-art,
+    #djqln-hud-root.is-narrow .djh-fw-detail-art { max-width: 260px; margin: 0 auto; }
   `;
   hudShadow.appendChild(styleEl);
 
@@ -1269,33 +2350,45 @@
   try { savedTheme = localStorage.getItem('djqln_theme') || 'light'; } catch (e) {}
   root.setAttribute('data-theme', savedTheme);
 
+  const CASKET_SVG = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M10 2.4 17 6.2v7.6L10 17.6 3 13.8V6.2L10 2.4Z"/><path d="M3 6.2 10 10l7-3.8M10 10v7.6"/><path d="M7.8 8.8 10 10l2.2-1.2" stroke="#d6b676"/></svg>`;
+  const HP_FLOW_SVG = `<svg viewBox="0 0 92 18" preserveAspectRatio="none"><defs><linearGradient id="djHpG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#6e1612" stop-opacity=".45"/><stop offset="55%" stop-color="#c93930"/><stop offset="100%" stop-color="#ff7a6b"/></linearGradient></defs><path d="M2 9 C18 3,34 15,52 9 C68 4,80 13,90 8" fill="none" stroke="url(#djHpG)" stroke-width="4.2" stroke-linecap="round" opacity=".32"/><path d="M2 9 C22 13,44 5,64 10 C76 12,84 8,90 9" fill="none" stroke="url(#djHpG)" stroke-width="2.4" stroke-linecap="round" opacity=".68"/><line x1="2" y1="9" x2="90" y2="9" stroke="url(#djHpG)" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const QI_FLOW_SVG = `<svg viewBox="0 0 92 18" preserveAspectRatio="none"><defs><linearGradient id="djQiG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f2d692"/><stop offset="48%" stop-color="#c4b986"/><stop offset="100%" stop-color="#5ec2c6"/></linearGradient></defs><path d="M2 9 C16 15,36 3,54 9 C70 14,80 5,90 9" fill="none" stroke="url(#djQiG)" stroke-width="4.2" stroke-linecap="round" opacity=".34"/><path d="M2 9 C20 5,42 13,62 8 C75 5,84 11,90 9" fill="none" stroke="url(#djQiG)" stroke-width="2.4" stroke-linecap="round" opacity=".72"/><line x1="2" y1="9" x2="90" y2="9" stroke="url(#djQiG)" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const RAIL_BG_SVG = `<svg viewBox="0 0 92 18" preserveAspectRatio="none"><line class="djh-rail-line" x1="2" y1="9" x2="90" y2="9" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  const TASSEL_SVG = `<svg class="djh-fan-tassel" viewBox="0 0 10 18" fill="none"><line x1="5" y1="0" x2="5" y2="6" stroke="#d6b676" stroke-width="1"/><circle cx="5" cy="7.5" r="2.2" fill="#7bc2c4" stroke="#e8d3a0" stroke-width=".7"/><path d="M5 10 L3.4 17 M5 10 L5 17.5 M5 10 L6.6 17" stroke="#6aaeb0" stroke-width=".9" stroke-linecap="round" opacity=".88"/></svg>`;
+
   root.innerHTML = `
-    <button class="djh-orb" id="djhOrb" type="button" title="展开流年匣 · 江湖工坊（可拖拽）">
-      <img src="${SEAL_IMG}" alt="流年印">
-      <span class="djh-orb-txt">
-        <span class="djh-orb-t">流年匣</span>
-        <span class="djh-orb-s" id="djhOrbSub">研武 · 立派 · 舆图 · 坊市</span>
+    <button class="djh-orb" id="djhOrb" type="button" title="展开流年匣 · 研武 / 创招 / 立派 / 舆图 / 坊市（可拖拽）">
+      <span class="djh-orb-tip" id="djhOrbSub">研武 · 创招 · 立派 · 舆图</span>
+      <span class="djh-orb-seal">
+        <span class="djh-orb-diamond"></span>
+        <span class="djh-orb-diamond-in"></span>
+        <span class="djh-orb-glyph">流年</span>
+        <i class="djh-orb-dot"></i>
       </span>
+      <span class="djh-orb-cord"></span>
     </button>
 
     <div class="djh-dock-wrap" id="djhDockWrap">
       <div class="djh-dock" id="djhDockBar" title="点击自底部唤起大景岁录档案抽屉">
-        ${BLADE_DOCK_IMG && BLADE_DOCK_IMG.startsWith('data:image/') ? `<img class="djh-dock-bg" src="${BLADE_DOCK_IMG}" alt="">` : ''}
-        <div class="djh-dock-veil"></div>
         <div class="djh-dock-left">
-          <span class="djh-dock-crest" title="刀剑遣流年 · 岁录">${BLADE_SVG}</span>
-          <span class="djh-dock-name" id="djhDockName">无名游侠</span>
-          <span class="djh-dock-realm" id="djhDockRealm">一生</span>
+          <span class="djh-dock-seal" id="djhDockSeal" title="刀剑遣流年 · 岁录"><b>岁</b><b>录</b><b>刀</b><b>剑</b></span>
+          <span class="djh-dock-identity">
+            <span class="djh-dock-name" id="djhDockName">无名游侠</span>
+            <span class="djh-dock-dot">·</span>
+            <span class="djh-dock-realm" id="djhDockRealm">一生</span>
+          </span>
+          <span class="djh-dock-sep"></span>
           <span class="djh-dock-bars">
-            <span class="djh-dock-bar">血<span class="djh-dock-track"><span class="djh-dock-fill hp" id="djhDockHpFill" style="width:100%"></span></span><b id="djhDockHpNum">100</b></span>
-            <span class="djh-dock-bar">气<span class="djh-dock-track"><span class="djh-dock-fill qi" id="djhDockQiFill" style="width:100%"></span></span><b id="djhDockQiNum">100</b></span>
+            <span class="djh-dock-bar">气血<span class="djh-dock-flow">${RAIL_BG_SVG}<span class="djh-dock-flow-clip" id="djhDockHpFill" style="width:100%">${HP_FLOW_SVG}</span></span><b id="djhDockHpNum">100</b></span>
+            <span class="djh-dock-bar">真气<span class="djh-dock-flow">${RAIL_BG_SVG}<span class="djh-dock-flow-clip" id="djhDockQiFill" style="width:100%">${QI_FLOW_SVG}</span></span><b id="djhDockQiNum">100</b></span>
           </span>
           <span class="djh-dock-plot" id="djhDockPlot">自由游历</span>
           <span class="djh-dock-loc" id="djhDockLoc">襄州 · 2两500文</span>
         </div>
         <div class="djh-dock-right">
-          <button type="button" class="djh-dock-btn" id="djhDockToneBtn" title="一键切换宣纸 / 夜墨主题（与正文同步）">${savedTheme === 'dark' ? '日宣' : '夜墨'}</button>
-          <button type="button" class="djh-dock-btn primary" id="djhDockOpenBtn">▴ 档案</button>
+          <button type="button" class="djh-dock-btn" id="djhDockForgeBtn" title="打开流年匣（研武·立派·舆图·坊市）">${CASKET_SVG}<span>流年匣</span></button>
+          <button type="button" class="djh-dock-btn" id="djhDockToneBtn" title="一键切换 素宣 / 暖笺 / 玄墨 三套主题">${savedTheme === 'dark' ? '玄墨' : '素宣'}</button>
+          <button type="button" class="djh-dock-btn primary" id="djhDockOpenBtn">▴ 岁录</button>
           <button type="button" class="djh-dock-btn" id="djhDockFoldBtn" title="收起为细条">▾</button>
         </div>
       </div>
@@ -1304,21 +2397,21 @@
 
     <div class="djh-drawer-back" id="djhDrawerBack">
       <div class="djh-drawer">
-        <div class="djh-dr-grab" id="djhDrGrab" title="点击合起抽屉"><i></i></div>
+        <div class="djh-dr-grab" id="djhDrGrab" title="点击合起岁录"><i></i></div>
         <div class="djh-dr-head">
-          ${BLADE_DOCK_IMG && BLADE_DOCK_IMG.startsWith('data:image/') ? `<img class="djh-dr-head-bg" src="${BLADE_DOCK_IMG}" alt="">` : ''}
-          <div class="djh-dr-head-veil"></div>
+          <div class="djh-dr-brand">刀剑遣流年</div>
           <div class="djh-dr-tabs">
-            <button type="button" class="djh-dr-tab active" data-drtab="self">人物详情</button>
-            <button type="button" class="djh-dr-tab" data-drtab="npcs">人物志</button>
-            <button type="button" class="djh-dr-tab" data-drtab="story">剧情与岁时</button>
-            <button type="button" class="djh-dr-tab" data-drtab="bag">行囊装备</button>
+            <button type="button" class="djh-dr-tab active" data-drtab="self">主角岁录<i class="djh-tab-dot"></i></button>
+            <button type="button" class="djh-dr-tab" data-drtab="npcs">人物志<i class="djh-tab-dot"></i></button>
+            <button type="button" class="djh-dr-tab" data-drtab="story">剧情岁时<i class="djh-tab-dot"></i></button>
+            <button type="button" class="djh-dr-tab" data-drtab="bag">行囊装备<i class="djh-tab-dot"></i></button>
           </div>
           <div class="djh-dr-acts">
-            <button type="button" class="djh-btn" id="djhDrReader" title="调整正文字体、字号、行距与纸色">⚙ 字体与日夜</button>
-            <button type="button" class="djh-btn on" id="djhDrToForge">✦ 江湖工坊</button>
-            <button type="button" class="djh-btn" id="djhDrRefresh">刷新</button>
-            <button type="button" class="djh-btn" id="djhDrClose">合屉</button>
+            <button type="button" class="djh-sp-act" id="djhDrFw" title="打开流年风物志（十二州势力、人物、风声、榜谱与通识）">风物志</button>
+            <button type="button" class="djh-sp-act" id="djhDrTone" title="切换 素宣 / 暖笺 / 玄墨">${savedTheme === 'dark' ? '玄墨' : '素宣'}</button>
+            <button type="button" class="djh-sp-act" id="djhDrReader" title="调整正文字体、字号、行距与三套皮肤">阅读</button>
+            <button type="button" class="djh-sp-act" id="djhDrToForge">流年匣</button>
+            <button type="button" class="djh-sp-act" id="djhDrClose">收起</button>
           </div>
         </div>
         <div class="djh-dr-body" id="djhDrawerBody"></div>
@@ -1327,35 +2420,44 @@
 
     <div class="djh-back" id="djhBackdrop">
       <div class="djh-folio">
-        <aside class="djh-spine">
-          <div class="djh-sp-top">
-            <img src="${SEAL_IMG}" alt="流年印">
-            <div class="djh-sp-name">流年匣</div>
-            <div class="djh-sp-date" id="djhSpineDate">元狩二年 · 三月</div>
+        ${FORGE_DARK_IMG && FORGE_DARK_IMG.startsWith('data:image/') ? `<img class="djh-folio-bg is-dark" src="${FORGE_DARK_IMG}" alt="" aria-hidden="true">` : ''}
+        ${FORGE_XUAN_IMG && FORGE_XUAN_IMG.startsWith('data:image/') ? `<img class="djh-folio-bg is-xuan" src="${FORGE_XUAN_IMG}" alt="" aria-hidden="true">` : ''}
+        <div class="djh-folio-veil"></div>
+        <header class="djh-f-top">
+          <div class="djh-f-brand">
+            <span class="djh-f-brand-title">刀剑遣流年</span>
+            <span class="djh-f-brand-sep"></span>
+            <span class="djh-f-brand-sub" id="djhForgeTitle">流年匣 · 武学研习</span>
+            <span class="djh-f-brand-date" id="djhSpineDate">元狩二年 · 三月</span>
           </div>
-          <nav class="djh-nav">
-            <button class="djh-nav-btn active" data-tab="train" type="button"><i>壹</i><span>研武</span></button>
-            <button class="djh-nav-btn" data-tab="sect" type="button"><i>贰</i><span>立派</span></button>
-            <button class="djh-nav-btn" data-tab="map" type="button"><i>叁</i><span>舆图</span></button>
-            <button class="djh-nav-btn" data-tab="play" type="button"><i>肆</i><span>坊市</span></button>
-          </nav>
           <div class="djh-sp-foot">
-            <button class="djh-sp-act" id="djhOpenDrawer" type="button">档案</button>
+            <button class="djh-sp-act" id="djhOpenDrawer" type="button">岁录</button>
+            <button class="djh-sp-act" id="djhOpenFw" type="button" title="打开流年风物志（十二州势力、人物、风声、榜谱与通识）">风物志</button>
             <button class="djh-sp-act" id="djhOpenReader" type="button">阅读</button>
-            <button class="djh-sp-act" id="djhTheme" type="button">${savedTheme === 'dark' ? '日宣' : '夜墨'}</button>
-            <button class="djh-sp-act" id="djhRefresh" type="button">刷新</button>
-            <button class="djh-sp-act" id="djhClose" type="button">合卷</button>
+            <button class="djh-sp-act" id="djhTheme" type="button">${savedTheme === 'dark' ? '玄墨' : '素宣'}</button>
+            <button class="djh-sp-act" id="djhClose" type="button">合匣</button>
           </div>
-        </aside>
-        <main class="djh-main" id="djhBody"></main>
+        </header>
+        <div class="djh-f-stage">
+          <aside class="djh-spine">
+            <nav class="djh-nav">
+              <button class="djh-nav-btn active" data-tab="train" type="button"><span>研武</span></button>
+              <button class="djh-nav-btn" data-tab="craft" type="button"><span>创招</span></button>
+              <button class="djh-nav-btn" data-tab="sect" type="button"><span>立派</span></button>
+              <button class="djh-nav-btn" data-tab="map" type="button"><span>舆图</span></button>
+              <button class="djh-nav-btn" data-tab="play" type="button"><span>坊市</span></button>
+            </nav>
+          </aside>
+          <main class="djh-main" id="djhBody"></main>
+        </div>
       </div>
     </div>
     <div class="djh-rd-back" id="djhReaderBack">
       <div class="djh-rd-sheet" id="djhReaderSheet"></div>
     </div>
-    <aside class="djh-fan-dock" id="djhFanDock" aria-label="在场人物团扇立绘栏">
+    <aside class="djh-fan-dock" id="djhFanDock" aria-label="在场人物丹青浮窗栏">
       <div class="djh-fan-list" id="djhFanList"></div>
-      <button type="button" class="djh-fan-fold" id="djhFanFold" title="收起或展开在场人物团扇栏">扇</button>
+      <button type="button" class="djh-fan-fold" id="djhFanFold" title="收起或展开在场人物栏">收</button>
     </aside>
     <div class="djh-cg-back" id="djhCgBack">
       <div class="djh-cg-modal" id="djhCgModal"></div>
@@ -1483,23 +2585,21 @@
       }
     }
 
-    // 2. 岁录档案抽屉
+    // 2. 岁录底部向上展开抽屉
     const db = $id('djhDrawerBack');
-    const formH = (!compact && formSheldEl && hostDoc.contains(formSheldEl))
-      ? Math.max(0, Math.min(Math.round(h * 0.35), Math.round(formSheldEl.getBoundingClientRect().height)))
-      : 0;
-    lockBackdrop(db, formH);
+    lockBackdrop(db, 0);
     const dr = db ? db.querySelector('.djh-drawer') : null;
     if (dr) {
-      const availH = Math.max(240, h - formH);
       if (compact) {
+        const dh = Math.max(360, Math.round(h * 0.92));
         dr.style.width = `${w}px`;
-        dr.style.height = `${h}px`;
+        dr.style.height = `${dh}px`;
         dr.style.maxHeight = `${h}px`;
       } else {
-        dr.style.width = `${Math.min(1160, Math.max(320, w - 16))}px`;
-        dr.style.height = `${Math.min(840, Math.round(availH * 0.86))}px`;
-        dr.style.maxHeight = `${Math.max(240, availH - 10)}px`;
+        const dh = Math.min(740, Math.max(380, Math.round(h * 0.84)));
+        dr.style.width = `${Math.min(1140, w)}px`;
+        dr.style.height = `${dh}px`;
+        dr.style.maxHeight = `${Math.max(380, h - 20)}px`;
       }
     }
 
@@ -1535,6 +2635,74 @@
         cm.style.maxHeight = `${Math.min(820, Math.max(380, h - 32))}px`;
       }
     }
+
+    // 5. 在场人物团扇角标栏（用真实 visualViewport 像素锁定位，彻底根治移动端 Shadow DOM 内 top:50%/translateY(-50%) 飞到屏幕顶部）
+    positionFanDock();
+
+    // 6. 流年风物志（仅在挂载时存在，关闭即销毁 DOM）
+    const fwb = $id('djhFwBack');
+    if (fwb) {
+      lockBackdrop(fwb, 0);
+      const fwm = $id('djhFwModal');
+      if (fwm) {
+        if (compact) {
+          fwm.style.width = `${w}px`;
+          fwm.style.height = `${h}px`;
+        } else {
+          fwm.style.width = `${Math.min(1140, Math.max(320, w - 28))}px`;
+          fwm.style.height = `${Math.min(800, Math.max(360, h - 28))}px`;
+        }
+      }
+    }
+  }
+
+  const FAN_POS_KEY = 'djqln_fan_pos_v1';
+  let fanDragged = false;
+  let lastFanActAt = 0;
+
+  function applyFanPos(left, top, save) {
+    if (destroyed) return;
+    const dock = $id('djhFanDock');
+    if (!dock || !dock.classList.contains('has-items')) return;
+    const { x: vx, y: vy, w: vw, h: vh } = getViewportRect();
+    const compact = vw <= 760;
+    const rect = dock.getBoundingClientRect();
+    const fw = Math.max(38, Math.round(rect.width || (compact ? 54 : 64)));
+    const fh = Math.max(34, Math.round(rect.height || 92));
+    const minY = vy + (compact ? 52 : 16);
+    const maxX = Math.max(vx + 6, vx + vw - fw - 8);
+    const maxY = Math.max(minY, vy + vh - fh - (compact ? 78 : 16));
+    const cx = Math.max(vx + 8, Math.min(maxX, Math.round(left)));
+    const cy = Math.max(minY, Math.min(maxY, Math.round(top)));
+    dock.style.left = `${cx}px`;
+    dock.style.top = `${cy}px`;
+    dock.style.right = 'auto';
+    dock.style.bottom = 'auto';
+    dock.style.transform = 'none';
+    if (save) {
+      try { localStorage.setItem(FAN_POS_KEY, JSON.stringify({ x: cx - vx, y: cy - vy })); } catch (e) {}
+    }
+  }
+
+  function positionFanDock() {
+    if (destroyed) return;
+    const dock = $id('djhFanDock');
+    if (!dock || !dock.classList.contains('has-items')) return;
+    const { x: vx, y: vy, w: vw, h: vh } = getViewportRect();
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(FAN_POS_KEY) || 'null'); } catch (e) {}
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      applyFanPos(vx + saved.x, vy + saved.y, false);
+      return;
+    }
+    const compact = vw <= 760;
+    const rect = dock.getBoundingClientRect();
+    const fw = Math.max(38, Math.round(rect.width || (compact ? 54 : 64)));
+    const fh = Math.max(34, Math.round(rect.height || 92));
+    const marginR = compact ? 8 : 14;
+    const defX = vx + vw - fw - marginR;
+    const defY = compact ? (vy + Math.round(vh * 0.32)) : (vy + Math.round((vh - fh) / 2));
+    applyFanPos(defX, defY, false);
   }
 
   function syncDockGeometry() {
@@ -1597,9 +2765,14 @@
     calFilter: 'all',
     npcFilter: 'all',
     npcQuery: '',
+    selNpcName: '',
     openNpcs: new Set(),
+    npcDelPending: null,
+    npcEdit: false,
     revealedThoughts: new Set(),
     selProv: null,
+    selArtKey: '',
+    forgetPendingKey: '',
     trainReceipt: '',
     sectReceipt: '',
     sectName: '',
@@ -1610,11 +2783,22 @@
     sectRule: '重信守诺，护弱不欺',
     sectPayMode: 'real', // 'real' (50两置产) | 'free' (自由落印)
     createOpen: false,
+    craftMode: 'art', // 'art' (自创武学) | 'yunjin' (自创运劲法门) | 'xuanjing' (自创玄经)
     cName: '',
     cCat: '招式',
     cStyle: '剑',
     cLineage: '脉传',
     cEssence: '',
+    yjName: '',
+    yjAspect: '凝寒',
+    yjMethod: '',
+    yjSetPrimary: true,
+    xjName: '',
+    xjAspect: '秋霜肃杀',
+    xjPhenom: '',
+    xjFlaw: '',
+    xjSetPrimary: true,
+    shelvePending: false,
     marketMsg: '',
     betWen: 200,
     betKind: 'big',
@@ -1628,6 +2812,7 @@
     storyTone: (() => { try { return localStorage.getItem('djqln_story_tone') || 'paper'; } catch (e) { return 'paper'; } })(),
     fanFolded: (() => { try { return localStorage.getItem('djqln_fan_folded') === '1'; } catch (e) { return false; } })(),
     fanEnabled: (() => { try { return localStorage.getItem('djqln_fan_enabled') !== '0'; } catch (e) { return true; } })(),
+    show24hTime: (() => { try { return localStorage.getItem('djqln_show_24h') !== '0'; } catch (e) { return true; } })(),
     cgPure: false,
     cgOpenName: '',
     cgStatusMsg: '',
@@ -1796,9 +2981,14 @@
   }
 
   function makeSealHtml(name) {
-    const clean = String(name || '侠').trim().replace(/[（(].*?[)）]/g, '');
-    const ch = clean.length >= 2 ? clean.slice(0, 2) : (clean || '侠');
-    return `<span class="djh-seal-stamp" title="${esc(name)}（暂未绘入丹青立绘）"><b>${esc(ch)}</b><span>岁录印</span></span>`;
+    const clean = String(name || '侠').trim().replace(/[（(].*?[)）]/g, '').replace(/[·•・\s]+/g, '');
+    const chars = Array.from(clean || '侠');
+    const title = `${esc(name)}（暂未绘入丹青立绘）`;
+    if (chars.length >= 3) {
+      const [c0, c1, c2] = chars.slice(0, 3);
+      return `<span class="djh-seal-stamp is-grid" title="${title}"><b>${esc(c0)}</b><b>${esc(c1)}</b><b>${esc(c2)}</b><i>印</i></span>`;
+    }
+    return `<span class="djh-seal-stamp" title="${title}"><b>${esc(chars.join(''))}</b><span>岁录印</span></span>`;
   }
 
   function bindPortraitImgFallback(scope) {
@@ -1818,6 +3008,11 @@
           const btn = img.closest('.djh-npc-ava-btn');
           if (btn && btn.dataset.cgOpen) {
             btn.outerHTML = makeSealHtml(btn.dataset.cgOpen);
+            return;
+          }
+          const fwWrap = img.closest('[data-fw-seal-name]');
+          if (fwWrap && fwWrap.dataset.fwSealName) {
+            fwWrap.innerHTML = makeSealHtml(fwWrap.dataset.fwSealName);
           }
         }
       });
@@ -1885,54 +3080,73 @@
     const sd = ui.stat || {};
     const npc = (sd.人物 && sd.人物[name]) || {};
     const realmText = npc.境界 && typeof npc.境界 === 'object' ? getRealmName(npc.境界) : (typeof npc.境界 === 'string' ? npc.境界 : '');
+    const zhenyi = (npc.境界 && npc.境界.武道真意) ? ` · ${npc.境界.武道真意}` : '';
     const fav = Number(npc.好感 || 0);
-    const pct = Math.max(0, Math.min(100, ((fav + 200) / 400) * 100));
+    const pct = Math.max(2, Math.min(98, ((fav + 200) / 400) * 100));
     const thought = (npc.心声 && String(npc.心声).trim()) || '';
     const showThought = ui.revealedThoughts.has(name);
     const hasNpc = Boolean(sd.人物 && sd.人物[name]);
+    const wpn = npc.手持兵刃 ? (typeof npc.手持兵刃 === 'string' ? npc.手持兵刃 : npc.手持兵刃.名称) : '';
+    const zhaoshi = typeof npc.常用招式 === 'string' ? npc.常用招式 : (npc.常用招式 && npc.常用招式.名称 ? npc.常用招式.名称 : '');
+    const mainImgHtml = portraitImgTag(spec, name, 'object-position:50% 18%;').replace('<img ', '<img class="djh-cg-main-img" ');
+    const ambImgHtml = portraitImgTag(spec, '', 'object-position:50% 25%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ');
 
     modal.innerHTML = `
+      ${!ui.cgPure ? ambImgHtml : ''}
       <div class="djh-cg-art ${spec.total > 1 ? 'can-cycle' : ''}" id="djhCgArtArea" title="${spec.total > 1 ? '点击画卷切换下一幅立绘' : esc(name)}">
-        ${portraitImgTag(spec, name, 'object-position:50% 50%;')}
+        ${mainImgHtml}
         <div class="djh-cg-art-tools">
-          ${spec.total > 1 ? `<button type="button" class="djh-cg-pill" id="djhCgNextBtn">↻ 换一幅 ${spec.idx + 1}/${spec.total}</button>` : ''}
+          ${spec.total > 1 ? `<button type="button" class="djh-cg-pill" id="djhCgNextBtn">↻ 换画 ${spec.idx + 1}/${spec.total}</button>` : ''}
           <button type="button" class="djh-cg-pill" id="djhCgPureBtn">${ui.cgPure ? '展开卷宗' : '纯画赏鉴'}</button>
           <button type="button" class="djh-cg-pill" id="djhCgCloseBtn">× 合画</button>
         </div>
         ${spec.total > 1 ? `<div class="djh-cg-art-hint">点击画卷切换下一幅（${spec.idx + 1} / ${spec.total}）</div>` : ''}
       </div>
       <div class="djh-cg-side">
-        <div class="djh-cg-head">
-          <div>
-            <h3 class="djh-cg-title">${esc(name)}</h3>
-            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;">
-              ${realmText ? `<span class="djh-chop mute">${esc(realmText)}</span>` : ''}
-              ${npc.在场 ? '<span class="djh-chop cel">在场</span>' : ''}
-              ${npc.生死 === '已死' ? '<span class="djh-chop">已逝</span>' : ''}
-              ${npc.情谊 && npc.情谊 !== '无' ? `<span class="djh-chop">${esc(npc.情谊)}</span>` : ''}
-            </div>
+        <div class="djh-npc-ed-head">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <h3 class="djh-npc-ed-name">${esc(name)}</h3>
+            <span class="djh-mini-seal gold">${spec.total > 1 ? `${spec.idx + 1}/${spec.total}` : '丹青'}</span>
           </div>
-          <span class="djh-chop mute" style="white-space:nowrap;">${spec.total > 1 ? `丹青 ${spec.idx + 1}/${spec.total}` : '832×1216 丹青'}</span>
+          <div class="djh-npc-ed-sub">
+            <div class="djh-npc-ed-realm">
+              <span>${esc((realmText || '深浅未明') + zhenyi)}</span>
+              ${npc.在场 ? '<span class="djh-mini-seal cel">在场</span>' : ''}
+              ${npc.生死 === '已死' ? '<span class="djh-mini-seal">已逝</span>' : ''}
+            </div>
+            <div class="djh-npc-ed-id">${esc([npc.势力 || '独行', npc.身份 || '', npc.年龄 ? npc.年龄 + '岁' : ''].filter(Boolean).join(' · '))}</div>
+          </div>
         </div>
         ${spec.caption ? `<div class="djh-cg-cap">${esc(spec.caption)}</div>` : ''}
         ${hasNpc ? `
-          <div style="font-size:12.5px;color:var(--f-soft);line-height:1.7;">
-            ${esc(npc.性别 || '')}${npc.年龄 ? ' · ' + esc(npc.年龄) + '岁' : ''}${npc.身份 ? ' ｜ ' + esc(npc.身份) : ''}<br>
-            ${esc(npc.势力 || '独行')}${npc.位置 ? ' · ' + esc(npc.位置) : ''}${npc.客观关系 ? ' ｜ ' + esc(npc.客观关系) : ''}
+          <div class="djh-npc-tl">
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">去处 · 关系</div>
+              <div class="djh-tl-v">${esc(npc.位置 || '行踪未明')} ｜ ${esc(npc.客观关系 || '陌路相逢')}</div>
+            </div>
+            ${(wpn || zhaoshi) ? `<div class="djh-tl-node">
+              <div class="djh-tl-k">武学 · 兵刃</div>
+              <div class="djh-tl-v">${esc([wpn && wpn !== '无' ? wpn : '', zhaoshi && zhaoshi !== '无' ? zhaoshi : ''].filter(Boolean).join(' ｜ ') || '未显')}</div>
+            </div>` : ''}
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">情谊 · 好感 <span class="djh-bond-num">（${fav > 0 ? '+' + fav : fav}）</span></div>
+              <div class="djh-bond-line">
+                <span class="djh-bond-rail"><i class="djh-bond-dot" style="left:${pct}%;"></i></span>
+                <span class="djh-bond-word">${esc(npc.情谊 && npc.情谊 !== '无' ? npc.情谊 : '素昧')}</span>
+              </div>
+            </div>
+            <div class="djh-tl-node">
+              <div class="djh-thought-box" style="border-top:none;padding-top:0;">
+                <button type="button" class="djh-thought-btn ${showThought ? 'open' : ''}" id="djhCgThoughtBtn">
+                  <span class="djh-th-lbl"><i class="djh-th-seal">心声</i><span>${showThought ? '此刻所思' : '笺封未启'}</span></span>
+                  <span class="djh-th-act">${showThought ? '合笺' : '启笺'}</span>
+                </button>
+                ${showThought ? `<div class="djh-thought-txt">${thought ? `「${esc(thought)}」` : '暂未流露心绪，随相处渐明。'}</div>` : ''}
+              </div>
+            </div>
           </div>
-          <div>
-            <div class="djh-v-lbl"><span>情谊好感（${esc(npc.情谊 || '无')}）</span><span>${fav > 0 ? '+' + fav : fav}</span></div>
-            <div class="djh-v-track"><div class="djh-v-fill ${fav >= 0 ? 'qi' : 'hp'}" style="width:${pct}%"></div></div>
-          </div>
-          <div class="djh-thought-box">
-            <button type="button" class="djh-thought-btn" id="djhCgThoughtBtn">
-              <span>${showThought ? '🔓 此刻人物心声 · 点击合笺' : '🔒 人物心声已掩 · 点击轻启'}</span>
-              <span>${showThought ? '合笺 ▴' : '启笺 ▾'}</span>
-            </button>
-            ${showThought ? `<div class="djh-thought-txt">${thought ? `「${esc(thought)}」` : '暂未流露心绪，随相处渐明。'}</div>` : ''}
-          </div>
-        ` : `<div style="font-size:12.5px;color:var(--f-soft);line-height:1.7;">该人物尚未入本局岁录档案，已为你展开丹青立绘全卷。</div>`}
-        <div style="margin-top:auto;font-size:11px;color:var(--f-mute);letter-spacing:.08em;">${spec.total > 1 ? '点击画卷或「换一幅」切换不同立绘；点暗处合画' : '点击画外暗处或右上角「合画」即可退回正文'}</div>
+        ` : `<div class="djh-tl-v">该人物尚未入本局岁录档案，已为你展开丹青立绘全卷。</div>`}
+        <div class="djh-cg-foot">${spec.total > 1 ? '轻点画卷可换下一幅丹青；点画外暗处合画' : '点画外暗处或右上角「合画」即可返回正文'}</div>
       </div>
     `;
     bindPortraitImgFallback(modal);
@@ -1991,17 +3205,25 @@
     }
     dock.classList.add('has-items');
     dock.classList.toggle('folded', !!ui.fanFolded);
-    if (foldBtn) foldBtn.textContent = ui.fanFolded ? `扇${present.length}` : '收';
+    if (foldBtn) foldBtn.textContent = ui.fanFolded ? `在场·${present.length}` : '收';
     listEl.innerHTML = present.map(({ name, spec }) => `
-      <button type="button" class="djh-fan-btn" data-fan-open="${esc(name)}" title="赏鉴「${esc(name)}」832×1216 丹青立绘">
-        <span class="djh-fan-ring">${portraitImgTag(spec, name)}</span>
+      <button type="button" class="djh-fan-btn" data-fan-open="${esc(name)}" title="赏鉴「${esc(name)}」丹青立绘">
+        <span class="djh-fan-frame">
+          <span class="djh-fan-oct-outer"><span class="djh-fan-ring">${portraitImgTag(spec, name)}</span></span>
+          ${TASSEL_SVG}
+        </span>
         <span class="djh-fan-name">${esc(name)}</span>
       </button>
     `).join('');
     bindPortraitImgFallback(listEl);
     listEl.querySelectorAll('[data-fan-open]').forEach(btn => {
-      btn.addEventListener('click', () => openCgModal(btn.dataset.fanOpen));
+      btn.addEventListener('click', () => {
+        if (fanDragged || (Date.now() - lastFanActAt) < 420) return;
+        openCgModal(btn.dataset.fanOpen);
+      });
     });
+    positionFanDock();
+    try { hostWin.requestAnimationFrame(() => positionFanDock()); } catch (_) {}
   }
 
   function enhanceBondScrollPortraits() {
@@ -2076,6 +3298,8 @@
             margin: 8px 6px 16px !important;
             background: var(--dj-story-bg, linear-gradient(180deg,#faf6ec 0%,#f5efe1 100%)) !important;
             color: var(--dj-story-ink, #1f282e) !important;
+            color-scheme: var(--dj-color-scheme, only light) !important;
+            forced-color-adjust: none !important;
             border: 1px solid var(--dj-card-line, rgba(184,148,79,.42)) !important;
             border-radius: 6px !important;
             box-shadow: var(--dj-story-shadow, 0 10px 28px rgba(20,30,36,.14), 0 2px 8px rgba(20,30,36,.07)) !important;
@@ -2359,8 +3583,12 @@
     de.setAttribute('data-dj-fs', ui.storyFs);
     de.setAttribute('data-dj-lh', ui.storyLh);
     de.setAttribute('data-dj-tone', ui.storyTone);
+    de.setAttribute('data-dj-24h', ui.show24hTime ? '1' : '0');
 
     if (ui.storyTone === 'warm') {
+      set('--dj-color-scheme', 'only light');
+      set('--dj-sc-art-blend', 'multiply');
+      set('--dj-sc-art-op', '.74');
       set('--dj-story-bg', 'linear-gradient(180deg,#f3e7cc 0%,#e9dab7 100%)');
       set('--dj-story-ink', '#2a2116');
       set('--dj-story-quote', '#5c3818');
@@ -2390,76 +3618,98 @@
       set('--dj-dlg-shadow', '0 3px 12px rgba(42,30,14,.09), inset 0 1px 0 rgba(255,248,232,.55)');
       set('--dj-dlg-inline-bg', 'rgba(138,101,42,.09)');
     } else if (ui.storyTone === 'night') {
-      set('--dj-story-bg', 'linear-gradient(180deg,#171e24 0%,#13181d 100%)');
-      set('--dj-story-ink', '#e4ddd0');
-      set('--dj-story-quote', '#a7d7d9');
-      set('--dj-story-shadow', '0 12px 32px rgba(0,0,0,.46), 0 2px 10px rgba(0,0,0,.28)');
-      set('--dj-card-bg', 'linear-gradient(155deg,#182026 0%,#13191e 100%)');
-      set('--dj-sc-veil', 'linear-gradient(95deg,rgba(21,28,34,.95) 0%,rgba(21,28,34,.84) 56%,rgba(21,28,34,.42) 100%)');
-      set('--dj-card-surface', 'rgba(25,34,41,.84)');
-      set('--dj-card-gain-bg', 'rgba(46,24,24,.76)');
-      set('--dj-card-code-bg', 'rgba(0,0,0,.32)');
-      set('--dj-card-ink', '#ece4d6');
-      set('--dj-card-soft', '#cdc6b9');
-      set('--dj-card-mute', '#8a9499');
-      set('--dj-card-line', 'rgba(210,174,105,.28)');
-      set('--dj-card-cel', '#7bc0c2');
-      set('--dj-card-gold', '#d2ae69');
-      set('--dj-card-red', '#e07870');
-      set('--dj-card-gz-bg', 'linear-gradient(155deg,#1d1c18 0%,#171612 62%,#13120f 100%)');
-      set('--dj-card-gz-ink', '#e5dcc9');
-      set('--dj-card-gz-ring', 'rgba(38,35,28,.75)');
-      set('--dj-card-gz-box', 'rgba(34,32,26,.76)');
-      set('--dj-card-bt-bg', '#151c22');
-      set('--dj-card-bt-veil', 'linear-gradient(180deg,rgba(20,27,33,.56) 0%,rgba(17,22,27,.88) 100%)');
-      set('--dj-card-bt-filter', 'brightness(.36) contrast(1.1)');
-      set('--dj-cb-veil', 'linear-gradient(96deg,rgba(20,28,34,.95) 0%,rgba(20,28,34,.84) 48%,rgba(18,24,30,.36) 100%)');
+      set('--dj-color-scheme', 'dark');
+      set('--dj-sc-art-blend', 'normal');
+      set('--dj-sc-art-op', '.56');
+      set('--dj-story-bg', 'linear-gradient(180deg,#0f151a 0%,#0b1014 100%)');
+      set('--dj-story-ink', '#e9e2d4');
+      set('--dj-story-quote', '#9bd2d4');
+      set('--dj-story-shadow', '0 16px 40px rgba(0,0,0,.56), inset 0 0 0 1px rgba(214,182,118,.12)');
+      set('--dj-card-bg', 'linear-gradient(155deg,#121920 0%,#0d1318 100%)');
+      set('--dj-sc-veil', 'linear-gradient(95deg,rgba(14,20,25,.95) 0%,rgba(14,20,25,.84) 56%,rgba(14,20,25,.38) 100%)');
+      set('--dj-card-surface', 'rgba(18,25,31,.86)');
+      set('--dj-card-gain-bg', 'rgba(46,22,22,.78)');
+      set('--dj-card-code-bg', 'rgba(0,0,0,.38)');
+      set('--dj-card-ink', '#efe8da');
+      set('--dj-card-soft', '#cfc8ba');
+      set('--dj-card-mute', '#849097');
+      set('--dj-card-line', 'rgba(214,182,118,.30)');
+      set('--dj-card-cel', '#7bc2c4');
+      set('--dj-card-gold', '#d6b676');
+      set('--dj-card-red', '#df7068');
+      set('--dj-card-gz-bg', 'linear-gradient(155deg,#181713 0%,#12110e 62%,#0e0d0b 100%)');
+      set('--dj-card-gz-ink', '#e8dfcc');
+      set('--dj-card-gz-ring', 'rgba(34,31,24,.78)');
+      set('--dj-card-gz-box', 'rgba(28,26,21,.78)');
+      set('--dj-card-bt-bg', '#10161c');
+      set('--dj-card-bt-veil', 'linear-gradient(180deg,rgba(14,20,25,.58) 0%,rgba(12,17,22,.90) 100%)');
+      set('--dj-card-bt-filter', 'brightness(.36) contrast(1.12)');
+      set('--dj-cb-veil', 'linear-gradient(96deg,rgba(14,20,25,.95) 0%,rgba(14,20,25,.84) 48%,rgba(12,17,22,.36) 100%)');
       set('--dj-cb-img-filter', 'invert(.92) hue-rotate(180deg) brightness(.84) contrast(1.12)');
-      set('--dj-dlg-bg', 'rgba(114,180,182,.11)');
-      set('--dj-dlg-shadow', '0 4px 14px rgba(0,0,0,.34), inset 0 1px 0 rgba(123,192,194,.14)');
-      set('--dj-dlg-inline-bg', 'rgba(114,180,182,.12)');
+      set('--dj-dlg-bg', 'rgba(123,194,196,.08)');
+      set('--dj-dlg-shadow', 'none');
+      set('--dj-dlg-inline-bg', 'rgba(123,194,196,.11)');
     } else {
-      set('--dj-story-bg', 'linear-gradient(180deg,#faf6ec 0%,#f5efe1 100%)');
-      set('--dj-story-ink', '#1f282e');
-      set('--dj-story-quote', '#22484c');
-      set('--dj-story-shadow', '0 10px 28px rgba(20,30,36,.14), 0 2px 8px rgba(20,30,36,.07)');
-      set('--dj-card-bg', 'linear-gradient(155deg,#f7f2e6 0%,#ede4d2 100%)');
-      set('--dj-sc-veil', 'linear-gradient(95deg,rgba(250,246,236,.92) 0%,rgba(250,246,236,.78) 52%,rgba(250,246,236,.24) 100%)');
-      set('--dj-card-surface', 'rgba(255,253,248,.8)');
-      set('--dj-card-gain-bg', 'rgba(255,250,245,.88)');
-      set('--dj-card-code-bg', 'rgba(29,38,45,.06)');
-      set('--dj-card-ink', '#1d262d');
-      set('--dj-card-soft', '#333f47');
-      set('--dj-card-mute', '#757e82');
-      set('--dj-card-line', 'rgba(176,138,71,.38)');
-      set('--dj-card-cel', '#2f5e62');
-      set('--dj-card-gold', '#b08a47');
-      set('--dj-card-red', '#a5342e');
-      set('--dj-card-gz-bg', 'linear-gradient(155deg,#f4ebd4 0%,#e9dab6 62%,#e2cfa4 100%)');
-      set('--dj-card-gz-ink', '#271f16');
-      set('--dj-card-gz-ring', 'rgba(244,235,212,.75)');
-      set('--dj-card-gz-box', 'rgba(255,250,238,.52)');
-      set('--dj-card-bt-bg', '#f5f0e4');
-      set('--dj-card-bt-veil', 'linear-gradient(180deg,rgba(246,241,229,.52) 0%,rgba(246,241,229,.84) 55%,rgba(246,241,229,.94) 100%)');
+      set('--dj-color-scheme', 'only light');
+      set('--dj-sc-art-blend', 'multiply');
+      set('--dj-sc-art-op', '.76');
+      set('--dj-story-bg', 'linear-gradient(180deg,#f9f7f1 0%,#f3eee3 100%)');
+      set('--dj-story-ink', '#1b2429');
+      set('--dj-story-quote', '#21484c');
+      set('--dj-story-shadow', '0 12px 32px rgba(18,26,32,.10), inset 0 1px 0 rgba(255,254,250,.92)');
+      set('--dj-card-bg', 'linear-gradient(155deg,#f8f5ec 0%,#efe8da 100%)');
+      set('--dj-sc-veil', 'linear-gradient(95deg,rgba(249,246,238,.94) 0%,rgba(249,246,238,.80) 52%,rgba(249,246,238,.26) 100%)');
+      set('--dj-card-surface', 'rgba(255,254,250,.84)');
+      set('--dj-card-gain-bg', 'rgba(255,250,245,.90)');
+      set('--dj-card-code-bg', 'rgba(26,35,40,.05)');
+      set('--dj-card-ink', '#1a2328');
+      set('--dj-card-soft', '#37444b');
+      set('--dj-card-mute', '#778186');
+      set('--dj-card-line', 'rgba(173,138,75,.34)');
+      set('--dj-card-cel', '#2a5b60');
+      set('--dj-card-gold', '#ad8a4b');
+      set('--dj-card-red', '#a9322c');
+      set('--dj-card-gz-bg', 'linear-gradient(155deg,#f5eedb 0%,#ebe0c3 62%,#e3d3ae 100%)');
+      set('--dj-card-gz-ink', '#251e16');
+      set('--dj-card-gz-ring', 'rgba(245,238,219,.78)');
+      set('--dj-card-gz-box', 'rgba(255,252,243,.58)');
+      set('--dj-card-bt-bg', '#f6f2e8');
+      set('--dj-card-bt-veil', 'linear-gradient(180deg,rgba(247,243,234,.54) 0%,rgba(247,243,234,.86) 55%,rgba(247,243,234,.96) 100%)');
       set('--dj-card-bt-filter', 'none');
-      set('--dj-cb-veil', 'linear-gradient(96deg,rgba(248,243,231,.94) 0%,rgba(248,243,231,.80) 48%,rgba(248,243,231,.24) 100%)');
+      set('--dj-cb-veil', 'linear-gradient(96deg,rgba(249,245,236,.95) 0%,rgba(249,245,236,.82) 48%,rgba(249,245,236,.24) 100%)');
       set('--dj-cb-img-filter', 'none');
-      set('--dj-dlg-bg', 'rgba(47,94,98,.085)');
-      set('--dj-dlg-shadow', '0 3px 12px rgba(24,42,46,.08), inset 0 1px 0 rgba(255,253,248,.65)');
-      set('--dj-dlg-inline-bg', 'rgba(47,94,98,.075)');
+      set('--dj-dlg-bg', 'rgba(42,91,96,.065)');
+      set('--dj-dlg-shadow', 'none');
+      set('--dj-dlg-inline-bg', 'rgba(42,91,96,.07)');
     }
 
     const hudTheme = ui.storyTone === 'night' ? 'dark' : 'light';
+    const toneName = ui.storyTone === 'night' ? '玄墨' : (ui.storyTone === 'warm' ? '暖笺' : '素宣');
     root.setAttribute('data-theme', hudTheme);
     root.setAttribute('data-tone', ui.storyTone);
+    const applyScheme = (el) => {
+      if (!el || !el.style) return;
+      el.style.colorScheme = hudTheme === 'dark' ? 'dark' : 'light';
+      if (hudTheme !== 'dark') {
+        try { el.style.colorScheme = 'only light'; } catch (_) {}
+      }
+    };
+    applyScheme(hudHost);
+    applyScheme(root);
     if (dockRoot) {
       dockRoot.setAttribute('data-theme', hudTheme);
       dockRoot.setAttribute('data-tone', ui.storyTone);
+      applyScheme(dockHostEl);
+      applyScheme(dockRoot);
     }
     const tBtn = $id('djhTheme');
-    if (tBtn) tBtn.textContent = hudTheme === 'dark' ? '日宣' : '夜墨';
+    if (tBtn) tBtn.textContent = toneName;
     const dToneBtn = $id('djhDockToneBtn');
-    if (dToneBtn) dToneBtn.textContent = hudTheme === 'dark' ? '日宣' : '夜墨';
+    if (dToneBtn) dToneBtn.textContent = toneName;
+    const drToneBtn = $id('djhDrTone');
+    if (drToneBtn) drToneBtn.textContent = toneName;
+    const fwToneBtn = $id('djhFwThemeBtn');
+    if (fwToneBtn) fwToneBtn.textContent = toneName;
 
     try {
       localStorage.setItem('djqln_story_font', ui.storyFont);
@@ -2467,9 +3717,93 @@
       localStorage.setItem('djqln_story_lh', ui.storyLh);
       localStorage.setItem('djqln_story_tone', ui.storyTone);
       localStorage.setItem('djqln_theme', hudTheme);
+      localStorage.setItem('djqln_show_24h', ui.show24hTime ? '1' : '0');
     } catch (e) {}
+    if (typeof decorateSceneHeaders === 'function') decorateSceneHeaders();
   }
+
+  const KE_CN = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
+  const SHICHEN_BASE_HOUR = { 子: 23, 丑: 1, 寅: 3, 卯: 5, 辰: 7, 巳: 9, 午: 11, 未: 13, 申: 15, 酉: 17, 戌: 19, 亥: 21 };
+  const KE_VAL_MAP = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8 };
+
+  function calcShichen24h(sc, keToken) {
+    if (!(sc in SHICHEN_BASE_HOUR)) return '';
+    const baseH = SHICHEN_BASE_HOUR[sc];
+    const pad = (n) => String(n).padStart(2, '0');
+    if (keToken == null || keToken === '') {
+      return `${pad(baseH)}:00～${pad((baseH + 2) % 24)}:00`;
+    }
+    const tk = String(keToken).trim();
+    if (tk === '初') return `${pad(baseH)}:00`;
+    if (tk === '正') return `${pad((baseH + 1) % 24)}:00`;
+    if (tk === '末') return `${pad((baseH + 1) % 24)}:45`;
+    const k = KE_VAL_MAP[tk] || (Number.isFinite(Number(tk)) ? Math.max(1, Math.min(8, Math.round(Number(tk)))) : 0);
+    if (!k) return `${pad(baseH)}:00～${pad((baseH + 2) % 24)}:00`;
+    const mins = (baseH * 60 + k * 15) % 1440;
+    return `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+  }
+
+  function extractSceneDate24h(rawDateText) {
+    const s = String(rawDateText || '').trim();
+    if (!s || /\(\s*\d{1,2}:\d{2}/.test(s) || /（\s*\d{1,2}:\d{2}/.test(s)) return '';
+    const m = s.match(/([子丑寅卯辰巳午未申酉戌亥])(?:时(?:([一二两三四五六七八1-8])刻|([初正末]))|([一二两三四五六七八1-8])刻|([初正末])|时)/);
+    if (!m) return '';
+    return calcShichen24h(m[1], m[2] || m[3] || m[4] || m[5] || '');
+  }
+
+  function formatShichenLabelWithKe(t) {
+    const sc = (t && t.时辰) || '辰';
+    const rawKe = t && t.刻 != null ? Number(t.刻) : 0;
+    const ke = Number.isFinite(rawKe) && rawKe >= 1 && rawKe <= 8 ? Math.round(rawKe) : 0;
+    const base = ke ? `${sc}时${KE_CN[ke]}刻` : `${sc}时`;
+    if (!ui.show24hTime) return base;
+    const h24 = calcShichen24h(sc, ke || '');
+    return h24 ? `${base}（${h24}）` : base;
+  }
+
+  function decorateSceneHeaders() {
+    try {
+      const nodes = hostDoc.querySelectorAll('.dj-sc-card .dj-sc-date');
+      nodes.forEach((el) => {
+        const oldBadge = el.querySelector('.dj-sc-24h');
+        if (!ui.show24hTime) {
+          if (oldBadge) oldBadge.remove();
+          return;
+        }
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('.dj-sc-24h').forEach((n) => n.remove());
+        const baseText = (clone.textContent || '').trim();
+        const h24 = extractSceneDate24h(baseText);
+        if (!h24) return;
+        const label = `（${h24}）`;
+        if (oldBadge) {
+          if (oldBadge.textContent !== label) oldBadge.textContent = label;
+          return;
+        }
+        const span = hostDoc.createElement('span');
+        span.className = 'dj-sc-24h';
+        span.textContent = label;
+        el.appendChild(span);
+      });
+    } catch (_) {}
+  }
+
   applyStoryPrefs();
+  try {
+    let scDecTimer = null;
+    const chatEl = hostDoc.getElementById('chat');
+    if (chatEl && typeof MutationObserver === 'function') {
+      const scObs = new MutationObserver(() => {
+        if (scDecTimer) clearTimeout(scDecTimer);
+        scDecTimer = setTimeout(() => { scDecTimer = null; decorateSceneHeaders(); }, 120);
+      });
+      scObs.observe(chatEl, { childList: true, subtree: true });
+      addDisposer(() => {
+        try { scObs.disconnect(); } catch (_) {}
+        if (scDecTimer) { clearTimeout(scDecTimer); scDecTimer = null; }
+      });
+    }
+  } catch (_) {}
 
   function renderReaderSheet() {
     const sheet = $id('djhReaderSheet');
@@ -2507,9 +3841,16 @@
         </div>
       </div>
       <div class="djh-rd-sec" style="margin-bottom:0;">
-        <div class="djh-rd-lbl"><span>全卷纸色与明暗</span></div>
+        <div class="djh-rd-lbl"><span>全卷三套主题皮肤（正文与界面同步）</span></div>
         <div class="djh-rd-row">
-          ${[['paper', '宣纸'], ['warm', '暖笺'], ['night', '夜墨']].map(([v, l]) => `<button type="button" class="djh-rd-pill ${ui.storyTone === v ? 'on' : ''}" data-rd-tone="${v}">${l}</button>`).join('')}
+          ${[['paper', '素宣 · 次世代'], ['warm', '暖笺 · 经典'], ['night', '玄墨 · 黑金']].map(([v, l]) => `<button type="button" class="djh-rd-pill ${ui.storyTone === v ? 'on' : ''}" data-rd-tone="${v}">${l}</button>`).join('')}
+        </div>
+      </div>
+      <div class="djh-rd-sec" style="margin-top:14px;margin-bottom:0;">
+        <div class="djh-rd-lbl"><span>时空表头 24 小时制注记（仅显示于表头与面板，不改正文）</span></div>
+        <div class="djh-rd-row">
+          <button type="button" class="djh-rd-pill ${ui.show24hTime ? 'on' : ''}" data-rd-24h="1">表头注记：开启（如 16:30）</button>
+          <button type="button" class="djh-rd-pill ${!ui.show24hTime ? 'on' : ''}" data-rd-24h="0">表头注记：隐藏（纯古风）</button>
         </div>
       </div>
       ${(() => {
@@ -2540,6 +3881,7 @@
     const cls = $id('djhReaderClose');
     if (cls) cls.addEventListener('click', () => $id('djhReaderBack').classList.remove('open'));
     sheet.querySelectorAll('[data-rd-font]').forEach(b => b.addEventListener('click', () => { ui.storyFont = b.dataset.rdFont; applyStoryPrefs(); renderReaderSheet(); }));
+    sheet.querySelectorAll('[data-rd-24h]').forEach(b => b.addEventListener('click', () => { ui.show24hTime = b.dataset.rd24h === '1'; applyStoryPrefs(); renderReaderSheet(); render(); }));
     sheet.querySelectorAll('[data-rd-fs]').forEach(b => b.addEventListener('click', () => { ui.storyFs = b.dataset.rdFs; applyStoryPrefs(); renderReaderSheet(); }));
     sheet.querySelectorAll('[data-rd-fs-delta]').forEach(b => b.addEventListener('click', () => {
       const next = Math.max(13, Math.min(22, (parseFloat(ui.storyFs) || 16) + Number(b.dataset.rdFsDelta)));
@@ -2782,21 +4124,49 @@
         </div>
       </div>
 
-      ${injs.length ? `<div class="djh-note-bar red"><strong>当前伤势：</strong>${injs.map(ij => `${esc(ij.名称 || ij)}（${esc(ij.严重度 || '伤')}）`).join('、')}</div>` : ''}
-      ${p.出身 ? `<div class="djh-note-bar"><strong>身世来历：</strong>${esc(p.出身)}</div>` : ''}
+      ${injs.length ? `<div class="djh-note-bar red"><strong>当前伤势</strong>${injs.map(ij => `${esc(ij.名称 || ij)}（${esc(ij.严重度 || '伤')}）`).join('、')}</div>` : ''}
+      ${p.出身 ? `<div class="djh-note-bar"><strong>身世来历</strong>${esc(p.出身)}</div>` : ''}
 
-      <div class="djh-sec-h">破境契机 · 下一目标：${esc(bt.下一目标 || '待定')}</div>
-      ${goals.length ? goals.map(g => {
-        const done = g.状态 === '已完成';
-        const txt = g.内容 || g.项 || g;
-        return `<div class="djh-row"><span>${done ? '✓' : '○'} ${g.类型 ? `【${esc(g.类型)}】` : ''}${esc(txt)}</span><span class="djh-chop ${done ? 'cel' : 'mute'}">${esc(g.状态 || '未完成')}</span></div>`;
-      }).join('') : '<div style="font-size:12.5px;color:var(--f-mute);">暂无待办破境目标</div>'}
+      ${(() => {
+        const mStatus = getMeridianText(p.经脉);
+        const rIdx = Number(b.境 || 0);
+        const rStage = String(b.阶段 || '无');
+        const growthMap = { '初入': '新枝初发 · 支脉尚嫩，宜实战磨合养实', '稳固': '枝干长实 · 真气圆转，渐蓄满溢之势', '圆满': '满溢待生 · 气满枝头，可叩下一大境' };
+        const growthDesc = rIdx === 0 ? '尚未开脉 · 须正经筑基吐纳冲开首脉' : (growthMap[rStage] || '经脉气机流转如常');
+        const damagedArr = (p.经脉 && Array.isArray(p.经脉.受损处)) ? p.经脉.受损处.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+        const isBrittle = mStatus !== '通畅';
+        if (goals.length) {
+          return `<div class="djh-sec-h">大境破关 · 下一目标：${esc(bt.下一目标 || '待定')}</div>
+            ${isBrittle ? `<div class="djh-note-bar red" style="margin-bottom:8px;"><strong>经脉警示</strong>当前经脉处于「${esc(mStatus)}」${damagedArr.length ? `（${damagedArr.map(esc).join('、')}）` : ''}，未压实或治好前强冲大境必触折枝反噬。</div>` : ''}
+            <div class="djh-bt-triad">${goals.map((g, i) => {
+              const done = g.状态 === '已完成';
+              const txt = g.内容 || g.项 || g;
+              const typeLbl = g.类型 || ['火候', '试锋', '契机'][i] || '关隘';
+              return `<div class="djh-bt-slip ${done ? 'done' : ''}">
+                <div class="djh-bt-slip-top">
+                  <span class="djh-bt-type">${esc(typeLbl)}</span>
+                  <span class="djh-bt-seal">${done ? '既成' : '未竟'}</span>
+                </div>
+                <div class="djh-bt-desc">${esc(txt)}</div>
+              </div>`;
+            }).join('')}</div>`;
+        }
+        return `<div class="djh-sec-h">经脉树长势 · 下一阶段：${esc(bt.下一目标 || '顺势养实')}</div>
+          <div class="djh-note-bar ${isBrittle ? 'red' : ''}" style="margin-bottom:10px;">
+            <strong>${isBrittle ? esc(mStatus) : '脉势扎实'}</strong>
+            ${esc(growthDesc)}${isBrittle ? ` ｜ 新枝虚浮或脉损（${damagedArr.length ? damagedArr.map(esc).join('、') : '需先压实或洗脉'}），切忌带虚强冲下一大境。` : '（小阶不设待办任务，逢真险实战与江湖波折自然稳枝；唯遇秘境、奇珍、绝悟、灌顶方许乘势连破。）'}
+          </div>`;
+      })()}
 
       <div class="djh-sec-h">已习武学（${arts.length} 门）与江湖营生</div>
       ${arts.length ? arts.map(a => `<div class="djh-row"><span><strong>${esc(a.name)}</strong> <span style="font-size:11.5px;color:var(--f-mute);margin-left:6px;">${esc(a.displayCat || a.cat)} · ${esc(a.lineage)}</span></span><span class="djh-chop">${esc(a.prof)}</span></div>`).join('') : '<div style="font-size:12.5px;color:var(--f-mute);padding:6px 0;">暂未习得武学。</div>'}
+      ${(() => {
+        const forgotten = loadForgottenArts(p.姓名);
+        return forgotten.length ? `<div style="font-size:11.5px;color:var(--f-mute);padding:6px 0 8px;border-bottom:1px solid var(--f-line);letter-spacing:.08em;">旧艺封存（已散去，不入当前武学）：${forgotten.map(esc).join('、')}</div>` : '';
+      })()}
       <div class="djh-row"><span>江湖营生</span><span>${livs.length ? livs.map(([k, v]) => `${esc(k)}（${esc(v)}）`).join('、') : '尚未涉足'}</span></div>
       <div class="djh-row"><span>手持兵刃</span><span>${esc(wpn)}</span></div>
-      ${sect ? `<div class="djh-note-bar" style="margin-top:12px;"><strong>自建宗门：</strong>${esc(sect.名称)}（${esc(sect.规模 || '草创')} · ${esc(sect.定位 || '江湖山门')} · ${esc(sect.驻地州 || '')}${sect.驻地名 ? '·' + esc(sect.驻地名) : ''}）｜弟子 ${sect.弟子数 || 0} 人｜堂口资金 ${formatSilver(sect.资金 || 0)}｜镇山武学：${esc(sect.镇山武学 || '待定')}</div>` : ''}
+      ${sect ? `<div class="djh-note-bar" style="margin-top:12px;"><strong>自建宗门</strong>${esc(sect.名称)}（${esc(sect.规模 || '草创')} · ${esc(sect.定位 || '江湖山门')} · ${esc(sect.驻地州 || '')}${sect.驻地名 ? '·' + esc(sect.驻地名) : ''}）｜弟子 ${sect.弟子数 || 0} 人｜堂口资金 ${formatSilver(sect.资金 || 0)}｜镇山武学：${esc(sect.镇山武学 || '待定')}</div>` : ''}
     `;
   }
 
@@ -2833,6 +4203,19 @@
     `;
   }
 
+  // 日程的「州」与「地点」常有重复或夹带日期（如 襄州 / 十二州（三月初一）），整理成「去处 · 时日」两段
+  function splitSchedPlace(s) {
+    const prov = String(s.州 || '').trim();
+    let place = String(s.地点 || '').trim();
+    let when = '';
+    const m = place.match(/^(.*?)[（(]([^（）()]+)[）)]\s*$/);
+    if (m) { place = m[1].trim(); when = m[2].trim(); }
+    if (!place || place === prov || place === '十二州') place = '';
+    else if (prov && place.startsWith(prov)) place = place.slice(prov.length).replace(/^[·・\s]+/, '');
+    const where = [prov, place].filter(Boolean).join(' · ') || '地点未明';
+    return { where, when };
+  }
+
   function renderStoryAndCal(sd) {
     const jh = sd.江湖 || {};
     const pl = jh.剧情线 || {};
@@ -2842,6 +4225,7 @@
     const ws = hostWin.DJQLN_WORLD_SITUATION || window.DJQLN_WORLD_SITUATION;
     const digest = ws && typeof ws.getPublicDigest === 'function' ? ws.getPublicDigest(sd) : null;
     const activeScheds = Array.isArray(jh.日程) ? jh.日程.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+    const autoPlotPaused = Boolean(pl.暂停自动接入);
 
     return `
       <div class="djh-page-head">
@@ -2849,15 +4233,30 @@
         <span class="djh-page-sub">天下大势：<strong style="color:var(--f-red);">${esc((digest && digest.trend) || jh.天下大势 || '承平暗涌')}</strong></span>
       </div>
       <div class="djh-stat-strip">
-        <div class="djh-stat-cell"><div class="djh-stat-k">当前剧情线</div><div class="djh-stat-v ${pl.当前 ? 'red' : 'cel'}">${esc(pl.当前 || '空闲 · 自由游历')}</div></div>
+        <div class="djh-stat-cell"><div class="djh-stat-k">当前剧情线</div><div class="djh-stat-v ${pl.当前 ? 'red' : 'cel'}">${esc(pl.当前 || (autoPlotPaused ? '纯自由游历' : '空闲 · 自由游历'))}</div></div>
         <div class="djh-stat-cell"><div class="djh-stat-k">已结卷宗</div><div class="djh-stat-v">${recs.length} 卷</div></div>
         <div class="djh-stat-cell"><div class="djh-stat-k">北疆边情</div><div class="djh-stat-v cel">${esc((digest && digest.northLabel) || '边风平稳')}</div></div>
         <div class="djh-stat-cell"><div class="djh-stat-k">汴京朝野</div><div class="djh-stat-v">${esc((digest && digest.courtLabel) || '暗流平衡')}</div></div>
       </div>
-      ${digest && digest.bulletin ? `<div class="djh-note-bar"><strong>近期边报：</strong>${esc(digest.bulletin)}</div>` : ''}
+      <div class="djh-row" style="margin-bottom:8px;padding:10px 12px;border:1px solid var(--f-line);border-radius:3px;background:var(--f-paper2);">
+        <span class="djh-sched-main">
+          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>自动接取剧情线</strong>
+            <span class="djh-chop ${autoPlotPaused ? 'mute' : 'cel'}">${autoPlotPaused ? '已暂停' : '已开启'}</span>
+          </span>
+          <span class="djh-sched-sub">${autoPlotPaused
+            ? '已暂停自动起线：自由游历不再自动抽签起线或推送候选风声，也不会清空已接取与已完结卷宗；仅当你主动提及时推进。'
+            : '开启中：空闲游历越过冷却轮次后，后台会自动按所在州、前置与境界门槛抽签起线并切入第一幕；若眼下不想打断日常，可随时暂搁或关闭。'}</span>
+        </span>
+        <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          ${pl.当前 ? `<button type="button" class="djh-btn ${ui.shelvePending ? 'red' : ''}" id="djhShelvePlot">${ui.shelvePending ? '再点确认暂搁' : '暂搁当前线'}</button>` : ''}
+          <button type="button" class="djh-btn ${autoPlotPaused ? 'on' : ''}" id="djhToggleAutoPlot">${autoPlotPaused ? '恢复自动接取' : '关闭自动接取'}</button>
+        </span>
+      </div>
+      ${digest && digest.bulletin ? `<div class="djh-note-bar"><strong>近期边报</strong>${esc(digest.bulletin)}</div>` : ''}
       ${curTies.length ? `<div class="djh-sec-h">当前牵挂（${curTies.length}）</div>${curTies.map(t => `<div class="djh-row"><span>• ${esc(t)}</span></div>`).join('')}` : ''}
       ${recs.length ? `<div class="djh-sec-h">已结剧情线记录</div>${recs.map(([k, v]) => `<div class="djh-row"><strong>${esc(k)}</strong><span class="djh-chop cel">${esc(v)}</span></div>`).join('')}` : ''}
-      ${activeScheds.length ? `<div class="djh-sec-h">当前在册日程提醒</div>${activeScheds.map(s => `<div class="djh-row"><span><strong>${esc(s.名称 || '')}</strong>（${esc(s.州 || '')}·${esc(s.地点 || '')}）</span><span class="djh-chop ${s.状态 === '进行中' ? '' : 'cel'}">${esc(s.状态 || '未至')}${s.距今天数 != null ? ' · ' + s.距今天数 + '日' : ''}</span></div>`).join('')}` : ''}
+      ${activeScheds.length ? `<div class="djh-sec-h">近期日程提醒（共 ${activeScheds.length} 项）</div><div class="djh-sched-tip">以下是后台正在逐日追踪的近期大事，天数会随剧情推进自动扣减；下方岁时历只是全年参考，不会被追踪。</div>${activeScheds.map(s => { const w = splitSchedPlace(s); return `<div class="djh-row"><span class="djh-sched-main"><strong>${esc(s.名称 || '')}</strong><span class="djh-sched-sub">${esc(w.where)}${w.when ? ' · ' + esc(w.when) : ''}</span></span><span class="djh-chop ${s.状态 === '进行中' ? '' : 'cel'}">${esc(s.状态 || '未至')}${s.距今天数 != null ? ' · ' + s.距今天数 + '日' : ''}</span></div>`; }).join('')}` : ''}
       <div style="margin-top:18px;">${renderCal(sd)}</div>
     `;
   }
@@ -2883,72 +4282,97 @@
     const silver = Number(p.银两 || 0);
     const arts = flattenArts(p.武学);
     const sect = p.自建宗门 && typeof p.自建宗门 === 'object' ? p.自建宗门 : null;
+    const sectTypes = ['江湖山门', '市井武馆', '走镖行会', '商号船帮', '杏林医庐', '暗堂情报阁'];
 
     if (!sect) {
       const selProv = ui.sectProv || curProv;
       const selArt = ui.sectArt || (arts[0] ? arts[0].name : '');
       const needWen = ui.sectPayMode === 'real' ? 50000 : 0;
       const canFound = ui.sectName.trim().length >= 2 && silver >= needWen;
+      const previewName = ui.sectName.trim() || '山门未定';
       return `
-        <div class="djh-sect-hero">
-          ${SECT_IMG && SECT_IMG.startsWith('data:image/') ? `<img src="${SECT_IMG}" alt="开山立派">` : ''}
-          <div class="djh-sect-veil"></div>
-          <div class="djh-sect-copy">
-            <h3>开宗立派 · 悬匾立山门</h3>
-            <p>拟定宗门名号、驻地州府、门规与镇山武学，落印后直接写入本局岁录变量并可一键派发开山大典剧情。</p>
+        <div class="djh-star-stage">
+          <div class="djh-plaque-stage">
+            ${SECT_IMG && SECT_IMG.startsWith('data:image/') ? `<img src="${SECT_IMG}" alt="开山立派">` : ''}
+            <div class="djh-plaque-board">
+              <div class="djh-plaque-name" id="djhPlaqueLive">${esc(previewName)}</div>
+              <div class="djh-plaque-seal">山<br>门</div>
+            </div>
+            <div class="djh-plaque-meta">
+              <p><b>${esc(selProv)} · ${esc(ui.sectType || '江湖山门')}</b></p>
+              <p>悬匾立宗，一纸开山令谕即载入岁录。${ui.sectPayMode === 'real' ? '写实置产实扣 50 两，另拨 10 两入宗门公账。' : '剧情直立不扣盘缠，直接落印入卷。'}</p>
+            </div>
           </div>
-        </div>
 
-        ${ui.sectReceipt ? `<div class="djh-note-bar">${esc(ui.sectReceipt)}</div>` : ''}
+          ${ui.sectReceipt ? `<div class="djh-note-bar">${esc(ui.sectReceipt)}</div>` : ''}
 
-        <div class="djh-stat-strip">
-          <div class="djh-stat-cell"><div class="djh-stat-k">个人盘缠</div><div class="djh-stat-v">${formatSilver(silver)}</div></div>
-          <div class="djh-stat-cell"><div class="djh-stat-k">当前修为</div><div class="djh-stat-v cel">${esc(getRealmName(p.境界))}</div></div>
-          <div class="djh-stat-cell"><div class="djh-stat-k">当前归属</div><div class="djh-stat-v">${esc(p.势力 || '江湖散人')}</div></div>
-          <div class="djh-stat-cell"><div class="djh-stat-k">落印方式</div><div class="djh-stat-v red">${ui.sectPayMode === 'real' ? '实扣 50 两置产' : '自由落印立匾'}</div></div>
-        </div>
+          <div class="djh-stat-strip" style="margin-bottom:14px;">
+            <div class="djh-stat-cell"><div class="djh-stat-k">个人盘缠</div><div class="djh-stat-v">${formatSilver(silver)}</div></div>
+            <div class="djh-stat-cell"><div class="djh-stat-k">当前修为</div><div class="djh-stat-v cel">${esc(getRealmName(p.境界))}</div></div>
+            <div class="djh-stat-cell"><div class="djh-stat-k">当下归属</div><div class="djh-stat-v">${esc(p.势力 || '江湖散人')}</div></div>
+            <div class="djh-stat-cell"><div class="djh-stat-k">开山口径</div><div class="djh-stat-v red">${ui.sectPayMode === 'real' ? '实扣 50 两置产' : '剧情直立落印'}</div></div>
+          </div>
 
-        <div class="djh-form-grid">
-          <div class="djh-form-fld">
-            <label>宗门名号（2～10字）</label>
-            <input class="djh-input" id="djhSectName" value="${esc(ui.sectName)}" maxlength="10" placeholder="如：听雪剑庐、青松武馆、沧溟镖行">
-          </div>
-          <div class="djh-form-fld">
-            <label>堂口定位</label>
-            <select class="djh-select" id="djhSectType">
-              ${['江湖山门', '市井武馆', '走镖行会', '商号船帮', '杏林医庐', '暗堂情报阁'].map(t => `<option value="${t}" ${ui.sectType === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-          </div>
-          <div class="djh-form-fld">
-            <label>驻地州府</label>
-            <select class="djh-select" id="djhSectProv">
-              ${Object.keys(MAP_NODES).map(pr => `<option value="${pr}" ${selProv === pr ? 'selected' : ''}>${pr}</option>`).join('')}
-            </select>
-          </div>
-          <div class="djh-form-fld">
-            <label>山门 / 堂口具体地名</label>
-            <input class="djh-input" id="djhSectLoc" value="${esc(ui.sectLoc)}" maxlength="20" placeholder="留空默认：${esc(curLoc)}">
-          </div>
-          <div class="djh-form-fld">
-            <label>镇山武学</label>
-            <input class="djh-input" id="djhSectArt" value="${esc(selArt)}" maxlength="20" placeholder="如：自创绝艺或拿手招式">
-          </div>
-          <div class="djh-form-fld">
-            <label>开山扣费口径</label>
-            <select class="djh-select" id="djhSectPayMode">
-              <option value="real" ${ui.sectPayMode === 'real' ? 'selected' : ''}>江湖写实（实扣 50 两银置产立匾）</option>
-              <option value="free" ${ui.sectPayMode === 'free' ? 'selected' : ''}>剧情直立（不扣银两，直接落印入卷）</option>
-            </select>
-          </div>
-          <div class="djh-form-fld full">
-            <label>立宗门规与宗旨</label>
-            <input class="djh-input" id="djhSectRule" value="${esc(ui.sectRule)}" maxlength="60" placeholder="如：重信守诺，护弱不欺，凡入本门者须守江湖道义">
-          </div>
-        </div>
+          <div class="djh-craft-panel" style="margin-top:0;">
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>壹 · 择定堂口定位</label>
+              <div class="djh-chip-row">
+                ${sectTypes.map(t => `<button type="button" class="djh-chip ${ui.sectType === t ? 'on' : ''}" data-sect-type="${esc(t)}">${esc(t)}</button>`).join('')}
+              </div>
+              <select class="djh-select" id="djhSectType" style="display:none;">
+                ${sectTypes.map(t => `<option value="${t}" ${ui.sectType === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;">
-          <span style="font-size:12px;color:var(--f-soft);">${ui.sectPayMode === 'real' && silver < 50000 ? '当前盘缠不足 50 两，可攒银后再建，或切至「剧情直立」直接落印。' : '落印后将立即写入 /主角/自建宗门，并同步更改势力与宗主职阶。'}</span>
-          <button type="button" class="djh-btn ${canFound ? 'red' : ''}" id="djhDoFoundSect" ${canFound ? '' : 'disabled'}>落印 · 开山立派</button>
+            <div class="djh-form-grid">
+              <div class="djh-form-fld">
+                <label>宗门匾额名号（2～10 字）</label>
+                <input class="djh-input" id="djhSectName" value="${esc(ui.sectName)}" maxlength="10" placeholder="如：听雪剑庐、青松武馆、沧溟镖行">
+              </div>
+              <div class="djh-form-fld">
+                <label>驻地州府</label>
+                <select class="djh-select" id="djhSectProv">
+                  ${Object.keys(MAP_NODES).map(pr => `<option value="${pr}" ${selProv === pr ? 'selected' : ''}>${pr}</option>`).join('')}
+                </select>
+              </div>
+              <div class="djh-form-fld">
+                <label>山门 / 堂口地名</label>
+                <input class="djh-input" id="djhSectLoc" value="${esc(ui.sectLoc)}" maxlength="20" placeholder="留空默认：${esc(curLoc)}">
+              </div>
+              <div class="djh-form-fld">
+                <label>镇山武学</label>
+                <input class="djh-input" id="djhSectArt" value="${esc(selArt)}" maxlength="20" placeholder="如：自创绝艺或拿手招式">
+              </div>
+              <div class="djh-form-fld full">
+                <label>立宗门规与宗旨</label>
+                <input class="djh-input" id="djhSectRule" value="${esc(ui.sectRule)}" maxlength="60" placeholder="如：重信守诺，护弱不欺，凡入本门者须守江湖道义">
+              </div>
+              <div class="djh-form-fld full">
+                <label>开山落印方式</label>
+                <div class="djh-chip-row">
+                  <button type="button" class="djh-chip ${ui.sectPayMode === 'real' ? 'on' : ''}" data-sect-pay="real">江湖写实（实扣 50 两置产）</button>
+                  <button type="button" class="djh-chip cel ${ui.sectPayMode === 'free' ? 'on' : ''}" data-sect-pay="free">剧情直立（不扣银两落印）</button>
+                </div>
+                <select class="djh-select" id="djhSectPayMode" style="display:none;">
+                  <option value="real" ${ui.sectPayMode === 'real' ? 'selected' : ''}>江湖写实</option>
+                  <option value="free" ${ui.sectPayMode === 'free' ? 'selected' : ''}>剧情直立</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="djh-star-bottom" style="margin-top:16px;">
+            <div class="djh-star-foot-note">
+              <span>• ${ui.sectPayMode === 'real' && silver < 50000 ? '当前盘缠不足 50 两，可攒银后再建或切至「剧情直立」。' : '落印后将立即写入 /主角/自建宗门，并更改势力与开山宗主职阶。'}</span>
+            </div>
+            <button type="button" class="djh-seal-action" id="djhDoFoundSect" ${canFound ? '' : 'disabled'}>
+              <span class="djh-seal-chop"><b>开</b><b>山</b><b>立</b><b>派</b></span>
+              <span class="djh-seal-action-txt">
+                <strong>${ui.sectName.trim().length < 2 ? '请先拟定宗门匾额' : (ui.sectPayMode === 'real' && silver < 50000 ? '盘缠尚缺（需 50 两）' : '悬匾落印 · 开宗立派')}</strong>
+                <span>${ui.sectPayMode === 'real' ? '实扣 50 两 · 即刻写入岁录' : '不扣盘缠 · 即刻写入岁录'}</span>
+              </span>
+            </button>
+          </div>
         </div>
       `;
     }
@@ -2957,139 +4381,597 @@
     const up = SECT_SCALE_UP[sect.规模 || '草创'];
     const sectFunds = Number(sect.资金 || 0);
     return `
-      <div class="djh-sect-hero">
-        ${SECT_IMG && SECT_IMG.startsWith('data:image/') ? `<img src="${SECT_IMG}" alt="宗门山门">` : ''}
-        <div class="djh-sect-veil"></div>
-        <div class="djh-sect-copy">
-          <h3>${esc(sect.名称)} <span class="djh-chop" style="vertical-align:middle;margin-left:6px;">${esc(sect.规模 || '草创')}</span></h3>
-          <p>${esc(sect.定位 || '江湖山门')} ｜ 驻地：${esc(sect.驻地州 || curProv)}·${esc(sect.驻地名 || '山门正院')} ｜ 镇山武学：${esc(sect.镇山武学 || '待立')}</p>
+      <div class="djh-star-stage">
+        <div class="djh-plaque-stage">
+          ${SECT_IMG && SECT_IMG.startsWith('data:image/') ? `<img src="${SECT_IMG}" alt="宗门山门">` : ''}
+          <div class="djh-plaque-board">
+            <div class="djh-plaque-name">${esc(sect.名称)}</div>
+            <div class="djh-plaque-seal">${esc((sect.规模 || '草创').slice(0, 1))}<br>${esc((sect.规模 || '草创').slice(1, 2) || '堂')}</div>
+          </div>
+          <div class="djh-plaque-meta">
+            <p><b>${esc(sect.定位 || '江湖山门')}</b> ｜ ${esc(sect.驻地州 || curProv)} · ${esc(sect.驻地名 || '山门正院')}</p>
+            <p>镇山武学：<b>${esc(sect.镇山武学 || '待立')}</b>${sect.门规 ? ` ｜ 门规：${esc(sect.门规)}` : ''}</p>
+          </div>
+        </div>
+
+        ${ui.sectReceipt ? `<div class="djh-note-bar" style="margin-bottom:10px;"><div>${esc(ui.sectReceipt)}</div><button type="button" class="djh-btn on" id="djhSendSectCmd" style="margin-top:8px;">派发至剧情演出</button></div>` : ''}
+
+        <div class="djh-stat-strip">
+          <div class="djh-stat-cell"><div class="djh-stat-k">宗门规模</div><div class="djh-stat-v red">${esc(sect.规模 || '草创')}</div></div>
+          <div class="djh-stat-cell"><div class="djh-stat-k">在册弟子</div><div class="djh-stat-v cel">${Number(sect.弟子数 || 0)} 人</div></div>
+          <div class="djh-stat-cell"><div class="djh-stat-k">堂口公账</div><div class="djh-stat-v">${formatSilver(sectFunds)}</div></div>
+          <div class="djh-stat-cell"><div class="djh-stat-k">江湖声望</div><div class="djh-stat-v">${Number(sect.声望 || 0)}</div></div>
+        </div>
+
+        <div class="djh-sec-h">壹 · 堂口政务令牌</div>
+        <div class="djh-cmd-grid">
+          <button type="button" class="djh-cmd-card" data-sect-fund="10000" ${silver < 10000 ? 'disabled' : ''}>
+            <strong>个人注资 10 两</strong>
+            <span>自随身盘缠划入公账</span>
+          </button>
+          <button type="button" class="djh-cmd-card" data-sect-fund="50000" ${silver < 50000 ? 'disabled' : ''}>
+            <strong>个人注资 50 两</strong>
+            <span>充盈堂口扩建银钱</span>
+          </button>
+          <button type="button" class="djh-cmd-card" id="djhSectRecruit">
+            <strong>广发招徒令谕</strong>
+            <span>开山考校收徒并贴告示</span>
+          </button>
+          <button type="button" class="djh-cmd-card" id="djhSectCouncil">
+            <strong>召开堂口议事</strong>
+            <span>核账听风布置门内差事</span>
+          </button>
+          ${up ? `
+            <button type="button" class="djh-cmd-card ${sectFunds >= up.cost ? 'red' : ''}" id="djhSectUpgrade" ${sectFunds >= up.cost ? '' : 'disabled'}>
+              <strong>晋升「${esc(up.next)}」</strong>
+              <span>耗公账 ${formatSilver(up.cost)} · 声望 +30</span>
+            </button>
+          ` : `<div class="djh-cmd-card" style="cursor:default;"><strong style="color:var(--f-cel);">天下名宗</strong><span>声震数州，已臻宗门极境</span></div>`}
+        </div>
+
+        <div class="djh-sec-h">贰 · 已建堂口（${ownedFac.length} 处）与营造图谱</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+          ${ownedFac.map(f => `<span class="djh-chop cel">${esc(f)}</span>`).join('')}
+        </div>
+        <div class="djh-fac-grid">
+          ${SECT_FACILITIES.filter(f => !ownedFac.includes(f.name)).map(f => `
+            <div class="djh-fac-card">
+              <div>
+                <div class="djh-fac-top">
+                  <strong>${esc(f.name)}</strong>
+                  <span class="djh-goods-price">${formatSilver(f.cost)}</span>
+                </div>
+                <p style="margin-top:5px;">${esc(f.desc)}</p>
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button type="button" class="djh-btn ${sectFunds >= f.cost ? 'on' : ''}" ${sectFunds >= f.cost ? '' : 'disabled'} data-sect-build="${esc(f.name)}" data-sect-cost="${f.cost}">动工修建</button>
+              </div>
+            </div>
+          `).join('') || '<div style="font-size:12.5px;color:var(--f-cel);padding:6px 0;">核心堂口设施已全部修缮齐备。</div>'}
         </div>
       </div>
-
-      ${ui.sectReceipt ? `<div class="djh-note-bar"><div>${esc(ui.sectReceipt)}</div><button type="button" class="djh-btn on" id="djhSendSectCmd" style="margin-top:8px;">派发至剧情演出</button></div>` : ''}
-
-      <div class="djh-stat-strip">
-        <div class="djh-stat-cell"><div class="djh-stat-k">宗门规模</div><div class="djh-stat-v red">${esc(sect.规模 || '草创')}</div></div>
-        <div class="djh-stat-cell"><div class="djh-stat-k">在册弟子</div><div class="djh-stat-v cel">${Number(sect.弟子数 || 0)} 人</div></div>
-        <div class="djh-stat-cell"><div class="djh-stat-k">堂口资金</div><div class="djh-stat-v">${formatSilver(sectFunds)}</div></div>
-        <div class="djh-stat-cell"><div class="djh-stat-k">宗门声望</div><div class="djh-stat-v">${Number(sect.声望 || 0)}</div></div>
-      </div>
-
-      ${sect.门规 ? `<div class="djh-note-bar"><strong>门规宗旨：</strong>${esc(sect.门规)}</div>` : ''}
-
-      <div class="djh-sec-h">堂口政务与资金调度</div>
-      <div class="djh-filter-row">
-        <button type="button" class="djh-btn on" data-sect-fund="10000" ${silver < 10000 ? 'disabled' : ''}>个人注资 10 两</button>
-        <button type="button" class="djh-btn on" data-sect-fund="50000" ${silver < 50000 ? 'disabled' : ''}>个人注资 50 两</button>
-        <button type="button" class="djh-btn" id="djhSectRecruit">广发招徒令谕</button>
-        <button type="button" class="djh-btn" id="djhSectCouncil">召开堂口议事</button>
-        ${up ? `<button type="button" class="djh-btn ${sectFunds >= up.cost ? 'red' : ''}" id="djhSectUpgrade" ${sectFunds >= up.cost ? '' : 'disabled'}>晋升「${up.next}」（耗 ${formatSilver(up.cost)}）</button>` : '<span class="djh-chop cel">已跻身天下名宗</span>'}
-      </div>
-
-      <div class="djh-sec-h">已建堂口设施（${ownedFac.length} 处）</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
-        ${ownedFac.map(f => `<span class="djh-chop cel">${esc(f)}</span>`).join('')}
-      </div>
-
-      <div class="djh-sec-h">修缮与扩建</div>
-      ${SECT_FACILITIES.filter(f => !ownedFac.includes(f.name)).map(f => `
-        <div class="djh-row">
-          <div><strong>${esc(f.name)}</strong><div style="font-size:12px;color:var(--f-soft);margin-top:2px;">${esc(f.desc)}</div></div>
-          <button type="button" class="djh-btn ${sectFunds >= f.cost ? 'on' : ''}" ${sectFunds >= f.cost ? '' : 'disabled'} data-sect-build="${esc(f.name)}" data-sect-cost="${f.cost}">耗 ${formatSilver(f.cost)} 修建</button>
-        </div>
-      `).join('') || '<div style="font-size:12.5px;color:var(--f-cel);padding:6px 0;">核心堂口设施已全部修缮齐备。</div>'}
     `;
+  }
+
+  function getWujiProfileLocal(realmIdx) {
+    const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+    if (cult && typeof cult.getRealmWujiProfile === 'function') return cult.getRealmWujiProfile(realmIdx);
+    const r = Math.max(0, Math.min(12, Number(realmIdx) || 0));
+    if (r >= 9) return { label: '玄门通天', bonus: 0.22, pityLimit: 3, doubleChance: 0.30, maxChance: 0.95 };
+    if (r >= 8) return { label: '八生满溢', bonus: 0.15, pityLimit: 4, doubleChance: 0.20, maxChance: 0.92 };
+    if (r >= 6) return { label: '六七生出体', bonus: 0.08, pityLimit: 4, doubleChance: 0, maxChance: 0.90 };
+    return { label: '凡躯筑基', bonus: 0, pityLimit: 5, doubleChance: 0, maxChance: 0.88 };
+  }
+
+  function checkYunjinGateLocal(sd) {
+    const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+    if (cult && typeof cult.checkCustomYunjinGate === 'function') return cult.checkCustomYunjinGate(sd);
+    const p = (sd && sd.主角) || {};
+    const b = p.境界 || {};
+    const r = Number(b.境 || 0), st = String(b.阶段 || '无');
+    const realmOk = r >= 7 || (r === 6 && st === '圆满');
+    const yiCount = flattenArts(p.武学).filter(a => a.cat !== '运劲与玄经' && PROF_ORDER.indexOf(a.prof) >= 2).length;
+    const haveWuji = Math.max(0, Number((p.悟机 && p.悟机.当前) || 0));
+    const profOk = yiCount >= 1, wujiOk = haveWuji >= 18;
+    return {
+      ok: realmOk && profOk && wujiOk, realmOk, profOk, wujiOk, yiCount, haveWuji, cost: 18, initProf: '意',
+      items: [
+        { ok: realmOk, text: `修为达六生圆满或七生以上（当前：${getRealmName(b)}）` },
+        { ok: profOk, text: `至少 1 门武学达「意」（当前：${yiCount}/1）` },
+        { ok: wujiOk, text: `悟机满 18 份（当前：${haveWuji}/18）` },
+      ],
+    };
+  }
+
+  function checkXuanjingGateLocal(sd) {
+    const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+    if (cult && typeof cult.checkCustomXuanjingGate === 'function') return cult.checkCustomXuanjingGate(sd);
+    const p = (sd && sd.主角) || {};
+    const b = p.境界 || {};
+    const r = Number(b.境 || 0), st = String(b.阶段 || '无');
+    const realmOk = r >= 9 || (r === 8 && st === '圆满');
+    const arts = flattenArts(p.武学);
+    const yiCount = arts.filter(a => a.cat !== '运劲与玄经' && PROF_ORDER.indexOf(a.prof) >= 2).length;
+    const xinCount = arts.filter(a => a.cat !== '运劲与玄经' && PROF_ORDER.indexOf(a.prof) >= 3).length;
+    const yjNames = arts.filter(a => a.cat === '运劲与玄经').map(a => a.name);
+    const haveWuji = Math.max(0, Number((p.悟机 && p.悟机.当前) || 0));
+    const profOk = yiCount >= 3 && xinCount >= 1, yunjinOk = yjNames.length >= 1, wujiOk = haveWuji >= 42;
+    return {
+      ok: realmOk && profOk && yunjinOk && wujiOk, realmOk, profOk, yunjinOk, wujiOk, yiCount, xinCount, yunjinNames: yjNames, haveWuji, cost: 42, initProf: '意',
+      items: [
+        { ok: realmOk, text: `修为达八生圆满或踏入玄门（当前：${getRealmName(b)}）` },
+        { ok: profOk, text: `至少 3 门达「意」且 1 门达「心」（当前：意 ${yiCount}/3，心 ${xinCount}/1）` },
+        { ok: yunjinOk, text: `已有运劲法门作骨架（当前：${yjNames.length ? yjNames.join('、') : '尚无'}）` },
+        { ok: wujiOk, text: `悟机满 42 份（当前：${haveWuji}/42）` },
+      ],
+    };
   }
 
   function renderTrain(sd) {
     const p = sd.主角 || {};
     const wuji = p.悟机 || { 当前: 0, 保底计数: 0 };
     const wujiCount = Math.max(0, Number(wuji.当前) || 0);
-    const pity = Math.max(0, Number(wuji.保底计数) || 0);
+    const realmIdx = Number((p.境界 && p.境界.境) || 0);
+    const wProf = getWujiProfileLocal(realmIdx);
+    const pityLimit = wProf.pityLimit || 5;
+    const pity = Math.max(0, Math.min(pityLimit, Number(wuji.保底计数) || 0));
     const arts = flattenArts(p.武学);
     const pending = Array.isArray(p.待报突破) ? p.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+    const artKeyOf = a => `${a.cat}::${a.name}`;
+    const activeArt = arts.find(a => artKeyOf(a) === ui.selArtKey) || arts[0] || null;
+    if (activeArt) ui.selArtKey = artKeyOf(activeArt);
+
+    const isDark = ui.storyTone === 'night';
+    const inkMain = isDark ? '#f6e7c4' : 'var(--f-ink)';
+    const inkDim = isDark ? 'rgba(232,223,205,.48)' : 'var(--f-mute)';
+    const inkSub = isDark ? 'rgba(214,182,118,.80)' : 'var(--f-cel)';
+    const railBase = isDark ? 'rgba(214,182,118,.24)' : 'rgba(154,119,58,.32)';
+    const nodeReach = isDark ? '#f6e1b2' : '#ad8a4b';
+    const nodeCore = isDark ? '#fff8e3' : '#f7f4ec';
+
+    const STAGE_META = [
+      { key: '拙', no: '01', sub: '平拙入微 · 根基初定', x: 92, y: 268 },
+      { key: '灵', no: '02', sub: '通灵化境 · 瞬影瞬变', x: 242, y: 224 },
+      { key: '意', no: '03', sub: '心意融剑 · 招势自生', x: 406, y: 162 },
+      { key: '心', no: '04', sub: '物我皆忘 · 随心无形', x: 572, y: 112 },
+      { key: '道', no: '05', sub: '天人合一 · 技近乎道', x: 726, y: 54 },
+    ];
+    const curIdx = activeArt ? Math.max(0, PROF_ORDER.indexOf(activeArt.prof)) : 0;
+    const activeReq = activeArt ? PROF_NEXT_REQ[activeArt.prof] : null;
+    const canActiveBreak = Boolean(activeArt && activeReq && wujiCount >= activeReq.cost);
+    const pityDotsHtml = Array.from({ length: pityLimit }, (_, i) => `<i class="djh-pity-dot ${i < pity ? 'on' : ''}"></i>`).join('');
+    const bonusBadge = wProf.bonus > 0
+      ? `<span class="djh-chop cel" style="font-size:10px;">${esc(wProf.label)} +${Math.round(wProf.bonus * 100)}%${wProf.doubleChance > 0 ? ` · ${Math.round(wProf.doubleChance * 100)}%双倍` : ''}</span>`
+      : '';
+
+    if (!activeArt) {
+      return `
+        <div class="djh-star-stage">
+          <div class="djh-star-bar">
+            <span style="font-size:13px;letter-spacing:.14em;color:var(--f-soft);">尚未习得武学 · 实战切磋或名师指点皆可攒悟机</span>
+            <div class="djh-wuji-meter">
+              ${bonusBadge}
+              <span>悟机 <b class="djh-wuji-num">${wujiCount}</b> 份</span>
+              <span>保底 <span class="djh-pity-dots">${pityDotsHtml}</span> ${pity}/${pityLimit}</span>
+            </div>
+          </div>
+          <div class="djh-star-bottom">
+            <div class="djh-star-foot-note">破招耗费：拙→灵 3｜灵→意 8｜意→心 15｜心→道 30</div>
+            <button type="button" class="djh-sp-act" id="djhToggleCreate">前往「创招」自创武学 →</button>
+          </div>
+        </div>`;
+    }
 
     return `
-      <div class="djh-train-hero">
-        ${BLADE_COMBAT_IMG && BLADE_COMBAT_IMG.startsWith('data:image/') ? `<img src="${BLADE_COMBAT_IMG}" alt="刀剑研武">` : ''}
-        <div class="djh-train-veil"></div>
-        <div class="djh-sect-copy">
-          <h3>${BLADE_SVG}<span>研武 · 惜流年</span></h3>
-          <p>刀光剑影见真章——实战切磋、名师指点与观澜有得皆可攒悟机，落印破招或自创本门独艺。</p>
+      <div class="djh-star-stage">
+        <div class="djh-star-bar">
+          <div class="djh-art-tabs">
+            ${arts.map(a => {
+              const k = artKeyOf(a);
+              const isSel = k === ui.selArtKey;
+              return `<button type="button" class="djh-art-pill ${isSel ? 'on' : ''}" data-select-art="${esc(k)}">${esc(a.name)} · ${esc(a.prof)}</button>`;
+            }).join('')}
+          </div>
+          <div class="djh-wuji-meter">
+            ${bonusBadge}
+            <span>悟机 <b class="djh-wuji-num">${wujiCount}</b> 份</span>
+            <span title="连续 ${pityLimit} 次未中则下一次真实悟道契机必保底得悟机">保底 <span class="djh-pity-dots">${pityDotsHtml}</span> ${pity}/${pityLimit}</span>
+          </div>
+        </div>
+
+        <div class="djh-star-canvas">
+          <div class="djh-star-meta">
+            <div>当前参悟：<b>${esc(activeArt.name)}</b></div>
+            <div>类别传承：<b>${esc(activeArt.displayCat || activeArt.cat)} · ${esc(activeArt.lineage)}</b></div>
+            <div>领悟阶位：<b>${esc(activeArt.prof)}</b>${activeReq ? ` → 下重「${esc(activeReq.next)}」（需 ${activeReq.cost} 悟机）` : '（已臻至道）'}</div>
+          </div>
+
+          <svg class="djh-star-svg" viewBox="0 0 820 330" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="djStarHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="${isDark ? '#f7e1ad' : '#b8944f'}" stop-opacity="${isDark ? '.58' : '.38'}"/>
+                <stop offset="55%" stop-color="${isDark ? '#d6b676' : '#2a5b60'}" stop-opacity="${isDark ? '.16' : '.12'}"/>
+                <stop offset="100%" stop-color="#d6b676" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="djOrbitLine" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="${isDark ? '#a5864c' : '#8c6a2e'}" stop-opacity=".62"/>
+                <stop offset="55%" stop-color="${isDark ? '#f4d996' : '#ad8a4b'}" stop-opacity=".96"/>
+                <stop offset="100%" stop-color="${isDark ? '#7bc2c4' : '#2a5b60'}" stop-opacity=".82"/>
+              </linearGradient>
+            </defs>
+            <circle cx="408" cy="166" r="132" fill="none" stroke="${railBase}" stroke-width=".9"/>
+            <circle cx="436" cy="156" r="96" fill="none" stroke="${railBase}" stroke-width=".75" stroke-dasharray="3 6"/>
+            <polyline points="${STAGE_META.map(s => `${s.x},${s.y}`).join(' ')}" fill="none" stroke="${railBase}" stroke-width="1.15"/>
+            ${curIdx > 0 ? `<polyline points="${STAGE_META.slice(0, curIdx + 1).map(s => `${s.x},${s.y}`).join(' ')}" fill="none" stroke="url(#djOrbitLine)" stroke-width="2.0"/>` : ''}
+            ${STAGE_META.map((s, idx) => {
+              const reached = idx <= curIdx;
+              const isCur = idx === curIdx;
+              const isNext = idx === curIdx + 1;
+              const costBadge = idx > 0 ? [0, 3, 8, 15, 30][idx] : 0;
+              return `<g>
+                ${(isCur || isNext) ? `<circle cx="${s.x}" cy="${s.y}" r="${isCur ? 30 : 24}" fill="url(#djStarHalo)"/>` : ''}
+                ${isNext ? `<circle cx="${s.x}" cy="${s.y}" r="16" fill="none" stroke="${canActiveBreak ? '#d45850' : railBase}" stroke-width="1.1" stroke-dasharray="3 3"/>` : ''}
+                <circle cx="${s.x}" cy="${s.y}" r="${isCur ? 6.8 : (reached ? 5.2 : 4)}" fill="${reached ? nodeReach : (isNext ? '#c9a663' : railBase)}" stroke="${isCur ? nodeCore : nodeReach}" stroke-width="1.2"/>
+                <text x="${s.x}" y="${s.y - 20}" text-anchor="middle" fill="${reached ? inkMain : (isNext ? inkMain : inkDim)}" font-size="${isCur ? 25 : 20}" font-family="Noto Serif SC,Songti SC,serif" letter-spacing="2">「${s.key}」</text>
+                <text x="${s.x}" y="${s.y + 24}" text-anchor="middle" fill="${reached ? inkMain : inkDim}" font-size="11.5" font-family="Noto Serif SC,Songti SC,serif" letter-spacing="1">${s.no} · ${s.key}${isNext ? `（需${costBadge}悟机）` : ''}</text>
+                <text x="${s.x}" y="${s.y + 42}" text-anchor="middle" fill="${reached ? inkSub : inkDim}" font-size="10.5" font-family="Noto Serif SC,Songti SC,serif">${s.sub}</text>
+              </g>`;
+            }).join('')}
+          </svg>
+
+          ${pending.length ? `<div class="djh-note-bar red" style="padding:6px 0;margin-bottom:6px;"><strong>待报破招演出</strong>${pending.map(esc).join('；')}</div>` : ''}
+          ${ui.trainReceipt ? `<div class="djh-note-bar" style="padding:6px 0;margin-bottom:6px;"><span>${esc(ui.trainReceipt)}</span> <button type="button" class="djh-btn on" id="djhSendTrain" style="margin-left:8px;padding:3px 10px;font-size:11.5px;">带破招令入剧情演出</button></div>` : ''}
+
+          <div class="djh-star-bottom">
+            <div class="djh-star-foot-note">
+              <span>• 【${esc(activeArt.name)}】· ${esc(activeArt.lineage)}</span>
+              <span>• 破招消耗：拙→灵 3｜灵→意 8｜意→心 15｜心→道 30 悟机</span>
+            </div>
+            <div class="djh-star-card">
+              <h4>${activeReq ? `研习重关 · ${esc(activeArt.prof)}入${esc(activeReq.next)}境` : `已登绝巅 · ${esc(activeArt.name)}入道`}</h4>
+              <p>${activeReq ? `当前余 ${wujiCount} 份悟机，${canActiveBreak ? '悟机既足，点击下方朱印即可破境落账。' : `尚缺 ${activeReq.cost - wujiCount} 份悟机，可经实战切磋与名师指点积攒。`}` : '此门武学已臻「道」境，举手投足皆合天理。'}</p>
+              <div class="djh-star-card-acts">
+                <button type="button" class="djh-seal-action" ${canActiveBreak ? '' : 'disabled'} data-bk-cat="${esc(activeArt.cat)}" data-bk-name="${esc(activeArt.name)}">
+                  <span class="djh-seal-chop"><b>研</b><b>习</b><b>破</b><b>招</b></span>
+                  <span class="djh-seal-action-txt">
+                    <strong>${activeReq ? (canActiveBreak ? `落印破「${esc(activeReq.next)}」` : `悟机尚缺（需 ${activeReq.cost}）`) : '已臻至道'}</strong>
+                    <span>${activeReq ? `消耗 ${activeReq.cost} 份悟机 · 即刻落账` : '无需再破'}</span>
+                  </span>
+                </button>
+                <button type="button" class="djh-npc-act danger ${ui.forgetPendingKey === ui.selArtKey ? 'armed' : ''}" data-forget-cat="${esc(activeArt.cat)}" data-forget-name="${esc(activeArt.name)}" title="主动散去并遗忘此门旧艺（二次点击确认）">${ui.forgetPendingKey === ui.selArtKey ? '再点确认散去' : '散去此艺'}</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+    `;
+  }
 
-      <div class="djh-stat-strip">
-        <div class="djh-stat-cell"><div class="djh-stat-k">当前悟机</div><div class="djh-stat-v red">${wujiCount} 份</div></div>
-        <div class="djh-stat-cell"><div class="djh-stat-k">契机积累</div><div class="djh-stat-v cel">${pity} / 5</div></div>
-        <div class="djh-stat-cell"><div class="djh-stat-k">破招耗费</div><div class="djh-stat-v">3 · 8 · 15 · 30</div></div>
-        <div class="djh-stat-cell"><div class="djh-stat-k">已习武学</div><div class="djh-stat-v">${arts.length} 门</div></div>
+  function renderCraft(sd) {
+    const p = sd.主角 || {};
+    const wuji = p.悟机 || { 当前: 0, 保底计数: 0 };
+    const wujiCount = Math.max(0, Number(wuji.当前) || 0);
+    const realmIdx = Number((p.境界 && p.境界.境) || 0);
+    const wProf = getWujiProfileLocal(realmIdx);
+    const pityLimit = wProf.pityLimit || 5;
+    const pity = Math.max(0, Math.min(pityLimit, Number(wuji.保底计数) || 0));
+    const pityDotsHtml = Array.from({ length: pityLimit }, (_, i) => `<i class="djh-pity-dot ${i < pity ? 'on' : ''}"></i>`).join('');
+    const pending = Array.isArray(p.待报突破) ? p.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+    const mode = ui.craftMode || 'art';
+    const isDark = ui.storyTone === 'night';
+
+    const pillarsHtml = `
+      <div class="djh-craft-pillars">
+        <button type="button" class="djh-pillar-btn ${mode === 'art' ? 'on' : ''}" data-craft-mode="art">
+          <span class="djh-pillar-seal">立招</span>
+          <span class="djh-pillar-copy">
+            <strong>自创武学</strong>
+            <span>招式 · 身法 · 秘艺（六阶传承）</span>
+            <em>耗 5 ～ 36 悟机</em>
+          </span>
+        </button>
+        <button type="button" class="djh-pillar-btn yj ${mode === 'yunjin' ? 'on' : ''}" data-craft-mode="yunjin">
+          <span class="djh-pillar-seal">束劲</span>
+          <span class="djh-pillar-copy">
+            <strong>自创运劲法门</strong>
+            <span>七八生由招意逆推 · 招经同源</span>
+            <em>耗 18 悟机 · 初成「意」</em>
+          </span>
+        </button>
+        <button type="button" class="djh-pillar-btn xj ${mode === 'xuanjing' ? 'on' : ''}" data-craft-mode="xuanjing">
+          <span class="djh-pillar-seal">证经</span>
+          <span class="djh-pillar-copy">
+            <strong>开山自创《玄经》</strong>
+            <span>百廿八脉叩玄鼎炉 · 无品级论性相</span>
+            <em>耗 42 悟机 · 初成「意」</em>
+          </span>
+        </button>
       </div>
+    `;
 
-      <div class="djh-note-bar">
-        <strong>研武之道：</strong>境界定真气厚薄，领悟见招式精微，低境奇才亦可借悟性以精克拙。凡实战交锋、名师点拨或观澜有得攒下悟机，即可落印破招：<strong>拙→灵（3悟机）· 灵→意（8悟机）· 意→心（15悟机）· 心→道（30悟机）</strong>。
-      </div>
+    let bodyHtml = '';
+    if (mode === 'yunjin') {
+      const yGate = checkYunjinGateLocal(sd);
+      const canYj = yGate.ok && ui.yjName.trim().length >= 2;
+      const yAspects = ['凝寒', '藏锋', '柔卸', '蓄势', '绵长续气', '裂甲沉劲', '归元敛息'];
+      const accent = isDark ? '#8ad3d5' : '#2a5b60';
+      const gold = isDark ? '#f4d898' : '#ad8a4b';
+      bodyHtml = `
+        <div class="djh-gate-strip">
+          ${yGate.items.map(it => `<div class="djh-gate-pill ${it.ok ? 'ok' : ''}"><span class="djh-gate-mark">${it.ok ? '✓' : '·'}</span><span>${esc(it.text)}</span></div>`).join('')}
+        </div>
+        <div class="djh-craft-split">
+          <div class="djh-craft-panel" style="margin-top:0;">
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>壹 · 运劲法门雅名（2～14 字）</label>
+              <input class="djh-input" id="djhYjName" value="${esc(ui.yjName)}" maxlength="14" placeholder="如：听雪凝霜劲、寒江敛锋诀">
+            </div>
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>贰 · 择定主性相（点选或手写）</label>
+              <div class="djh-chip-row" style="margin-bottom:8px;">
+                ${yAspects.map(a => `<button type="button" class="djh-chip cel ${ui.yjAspect === a ? 'on' : ''}" data-yj-aspect="${esc(a)}">${esc(a)}</button>`).join('')}
+              </div>
+              <input class="djh-input" id="djhYjAspect" value="${esc(ui.yjAspect)}" maxlength="16" placeholder="自拟性相，如：清风化劲、沉雷蓄势">
+            </div>
+            <div class="djh-form-fld" style="margin-bottom:10px;">
+              <label>叁 · 逆推束气法度（如何顺着本命招意收束离体真气）</label>
+              <input class="djh-input" id="djhYjMethod" value="${esc(ui.yjMethod)}" maxlength="80" placeholder="如：借本命剑意将外放真气束于三寸剑脊，连斩不泄">
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--f-soft);cursor:pointer;">
+              <input type="checkbox" id="djhYjPrimary" ${ui.yjSetPrimary ? 'checked' : ''}>
+              <span>落成后立即设为当前主修运劲法门</span>
+            </label>
+          </div>
 
-      ${pending.length ? `<div class="djh-note-bar red"><strong>待报破招演出：</strong>${pending.map(esc).join('；')}</div>` : ''}
-      ${ui.trainReceipt ? `<div class="djh-note-bar"><div>${esc(ui.trainReceipt)}</div><button type="button" class="djh-btn on" id="djhSendTrain" style="margin-top:8px;">带破招令入剧情演出</button></div>` : ''}
-
-      <div class="djh-sec-h">已习武学研习录（${arts.length} 门）</div>
-      ${arts.length ? arts.map(a => {
-        const req = PROF_NEXT_REQ[a.prof];
-        const canBreak = Boolean(req && wujiCount >= req.cost);
-        const curIdx = Math.max(0, PROF_ORDER.indexOf(a.prof));
-        let btnTxt = '已臻至道';
-        if (req) {
-          btnTxt = wujiCount < req.cost ? `需 ${req.cost} 悟机` : `耗 ${req.cost} 悟机破「${req.next}」`;
-        }
-        return `<div class="djh-row" style="flex-direction:column;align-items:stretch;gap:8px;padding:13px 0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="djh-draft-scroll yj">
             <div>
-              <strong style="font-size:14.5px;letter-spacing:.06em;">${esc(a.name)}</strong>
-              <span style="font-size:11.5px;color:var(--f-mute);margin-left:8px;">${esc(a.cat)} · ${esc(a.lineage)}</span>
-              <span class="djh-chop" style="margin-left:8px;">${esc(a.prof)}</span>
+              <div class="djh-draft-top">
+                <div>
+                  <div class="djh-draft-title" id="djhYjPreviewName">${esc(ui.yjName.trim() || '未题运劲名')}</div>
+                  <div class="djh-draft-sub">散修逆推 · 运劲法门 · 初成「意」</div>
+                </div>
+                <span class="djh-chop cel">同源平权</span>
+              </div>
+              <svg class="djh-emblem-svg" viewBox="0 0 280 86" aria-hidden="true">
+                <circle cx="140" cy="43" r="34" fill="none" stroke="${accent}" stroke-opacity=".35" stroke-width="1"/>
+                <circle cx="140" cy="43" r="24" fill="none" stroke="${gold}" stroke-opacity=".55" stroke-width="1" stroke-dasharray="3 4"/>
+                <circle cx="140" cy="43" r="12" fill="none" stroke="${accent}" stroke-width="1.3"/>
+                <line x1="36" y1="43" x2="104" y2="43" stroke="${accent}" stroke-opacity=".35" stroke-width="1"/>
+                <line x1="176" y1="43" x2="244" y2="43" stroke="${accent}" stroke-opacity=".35" stroke-width="1"/>
+                <circle cx="140" cy="43" r="3.5" fill="${gold}"/>
+                <text x="58" y="36" fill="${accent}" font-size="10" font-family="Noto Serif SC,serif" opacity=".82">六十四脉</text>
+                <text x="190" y="36" fill="${accent}" font-size="10" font-family="Noto Serif SC,serif" opacity=".82">招经同源</text>
+              </svg>
+              <div class="djh-draft-body">
+                <div class="djh-draft-kv cel">
+                  <b>主性相</b>
+                  <span>${esc(ui.yjAspect.trim() || '凝寒')}</span>
+                </div>
+                <div class="djh-draft-kv">
+                  <b>行气法度</b>
+                  <span>${esc(ui.yjMethod.trim() || '顺本命招意收束离体真气，与自身武学百分之百招经同源、耗气减半。')}</span>
+                </div>
+              </div>
             </div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <button type="button" class="djh-btn ${canBreak ? 'red' : ''}" ${canBreak ? '' : 'disabled'} data-bk-cat="${esc(a.cat)}" data-bk-name="${esc(a.name)}">${esc(btnTxt)}</button>
+            <div style="font-size:11px;color:var(--f-mute);line-height:1.6;position:relative;z-index:1;">
+              与上五门拆经下放之运劲法门同档平权，无须跪拜大派即可稳渡七八生，亦是日后扩建百廿八脉自创《玄经》之骨架。
             </div>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <div style="display:flex;gap:6px;align-items:center;">
-              ${PROF_ORDER.map((lv, idx) => `<span style="font-size:11px;padding:1px 7px;border:1px solid ${idx <= curIdx ? 'var(--f-cel)' : 'var(--f-line)'};color:${idx === curIdx ? '#fff' : (idx < curIdx ? 'var(--f-cel)' : 'var(--f-mute)')};background:${idx === curIdx ? 'var(--f-cel)' : 'transparent'};">${lv}</span>`).join('')}
-            </div>
-            <span style="font-size:11.5px;color:var(--f-mute);">${req ? '下一境「' + req.next + '」· ' + esc(req.label) : '已登技近乎道之境'}</span>
-          </div>
-        </div>`;
-      }).join('') : '<div style="font-size:13px;color:var(--f-mute);padding:12px 0;">尚未习得武学。</div>'}
+        </div>
 
-      <div class="djh-sec-h">自创武学 · 开宗立招 <button type="button" class="djh-btn ${ui.createOpen ? 'on' : ''}" id="djhToggleCreate" style="margin-left:auto;">${ui.createOpen ? '收起创招台' : '展卷自创武学'}</button></div>
-      ${ui.createOpen ? (() => {
-        const tier = CREATE_TIERS[ui.cLineage] || CREATE_TIERS['脉传'];
-        const canCraft = wujiCount >= tier.cost && ui.cName.trim().length >= 2;
-        const styles = ui.cCat === '身法' ? ['贴身', '脱身', '长途'] : (ui.cCat === '秘艺' ? ['点穴', '暗器', '毒蛊', '音律', '易容'] : ['剑', '刀', '拳脚', '枪棍', '奇门']);
-        return `<div class="djh-note-bar" style="background:var(--f-paper2);">
-          <div style="font-size:12px;color:var(--f-soft);margin-bottom:10px;">
-            自创阶位开放至本界最高「心传」（无道传）：<strong>馆/山 5 悟机→灵｜脉/朝 12 悟机→灵｜蕴意 20 悟机→意｜心传 36 悟机→心</strong>。创成即由本人天然习得对应领悟度。
+        <div class="djh-star-bottom" style="margin-top:16px;">
+          <div class="djh-star-foot-note">
+            <span>• 运劲定位：七至八生散修逆推法门（初成「意」境 · 与自身招式同源）</span>
+            <span>• 需消耗 <strong>18</strong> 份悟机（当前余 ${wujiCount} 份）</span>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px;">
-            <input class="djh-input" id="djhCreateName" value="${esc(ui.cName)}" maxlength="14" placeholder="招式雅名（2～14字，如：听雨断流剑）">
-            <select class="djh-select" id="djhCreateLineage">
-              ${Object.entries(CREATE_TIERS).map(([lin, t]) => `<option value="${lin}" ${ui.cLineage === lin ? 'selected' : ''}>${lin}（耗 ${t.cost} 悟机 · 创成即「${t.initProf}」）</option>`).join('')}
-            </select>
-            <select class="djh-select" id="djhCreateCat">
-              ${['招式', '身法', '秘艺'].map(c => `<option value="${c}" ${ui.cCat === c ? 'selected' : ''}>类别：${c}</option>`).join('')}
-            </select>
-            <select class="djh-select" id="djhCreateStyle">
-              ${styles.map(s => `<option value="${s}" ${ui.cStyle === s ? 'selected' : ''}>路数：${s}</option>`).join('')}
-            </select>
+          <button type="button" class="djh-seal-action" id="djhDoCreateYunjin" ${canYj ? '' : 'disabled'}>
+            <span class="djh-seal-chop"><b>逆</b><b>推</b><b>束</b><b>劲</b></span>
+            <span class="djh-seal-action-txt">
+              <strong>${!yGate.realmOk ? '未达六生圆满/七生' : (!yGate.profOk ? '尚缺一门「意」境招' : (!yGate.wujiOk ? `悟机尚缺（需 18）` : (ui.yjName.trim().length < 2 ? '请先拟定法门雅名' : '落印成法 · 写入岁录')))}</strong>
+              <span>消耗 18 份悟机 · 初成即入「意」</span>
+            </span>
+          </button>
+        </div>
+      `;
+    } else if (mode === 'xuanjing') {
+      const xGate = checkXuanjingGateLocal(sd);
+      const canXj = xGate.ok && ui.xjName.trim().length >= 2 && ui.xjFlaw.trim().length >= 4;
+      const xAspects = ['太初阴阳', '秋霜肃杀', '大江吞吐', '沙场军煞', '幽谷清露', '沧溟潮汐', '孤雪寒冥'];
+      const xFlaws = ['极寒损脉：久催则血气凝滞', '极刚易折：失守中门易受反震', '杀念滞气：须守清明本心', '逆势折血：强引玄气反耗气血'];
+      const red = isDark ? '#e0635a' : '#a9322c';
+      const gold = isDark ? '#f4d898' : '#ad8a4b';
+      bodyHtml = `
+        <div class="djh-gate-strip">
+          ${xGate.items.map(it => `<div class="djh-gate-pill ${it.ok ? 'ok' : ''}"><span class="djh-gate-mark">${it.ok ? '✓' : '·'}</span><span>${esc(it.text)}</span></div>`).join('')}
+        </div>
+        <div class="djh-craft-split">
+          <div class="djh-craft-panel" style="margin-top:0;">
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>壹 · 《玄经》经名（2～14 字，天下玄经无品级、只论性相）</label>
+              <input class="djh-input" id="djhXjName" value="${esc(ui.xjName)}" maxlength="14" placeholder="如：秋霜太素玄经、大江吞吐玄经">
+            </div>
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>贰 · 效法天地物候 / 主性相</label>
+              <div class="djh-chip-row" style="margin-bottom:8px;">
+                ${xAspects.map(a => `<button type="button" class="djh-chip ${ui.xjAspect === a ? 'on' : ''}" data-xj-aspect="${esc(a)}">${esc(a)}</button>`).join('')}
+              </div>
+              <input class="djh-input" id="djhXjAspect" value="${esc(ui.xjAspect)}" maxlength="20" placeholder="自拟天地性相">
+            </div>
+            <div class="djh-form-fld" style="margin-bottom:10px;">
+              <label>叁 · 引玄异象（动用天地玄气时身周气象）</label>
+              <input class="djh-input" id="djhXjPhenom" value="${esc(ui.xjPhenom)}" maxlength="70" placeholder="如：周身数丈秋风骤冷，草木结霜，剑锋嗡鸣与天风共振">
+            </div>
+            <div class="djh-xj-flaw-box">
+              <div class="djh-form-fld">
+                <label style="color:var(--f-red);font-weight:600;">肆 · 真实偏性 / 修习代价（必填，至少 4 字 · 杜绝全能神功）</label>
+                <div class="djh-chip-row" style="margin-bottom:8px;">
+                  ${xFlaws.map(fl => `<button type="button" class="djh-chip red ${ui.xjFlaw === fl ? 'on' : ''}" data-xj-flaw="${esc(fl)}">${esc(fl.split('：')[0])}</button>`).join('')}
+                </div>
+                <input class="djh-input" id="djhXjFlaw" value="${esc(ui.xjFlaw)}" maxlength="80" placeholder="必填：如「极寒损脉：连催三息以上须调息温脉，否则气血暗耗」">
+              </div>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--f-soft);cursor:pointer;margin-top:10px;">
+              <input type="checkbox" id="djhXjPrimary" ${ui.xjSetPrimary ? 'checked' : ''}>
+              <span>证经落成后立即定为当前主修《玄经》</span>
+            </label>
           </div>
-          <input class="djh-input" id="djhCreateEssence" value="${esc(ui.cEssence)}" maxlength="50" placeholder="招意简述（选填，如：以静制动、斜掠听风破中门）" style="width:100%;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <span style="font-size:12px;color:var(--f-cel);">将耗 <strong>${tier.cost}</strong> 份悟机（当前余 ${wujiCount} 份）· 初成领悟度：<strong>${tier.initProf}</strong></span>
-            <button type="button" class="djh-btn ${canCraft ? 'red' : ''}" id="djhDoCreate" ${canCraft ? '' : 'disabled'}>落印创招</button>
+
+          <div class="djh-draft-scroll xj">
+            <div>
+              <div class="djh-draft-top">
+                <div>
+                  <div class="djh-draft-title" id="djhXjPreviewName">${esc(ui.xjName.trim() ? `《${ui.xjName.trim().replace(/[《》]/g, '')}》` : '《未题玄经》')}</div>
+                  <div class="djh-draft-sub" style="color:var(--f-red);">百廿八脉鼎炉 · 无品级 · 初成「意」</div>
+                </div>
+                <span class="djh-chop">开山证经</span>
+              </div>
+              <svg class="djh-emblem-svg" viewBox="0 0 280 86" aria-hidden="true">
+                <circle cx="140" cy="43" r="36" fill="none" stroke="${gold}" stroke-opacity=".42" stroke-width="1"/>
+                <polygon points="140,9 170,43 140,77 110,43" fill="none" stroke="${red}" stroke-opacity=".58" stroke-width="1"/>
+                <circle cx="140" cy="43" r="18" fill="none" stroke="${gold}" stroke-width="1.2" stroke-dasharray="2 3"/>
+                <circle cx="140" cy="43" r="4.5" fill="${red}"/>
+                <text x="28" y="47" fill="${gold}" font-size="10" font-family="Noto Serif SC,serif" opacity=".88">百廿八脉</text>
+                <text x="196" y="47" fill="${red}" font-size="10" font-family="Noto Serif SC,serif" opacity=".88">叩玄鼎炉</text>
+              </svg>
+              <div class="djh-draft-body">
+                <div class="djh-draft-kv">
+                  <b>天地性相与异象</b>
+                  <span>${esc(ui.xjAspect.trim() || '秋霜肃杀')} — ${esc(ui.xjPhenom.trim() || '动念引玄，身周数丈气象相随')}</span>
+                </div>
+                <div class="djh-draft-kv red">
+                  <b>偏性代价（铁律必载）</b>
+                  <span>${esc(ui.xjFlaw.trim() || '尚未落笔：须写明真实偏性或修习代价，方可落印证经')}</span>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--f-soft);line-height:1.65;position:relative;z-index:1;border-top:1px solid var(--f-line);padding-top:8px;">
+              <strong style="color:var(--f-red);">天下回响：</strong>一旦显锋引动天地玄气，司玄阁必震动造册、武成监藏兵阁遣人品评入《玄经谱》、蛰龙会亦将暗中盯上你这条「破笼之路」。
+            </div>
           </div>
-        </div>`;
-      })() : '<div style="font-size:12px;color:var(--f-mute);padding:4px 0;">可消耗 5 / 12 / 20 / 36 份悟机自创馆传至心传独门武学，创成后本人即自带对应领悟度。</div>'}
+        </div>
+
+        <div class="djh-star-bottom" style="margin-top:16px;">
+          <div class="djh-star-foot-note">
+            <span>• 证经底子：以现有运劲法门扩建至 128 脉呼吸回路（初成「意」境）</span>
+            <span>• 需消耗 <strong>42</strong> 份悟机（当前余 ${wujiCount} 份）</span>
+          </div>
+          <button type="button" class="djh-seal-action" id="djhDoCreateXuanjing" ${canXj ? '' : 'disabled'}>
+            <span class="djh-seal-chop"><b>开</b><b>山</b><b>证</b><b>经</b></span>
+            <span class="djh-seal-action-txt">
+              <strong>${!xGate.realmOk ? '未达八生圆满/玄门' : (!xGate.profOk ? '需 3 意 + 1 心武学' : (!xGate.yunjinOk ? '需先有运劲法门骨架' : (!xGate.wujiOk ? '悟机尚缺（需 42）' : (ui.xjName.trim().length < 2 ? '请先拟定玄经经名' : (ui.xjFlaw.trim().length < 4 ? '请先写明偏性代价' : '落印证经 · 载入岁录')))))}</strong>
+              <span>消耗 42 份悟机 · 证就独门《玄经》</span>
+            </span>
+          </button>
+        </div>
+      `;
+    } else {
+      const tier = CREATE_TIERS[ui.cLineage] || CREATE_TIERS['脉传'];
+      const canCraft = wujiCount >= tier.cost && ui.cName.trim().length >= 2;
+      const styles = ui.cCat === '身法' ? ['贴身', '脱身', '长途'] : (ui.cCat === '秘艺' ? ['点穴', '暗器', '毒蛊', '音律', '易容'] : ['剑', '刀', '拳脚', '枪棍', '奇门']);
+      bodyHtml = `
+        <div class="djh-sec-h" style="margin-top:2px;">壹 · 择定传承品阶</div>
+        <div class="djh-craft-tiers">
+          ${Object.entries(CREATE_TIERS).map(([lin, t]) => `
+            <button type="button" class="djh-tier-card ${ui.cLineage === lin ? 'on' : ''}" data-craft-lineage="${esc(lin)}">
+              <strong><span>${esc(lin)}</span><span class="djh-chop ${lin === '心传' ? '' : 'cel'}" style="font-size:10px;">初成${esc(t.initProf)}</span></strong>
+              <span>创成由本人天然领悟「${esc(t.initProf)}」境</span>
+              <em>耗 ${t.cost} 份悟机</em>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="djh-sec-h" style="margin-top:4px;">贰 · 拟定招式名目与路数</div>
+        <div class="djh-craft-split">
+          <div class="djh-craft-panel" style="margin-top:0;">
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>招式雅名（2～14 字）</label>
+              <input class="djh-input" id="djhCreateName" value="${esc(ui.cName)}" maxlength="14" placeholder="如：听雨断流剑">
+            </div>
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>武学类别</label>
+              <div class="djh-chip-row">
+                ${['招式', '身法', '秘艺'].map(c => `<button type="button" class="djh-chip ${ui.cCat === c ? 'on' : ''}" data-craft-cat="${esc(c)}">${esc(c)}</button>`).join('')}
+              </div>
+              <select class="djh-select" id="djhCreateCat" style="display:none;">
+                ${['招式', '身法', '秘艺'].map(c => `<option value="${c}" ${ui.cCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="djh-form-fld" style="margin-bottom:12px;">
+              <label>兵刃 / 专长路数</label>
+              <div class="djh-chip-row">
+                ${styles.map(s => `<button type="button" class="djh-chip cel ${ui.cStyle === s ? 'on' : ''}" data-craft-style="${esc(s)}">${esc(s)}</button>`).join('')}
+              </div>
+              <select class="djh-select" id="djhCreateStyle" style="display:none;">
+                ${styles.map(s => `<option value="${s}" ${ui.cStyle === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div class="djh-form-fld">
+              <label>招意简述（选填，将写入武学档案与正文演出）</label>
+              <input class="djh-input" id="djhCreateEssence" value="${esc(ui.cEssence)}" maxlength="50" placeholder="如：以静制动、斜掠听风破中门，收剑无声">
+            </div>
+          </div>
+
+          <div class="djh-draft-scroll">
+            <div>
+              <div class="djh-draft-top">
+                <div>
+                  <div class="djh-draft-title" id="djhArtPreviewName">${esc(ui.cName.trim() || '未题招名')}</div>
+                  <div class="djh-draft-sub">${esc(ui.cLineage)} · ${esc(ui.cCat)} · ${esc(ui.cStyle)}</div>
+                </div>
+                <span class="djh-chop">初成${esc(tier.initProf)}</span>
+              </div>
+              <div class="djh-draft-body" style="margin-top:14px;">
+                <div class="djh-draft-kv">
+                  <b>招意路数</b>
+                  <span>${esc(ui.cEssence.trim() || '融百家之长自成一派，攻守转合自合己心。')}</span>
+                </div>
+                <div class="djh-draft-kv cel">
+                  <b>耗费与同源</b>
+                  <span>消耗 ${tier.cost} 份悟机 · 自创招式天然与己身真气相契</span>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--f-mute);line-height:1.6;position:relative;z-index:1;">
+              落印后即时入账并写入待报突破，可在下轮正文由 AI 自然演出顿悟创招经过并落下破招笺。
+            </div>
+          </div>
+        </div>
+
+        <div class="djh-star-bottom" style="margin-top:16px;">
+          <div class="djh-star-foot-note">
+            <span>• 所选阶位：<strong>${esc(ui.cLineage)}</strong>（创成初阶「${esc(tier.initProf)}」）</span>
+            <span>• 将消耗 <strong>${tier.cost}</strong> 份悟机（当前余 ${wujiCount} 份）</span>
+          </div>
+          <button type="button" class="djh-seal-action" id="djhDoCreate" ${canCraft ? '' : 'disabled'}>
+            <span class="djh-seal-chop"><b>开</b><b>宗</b><b>立</b><b>招</b></span>
+            <span class="djh-seal-action-txt">
+              <strong>${wujiCount < tier.cost ? `悟机尚缺（需 ${tier.cost}）` : (ui.cName.trim().length < 2 ? '请先拟定招式雅名' : '落印创招 · 写入岁录')}</strong>
+              <span>消耗 ${tier.cost} 份悟机 · 初成即入「${esc(tier.initProf)}」</span>
+            </span>
+          </button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="djh-star-stage">
+        <div class="djh-star-bar">
+          <div>
+            <h2 style="margin:0;font-size:20px;font-weight:500;letter-spacing:.22em;color:var(--f-ink);">创招证经 · 自成一脉</h2>
+            <div style="font-size:12px;color:var(--f-soft);margin-top:4px;letter-spacing:.08em;">立招演武、逆推运劲、百廿八脉证《玄经》——三途分仪，皆凭悟机落印入卷。</div>
+          </div>
+          <div class="djh-wuji-meter">
+            <span>悟机 <b class="djh-wuji-num">${wujiCount}</b> 份</span>
+            <span>保底 <span class="djh-pity-dots">${pityDotsHtml}</span> ${pity}/${pityLimit}</span>
+          </div>
+        </div>
+
+        ${pending.length ? `<div class="djh-note-bar red" style="padding:7px 0;margin-bottom:8px;"><strong>待报演出</strong>${pending.map(esc).join('；')}</div>` : ''}
+        ${ui.trainReceipt ? `<div class="djh-note-bar" style="padding:7px 0;margin-bottom:8px;"><span>${esc(ui.trainReceipt)}</span> <button type="button" class="djh-btn on" id="djhSendTrain" style="margin-left:8px;padding:3px 10px;font-size:11.5px;">带破招令入剧情演出</button></div>` : ''}
+
+        ${pillarsHtml}
+        ${bodyHtml}
+      </div>
     `;
   }
 
@@ -3124,7 +5006,7 @@
       </div>
 
       <div class="djh-note-bar">
-        <strong>近期将至：</strong>
+        <strong>近期将至</strong>
         ${upcoming.map(u => `${esc(u.name)}（${u.delta === 0 ? '就在今日' : '约 ' + u.delta + ' 日后'} · ${esc(u.prov)}）`).join(' ｜ ')}
       </div>
 
@@ -3170,115 +5052,150 @@
       if (q && !(`${name}${n.身份 || ''}${n.势力 || ''}${n.位置 || ''}`).includes(q)) return false;
       return true;
     });
-    if (!list.length) return '<div style="font-size:13px;color:var(--f-mute);padding:24px 0;text-align:center;">暂未录入符合条件的江湖人物。</div>';
-    return `<div class="djh-npc-grid">${list.map(([name, n]) => {
-      const dead = n.生死 === '已死';
-      const fav = Number(n.好感 || 0);
-      const pct = Math.max(0, Math.min(100, ((fav + 200) / 400) * 100));
-      const isOpen = ui.openNpcs.has(name);
-      const showThought = ui.revealedThoughts.has(name);
-      const realmText = n.境界 && typeof n.境界 === 'object' ? getRealmName(n.境界) : (typeof n.境界 === 'string' ? n.境界 : '深浅未明');
-      const zhenyi = (n.境界 && n.境界.武道真意) ? `（${n.境界.武道真意}）` : '';
-      const hp = (n.气血 && n.气血.当前 != null) ? n.气血.当前 : 100;
-      const qi = (n.真气 && n.真气.当前 != null) ? n.真气.当前 : 100;
-      const rawYunjin = n.运劲与玄经;
-      const yunjin = typeof rawYunjin === 'string'
-        ? (rawYunjin.trim() && rawYunjin.trim() !== '无' ? rawYunjin.trim() : '无')
-        : (rawYunjin && rawYunjin.名称 && rawYunjin.名称 !== '无' ? `${rawYunjin.名称}（${rawYunjin.类别 || '运劲'}·${rawYunjin.领悟度 || '拙'}）` : '无');
-      const zhaoshi = typeof n.常用招式 === 'string'
-        ? (n.常用招式.trim() && n.常用招式.trim() !== '无' ? n.常用招式.trim() : '无')
-        : (n.常用招式 && n.常用招式.名称 && n.常用招式.名称 !== '无' ? `${n.常用招式.名称}（${n.常用招式.传承 || '馆传'}·${n.常用招式.流派 || '拳脚'}·${n.常用招式.领悟度 || '拙'}）` : '无');
-      const wpn = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
-      const items = n.随身物 && typeof n.随身物 === 'object' && !Array.isArray(n.随身物) ? Object.entries(n.随身物).filter(([k]) => k !== '$meta') : [];
-      const itemText = typeof n.随身物 === 'string'
-        ? (n.随身物.trim() && n.随身物.trim() !== '无' ? n.随身物.trim() : '无')
-        : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
-      const injs = Array.isArray(n.伤势) ? n.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
-      const thought = (n.心声 && String(n.心声).trim()) || '';
-      const cgSpec = resolvePortraitSpec(name);
-      const avatarHtml = cgSpec
-        ? `<button type="button" class="djh-npc-ava-btn" data-cg-open="${esc(name)}" title="赏鉴「${esc(name)}」832×1216 丹青立绘">${portraitImgTag(cgSpec, name)}</button>`
-        : makeSealHtml(name);
-      const detailInner = `
-          <div class="djh-vitals" style="margin-bottom:2px;">
-            <div>
-              <div class="djh-v-lbl"><span>气血</span><span>${hp} / 100</span></div>
-              <div class="djh-v-track"><div class="djh-v-fill hp" style="width:${Math.max(0, Math.min(100, hp))}%"></div></div>
-            </div>
-            <div>
-              <div class="djh-v-lbl"><span>真气</span><span>${qi} / 100</span></div>
-              <div class="djh-v-track"><div class="djh-v-fill qi" style="width:${Math.max(0, Math.min(100, qi))}%"></div></div>
-            </div>
-          </div>
-          ${injs.length ? `<div class="djh-note-bar red" style="margin:0;"><strong>当前伤势：</strong>${injs.map(ij => `${esc(ij.名称 || ij)}（${esc(ij.严重度 || '伤')}）`).join('、')}</div>` : ''}
-          <div class="djh-npc-meta-grid">
-            <div class="djh-npc-kv"><span>境界与真意</span><b>${esc(realmText + zhenyi)}</b></div>
-            <div class="djh-npc-kv"><span>手持兵刃</span><b>${esc(wpn)}</b></div>
-            <div class="djh-npc-kv"><span>运劲 / 玄经</span><b>${esc(yunjin)}</b></div>
-            <div class="djh-npc-kv"><span>常用招式</span><b>${esc(zhaoshi)}</b></div>
-            <div class="djh-npc-kv" style="grid-column:1/-1;"><span>随身物品</span><b>${esc(itemText)}</b></div>
-          </div>
-          <div class="djh-thought-box">
-            <button type="button" class="djh-thought-btn" data-npc-thought="${esc(name)}">
-              <span>${showThought ? '🔓 此刻人物心声 · 点击重新合笺' : '🔒 人物心声已掩 · 点击轻启窥心'}</span>
-              <span>${showThought ? '合笺 ▴' : '启笺 ▾'}</span>
-            </button>
-            ${showThought ? `<div class="djh-thought-txt">${thought ? `「${esc(thought)}」` : '暂未流露心绪，随相处渐明。'}</div>` : ''}
-          </div>
-      `;
+    if (!list.length) {
+      return '<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:13.5px;color:var(--f-mute);letter-spacing:.12em;">暂未录入符合条件的江湖人物。</div>';
+    }
+    let activeIdx = list.findIndex(([nm]) => nm === ui.selNpcName);
+    if (activeIdx < 0) activeIdx = 0;
+    const [name, n] = list[activeIdx];
+    ui.selNpcName = name;
 
-      return `<div class="djh-npc-item ${isOpen ? 'open' : ''}" style="${dead ? 'opacity:.72;' : ''}">
-        <div class="djh-npc-head" data-npc-toggle="${esc(name)}">
-          <div class="djh-npc-head-row">
-            ${avatarHtml}
-            <div class="djh-npc-head-main">
-              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
-                <div>
-                  <strong style="font-size:15px;letter-spacing:.1em;">${esc(name)}</strong>
-                  <span class="djh-chop mute" style="margin-left:5px;">${esc(realmText)}</span>
-                  ${n.在场 ? '<span class="djh-chop cel" style="margin-left:4px;">在场</span>' : ''}
-                  ${cgSpec ? '<span class="djh-chop" style="margin-left:4px;">丹青</span>' : ''}
-                  ${dead ? '<span class="djh-chop" style="margin-left:4px;">已逝</span>' : ''}
-                </div>
-                <span style="font-size:11.5px;color:var(--f-cel);">${esc(n.情谊 || '无')} · ${esc(n.客观关系 || '陌路')}<span class="djh-npc-toggle">${isOpen ? '▴ 收起' : '▾ 详情'}</span></span>
+    const dead = n.生死 === '已死';
+    const fav = Number(n.好感 || 0);
+    const pctClamp = Math.max(2, Math.min(98, ((fav + 200) / 400) * 100));
+    const showThought = ui.revealedThoughts.has(name);
+    const realmText = n.境界 && typeof n.境界 === 'object' ? getRealmName(n.境界) : (typeof n.境界 === 'string' ? n.境界 : '深浅未明');
+    const zhenyi = (n.境界 && n.境界.武道真意) ? ` · ${n.境界.武道真意}` : '';
+    const hp = (n.气血 && n.气血.当前 != null) ? n.气血.当前 : 100;
+    const qi = (n.真气 && n.真气.当前 != null) ? n.真气.当前 : 100;
+    const rawYunjin = n.运劲与玄经;
+    const yunjin = typeof rawYunjin === 'string'
+      ? (rawYunjin.trim() && rawYunjin.trim() !== '无' ? rawYunjin.trim() : '无')
+      : (rawYunjin && rawYunjin.名称 && rawYunjin.名称 !== '无' ? `${rawYunjin.名称}（${rawYunjin.类别 || '运劲'}·${rawYunjin.领悟度 || '拙'}）` : '无');
+    const zhaoshi = typeof n.常用招式 === 'string'
+      ? (n.常用招式.trim() && n.常用招式.trim() !== '无' ? n.常用招式.trim() : '无')
+      : (n.常用招式 && n.常用招式.名称 && n.常用招式.名称 !== '无' ? `${n.常用招式.名称}（${n.常用招式.传承 || '馆传'}·${n.常用招式.流派 || '拳脚'}·${n.常用招式.领悟度 || '拙'}）` : '无');
+    const wpn = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
+    const items = n.随身物 && typeof n.随身物 === 'object' && !Array.isArray(n.随身物) ? Object.entries(n.随身物).filter(([k]) => k !== '$meta') : [];
+    const itemText = typeof n.随身物 === 'string'
+      ? (n.随身物.trim() && n.随身物.trim() !== '无' ? n.随身物.trim() : '无')
+      : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
+    const injs = Array.isArray(n.伤势) ? n.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+    const thought = (n.心声 && String(n.心声).trim()) || '';
+    const cgSpec = resolvePortraitSpec(name);
+    const ambImgHtml = cgSpec ? portraitImgTag(cgSpec, '', 'object-position:50% 22%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ') : '';
+
+    return `
+      ${ambImgHtml}
+      <div class="djh-npc-dossier ${cgSpec ? '' : 'no-art'}" style="${dead ? 'opacity:.86;' : ''}">
+        ${cgSpec ? `<div class="djh-npc-cg-wrap">
+          <button type="button" class="djh-npc-cg-card" data-cg-open="${esc(name)}" title="点击赏鉴全卷丹青">
+            ${portraitImgTag(cgSpec, name, 'object-position:50% 18%;')}
+          </button>
+          ${cgSpec.total > 1 ? `<button type="button" class="djh-npc-cg-swap" data-cg-cycle="${esc(name)}" title="切换「${esc(name)}」下一幅立绘">↻ ${cgSpec.idx + 1}/${cgSpec.total}</button>` : ''}
+          <span class="djh-npc-cg-open-hint">轻点立绘 · 赏全卷</span>
+        </div>` : `<div class="djh-npc-seal-stage">
+          ${makeSealHtml(name)}
+          <span class="djh-npc-seal-wm">${esc(realmText)}</span>
+        </div>`}
+        <div class="djh-npc-ed">
+          <div class="djh-npc-ed-head">
+            <div class="djh-npc-ed-name-row">
+              <h3 class="djh-npc-ed-name">${esc(name)}</h3>
+              <div class="djh-npc-ed-badges">
+                ${n.在场 ? '<span class="djh-chop cel">在场</span>' : ''}
+                ${dead ? '<span class="djh-chop">已逝</span>' : ''}
               </div>
-              <div style="font-size:12px;color:var(--f-soft);margin-bottom:8px;">${esc(n.性别 || '')}${n.年龄 ? '·' + esc(n.年龄) + '岁 ｜ ' : ' ｜ '}${esc(n.身份 || '身份未明')} ｜ ${esc(n.势力 || '独行')} ｜ ${esc(n.位置 || '')}</div>
-              <div class="djh-v-lbl"><span>好感</span><span>${fav > 0 ? '+' + fav : fav}</span></div>
-              <div class="djh-v-track"><div class="djh-v-fill ${fav >= 0 ? 'qi' : 'hp'}" style="width:${pct}%"></div></div>
+            </div>
+            <div class="djh-npc-ed-sub">
+              <div class="djh-npc-ed-realm">
+                <span>${esc(realmText + zhenyi)}</span>
+                <span class="djh-mini-seal">${esc((realmText || '初').slice(0, 2))}</span>
+              </div>
+              <div class="djh-npc-ed-id">${esc([n.势力 || '独行', n.身份 || '身份未明', n.性别 || '', n.年龄 ? n.年龄 + '岁' : ''].filter(Boolean).join(' · '))}</div>
             </div>
           </div>
-        </div>
-        ${isOpen ? `<div class="djh-npc-detail">
-          ${cgSpec ? `<div class="djh-npc-cg-split">
-            <div class="djh-npc-cg-wrap">
-              <button type="button" class="djh-npc-cg-card" data-cg-open="${esc(name)}" title="点击展开 832×1216 全卷丹青">
-                ${portraitImgTag(cgSpec, name, 'object-position:50% 50%;')}
-                <span class="djh-npc-cg-bar"><span>${esc(cgSpec.caption || name)}</span><em>${cgSpec.total > 1 ? `${cgSpec.idx + 1}/${cgSpec.total} · ` : ''}全卷 ↗</em></span>
-              </button>
-              ${cgSpec.total > 1 ? `<button type="button" class="djh-npc-cg-swap" data-cg-cycle="${esc(name)}" title="切换「${esc(name)}」下一幅立绘">↻ ${cgSpec.idx + 1}/${cgSpec.total}</button>` : ''}
+          <div class="djh-npc-tl">
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">去处 · 气血真气</div>
+              <div class="djh-tl-v" style="margin-bottom:7px;">${esc(n.位置 || '行踪未明')} ｜ ${esc(n.客观关系 || '陌路')}</div>
+              <div class="djh-vitals" style="margin-bottom:4px;">
+                <div>
+                  <div class="djh-v-lbl"><span>气血</span><span>${hp} / 100</span></div>
+                  <div class="djh-v-track"><div class="djh-v-fill hp" style="width:${Math.max(0, Math.min(100, hp))}%"></div></div>
+                </div>
+                <div>
+                  <div class="djh-v-lbl"><span>真气</span><span>${qi} / 100</span></div>
+                  <div class="djh-v-track"><div class="djh-v-fill qi" style="width:${Math.max(0, Math.min(100, qi))}%"></div></div>
+                </div>
+              </div>
+              ${injs.length ? `<div class="djh-note-bar red" style="padding:6px 0;"><strong>当前伤势</strong>${injs.map(ij => `${esc(ij.名称 || ij)}（${esc(ij.严重度 || '伤')}）`).join('、')}</div>` : ''}
             </div>
-            <div class="djh-npc-cg-info">${detailInner}</div>
-          </div>` : detailInner}
-        </div>` : ''}
-      </div>`;
-    }).join('')}</div>`;
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">武学 · 兵刃 · 随身</div>
+              <div class="djh-tl-v">${esc(wpn)} ｜ ${esc(zhaoshi)}${yunjin !== '无' ? ' ｜ ' + esc(yunjin) : ''}${itemText !== '无' ? '<br>随身：' + esc(itemText) : ''}</div>
+            </div>
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">情谊 · 好感 <span class="djh-bond-num">（${fav > 0 ? '+' + fav : fav}）</span></div>
+              <div class="djh-bond-line">
+                <span class="djh-bond-rail"><i class="djh-bond-dot" style="left:${pctClamp}%;"></i></span>
+                <span class="djh-bond-word">${esc(n.情谊 && n.情谊 !== '无' ? n.情谊 : '素昧')}</span>
+              </div>
+            </div>
+            <div class="djh-tl-node">
+              <div class="djh-thought-box" style="border-top:none;padding-top:0;">
+                <button type="button" class="djh-thought-btn ${showThought ? 'open' : ''}" data-npc-thought="${esc(name)}">
+                  <span class="djh-th-lbl"><i class="djh-th-seal">心声</i><span>${showThought ? '此刻所思' : '笺封未启'}</span></span>
+                  <span class="djh-th-act">${showThought ? '合笺' : '启笺'}</span>
+                </button>
+                ${showThought ? `<div class="djh-thought-txt">${thought ? `「${esc(thought)}」` : '暂未流露心绪，随相处渐明。'}</div>` : ''}
+              </div>
+            </div>
+          </div>
+          ${ui.npcEdit ? `<div class="djh-npc-edit-bar">
+            <button type="button" class="djh-npc-act" data-npc-move="up" data-npc-name="${esc(name)}" title="前移一位" ${activeIdx === 0 ? 'disabled' : ''}>◀ 前移</button>
+            <button type="button" class="djh-npc-act" data-npc-move="down" data-npc-name="${esc(name)}" title="后移一位" ${activeIdx === list.length - 1 ? 'disabled' : ''}>▶ 后移</button>
+            <button type="button" class="djh-npc-act" data-npc-move="top" data-npc-name="${esc(name)}" title="移至最前" ${activeIdx === 0 ? 'disabled' : ''}>⤒ 置顶</button>
+            <button type="button" class="djh-npc-act danger ${ui.npcDelPending === name ? 'armed' : ''}" data-npc-del="${esc(name)}" title="从人物志移除（再点一次确认）">${ui.npcDelPending === name ? '再点确认删除' : '✕ 删除此人'}</button>
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="djh-npc-strip">
+        ${list.map(([nm, item]) => {
+          const sp = resolvePortraitSpec(nm);
+          const isCur = nm === name;
+          const rTxt = item.境界 && typeof item.境界 === 'object' ? getRealmName(item.境界) : (typeof item.境界 === 'string' ? item.境界 : '');
+          return `<button type="button" class="djh-npc-chip ${isCur ? 'on' : ''}" data-npc-select="${esc(nm)}" data-npc-toggle="${esc(nm)}">
+            <span class="djh-npc-chip-ava">${sp ? portraitImgTag(sp, nm) : esc(Array.from(nm)[0] || '印')}</span>
+            <span class="djh-npc-chip-meta">
+              <span class="djh-npc-chip-name">${esc(nm)}${item.在场 ? ' ·' : ''}</span>
+              <span class="djh-npc-chip-sub">${esc(rTxt || item.势力 || '江湖')}</span>
+            </span>
+          </button>`;
+        }).join('')}
+      </div>
+    `;
   }
 
   function renderNpcs(sd) {
     const npcs = sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : [];
     return `
-      <div class="djh-page-head">
-        <h2 class="djh-page-title">人物志</h2>
-        <span class="djh-page-sub">已入志 ${npcs.length} 人 · 点击任一人物展开武学、随身与隐藏心声</span>
+      <div class="djh-npc-shell">
+        <div class="djh-npc-topbar">
+          <div class="djh-npc-topbar-l">
+            <input class="djh-npc-search" id="djhNpcSearch" value="${esc(ui.npcQuery)}" placeholder="检索姓名、势力或州府…">
+            <span style="font-size:11.5px;color:var(--f-mute);letter-spacing:.08em;">已入志 ${npcs.length} 人</span>
+          </div>
+          <div class="djh-npc-topbar-r">
+            <button type="button" class="djh-npc-ftag ${ui.npcFilter === 'all' ? 'on' : ''}" data-nf="all">全部</button>
+            <button type="button" class="djh-npc-ftag ${ui.npcFilter === 'here' ? 'on' : ''}" data-nf="here">在场</button>
+            <button type="button" class="djh-npc-ftag ${ui.npcFilter === 'alive' ? 'on' : ''}" data-nf="alive">在世</button>
+            <button type="button" class="djh-npc-ftag ${ui.npcFilter === 'dead' ? 'on' : ''}" data-nf="dead">故人</button>
+            <button type="button" class="djh-npc-ftag ${ui.npcEdit ? 'on' : ''}" id="djhNpcEditBtn" title="开启后可调整人物顺序或删除人物">${ui.npcEdit ? '完成编辑' : '编辑'}</button>
+          </div>
+        </div>
+        <div id="djhNpcListWrap" style="position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;">${renderNpcListHtml(sd)}</div>
       </div>
-      <div class="djh-filter-row">
-        <input class="djh-input" id="djhNpcSearch" value="${esc(ui.npcQuery)}" placeholder="检索姓名、势力或州府…" style="flex:1;min-width:160px;">
-        <button type="button" class="djh-btn ${ui.npcFilter === 'all' ? 'on' : ''}" data-nf="all">全部</button>
-        <button type="button" class="djh-btn ${ui.npcFilter === 'here' ? 'on' : ''}" data-nf="here">在场</button>
-        <button type="button" class="djh-btn ${ui.npcFilter === 'alive' ? 'on' : ''}" data-nf="alive">在世</button>
-        <button type="button" class="djh-btn ${ui.npcFilter === 'dead' ? 'on' : ''}" data-nf="dead">故人</button>
-      </div>
-      <div id="djhNpcListWrap">${renderNpcListHtml(sd)}</div>
     `;
   }
 
@@ -3290,18 +5207,6 @@
     const recs = pl.结局记录 && typeof pl.结局记录 === 'object' ? Object.entries(pl.结局记录).filter(([k]) => k !== '$meta') : [];
     const ties = sd.牵挂与恩怨 || {};
     const curTies = Array.isArray(ties.当前牵挂) ? ties.当前牵挂.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
-
-    const edges = [];
-    const seen = new Set();
-    Object.entries(ROAD_NETWORK).forEach(([a, nb]) => {
-      Object.keys(nb).forEach(b => {
-        const key = [a, b].sort().join('-');
-        if (seen.has(key) || !MAP_NODES[a] || !MAP_NODES[b]) return;
-        seen.add(key);
-        const hi = a === sel || b === sel;
-        edges.push(`<line x1="${MAP_NODES[a].x}%" y1="${MAP_NODES[a].y}%" x2="${MAP_NODES[b].x}%" y2="${MAP_NODES[b].y}%" stroke="${hi ? '#a5342e' : 'rgba(47,94,98,0.45)'}" stroke-width="${hi ? 2 : 1.2}" stroke-dasharray="4 4"/>`);
-      });
-    });
 
     const node = MAP_NODES[sel] || MAP_NODES['襄州'];
     const nbs = ROAD_NETWORK[sel] || {};
@@ -3322,15 +5227,15 @@
         <div class="djh-stat-cell"><div class="djh-stat-k">汴京朝野</div><div class="djh-stat-v">${esc(digest.courtLabel)}</div></div>
         <div class="djh-stat-cell"><div class="djh-stat-k">江湖暗风</div><div class="djh-stat-v">${esc(digest.shadowLabel)}</div></div>
       </div>
-      <div class="djh-note-bar" style="margin-bottom:12px;"><strong>朝野边报：</strong>${esc(digest.bulletin)}</div>` : ''}
+      <div class="djh-note-bar" style="margin-bottom:12px;"><strong>朝野边报</strong>${esc(digest.bulletin)}</div>` : ''}
 
       <div class="djh-map-stage">
         ${MAP_IMG && MAP_IMG.startsWith('data:image/') ? `<img class="djh-map-bg" src="${MAP_IMG}" alt="大景十二州舆图">` : ''}
-        <svg class="djh-map-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${edges.join('')}</svg>
         ${Object.entries(MAP_NODES).map(([name, pt]) => {
           const cls = name === curProv ? 'here' : (name === sel ? 'sel' : '');
+          const dot = name === curProv ? '<i class="djh-pin-dot" aria-hidden="true"></i>' : '';
           const bdg = pAlerts[name] && pAlerts[name].badge ? ` · ${pAlerts[name].badge}` : '';
-          return `<button type="button" class="djh-pin ${cls}" data-prov="${esc(name)}" style="left:${pt.x}%;top:${pt.y}%;">${name === curProv ? '● ' : ''}${esc(name)}${bdg ? `<span style="color:#d9534f;font-size:10px;">${esc(bdg)}</span>` : ''}</button>`;
+          return `<button type="button" class="djh-pin ${cls}" data-prov="${esc(name)}" style="left:${pt.x}%;top:${pt.y}%;">${dot}${esc(name)}${bdg ? `<span class="djh-pin-bdg">${esc(bdg)}</span>` : ''}</button>`;
         }).join('')}
       </div>
 
@@ -3338,7 +5243,7 @@
         <div>
           <div class="djh-sec-h">${esc(sel)} · 治所${esc(node.cap)}${selAlert.badge ? ` <span class="djh-chop" style="margin-left:6px;">${esc(selAlert.badge)}</span>` : ''}</div>
           ${node.poem ? `<div class="djh-note-bar" style="font-style:italic;letter-spacing:.08em;line-height:1.85;margin-bottom:10px;">「${esc(node.poem)}」</div>` : ''}
-          ${selAlert.note ? `<div class="djh-note-bar red" style="margin-bottom:10px;"><strong>本州态势：</strong>${esc(selAlert.note)}</div>` : ''}
+          ${selAlert.note ? `<div class="djh-note-bar red" style="margin-bottom:10px;"><strong>本州态势</strong>${esc(selAlert.note)}</div>` : ''}
           <div style="font-size:12.5px;color:var(--f-soft);margin-bottom:10px;">${esc(node.desc)}</div>
           ${Object.entries(nbs).map(([to, [f, h, r]]) =>
             `<div class="djh-row"><span><strong>往 ${esc(to)}</strong>（${esc(r)}）</span><span style="color:var(--f-cel);font-size:12px;">步 ${f} 日 / 马 ${h} 日</span></div>`
@@ -3391,21 +5296,26 @@
       const livs = (sd.主角 && sd.主角.营生 && typeof sd.主角.营生 === 'object')
         ? Object.entries(sd.主角.营生).filter(([k]) => k !== '$meta') : [];
       contentHtml = `
-        <div class="djh-note-bar">
-          <strong>当前营生口碑：</strong>${livs.length ? livs.map(([k, v]) => `${esc(k)}（${esc(v)}）`).join(' ｜ ') : '尚未涉足固定营生'}
+        <div class="djh-note-bar" style="margin-bottom:10px;">
+          <strong>营生口碑</strong>${livs.length ? livs.map(([k, v]) => `${esc(k)}（${esc(v)}）`).join(' ｜ ') : '尚未涉足固定营生，揭榜履约即可记入岁录'}
         </div>
-        ${gate.ok ? '' : `<div class="djh-note-bar red"><strong>场景门控：</strong>${esc(gate.reason)}（仅可翻阅随身账本，暂不可揭榜）。</div>`}
+        ${gate.ok ? '' : `<div class="djh-note-bar red" style="margin-bottom:10px;"><strong>场景门控</strong>${esc(gate.reason)}（仅可翻阅随身账本，暂不可揭榜）。</div>`}
         <div class="djh-sec-h">${esc(curProv)} · 本州挂牌营生委托</div>
-        ${jobs.length ? jobs.map(j => `
-          <div class="djh-row" style="align-items:flex-start;gap:14px;">
-            <div style="flex:1;">
-              <div><strong>${esc(j.title)}</strong> <span class="djh-chop cel" style="margin-left:6px;">${esc(j.kind)} · ${esc(j.rank)}</span></div>
-              <div style="font-size:12px;color:var(--f-soft);margin-top:4px;line-height:1.65;">${esc(j.desc)}</div>
-              <div style="font-size:11.5px;color:var(--f-cel);margin-top:4px;">合规佣金区间：${esc(j.payText)}</div>
+        ${jobs.length ? `<div class="djh-bounty-grid">${jobs.map(j => `
+          <div class="djh-bounty-card">
+            <div>
+              <div class="djh-bounty-top">
+                <div class="djh-bounty-title">${esc(j.title)}</div>
+                <span class="djh-chop cel" style="flex-shrink:0;">${esc(j.kind)} · ${esc(j.rank)}</span>
+              </div>
+              <div class="djh-bounty-desc" style="margin-top:6px;">${esc(j.desc)}</div>
             </div>
-            <button type="button" class="djh-btn ${gate.ok ? 'on' : ''}" ${gate.ok ? '' : 'disabled'} data-take-job="${esc(j.title)}" data-job-kind="${esc(j.kind)}">揭榜承接</button>
+            <div class="djh-bounty-foot">
+              <span class="djh-goods-price">佣金 ${esc(j.payText)}</span>
+              <button type="button" class="djh-btn ${gate.ok ? 'on' : ''}" ${gate.ok ? '' : 'disabled'} data-take-job="${esc(j.title)}" data-job-kind="${esc(j.kind)}">揭榜承接</button>
+            </div>
           </div>
-        `).join('') : '<div style="font-size:12.5px;color:var(--f-mute);">营生引擎就绪后自动刷新本州委托。</div>'}
+        `).join('')}</div>` : '<div style="font-size:12.5px;color:var(--f-mute);">营生引擎就绪后自动刷新本州委托。</div>'}
       `;
     } else if (ui.playSub === 'market') {
       const mkt = econ ? econ.getMarketQuotes(sd) : { curProv, quotes: [], supplies: [] };
@@ -3416,43 +5326,64 @@
       const foreignGoods = [...ownedForeign, ...otherForeign.slice(0, Math.max(0, 8 - ownedForeign.length))];
       contentHtml = `
         ${gate.ok
-          ? `<div style="font-size:12px;color:var(--f-soft);margin-bottom:10px;">身处${esc(curProv)}城镇集市，可实扣银两采买本地特产、常备药械或变卖他州货品。</div>`
-          : `<div class="djh-note-bar red"><strong>场景门控锁定：</strong>${esc(gate.reason)}（当前仅作随身《十二州行情录》只读翻阅）。</div>`}
-        ${ui.marketMsg ? `<div class="djh-note-bar">${esc(ui.marketMsg)}</div>` : ''}
+          ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>${esc(curProv)}市肆</strong>实扣银两采买本地特产、常备药械或变卖他州货品，落账即回写岁录。</div>`
+          : `<div class="djh-note-bar red" style="margin-bottom:10px;"><strong>场景门控锁定</strong>${esc(gate.reason)}（当前仅作随身《十二州行情录》只读翻阅）。</div>`}
+        ${ui.marketMsg ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>货栈回执</strong>${esc(ui.marketMsg)}</div>` : ''}
 
-        <div class="djh-sec-h">${esc(curProv)} · 本地特产进货与常备药械</div>
-        ${localGoods.map(g => {
-          const own = bag[g.name] ? Number(bag[g.name].数量 || 0) : 0;
-          return `<div class="djh-row">
-            <span><strong>${esc(g.name)}</strong> <span style="font-size:11.5px;color:var(--f-mute);">（本地原产 · ${esc(g.trendTag)}${own ? ' · 囊中有 ' + own : ''}）</span></span>
-            <span style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:12px;color:var(--f-cel);">${formatSilver(g.buyWen)}</span>
-              <button type="button" class="djh-btn" ${gate.ok ? '' : 'disabled'} data-buy-name="${esc(g.name)}" data-buy-wen="${g.buyWen}" data-buy-desc="${esc(curProv + '特产货品')}">买 1 份</button>
-              ${own > 0 ? `<button type="button" class="djh-btn" ${gate.ok ? '' : 'disabled'} data-sell-name="${esc(g.name)}" data-sell-wen="${g.sellWen}">卖(${g.sellWen}文)</button>` : ''}
-            </span>
-          </div>`;
-        }).join('')}
-        ${mkt.supplies.map(s => `
-          <div class="djh-row">
-            <span><strong>${esc(s.name)}</strong> <span style="font-size:11.5px;color:var(--f-mute);">（${esc(s.desc)}）</span></span>
-            <span style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:12px;color:var(--f-cel);">${formatSilver(s.buyWen)}</span>
-              <button type="button" class="djh-btn" ${gate.ok ? '' : 'disabled'} data-buy-name="${esc(s.name)}" data-buy-wen="${s.buyWen}" data-buy-desc="${esc(s.desc)}">买 1 份</button>
-            </span>
-          </div>
-        `).join('')}
+        <div class="djh-sec-h">壹 · ${esc(curProv)}本地特产与常备药械</div>
+        <div class="djh-goods-grid">
+          ${localGoods.map(g => {
+            const own = bag[g.name] ? Number(bag[g.name].数量 || 0) : 0;
+            return `<div class="djh-goods-card ${own > 0 ? 'owned' : ''}">
+              <div>
+                <div class="djh-goods-head">
+                  <strong>${esc(g.name)}</strong>
+                  <span class="djh-goods-price">${formatSilver(g.buyWen)}</span>
+                </div>
+                <div class="djh-goods-sub">本地原产 · ${esc(g.trendTag)}${own ? ` · 囊中余 ${own} 份` : ''}</div>
+              </div>
+              <div class="djh-goods-acts">
+                ${own > 0 ? `<button type="button" class="djh-btn" ${gate.ok ? '' : 'disabled'} data-sell-name="${esc(g.name)}" data-sell-wen="${g.sellWen}">售(${formatSilver(g.sellWen)})</button>` : ''}
+                <button type="button" class="djh-btn ${gate.ok ? 'on' : ''}" ${gate.ok ? '' : 'disabled'} data-buy-name="${esc(g.name)}" data-buy-wen="${g.buyWen}" data-buy-desc="${esc(curProv + '特产货品')}">买 1 份</button>
+              </div>
+            </div>`;
+          }).join('')}
+          ${mkt.supplies.map(s => `
+            <div class="djh-goods-card">
+              <div>
+                <div class="djh-goods-head">
+                  <strong>${esc(s.name)}</strong>
+                  <span class="djh-goods-price">${formatSilver(s.buyWen)}</span>
+                </div>
+                <div class="djh-goods-sub">${esc(s.desc)}</div>
+              </div>
+              <div class="djh-goods-acts">
+                <button type="button" class="djh-btn ${gate.ok ? 'on' : ''}" ${gate.ok ? '' : 'disabled'} data-buy-name="${esc(s.name)}" data-buy-wen="${s.buyWen}" data-buy-desc="${esc(s.desc)}">买 1 份</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
 
-        <div class="djh-sec-h">他州特产在本州收购行情（跨州倒货价差参考）</div>
-        ${foreignGoods.map(g => {
-          const own = bag[g.name] ? Number(bag[g.name].数量 || 0) : 0;
-          return `<div class="djh-row">
-            <span><strong>${esc(g.name)}</strong> <span style="font-size:11.5px;color:var(--f-mute);">（产自${esc(g.originProv)} · ${esc(g.trendTag)}）</span></span>
-            <span style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:12px;color:var(--f-soft);">本州收价 ${formatSilver(g.sellWen)}</span>
-              ${own > 0 ? `<button type="button" class="djh-btn on" ${gate.ok ? '' : 'disabled'} data-sell-name="${esc(g.name)}" data-sell-wen="${g.sellWen}">变现 1 份(余${own})</button>` : ''}
-            </span>
-          </div>`;
-        }).join('')}
+        <div class="djh-sec-h">贰 · 他州货品在本州收购行情（跨州倒货价差）</div>
+        <div class="djh-goods-grid">
+          ${foreignGoods.map(g => {
+            const own = bag[g.name] ? Number(bag[g.name].数量 || 0) : 0;
+            return `<div class="djh-goods-card ${own > 0 ? 'owned' : ''}">
+              <div>
+                <div class="djh-goods-head">
+                  <strong>${esc(g.name)}</strong>
+                  <span class="djh-goods-price">收 ${formatSilver(g.sellWen)}</span>
+                </div>
+                <div class="djh-goods-sub">产自${esc(g.originProv)} · ${esc(g.trendTag)}${own ? ` · 囊中余 ${own} 份` : ''}</div>
+              </div>
+              <div class="djh-goods-acts">
+                ${own > 0
+                  ? `<button type="button" class="djh-btn on" ${gate.ok ? '' : 'disabled'} data-sell-name="${esc(g.name)}" data-sell-wen="${g.sellWen}">变现 1 份</button>`
+                  : `<span style="font-size:11px;color:var(--f-mute);">囊中无此货</span>`}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
       `;
     } else {
       const wagers = [50, 200, 500, 1000, 5000];
@@ -3461,49 +5392,84 @@
       const rB = REALM_INFO[ui.sparB] || REALM_INFO[0];
       const diff = ui.sparA - ui.sparB;
       let verdict = '势均力敌，全凭招式火候、兵器克制与临阵决断。';
-      if (diff >= 3) verdict = '己方高出三境以上【天堑碾压】：敌若无顶级奇珍暗算，难接三招。';
-      else if (diff === 2) verdict = '己方高出两境【境界压制】：真气厚重稳占先手。';
-      else if (diff <= -3) verdict = '敌方高出三境以上【天堑绝险】：正面无胜算，唯宜脱身周旋。';
-      else if (diff === -2) verdict = '敌方高出两境【境界压制】：硬撼必创，须借地形奇谋破局。';
+      let verdictTone = 'cel';
+      if (diff >= 3) { verdict = '己方高出三境以上【天堑碾压】：敌若无顶级奇珍暗算，难接三招。'; verdictTone = 'cel'; }
+      else if (diff === 2) { verdict = '己方高出两境【境界压制】：真气厚重稳占先手。'; verdictTone = 'cel'; }
+      else if (diff <= -3) { verdict = '敌方高出三境以上【天堑绝险】：正面无胜算，唯宜脱身周旋。'; verdictTone = 'red'; }
+      else if (diff === -2) { verdict = '敌方高出两境【境界压制】：硬撼必创，须借地形奇谋破局。'; verdictTone = 'red'; }
       contentHtml = `
         <div class="djh-2col">
-          <div>
-            <div class="djh-sec-h">瓦市骰宝 · 场景门控实算</div>
+          <div class="djh-casino-tray">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:14.5px;letter-spacing:.18em;color:var(--f-ink);">瓦市骰宝台</strong>
+              <span class="djh-chop ${gate.ok ? 'cel' : ''}">${gate.ok ? '真随机实算' : '荒野锁定'}</span>
+            </div>
             ${gate.ok
-              ? `<div style="font-size:12px;color:var(--f-soft);margin-bottom:10px;">身处城镇瓦市，可亲手落注；在正文里直接打字押注亦会由后台无感真随机仲裁。</div>`
-              : `<div class="djh-note-bar red"><strong>场景门控锁定：</strong>${esc(gate.reason)}。</div>`}
-            <div style="margin-bottom:10px;">
-              ${wagers.map(w => `<button type="button" class="djh-btn ${ui.betWen === w ? 'on' : ''}" data-betw="${w}" ${gate.ok ? '' : 'disabled'} style="margin:2px 4px 2px 0;">${w >= 1000 ? (w / 1000) + '两' : w + '文'}</button>`).join('')}
+              ? `<div style="font-size:12px;color:var(--f-soft);line-height:1.6;">身处城镇瓦市可亲手落注；在正文里直接打字押注亦会由后台无感真随机仲裁。</div>`
+              : `<div class="djh-note-bar red"><strong>场景门控</strong>${esc(gate.reason)}。</div>`}
+            <div>
+              <div style="font-size:11px;color:var(--f-mute);letter-spacing:.14em;margin-bottom:6px;">筹码注额</div>
+              <div class="djh-chip-row">
+                ${wagers.map(w => `<button type="button" class="djh-chip ${ui.betWen === w ? 'on' : ''}" data-betw="${w}" ${gate.ok ? '' : 'disabled'}>${w >= 1000 ? (w / 1000) + '两' : w + '文'}</button>`).join('')}
+              </div>
             </div>
             <div>
-              ${kinds.map(([k, l]) => `<button type="button" class="djh-btn ${ui.betKind === k ? 'on' : ''}" data-betk="${k}" ${gate.ok ? '' : 'disabled'} style="margin:2px 4px 2px 0;">${l}</button>`).join('')}
+              <div style="font-size:11px;color:var(--f-mute);letter-spacing:.14em;margin-bottom:6px;">落注花色</div>
+              <div class="djh-chip-row">
+                ${kinds.map(([k, l]) => `<button type="button" class="djh-chip cel ${ui.betKind === k ? 'on' : ''}" data-betk="${k}" ${gate.ok ? '' : 'disabled'}>${l}</button>`).join('')}
+              </div>
             </div>
-            <div class="djh-dice-row">
+            <div class="djh-dice-row" style="margin:6px 0;">
               ${ui.lastDice.map(d => `<div class="djh-die ${d === 1 || d === 4 ? 'red' : ''}">${DIE_FACE[d]}</div>`).join('')}
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="djh-btn red" id="djhRollBtn" ${gate.ok ? '' : 'disabled'}>落注开盅</button>
-              ${ui.lastReceipt ? `<button type="button" class="djh-btn on" id="djhSendReceipt">填入输入框</button>` : ''}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="djh-seal-action" id="djhRollBtn" ${gate.ok ? '' : 'disabled'}>
+                <span class="djh-seal-chop"><b>落</b><b>注</b><b>开</b><b>盅</b></span>
+                <span class="djh-seal-action-txt">
+                  <strong>开盅实算</strong>
+                  <span>当前注额 ${formatSilver(ui.betWen)}</span>
+                </span>
+              </button>
+              ${ui.lastReceipt ? `<button type="button" class="djh-btn on" id="djhSendReceipt">带回执入剧情</button>` : ''}
             </div>
             ${ui.lastReceipt ? `<div class="djh-note-bar">${esc(ui.lastReceipt)}</div>` : ''}
           </div>
-          <div>
-            <div class="djh-sec-h">十三境演武沙盘</div>
-            <div style="display:grid;gap:10px;margin-bottom:14px;">
-              <label style="font-size:12.5px;">己方境界：
+
+          <div class="djh-casino-tray">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:14.5px;letter-spacing:.18em;color:var(--f-ink);">十三境演武沙盘</strong>
+              <span class="djh-chop ${verdictTone === 'red' ? '' : 'cel'}">境差 ${diff > 0 ? '+' + diff : diff}</span>
+            </div>
+            <div class="djh-spar-meter">
+              <div class="djh-spar-side">
+                <span>己方底盘</span>
+                <b>${esc(rA[0])}</b>
+                <span>战力基数 ${rA[1]}</span>
+              </div>
+              <div class="djh-spar-vs">较</div>
+              <div class="djh-spar-side right">
+                <span>敌方底盘</span>
+                <b>${esc(rB[0])}</b>
+                <span>战力基数 ${rB[1]}</span>
+              </div>
+            </div>
+            <div style="display:grid;gap:10px;">
+              <div class="djh-form-fld">
+                <label>己方境界</label>
                 <select class="djh-select" id="djhSparA">
                   ${REALM_INFO.map(([nm, base], i) => `<option value="${i}" ${ui.sparA === i ? 'selected' : ''}>境${i} · ${nm}（基数 ${base}）</option>`).join('')}
                 </select>
-              </label>
-              <label style="font-size:12.5px;">敌方境界：
+              </div>
+              <div class="djh-form-fld">
+                <label>敌方境界</label>
                 <select class="djh-select" id="djhSparB">
                   ${REALM_INFO.map(([nm, base], i) => `<option value="${i}" ${ui.sparB === i ? 'selected' : ''}>境${i} · ${nm}（基数 ${base}）</option>`).join('')}
                 </select>
-              </label>
+              </div>
             </div>
-            <div class="djh-note-bar">
-              <strong>基数对比：</strong>${rA[0]}（${rA[1]}）对 ${rB[0]}（${rB[1]}）｜境差 ${diff > 0 ? '+' + diff : diff}<br>
-              <strong>态势评估：</strong>${verdict}
+            <div class="djh-draft-kv ${verdictTone === 'red' ? 'red' : 'cel'}">
+              <b>态势评估</b>
+              <span>${verdict}</span>
             </div>
           </div>
         </div>
@@ -3511,16 +5477,20 @@
     }
 
     return `
-      <div class="djh-page-head">
-        <h2 class="djh-page-title">坊市与营生</h2>
-        <span class="djh-page-sub">账面盘缠：${formatSilver(silver)} ｜ ${esc(curProv)}</span>
+      <div class="djh-star-stage">
+        <div class="djh-star-bar" style="border-bottom:1px solid var(--f-line);padding-bottom:12px;margin-bottom:14px;">
+          <div class="djh-art-tabs">
+            <button type="button" class="djh-art-pill ${ui.playSub === 'jobs' ? 'on' : ''}" data-psub="jobs">营生委托榜</button>
+            <button type="button" class="djh-art-pill ${ui.playSub === 'market' ? 'on' : ''}" data-psub="market">十二州行市</button>
+            <button type="button" class="djh-art-pill ${ui.playSub === 'casino' ? 'on' : ''}" data-psub="casino">瓦市骰宝与沙盘</button>
+          </div>
+          <div class="djh-wuji-meter">
+            <span class="djh-chop ${gate.ok ? 'cel' : ''}" style="font-size:10.5px;">${esc(curProv)} · ${gate.ok ? '坊市开市' : '野外只读'}</span>
+            <span>盘缠 <b class="djh-wuji-num">${formatSilver(silver)}</b></span>
+          </div>
+        </div>
+        ${contentHtml}
       </div>
-      <div class="djh-filter-row">
-        <button type="button" class="djh-btn ${ui.playSub === 'jobs' ? 'on' : ''}" data-psub="jobs">营生委托榜</button>
-        <button type="button" class="djh-btn ${ui.playSub === 'market' ? 'on' : ''}" data-psub="market">十二州行市与货栈</button>
-        <button type="button" class="djh-btn ${ui.playSub === 'casino' ? 'on' : ''}" data-psub="casino">瓦市骰宝与沙盘</button>
-      </div>
-      ${contentHtml}
     `;
   }
 
@@ -3531,7 +5501,15 @@
     const pl = (sd.江湖 && sd.江湖.剧情线) || {};
     const hp = Math.max(0, Math.min(100, (p.气血 && p.气血.当前 != null) ? Number(p.气血.当前) : 100));
     const qi = Math.max(0, Math.min(100, (p.真气 && p.真气.当前 != null) ? Number(p.真气.当前) : 100));
-    const nm = $id('djhDockName'); if (nm) nm.textContent = p.姓名 && p.姓名 !== '未定' ? p.姓名 : '无名游侠';
+    const nmText = p.姓名 && p.姓名 !== '未定' ? String(p.姓名) : '无名游侠';
+    const nm = $id('djhDockName'); if (nm) nm.textContent = nmText;
+    const sealEl = $id('djhDockSeal');
+    if (sealEl) {
+      const ch = Array.from(nmText.replace(/[\s·•\-—()（）]/g, '')).slice(0, 3);
+      sealEl.innerHTML = ch.length >= 3
+        ? `<b>${esc(ch[0])}</b><b>${esc(ch[1])}</b><b>${esc(ch[2])}</b><b>印</b>`
+        : (ch.length === 2 ? `<b>${esc(ch[0])}</b><b>${esc(ch[1])}</b><b>岁</b><b>印</b>` : '<b>岁</b><b>录</b><b>刀</b><b>剑</b>');
+    }
     const rl = $id('djhDockRealm'); if (rl) rl.textContent = getRealmName(b);
     const hf = $id('djhDockHpFill'); if (hf) hf.style.width = `${hp}%`;
     const hn = $id('djhDockHpNum'); if (hn) hn.textContent = String(hp);
@@ -3549,10 +5527,28 @@
     if (wrap) wrap.classList.toggle('collapsed', Boolean(ui.dockCollapsed));
   }
 
-  async function render() {
+  // 刷新入口：render() 供界面操作直接重绘；renderCore 供事件自动刷新（带序号、去重与输入保护）
+  let renderSeq = 0;
+  let lastRenderSig = '';
+  function render() { return renderCore(null, false); }
+  async function renderCore(override, auto) {
     if (destroyed) return;
-    const sd = await readStatData();
-    if (destroyed) return;
+    const seq = ++renderSeq;
+    const sd = override || await readStatData();
+    // 更晚发起的刷新已接手，丢弃这次过期结果，避免旧数据盖掉新数据
+    if (destroyed || seq !== renderSeq) return;
+    let skipBodies = false;
+    if (auto) {
+      let sig = '';
+      try { sig = JSON.stringify(sd); } catch (_) {}
+      if (sig && sig === lastRenderSig) return;
+      lastRenderSig = sig;
+      // 正在输入检索框等控件时只更新状态条与团扇，不重绘主体，避免打断输入
+      const ae = hudShadow.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) { skipBodies = true; lastRenderSig = ''; }
+    } else {
+      try { lastRenderSig = JSON.stringify(sd); } catch (_) { lastRenderSig = ''; }
+    }
     ui.stat = sd;
     const t = sd.时序 || {};
     const p = sd.主角 || {};
@@ -3560,24 +5556,33 @@
     const orbSub = $id('djhOrbSub');
     if (orbSub) orbSub.textContent = `${getRealmName(b)} · ${formatSilver(p.银两)}`;
     const spDate = $id('djhSpineDate');
-    if (spDate) spDate.textContent = `元狩${t.年 || 2}年${MONTH_CN[Number(t.月) || 3] || (t.月 + '月')}${t.日 || 1}日\n${t.时辰 || '辰'}时 · ${t.节气 || ''}`;
+    if (spDate) spDate.textContent = `元狩${t.年 || 2}年${MONTH_CN[Number(t.月) || 3] || (t.月 + '月')}${t.日 || 1}日 · ${formatShichenLabelWithKe(t)}${t.节气 ? ' · ' + t.节气 : ''}`;
+    decorateSceneHeaders();
+    const fTitle = $id('djhForgeTitle');
+    if (fTitle) {
+      const fMap = { train: '流年匣 · 武学研习', craft: '流年匣 · 自创武学', sect: '流年匣 · 开宗立派', map: '流年匣 · 十二州舆图', play: '流年匣 · 瓦市坊市' };
+      fTitle.textContent = fMap[ui.tab] || '流年匣 · 武学研习';
+    }
 
     syncDockBar(sd);
     syncFanDock(sd);
+    if (skipBodies) return;
 
-    // 1. 渲染悬浮流年匣互动工坊（研武 / 立派 / 舆图 / 坊市）
+    // 1. 渲染悬浮流年匣互动工坊（研武 / 创招 / 立派 / 舆图 / 坊市）
     const body = $id('djhBody');
     if (body) {
       if (ui.tab === 'train') body.innerHTML = renderTrain(sd);
+      else if (ui.tab === 'craft') body.innerHTML = renderCraft(sd);
       else if (ui.tab === 'sect') body.innerHTML = renderSectWorkshop(sd);
       else if (ui.tab === 'map') body.innerHTML = renderMap(sd);
       else if (ui.tab === 'play') body.innerHTML = renderPlay(sd);
       else body.innerHTML = renderTrain(sd);
     }
 
-    // 2. 渲染底部档案抽屉（人物详情 / 人物志 / 剧情与岁时 / 行囊装备）
+    // 2. 渲染岁录全画幅档案（主角岁录 / 人物志 / 剧情岁时 / 行囊装备）
     const drBody = $id('djhDrawerBody');
     if (drBody) {
+      drBody.classList.toggle('is-npc-stage', ui.drawerTab === 'npcs');
       if (ui.drawerTab === 'self') drBody.innerHTML = renderSelf(sd);
       else if (ui.drawerTab === 'npcs') drBody.innerHTML = renderNpcs(sd);
       else if (ui.drawerTab === 'story') drBody.innerHTML = renderStoryAndCal(sd);
@@ -3588,7 +5593,108 @@
     bindEvents();
   }
 
+  function getForgottenStoreKey(heroName) {
+    return 'djqln_forgotten_arts_v1_' + String(heroName || 'hero').trim();
+  }
+  function loadForgottenArts(heroName) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(getForgottenStoreKey(heroName)) || '[]');
+      return Array.isArray(raw) ? raw.filter(Boolean).slice(-12) : [];
+    } catch (_) { return []; }
+  }
+  function pushForgottenArt(heroName, artName) {
+    try {
+      const cur = loadForgottenArts(heroName).filter(x => x !== artName);
+      cur.push(artName);
+      localStorage.setItem(getForgottenStoreKey(heroName), JSON.stringify(cur.slice(-12)));
+    } catch (_) {}
+  }
+
   function bindEvents() {
+    // 剧情岁时：自动接取剧情线开关（同步写入 stat_data.江湖.剧情线.暂停自动接入）
+    const autoPlotBtn = $id('djhToggleAutoPlot');
+    if (autoPlotBtn) {
+      autoPlotBtn.addEventListener('click', async () => {
+        let nextPaused = false;
+        await mutateStat(sd => {
+          sd.江湖 = sd.江湖 || {};
+          sd.江湖.剧情线 = sd.江湖.剧情线 || { 当前: '', 暂停自动接入: false, 空闲计数: 0, 已触发: [], 已完成: [], 结局记录: {}, 节点状态: {} };
+          nextPaused = !Boolean(sd.江湖.剧情线.暂停自动接入);
+          sd.江湖.剧情线.暂停自动接入 = nextPaused;
+        });
+        recordHudAction(nextPaused
+          ? '玩家在岁录「剧情岁时」关闭了自动接取剧情线（/江湖/剧情线/暂停自动接入 = true）：后续自由游历停止自动抽签起线或强拉进入新剧情线，保留当前已接取与已完成记录。'
+          : '玩家在岁录「剧情岁时」恢复了自动接取剧情线（/江湖/剧情线/暂停自动接入 = false）：空闲游历越过冷却轮次后将按州属与前置自动抽签起线。');
+        render();
+      });
+    }
+
+    const shelveBtn = $id('djhShelvePlot');
+    if (shelveBtn) {
+      shelveBtn.addEventListener('click', async () => {
+        if (!ui.shelvePending) {
+          ui.shelvePending = true;
+          render();
+          setTimeout(() => { if (ui.shelvePending) { ui.shelvePending = false; render(); } }, 3500);
+          return;
+        }
+        ui.shelvePending = false;
+        let oldPlot = '';
+        await mutateStat(sd => {
+          if (sd.江湖 && sd.江湖.剧情线 && sd.江湖.剧情线.当前) {
+            oldPlot = String(sd.江湖.剧情线.当前);
+            sd.江湖.剧情线.当前 = '';
+            sd.江湖.剧情线.空闲计数 = 0;
+          }
+        });
+        if (oldPlot) {
+          recordHudAction(`玩家在岁录「剧情岁时」主动暂搁了当前剧情线「${oldPlot}」（/江湖/剧情线/当前 已归空并重置冷却计数），本轮回归自由游历。`);
+        }
+        render();
+      });
+    }
+
+    // 研武星轨切换当前参悟武学
+    root.querySelectorAll('[data-select-art]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.selArtKey = btn.dataset.selectArt;
+        ui.forgetPendingKey = '';
+        render();
+      });
+    });
+
+    // 研武散去/遗忘旧艺（二次确认防误删 + 自动切换主修招式 + 发后台回执同步给 AI）
+    root.querySelectorAll('[data-forget-name]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const cat = btn.dataset.forgetCat;
+        const name = btn.dataset.forgetName;
+        const key = `${cat}::${name}`;
+        if (ui.forgetPendingKey !== key) {
+          ui.forgetPendingKey = key;
+          render();
+          setTimeout(() => { if (ui.forgetPendingKey === key) { ui.forgetPendingKey = ''; render(); } }, 3500);
+          return;
+        }
+        ui.forgetPendingKey = '';
+        let heroName = '';
+        await mutateStat(sd => {
+          heroName = (sd.主角 && sd.主角.姓名) || '';
+          if (sd.主角 && sd.主角.武学 && sd.主角.武学[cat] && typeof sd.主角.武学[cat] === 'object') {
+            delete sd.主角.武学[cat][name];
+          }
+          if (sd.主角 && sd.主角.境界 && sd.主角.境界.主修招式 === name) {
+            const rem = flattenArts(sd.主角.武学);
+            sd.主角.境界.主修招式 = rem.length ? rem[0].name : '';
+          }
+        });
+        pushForgottenArt(heroName, name);
+        ui.selArtKey = '';
+        ui.trainReceipt = `【旧艺封存】已主动散去「${name}」，此艺已自武学栏移除并同步告知后续剧情。`;
+        recordHudAction(`玩家在流年匣中主动散去并封存了旧艺「${name}」（已从主角武学栏移除），后续剧情中主角不再施展此招。`);
+        render();
+      });
+    });
+
     // 研武落印破招（凭 3/8/15/30 份悟机结算）
     root.querySelectorAll('[data-bk-name]').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -3631,19 +5737,47 @@
       });
     }
 
-    // 自创武学交互
+    // 自创武学 / 运劲法门 / 《玄经》三途分仪交互
+    root.querySelectorAll('[data-craft-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.craftMode = btn.dataset.craftMode || 'art';
+        render();
+      });
+    });
+    root.querySelectorAll('[data-craft-lineage]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.cLineage = btn.dataset.craftLineage;
+        render();
+      });
+    });
+    root.querySelectorAll('[data-craft-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.cCat = btn.dataset.craftCat;
+        ui.cStyle = ui.cCat === '身法' ? '脱身' : (ui.cCat === '秘艺' ? '暗器' : '剑');
+        render();
+      });
+    });
+    root.querySelectorAll('[data-craft-style]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.cStyle = btn.dataset.craftStyle;
+        render();
+      });
+    });
     const tgCr = $id('djhToggleCreate');
-    if (tgCr) tgCr.addEventListener('click', () => { ui.createOpen = !ui.createOpen; render(); });
+    if (tgCr) tgCr.addEventListener('click', () => { ui.tab = 'craft'; root.querySelectorAll('.djh-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'craft')); render(); });
     const cNameEl = $id('djhCreateName');
     if (cNameEl) cNameEl.addEventListener('input', () => {
       ui.cName = cNameEl.value;
+      const pv = $id('djhArtPreviewName');
+      if (pv) pv.textContent = ui.cName.trim() || '未题招名';
       const btn = $id('djhDoCreate');
       const tier = CREATE_TIERS[ui.cLineage] || CREATE_TIERS['脉传'];
       const wuji = Number((ui.stat && ui.stat.主角 && ui.stat.主角.悟机 && ui.stat.主角.悟机.当前) || 0);
       if (btn) {
         const ok = wuji >= tier.cost && ui.cName.trim().length >= 2;
         btn.disabled = !ok;
-        btn.classList.toggle('red', ok);
+        const stEl = btn.querySelector('strong');
+        if (stEl) stEl.textContent = wuji < tier.cost ? `悟机尚缺（需 ${tier.cost}）` : (ui.cName.trim().length < 2 ? '请先拟定招式雅名' : '落印创招 · 写入岁录');
       }
     });
     const cLinEl = $id('djhCreateLineage');
@@ -3654,6 +5788,147 @@
     if (cStyEl) cStyEl.addEventListener('change', () => { ui.cStyle = cStyEl.value; });
     const cEssEl = $id('djhCreateEssence');
     if (cEssEl) cEssEl.addEventListener('input', () => { ui.cEssence = cEssEl.value; });
+
+    // 束劲 · 自创运劲法门交互
+    root.querySelectorAll('[data-yj-aspect]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.yjAspect = btn.dataset.yjAspect; render(); });
+    });
+    const yjNameEl = $id('djhYjName');
+    if (yjNameEl) yjNameEl.addEventListener('input', () => {
+      ui.yjName = yjNameEl.value;
+      const pv = $id('djhYjPreviewName');
+      if (pv) pv.textContent = ui.yjName.trim() || '未题运劲名';
+      const btn = $id('djhDoCreateYunjin');
+      const g = checkYunjinGateLocal(ui.stat || {});
+      if (btn) {
+        btn.disabled = !(g.ok && ui.yjName.trim().length >= 2);
+        const stEl = btn.querySelector('strong');
+        if (stEl && g.ok) stEl.textContent = ui.yjName.trim().length < 2 ? '请先拟定法门雅名' : '落印成法 · 写入岁录';
+      }
+    });
+    const yjAspEl = $id('djhYjAspect');
+    if (yjAspEl) yjAspEl.addEventListener('input', () => { ui.yjAspect = yjAspEl.value; });
+    const yjMetEl = $id('djhYjMethod');
+    if (yjMetEl) yjMetEl.addEventListener('input', () => { ui.yjMethod = yjMetEl.value; });
+    const yjPriEl = $id('djhYjPrimary');
+    if (yjPriEl) yjPriEl.addEventListener('change', () => { ui.yjSetPrimary = Boolean(yjPriEl.checked); });
+    const doYj = $id('djhDoCreateYunjin');
+    if (doYj) {
+      doYj.addEventListener('click', async () => {
+        let res = null;
+        const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+        await mutateStat(sd => {
+          if (cult && typeof cult.createCustomYunjin === 'function') {
+            res = cult.createCustomYunjin(sd, { name: ui.yjName, aspect: ui.yjAspect, method: ui.yjMethod, setPrimary: ui.yjSetPrimary });
+          } else {
+            const g = checkYunjinGateLocal(sd);
+            const clean = ui.yjName.trim().replace(/[<>《》〈〉]/g, '');
+            if (!clean || clean.length < 2) { res = { ok: false, reason: '运劲法门名须至少 2 字' }; return; }
+            if (!g.ok) { res = { ok: false, reason: '尚未满足自创运劲法门门槛' }; return; }
+            sd.主角.悟机.当前 -= 18;
+            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
+            sd.主角.武学.运劲与玄经 = sd.主角.武学.运劲与玄经 || {};
+            const asp = ui.yjAspect.trim() || '凝寒';
+            const met = ui.yjMethod.trim() || '顺本命招意收束离体真气，导刃归脉';
+            sd.主角.武学.运劲与玄经[clean] = { 类别: '运劲', 领悟度: '意', 特质: `【自创运劲·性相：${asp}】${met}（与自身武学招经同源，与大宗运劲同档平权）` };
+            if (ui.yjSetPrimary || !(sd.主角.境界 && sd.主角.境界.运劲与玄经)) {
+              sd.主角.境界 = sd.主角.境界 || {};
+              sd.主角.境界.运劲与玄经 = clean;
+            }
+            const pend = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+            const rec = `【自创运劲法门】〈${clean}〉（运劲·初成即入「意」｜消耗 18 份悟机｜主性相：${asp}｜法度：${met}｜与自身武学百分之百招经同源）`;
+            pend.push(rec);
+            sd.主角.待报突破 = pend;
+            res = { ok: true, record: rec };
+          }
+        });
+        if (res && res.ok) {
+          ui.trainReceipt = res.record;
+          recordHudAction(res.record);
+          ui.yjName = ''; ui.yjMethod = '';
+        } else if (res && res.reason) {
+          ui.trainReceipt = '【创运劲未成】' + res.reason;
+        }
+        render();
+      });
+    }
+
+    // 证经 · 自创《玄经》交互
+    root.querySelectorAll('[data-xj-aspect]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.xjAspect = btn.dataset.xjAspect; render(); });
+    });
+    root.querySelectorAll('[data-xj-flaw]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.xjFlaw = btn.dataset.xjFlaw; render(); });
+    });
+    const syncXjBtn = () => {
+      const btn = $id('djhDoCreateXuanjing');
+      const g = checkXuanjingGateLocal(ui.stat || {});
+      if (btn) {
+        const ok = g.ok && ui.xjName.trim().length >= 2 && ui.xjFlaw.trim().length >= 4;
+        btn.disabled = !ok;
+        const stEl = btn.querySelector('strong');
+        if (stEl && g.ok) {
+          stEl.textContent = ui.xjName.trim().length < 2 ? '请先拟定玄经经名' : (ui.xjFlaw.trim().length < 4 ? '请先写明偏性代价' : '落印证经 · 载入岁录');
+        }
+      }
+    };
+    const xjNameEl = $id('djhXjName');
+    if (xjNameEl) xjNameEl.addEventListener('input', () => {
+      ui.xjName = xjNameEl.value;
+      const pv = $id('djhXjPreviewName');
+      if (pv) pv.textContent = ui.xjName.trim() ? `《${ui.xjName.trim().replace(/[《》]/g, '')}》` : '《未题玄经》';
+      syncXjBtn();
+    });
+    const xjAspEl = $id('djhXjAspect');
+    if (xjAspEl) xjAspEl.addEventListener('input', () => { ui.xjAspect = xjAspEl.value; });
+    const xjPhEl = $id('djhXjPhenom');
+    if (xjPhEl) xjPhEl.addEventListener('input', () => { ui.xjPhenom = xjPhEl.value; });
+    const xjFlawEl = $id('djhXjFlaw');
+    if (xjFlawEl) xjFlawEl.addEventListener('input', () => { ui.xjFlaw = xjFlawEl.value; syncXjBtn(); });
+    const xjPriEl = $id('djhXjPrimary');
+    if (xjPriEl) xjPriEl.addEventListener('change', () => { ui.xjSetPrimary = Boolean(xjPriEl.checked); });
+    const doXj = $id('djhDoCreateXuanjing');
+    if (doXj) {
+      doXj.addEventListener('click', async () => {
+        let res = null;
+        const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+        await mutateStat(sd => {
+          if (cult && typeof cult.createCustomXuanjing === 'function') {
+            res = cult.createCustomXuanjing(sd, { name: ui.xjName, aspect: ui.xjAspect, phenomenon: ui.xjPhenom, flaw: ui.xjFlaw, setPrimary: ui.xjSetPrimary });
+          } else {
+            const g = checkXuanjingGateLocal(sd);
+            const clean = ui.xjName.trim().replace(/[<>《》〈〉]/g, '');
+            const cleanFlaw = ui.xjFlaw.trim();
+            if (!clean || clean.length < 2) { res = { ok: false, reason: '玄经名须至少 2 字' }; return; }
+            if (cleanFlaw.length < 4) { res = { ok: false, reason: '必须写明真实偏性或修习代价（至少 4 字）' }; return; }
+            if (!g.ok) { res = { ok: false, reason: '尚未满足自创《玄经》前置门槛' }; return; }
+            sd.主角.悟机.当前 -= 42;
+            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
+            sd.主角.武学.运劲与玄经 = sd.主角.武学.运劲与玄经 || {};
+            const asp = ui.xjAspect.trim() || '秋霜肃杀';
+            const ph = ui.xjPhenom.trim() || '周身玄气应天地物候而生';
+            sd.主角.武学.运劲与玄经[clean] = { 类别: '玄经', 领悟度: '意', 特质: `【自创玄经·性相：${asp}】异象：${ph}｜偏性代价：${cleanFlaw}` };
+            if (ui.xjSetPrimary) {
+              sd.主角.境界 = sd.主角.境界 || {};
+              sd.主角.境界.运劲与玄经 = clean;
+            }
+            const pend = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+            const rec = `【开山证经·自创《玄经》】〈${clean}〉（无品级玄经·初成即入「意」｜消耗 42 份悟机｜天地性相：${asp}｜玄气异象：${ph}｜真实偏性代价：${cleanFlaw}｜江湖震动联动：显锋后司玄阁造册、武成监藏兵阁品评入谱、蛰龙会暗中盯梢）`;
+            pend.push(rec);
+            sd.主角.待报突破 = pend;
+            res = { ok: true, record: rec };
+          }
+        });
+        if (res && res.ok) {
+          ui.trainReceipt = res.record;
+          recordHudAction(res.record);
+          ui.xjName = ''; ui.xjPhenom = ''; ui.xjFlaw = '';
+        } else if (res && res.reason) {
+          ui.trainReceipt = '【证经未成】' + res.reason;
+        }
+        render();
+      });
+    }
     const doCreate = $id('djhDoCreate');
     if (doCreate) {
       doCreate.addEventListener('click', async () => {
@@ -3753,10 +6028,72 @@
     };
     const bindNpcListEvents = (scope) => {
       if (!scope) return;
-      scope.querySelectorAll('[data-npc-toggle]').forEach(el => el.addEventListener('click', () => {
-        const k = el.dataset.npcToggle;
-        if (ui.openNpcs.has(k)) ui.openNpcs.delete(k); else ui.openNpcs.add(k);
+      scope.querySelectorAll('[data-npc-select], [data-npc-toggle]').forEach(el => el.addEventListener('click', () => {
+        const k = el.dataset.npcSelect || el.dataset.npcToggle;
+        if (!k) return;
+        ui.selNpcName = k;
+        ui.openNpcs.add(k);
         refreshNpcListOnly();
+      }));
+      scope.querySelectorAll('[data-npc-move]').forEach(el => el.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const name = el.dataset.npcName, dir = el.dataset.npcMove;
+        ui.npcDelPending = null;
+        await mutateStat(sd => {
+          const all = sd.人物;
+          if (!all || typeof all !== 'object' || !(name in all)) return;
+          const keys = Object.keys(all);
+          // 按当前筛选后看得见的相邻人物换位，不受搜索/筛选影响
+          const q = String(ui.npcQuery || '').trim();
+          const vis = keys.filter(k => {
+            const n = all[k];
+            if (k === '$meta' || !n || typeof n !== 'object') return false;
+            if (ui.npcFilter === 'here' && !n.在场) return false;
+            if (ui.npcFilter === 'dead' && n.生死 !== '已死') return false;
+            if (ui.npcFilter === 'alive' && n.生死 === '已死') return false;
+            if (q && !(`${k}${n.身份 || ''}${n.势力 || ''}${n.位置 || ''}`).includes(q)) return false;
+            return true;
+          });
+          const vi = vis.indexOf(name);
+          if (vi < 0) return;
+          let order = keys.slice();
+          if (dir === 'top') {
+            if (vi === 0) return;
+            order = order.filter(k => k !== name);
+            const ref = order.indexOf(vis[0]);
+            order.splice(ref, 0, name);
+          } else {
+            const other = vis[dir === 'up' ? vi - 1 : vi + 1];
+            if (!other) return;
+            const a = order.indexOf(name), b = order.indexOf(other);
+            order[a] = other; order[b] = name;
+          }
+          const rebuilt = {};
+          order.forEach(k => { rebuilt[k] = all[k]; });
+          sd.人物 = rebuilt;
+        });
+        ui.stat = await readStatData();
+        refreshNpcListOnly();
+      }));
+      scope.querySelectorAll('[data-npc-del]').forEach(el => el.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const name = el.dataset.npcDel;
+        if (ui.npcDelPending !== name) {
+          // 第一次点击只进入待确认，3 秒内再点才真删，防误触
+          ui.npcDelPending = name;
+          refreshNpcListOnly();
+          setTimeout(() => { if (ui.npcDelPending === name) { ui.npcDelPending = null; refreshNpcListOnly(); } }, 3000);
+          return;
+        }
+        ui.npcDelPending = null;
+        await mutateStat(sd => {
+          if (sd.人物 && typeof sd.人物 === 'object') delete sd.人物[name];
+        });
+        ui.openNpcs.delete(name);
+        ui.revealedThoughts.delete(name);
+        ui.stat = await readStatData();
+        refreshNpcListOnly();
+        recordHudAction(`玩家在人物志中删除了人物「${name}」，其档案已不再保留。`);
       }));
       scope.querySelectorAll('[data-npc-thought]').forEach(el => el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -3793,6 +6130,14 @@
       root.querySelectorAll('[data-nf]').forEach(btn => btn.classList.toggle('on', btn === b));
       refreshNpcListOnly();
     }));
+    const editBtn = $id('djhNpcEditBtn');
+    if (editBtn) editBtn.addEventListener('click', () => {
+      ui.npcEdit = !ui.npcEdit;
+      ui.npcDelPending = null;
+      editBtn.classList.toggle('on', ui.npcEdit);
+      editBtn.textContent = ui.npcEdit ? '完成' : '编辑';
+      refreshNpcListOnly();
+    });
     bindNpcListEvents($id('djhNpcListWrap'));
     root.querySelectorAll('[data-prov]').forEach(b => b.addEventListener('click', () => { ui.selProv = b.dataset.prov; render(); }));
     const trBtn = $id('djhTravelBtn');
@@ -3845,16 +6190,25 @@
     if (sb) sb.addEventListener('change', () => { ui.sparB = Number(sb.value); render(); });
 
     // 开宗立派工坊交互
+    root.querySelectorAll('[data-sect-type]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.sectType = btn.dataset.sectType; render(); });
+    });
+    root.querySelectorAll('[data-sect-pay]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.sectPayMode = btn.dataset.sectPay; render(); });
+    });
     const sName = $id('djhSectName');
     if (sName) sName.addEventListener('input', () => {
       ui.sectName = sName.value;
+      const pq = $id('djhPlaqueLive');
+      if (pq) pq.textContent = ui.sectName.trim() || '山门未定';
       const btn = $id('djhDoFoundSect');
       const silver = Number((ui.stat && ui.stat.主角 && ui.stat.主角.银两) || 0);
       const need = ui.sectPayMode === 'real' ? 50000 : 0;
       if (btn) {
         const ok = ui.sectName.trim().length >= 2 && silver >= need;
         btn.disabled = !ok;
-        btn.classList.toggle('red', ok);
+        const stEl = btn.querySelector('strong');
+        if (stEl) stEl.textContent = ui.sectName.trim().length < 2 ? '请先拟定宗门匾额' : (ui.sectPayMode === 'real' && silver < 50000 ? '盘缠尚缺（需 50 两）' : '悬匾落印 · 开宗立派');
       }
     });
     const sType = $id('djhSectType'); if (sType) sType.addEventListener('change', () => { ui.sectType = sType.value; });
@@ -4133,19 +6487,32 @@
     render();
   }
 
+  const cycleStoryTone = () => {
+    const order = ['paper', 'warm', 'night'];
+    const cur = order.indexOf(ui.storyTone);
+    ui.storyTone = order[(cur + 1) % order.length];
+    applyStoryPrefs();
+    render();
+  };
+
   $id('djhDockBar').addEventListener('click', (e) => {
     const rawT = e.target;
     const elT = (rawT && rawT.nodeType === 1) ? rawT : (rawT && rawT.parentElement);
-    if (elT && elT.closest && elT.closest('#djhDockFoldBtn, #djhDockToneBtn')) return;
+    if (elT && elT.closest && elT.closest('#djhDockFoldBtn, #djhDockToneBtn, #djhDockForgeBtn')) return;
     openDrawer();
   });
+  const dockForgeBtn = $id('djhDockForgeBtn');
+  if (dockForgeBtn) {
+    dockForgeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openForge();
+    });
+  }
   const dockToneBtn = $id('djhDockToneBtn');
   if (dockToneBtn) {
     dockToneBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      ui.storyTone = ui.storyTone === 'night' ? 'paper' : 'night';
-      applyStoryPrefs();
-      render();
+      cycleStoryTone();
     });
   }
   $id('djhDockOpenBtn').addEventListener('click', (e) => { e.stopPropagation(); openDrawer(); });
@@ -4164,8 +6531,11 @@
   const drGrab = $id('djhDrGrab');
   if (drGrab) drGrab.addEventListener('click', closeDrawer);
   $id('djhDrawerBack').addEventListener('click', e => { if (e.target.id === 'djhDrawerBack') closeDrawer(); });
-  $id('djhDrRefresh').addEventListener('click', render);
+  const drToneEl = $id('djhDrTone');
+  if (drToneEl) drToneEl.addEventListener('click', cycleStoryTone);
   $id('djhDrToForge').addEventListener('click', () => openForge());
+  const drFwBtn = $id('djhDrFw');
+  if (drFwBtn) drFwBtn.addEventListener('click', () => openFengwuzhi());
   root.querySelectorAll('.djh-dr-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       ui.drawerTab = btn.dataset.drtab;
@@ -4179,13 +6549,104 @@
     openForge();
   });
   $id('djhOpenDrawer').addEventListener('click', () => openDrawer());
+  const openFwBtn = $id('djhOpenFw');
+  if (openFwBtn) openFwBtn.addEventListener('click', () => openFengwuzhi());
   $id('djhClose').addEventListener('click', () => $id('djhBackdrop').classList.remove('open'));
   $id('djhBackdrop').addEventListener('click', e => {
     if (e.target.id === 'djhBackdrop') $id('djhBackdrop').classList.remove('open');
   });
+  const fanDockEl = $id('djhFanDock');
+  if (fanDockEl) {
+    (function bindFanDrag() {
+      let active = false, startX = 0, startY = 0, baseX = 0, baseY = 0, pointerId = null, downTarget = null;
+      const DRAG_PX = 12;
+      const getPt = (e) => {
+        if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        if (e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+        return { x: e.clientX, y: e.clientY };
+      };
+
+      const onDown = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const pt = getPt(e);
+        const rect = fanDockEl.getBoundingClientRect();
+        const rawT = e.target;
+        const elT = (rawT && rawT.nodeType === 1) ? rawT : (rawT && rawT.parentElement);
+        downTarget = elT && elT.closest ? elT.closest('[data-fan-open], #djhFanFold') : null;
+        active = true;
+        fanDragged = false;
+        startX = pt.x; startY = pt.y;
+        baseX = rect.left; baseY = rect.top;
+        pointerId = e.pointerId != null ? e.pointerId : null;
+        if (pointerId != null && fanDockEl.setPointerCapture) {
+          try { fanDockEl.setPointerCapture(pointerId); } catch (_) {}
+        }
+        fanDockEl.classList.add('dragging');
+      };
+
+      const onMove = (e) => {
+        if (!active) return;
+        if (pointerId != null && e.pointerId != null && e.pointerId !== pointerId) return;
+        const pt = getPt(e);
+        const dx = pt.x - startX;
+        const dy = pt.y - startY;
+        if (!fanDragged && Math.hypot(dx, dy) >= DRAG_PX) fanDragged = true;
+        if (fanDragged) {
+          if (e.cancelable) e.preventDefault();
+          applyFanPos(baseX + dx, baseY + dy, false);
+        }
+      };
+
+      const onUp = (e) => {
+        if (!active) return;
+        if (pointerId != null && e && e.pointerId != null && e.pointerId !== pointerId) return;
+        const wasCancel = e && (e.type === 'pointercancel' || e.type === 'touchcancel');
+        const tapEl = downTarget;
+        downTarget = null;
+        active = false;
+        fanDockEl.classList.remove('dragging');
+        if (pointerId != null && fanDockEl.releasePointerCapture) {
+          try { fanDockEl.releasePointerCapture(pointerId); } catch (_) {}
+        }
+        pointerId = null;
+        if (fanDragged) {
+          const rect = fanDockEl.getBoundingClientRect();
+          applyFanPos(rect.left, rect.top, true);
+          setTimeout(() => { fanDragged = false; }, 160);
+        } else if (!wasCancel && tapEl) {
+          lastFanActAt = Date.now();
+          if (tapEl.id === 'djhFanFold') {
+            ui.fanFolded = !ui.fanFolded;
+            try { localStorage.setItem('djqln_fan_folded', ui.fanFolded ? '1' : '0'); } catch (_) {}
+            syncFanDock(ui.stat || {});
+          } else if (tapEl.dataset && tapEl.dataset.fanOpen) {
+            openCgModal(tapEl.dataset.fanOpen);
+          }
+        }
+      };
+
+      if ('PointerEvent' in hostWin) {
+        fanDockEl.addEventListener('pointerdown', onDown);
+        onTarget(hostWin, 'pointermove', onMove, { passive: false });
+        onTarget(hostWin, 'pointerup', onUp);
+        onTarget(hostWin, 'pointercancel', onUp);
+      } else {
+        fanDockEl.addEventListener('mousedown', onDown);
+        onTarget(hostWin, 'mousemove', onMove);
+        onTarget(hostWin, 'mouseup', onUp);
+        fanDockEl.addEventListener('touchstart', onDown, { passive: true });
+        onTarget(hostWin, 'touchmove', onMove, { passive: false });
+        onTarget(hostWin, 'touchend', onUp);
+        onTarget(hostWin, 'touchcancel', onUp);
+      }
+      fanDockEl.addEventListener('dragstart', e => e.preventDefault());
+    })();
+  }
   const fanFoldBtn = $id('djhFanFold');
   if (fanFoldBtn) {
     fanFoldBtn.addEventListener('click', () => {
+      if (fanDragged || (Date.now() - lastFanActAt) < 420) return;
       ui.fanFolded = !ui.fanFolded;
       try { localStorage.setItem('djqln_fan_folded', ui.fanFolded ? '1' : '0'); } catch (_) {}
       syncFanDock(ui.stat || {});
@@ -4197,11 +6658,8 @@
       if (e.target.id === 'djhCgBack') cgBackEl.classList.remove('open');
     });
   }
-  $id('djhRefresh').addEventListener('click', render);
   $id('djhTheme').addEventListener('click', () => {
-    ui.storyTone = ui.storyTone === 'night' ? 'paper' : 'night';
-    applyStoryPrefs();
-    render();
+    cycleStoryTone();
   });
   root.querySelectorAll('.djh-nav-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -4223,19 +6681,36 @@
       }
     };
     if (typeof on === 'function') {
-      subEvent(te.MESSAGE_RECEIVED || 'message_received', render);
-      subEvent(te.CHAT_CHANGED || 'chat_changed', render);
-      subEvent(te.MESSAGE_SWIPED || 'message_swiped', render);
-      subEvent(te.MESSAGE_DELETED || 'message_deleted', render);
-      subEvent('mag_variable_updated', render);
+      // 自动刷新：事件只负责“叫醒”，合并成一次延迟刷新，并在稍后补读一次存储校准
+      let autoTimers = [];
+      const scheduleAuto = (delays) => {
+        autoTimers.forEach(t => clearTimeout(t));
+        autoTimers = (delays || [120, 900]).map(d => setTimeout(() => { renderCore(null, true); }, d));
+      };
+      addDisposer(() => { autoTimers.forEach(t => clearTimeout(t)); autoTimers = []; });
+      for (const [k, fallback] of [
+        ['MESSAGE_RECEIVED', 'message_received'], ['MESSAGE_SWIPED', 'message_swiped'],
+        ['MESSAGE_DELETED', 'message_deleted'], ['MESSAGE_EDITED', 'message_edited'],
+        ['MESSAGE_UPDATED', 'message_updated'], ['GENERATION_ENDED', 'generation_ended']
+      ]) subEvent(te[k] || fallback, () => scheduleAuto([120, 900]));
+      subEvent(te.CHAT_CHANGED || 'chat_changed', () => { lastRenderSig = ''; render(); scheduleAuto([300, 1000]); });
+      subEvent('mag_variable_updated', () => scheduleAuto([150, 900]));
+      // MVU 会先发“更新结束”事件、后写存储：先直接用事件带来的新变量上屏，再延迟补读校准
+      const onMvuVars = (vars) => {
+        try {
+          const st = vars && vars.stat_data;
+          if (st && typeof st === 'object' && Object.keys(st).length) renderCore(st, true);
+        } catch (_) {}
+        scheduleAuto([200, 900]);
+      };
       let mvuBound = false;
       const bindMvu = () => {
         if (destroyed) return;
         const mvu = (typeof Mvu !== 'undefined' && Mvu) || window.Mvu || hostWin.Mvu;
         if (!mvuBound && mvu && mvu.events) {
           mvuBound = true;
-          if (mvu.events.VARIABLE_UPDATE_ENDED) subEvent(mvu.events.VARIABLE_UPDATE_ENDED, render);
-          if (mvu.events.VARIABLE_INITIALIZED) subEvent(mvu.events.VARIABLE_INITIALIZED, render);
+          if (mvu.events.VARIABLE_UPDATE_ENDED) subEvent(mvu.events.VARIABLE_UPDATE_ENDED, onMvuVars);
+          if (mvu.events.VARIABLE_INITIALIZED) subEvent(mvu.events.VARIABLE_INITIALIZED, onMvuVars);
         }
       };
       bindMvu();
@@ -4246,11 +6721,819 @@
     }
   } catch (e) {}
 
+  // ── 流年风物志（零常驻 DOM 懒挂载 · 关闭即销毁 · 4 镜像云端热升级 + 离线简版兜底）──
+  const FW_STORAGE_KEY = 'djh_fw_v1';
+  const FW_MIRRORS = [
+    'https://fastly.jsdelivr.net/gh/Qiio7/Blades-of-Fleeting-Time@main/data/fengwuzhi.json',
+    'https://testingcf.jsdelivr.net/gh/Qiio7/Blades-of-Fleeting-Time@main/data/fengwuzhi.json',
+    'https://cdn.jsdelivr.net/gh/Qiio7/Blades-of-Fleeting-Time@main/data/fengwuzhi.json',
+    'https://raw.githubusercontent.com/Qiio7/Blades-of-Fleeting-Time/main/data/fengwuzhi.json'
+  ];
+  const FW_DIP_CLASS = {
+    '同气连枝': 'ally',
+    '守望相助': 'help',
+    '井水不犯': 'neutral',
+    '势同水火': 'hostile',
+    '血海深仇': 'blood'
+  };
+  let _fwData = null;
+  let _fwSource = 'lite';
+  let _fwLoading = false;
+  let _fwError = '';
+  let _fwEscHandler = null;
+  const fwState = {
+    tab: 'provinces',
+    q: '',
+    activeProv: '全部',
+    factionExpanded: new Set(),
+    charProv: '全部',
+    charGender: '全部',
+    charOnlyPortrait: false,
+    storyProv: '全部',
+    storyTag: '全部',
+    almanacSub: 'rankings',
+    overviewId: '',
+    detailChar: '',
+    detailPure: false
+  };
+
+  function getFwData() {
+    if (_fwData) return _fwData;
+    try {
+      const cached = sessionStorage.getItem(FW_STORAGE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && Array.isArray(parsed.provinces) && Array.isArray(parsed.characters)) {
+          _fwData = parsed;
+          _fwSource = 'cloud';
+          return _fwData;
+        }
+      }
+    } catch (_) {}
+    const lite = (FW_LITE && typeof FW_LITE === 'object') ? FW_LITE : {};
+    return {
+      provinces: Array.isArray(lite.provinces) ? lite.provinces : [],
+      factions: Array.isArray(lite.factions) ? lite.factions : [],
+      characters: Array.isArray(lite.characters) ? lite.characters : [],
+      storylines: Array.isArray(lite.storylines) ? lite.storylines : [],
+      rankings: Array.isArray(lite.rankings) ? lite.rankings : [],
+      livelihoods: Array.isArray(lite.livelihoods) ? lite.livelihoods : [],
+      festivals: Array.isArray(lite.festivals) ? lite.festivals : [],
+      secret_realms: Array.isArray(lite.secret_realms) ? lite.secret_realms : [],
+      overview: Array.isArray(lite.overview) ? lite.overview : []
+    };
+  }
+
+  async function fetchFullFengwuzhi(force) {
+    if (destroyed) return false;
+    if (!force && (_fwSource === 'cloud' || _fwLoading)) return _fwSource === 'cloud';
+    const fetchFn = typeof fetch === 'function' ? fetch : (hostWin && hostWin.fetch);
+    if (typeof fetchFn !== 'function') {
+      _fwLoading = false;
+      _fwError = '当前环境不支持网络拉取，展示离线简版';
+      if ($id('djhFwBack')) updateFwChrome();
+      return false;
+    }
+    _fwLoading = true;
+    _fwError = '';
+    if ($id('djhFwBack')) updateFwChrome();
+    let loaded = null;
+    for (const u of FW_MIRRORS) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 6000) : null;
+      try {
+        const url = force ? `${u}?t=${Date.now()}` : u;
+        const res = await fetchFn(url, ctrl ? { signal: ctrl.signal, cache: force ? 'no-cache' : 'default' } : { cache: force ? 'no-cache' : 'default' });
+        if (timer) clearTimeout(timer);
+        if (res && res.ok) {
+          const json = await res.json();
+          if (json && Array.isArray(json.provinces) && Array.isArray(json.characters)) {
+            loaded = json;
+            break;
+          }
+        }
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    _fwLoading = false;
+    if (loaded) {
+      _fwData = loaded;
+      _fwSource = 'cloud';
+      _fwError = '';
+      if (!fwState.overviewId && Array.isArray(loaded.overview) && loaded.overview[0]) {
+        fwState.overviewId = loaded.overview[0].id;
+      }
+      try { sessionStorage.setItem(FW_STORAGE_KEY, JSON.stringify(loaded)); } catch (_) {}
+      if (!destroyed && $id('djhFwBack')) {
+        const bodyEl = $id('djhFwBody');
+        const prevTop = bodyEl ? bodyEl.scrollTop : 0;
+        updateFwChrome();
+        renderFwBody();
+        if (bodyEl) bodyEl.scrollTop = prevTop;
+      }
+      return true;
+    }
+    _fwError = '云端完整版暂不可达（当前显示离线简版）';
+    if (!destroyed && $id('djhFwBack')) updateFwChrome();
+    return false;
+  }
+
+  function fwMatch(obj, q) {
+    if (!q) return true;
+    return JSON.stringify(obj).toLowerCase().includes(q.toLowerCase());
+  }
+
+  function fwTabHits(data, q) {
+    if (!q) return null;
+    const provHits = (data.provinces || []).filter(p => fwMatch(p, q)).length + (data.factions || []).filter(f => fwMatch(f, q)).length;
+    const charHits = (data.characters || []).filter(c => fwMatch(c, q)).length;
+    const storyHits = (data.storylines || []).filter(s => fwMatch(s, q)).length;
+    const almHits = (data.rankings || []).filter(r => fwMatch(r, q)).length
+      + (data.livelihoods || []).filter(l => fwMatch(l, q)).length
+      + (data.festivals || []).filter(f => fwMatch(f, q)).length
+      + (data.secret_realms || []).filter(sr => fwMatch(sr, q)).length;
+    const ovHits = (data.overview || []).filter(o => fwMatch(o, q)).length;
+    return { provinces: provHits, characters: charHits, storylines: storyHits, almanac: almHits, overview: ovHits };
+  }
+
+  function fwCloudHint(label) {
+    if (_fwSource === 'cloud') return '';
+    return `
+      <div class="djh-fw-empty">
+        <div>${esc(label)}需完整云端风物志数据支持。</div>
+        <div style="margin-top:8px;">
+          ${_fwLoading
+            ? '<span class="djh-fw-pill warn">正在从云端同步完整风物志（4 重镜像）…</span>'
+            : `<button type="button" class="djh-btn on" data-fw-retry="1">↻ 重新拉取云端完整版</button>`}
+        </div>
+      </div>`;
+  }
+
+  function renderFwProvinces(data, q, charMap) {
+    const provs = data.provinces || [];
+    const factions = data.factions || [];
+    const provMap = new Map(provs.map(p => [p.name, p]));
+    const activeObj = fwState.activeProv !== '全部' ? provMap.get(fwState.activeProv) : (provs[0] || null);
+    const pinsHtml = provs.map(p => {
+      const sel = fwState.activeProv === p.name;
+      return `<button type="button" class="djh-pin ${sel ? 'sel' : ''}" data-fw-prov="${esc(p.name)}" style="left:${p.x}%;top:${p.y}%;"><i class="djh-pin-dot"></i><span>${esc(p.name)}</span></button>`;
+    }).join('');
+
+    const provCardHtml = activeObj ? `
+      <div class="djh-fw-prov-card">
+        <div class="djh-fw-card-head">
+          <div>
+            <h4 class="djh-fw-card-title">${esc(activeObj.name)} · ${esc(activeObj.capital || '')}</h4>
+            <span class="djh-fw-badge gold" style="margin-top:4px;">${esc(activeObj.macro || '')}</span>
+          </div>
+          ${fwState.activeProv !== '全部'
+            ? '<button type="button" class="djh-fw-chip" id="djhFwResetProv">全部十二州</button>'
+            : '<span class="djh-fw-badge">点击舆图州名筛选</span>'}
+        </div>
+        ${activeObj.poem ? `<div class="djh-fw-poem">${esc(activeObj.poem)}</div>` : ''}
+        ${activeObj.overview ? `<div style="font-size:12.5px;color:var(--f-soft);line-height:1.7;">${esc(activeObj.overview)}</div>` : ''}
+        ${activeObj.towns ? `<div style="font-size:12px;color:var(--f-soft);"><b>重镇：</b>${esc(activeObj.towns)}</div>` : ''}
+        ${activeObj.geography ? `<div style="font-size:12px;color:var(--f-soft);"><b>地理：</b>${esc(activeObj.geography)}</div>` : ''}
+        ${Array.isArray(activeObj.landmarks) && activeObj.landmarks.length ? `<div style="font-size:12px;color:var(--f-soft);"><b>要地：</b>${activeObj.landmarks.map(esc).join(' ／ ')}</div>` : ''}
+        ${activeObj.flavors ? `<div style="font-size:12px;color:var(--f-soft);"><b>风物：</b>${esc(activeObj.flavors)}</div>` : ''}
+        ${activeObj.jianghu ? `<div style="font-size:12px;color:var(--f-soft);"><b>江湖：</b>${esc(activeObj.jianghu)}</div>` : ''}
+        ${Array.isArray(activeObj.neighbors) && activeObj.neighbors.length ? `
+          <div>
+            <div style="font-size:11.5px;color:var(--f-cel);font-weight:600;margin-bottom:5px;">官道驿程</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${activeObj.neighbors.map(nb => `<button type="button" class="djh-fw-chip" data-fw-jump="${esc(nb.to)}">→ ${esc(nb.to)}（步${nb.days_foot}日/马${nb.days_horse}日${nb.route ? ' · ' + esc(nb.route) : ''}）</button>`).join('')}
+            </div>
+          </div>` : ''}
+      </div>` : '';
+
+    const filteredFacs = factions.filter(f => {
+      if (fwState.activeProv !== '全部' && f.province !== fwState.activeProv) return false;
+      return fwMatch(f, q);
+    });
+
+    const facHtml = !factions.length
+      ? fwCloudHint('46 处公开宗门势力（含 5 阶外交、驻地风物与武学阶梯）')
+      : (filteredFacs.length ? `<div class="djh-fw-cards-2">${filteredFacs.map(f => {
+          const isOpen = fwState.factionExpanded.has(f.name) || Boolean(q);
+          const dips = (f.diplomacy || []).map(d => {
+            const cls = FW_DIP_CLASS[d.tier] || 'neutral';
+            return `<div class="djh-fw-dip-row"><span class="djh-fw-dip ${cls}">[${esc(d.tier)}]</span><span><b>${esc(d.target)}</b>${d.note ? ' · ' + esc(d.note) : ''}</span></div>`;
+          }).join('');
+          const leadersHtml = (f.leaders || []).map(ld => {
+            const nm = String(ld).split(/[:：]/)[0].trim();
+            return charMap.has(nm)
+              ? `<button type="button" class="djh-fw-cast-chip" data-fw-char="${esc(nm)}">${esc(ld)}</button>`
+              : `<span class="djh-fw-badge">${esc(ld)}</span>`;
+          }).join('');
+          return `
+            <article class="djh-fw-card">
+              <div class="djh-fw-card-head">
+                <h4 class="djh-fw-card-title">${esc(f.name)}</h4>
+                <span class="djh-fw-badge red">${esc(f.province)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--f-cel);"><b>驻地：</b>${esc(f.base || f.province)}</div>
+              <div style="font-size:12.5px;color:var(--f-soft);line-height:1.65;">${esc(f.stance || '')}</div>
+              ${dips ? `<div style="display:flex;flex-direction:column;gap:4px;">${dips}</div>` : ''}
+              <button type="button" class="djh-fw-chip" style="align-self:flex-start;" data-fw-fac="${esc(f.name)}">${isOpen ? '收起详情 ▲' : '展开风物、阶梯与武学 ▼'}</button>
+              ${isOpen ? `
+                <div class="djh-fw-subblock">
+                  ${f.scenery && f.scenery.length ? `<div><h4>驻地风物</h4><ul class="djh-fw-ul">${f.scenery.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+                  ${f.ranks && f.ranks.length ? `<div><h4>门内架构与晋升阶梯</h4><ul class="djh-fw-ul">${f.ranks.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+                  ${f.arts && f.arts.length ? `<div><h4>核心功法传承</h4><ul class="djh-fw-ul">${f.arts.map(a => `<li><b>${esc(a.name)}</b>（${esc(a.cat)}）${a.desc ? '：' + esc(a.desc) : ''}</li>`).join('')}</ul></div>` : ''}
+                  ${leadersHtml ? `<div><h4>公开核心人物</h4><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;">${leadersHtml}</div></div>` : ''}
+                </div>` : ''}
+            </article>`;
+        }).join('')}</div>` : '<div class="djh-fw-empty">当前筛选条件下暂无符合的势力条目。</div>');
+
+    return `
+      <div class="djh-fw-sec-head">
+        <h3>十二州舆图与公开势力</h3>
+        <span class="djh-fw-sec-note">轻触州名切换路网驿程，联动筛选本州公开宗门（共 ${factions.length || '待同步'} 处）</span>
+      </div>
+      <div class="djh-fw-map-grid">
+        <div class="djh-map-stage" style="margin-bottom:0;">
+          ${MAP_IMG && MAP_IMG.startsWith('data:image/') ? `<img class="djh-map-bg" src="${MAP_IMG}" alt="大景十二州水墨舆图">` : ''}
+          ${pinsHtml}
+        </div>
+        ${provCardHtml}
+      </div>
+      <div class="djh-fw-filter">
+        <span style="font-size:12px;color:var(--f-mute);">筛选州属：</span>
+        <button type="button" class="djh-fw-chip ${fwState.activeProv === '全部' ? 'on' : ''}" data-fw-prov-chip="全部">全部十二州</button>
+        ${provs.map(p => `<button type="button" class="djh-fw-chip ${fwState.activeProv === p.name ? 'on' : ''}" data-fw-prov-chip="${esc(p.name)}">${esc(p.name)}</button>`).join('')}
+      </div>
+      ${facHtml}
+    `;
+  }
+
+  function renderFwCharacters(data, q) {
+    const provs = data.provinces || [];
+    const chars = data.characters || [];
+    let portraitTotal = 0;
+    const withSpec = chars.map(ch => {
+      const spec = resolvePortraitSpec(ch.name);
+      if (spec) portraitTotal++;
+      return { ch, spec };
+    });
+    const list = withSpec.filter(({ ch, spec }) => {
+      if (fwState.charProv !== '全部' && ch.province !== fwState.charProv) return false;
+      if (fwState.charGender !== '全部' && ch.gender !== fwState.charGender) return false;
+      if (fwState.charOnlyPortrait && !spec) return false;
+      return fwMatch(ch, q);
+    });
+    const cardsHtml = list.length ? list.map(({ ch, spec }) => {
+      const artHtml = spec
+        ? `${portraitImgTag(spec, ch.name, '')}${spec.total > 1 ? `<span class="djh-fw-char-cnt">${spec.total}幅</span>` : ''}`
+        : makeSealHtml(ch.name);
+      return `
+        <button type="button" class="djh-fw-char-card" data-fw-char="${esc(ch.name)}">
+          <div class="djh-fw-char-art" data-fw-seal-name="${esc(ch.name)}">${artHtml}</div>
+          <div class="djh-fw-char-body">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:5px;">
+              <span class="djh-fw-char-name">${esc(ch.name)}</span>
+              <span class="djh-fw-badge red">${esc(ch.province)}</span>
+            </div>
+            <div class="djh-fw-char-meta">${esc(ch.faction || '江湖散人')} · ${esc(ch.realm || '未明')}</div>
+            <div class="djh-fw-char-id">${esc(ch.identity || '江湖中人')}</div>
+          </div>
+        </button>`;
+    }).join('') : '<div class="djh-fw-empty">未找到符合条件的江湖人物。</div>';
+
+    return `
+      <div class="djh-fw-sec-head">
+        <h3>江湖人物志</h3>
+        <span class="djh-fw-sec-note">共 ${list.length} / ${chars.length} 位公开人物（含 ${portraitTotal} 位已绘丹青立绘）</span>
+      </div>
+      <div class="djh-fw-filter">
+        <select id="djhFwCharProv" class="djh-select" aria-label="按州筛选人物">
+          <option value="全部">全部十二州</option>
+          ${provs.map(p => `<option value="${esc(p.name)}" ${fwState.charProv === p.name ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+        </select>
+        <select id="djhFwCharGen" class="djh-select" aria-label="按性别筛选人物">
+          <option value="全部">男女不限</option>
+          <option value="男" ${fwState.charGender === '男' ? 'selected' : ''}>男</option>
+          <option value="女" ${fwState.charGender === '女' ? 'selected' : ''}>女</option>
+        </select>
+        <button type="button" class="djh-fw-chip ${fwState.charOnlyPortrait ? 'on' : ''}" id="djhFwOnlyCg">仅看有立绘 (${portraitTotal})</button>
+        <button type="button" class="djh-fw-chip" id="djhFwResetChar">重置筛选</button>
+      </div>
+      <div class="djh-fw-char-grid">${cardsHtml}</div>
+    `;
+  }
+
+  function renderFwCharDetail(ch) {
+    const spec = resolvePortraitSpec(ch.name);
+    const hasArt = Boolean(spec);
+    const pure = fwState.detailPure && hasArt;
+    const artInner = hasArt
+      ? `${portraitImgTag(spec, ch.name, '')}
+         <div class="djh-cg-art-tools">
+           ${spec.total > 1 ? `<button type="button" class="djh-cg-pill" id="djhFwSwapCg">↻ 换画 ${spec.idx + 1}/${spec.total}</button>` : ''}
+           <button type="button" class="djh-cg-pill" id="djhFwPureBtn">${pure ? '显录卷宗' : '纯图赏鉴'}</button>
+         </div>
+         ${spec.total > 1 ? `<div class="djh-cg-art-hint">轻触画卷切换丹青（${spec.idx + 1}/${spec.total}）</div>` : ''}`
+      : makeSealHtml(ch.name);
+    const skillsHtml = Array.isArray(ch.public_skills) && ch.public_skills.length
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${ch.public_skills.map(s => `<span class="djh-fw-badge">${esc(s)}</span>`).join('')}</div>`
+      : `<div class="djh-tl-v">${_fwSource === 'cloud' ? '未载公开武学' : '完整武学名录需云端完整版'}</div>`;
+
+    return `
+      <div class="djh-fw-detail-bar">
+        <button type="button" class="djh-btn" id="djhFwBackList">← 返回名录</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--f-mute);">${esc(ch.province)} · ${esc(ch.faction || '江湖散人')}</span>
+          ${hasArt && spec.total > 1 ? `<button type="button" class="djh-fw-chip" id="djhFwSwapTop">↻ 换画 ${spec.idx + 1}/${spec.total}</button>` : ''}
+        </div>
+      </div>
+      <div class="djh-fw-detail ${pure ? 'pure' : ''}">
+        <div class="djh-fw-detail-art ${hasArt && spec.total > 1 ? 'can-cycle' : ''}" id="djhFwDetailArt" data-fw-seal-name="${esc(ch.name)}">
+          ${artInner}
+        </div>
+        <div class="djh-fw-detail-side">
+          <div class="djh-npc-ed-head">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <h3 class="djh-npc-ed-name">${esc(ch.name)}</h3>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <span class="djh-fw-badge red">${esc(ch.province)}</span>
+                <span class="djh-fw-badge cel">${esc(ch.faction || '江湖散人')}</span>
+                <span class="djh-fw-badge gold">${esc(ch.realm || '未明')}</span>
+              </div>
+            </div>
+            <div class="djh-npc-ed-sub">
+              <div style="font-size:13px;color:var(--f-ink);">${esc(ch.gender || '未知')} · ${esc(ch.age ? ch.age + '岁' : '年岁不详')}</div>
+              <div class="djh-npc-ed-id">${esc(ch.identity || '江湖中人')}</div>
+            </div>
+          </div>
+          <div class="djh-npc-tl">
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">容貌仪态</div>
+              <div class="djh-tl-v">${esc(ch.appearance || (_fwSource === 'cloud' ? '暂无详细绘录。' : '完整外貌绘录正在云端同步，或当前为离线简版。'))}</div>
+            </div>
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">出身与往事</div>
+              <div class="djh-tl-v">${esc(ch.past || (_fwSource === 'cloud' ? '过往行迹未载。' : '完整出身与往事需云端完整版支持。'))}</div>
+            </div>
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">公开武学</div>
+              ${skillsHtml}
+            </div>
+            <div class="djh-tl-node">
+              <div class="djh-tl-k">随身兵刃</div>
+              <div class="djh-tl-v">${esc(ch.public_weapon || (_fwSource === 'cloud' ? '无' : '见云端完整版'))}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFwStorylines(data, q) {
+    const provs = data.provinces || [];
+    const stories = data.storylines || [];
+    const tags = ['全部', '朝堂暗流', '江湖奇案', '市井趣事', '志怪悬疑', '边塞烽烟'];
+    const list = stories.filter(s => {
+      if (fwState.storyProv !== '全部' && s.province !== fwState.storyProv) return false;
+      if (fwState.storyTag !== '全部' && s.tag !== fwState.storyTag) return false;
+      return fwMatch(s, q);
+    });
+    const cardsHtml = list.length ? `<div class="djh-fw-cards-2">${list.map(st => {
+      const tCls = st.tag === '朝堂暗流' ? 'red' : (st.tag === '志怪悬疑' ? 'cel' : (st.tag === '边塞烽烟' ? 'gold' : ''));
+      const cast = Array.isArray(st.public_cast) ? st.public_cast : [];
+      return `
+        <article class="djh-fw-card">
+          <div class="djh-fw-card-head">
+            <h4 class="djh-fw-card-title">《${esc(st.title)}》</h4>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="djh-fw-badge red">${esc(st.province)}</span>
+              <span class="djh-fw-badge ${tCls}">${esc(st.tag)}</span>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--f-soft);"><b>涉事地界：</b>${esc(st.location)}</div>
+          <div style="font-size:12px;color:var(--f-gold);"><b>传闻门槛：</b>${esc(st.threshold)}</div>
+          <div class="djh-fw-rumor">${esc(st.rumor)}</div>
+          ${cast.length ? `
+            <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+              <span style="font-size:11.5px;color:var(--f-mute);">传闻牵涉：</span>
+              ${cast.map(nm => `<button type="button" class="djh-fw-cast-chip" data-fw-char="${esc(nm)}">${esc(nm)}</button>`).join('')}
+            </div>` : ''}
+        </article>`;
+    }).join('')}</div>` : '<div class="djh-fw-empty">未找到符合条件的江湖风声。</div>';
+
+    return `
+      <div class="djh-fw-sec-head">
+        <h3>十二州茶楼风声</h3>
+        <span class="djh-fw-sec-note">仅录市井茶楼公开闲闻，恪守无剧透原则（共 ${list.length} / ${stories.length} 卷）</span>
+      </div>
+      <div class="djh-fw-filter">
+        <select id="djhFwStoryProv" class="djh-select" aria-label="按州筛选风声">
+          <option value="全部">全部十二州</option>
+          ${provs.map(p => `<option value="${esc(p.name)}" ${fwState.storyProv === p.name ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+        </select>
+        ${tags.map(t => `<button type="button" class="djh-fw-chip ${fwState.storyTag === t ? 'on' : ''}" data-fw-stag="${esc(t)}">${esc(t)}</button>`).join('')}
+      </div>
+      ${cardsHtml}
+    `;
+  }
+
+  function linkifyFwEntry(txt, charMap) {
+    const m = String(txt || '').match(/^(?:第[^:：]+[:：]\s*)?([^｜|：:\s]{2,5})｜/);
+    if (m && charMap.has(m[1])) {
+      const nm = m[1];
+      return esc(txt).replace(esc(nm), `<button type="button" class="djh-fw-cast-chip" style="padding:0 6px;margin-right:3px;" data-fw-char="${esc(nm)}">${esc(nm)}</button>`);
+    }
+    return esc(txt);
+  }
+
+  function renderFwAlmanac(data, q, charMap) {
+    const rankings = data.rankings || [];
+    const livelihoods = data.livelihoods || [];
+    const festivals = data.festivals || [];
+    const realms = data.secret_realms || [];
+    if (!rankings.length && !livelihoods.length && !festivals.length && !realms.length) {
+      return `
+        <div class="djh-fw-sec-head">
+          <h3>榜谱岁时与秘境传闻</h3>
+          <span class="djh-fw-sec-note">风云三榜、八门营生、十四岁时节令与八处秘境传闻</span>
+        </div>
+        ${fwCloudHint('四大榜单、八门营生、十四节令与八处秘境传闻')}
+      `;
+    }
+    const subs = [
+      ['rankings', `四大榜单 (${rankings.length})`],
+      ['livelihoods', `八门营生 (${livelihoods.length})`],
+      ['festivals', `十四节令 (${festivals.length})`],
+      ['secret_realms', `八处秘境传闻 (${realms.length})`]
+    ];
+    let bodyHtml = '';
+    if (fwState.almanacSub === 'rankings') {
+      const items = rankings.filter(r => fwMatch(r, q));
+      bodyHtml = items.length ? `<div class="djh-fw-cards-2">${items.map(r => `
+        <article class="djh-fw-card">
+          <div class="djh-fw-card-head">
+            <h4 class="djh-fw-card-title">${esc(r.name)}</h4>
+            <span class="djh-fw-badge gold">${esc(r.subtitle || '')}</span>
+          </div>
+          ${(r.sections || []).map(sec => `
+            <div class="djh-fw-subblock">
+              <h4>${esc(sec.title)}</h4>
+              <ul class="djh-fw-ul">${(sec.entries || []).map(e => `<li>${linkifyFwEntry(e, charMap)}</li>`).join('')}</ul>
+            </div>`).join('')}
+        </article>`).join('')}</div>` : '<div class="djh-fw-empty">未找到匹配的榜单条目。</div>';
+    } else if (fwState.almanacSub === 'livelihoods') {
+      const items = livelihoods.filter(l => fwMatch(l, q));
+      bodyHtml = items.length ? `<div class="djh-fw-cards-2">${items.map(l => `
+        <article class="djh-fw-card">
+          <div class="djh-fw-card-head">
+            <h4 class="djh-fw-card-title">营生 · ${esc(l.name)}</h4>
+            <span class="djh-fw-badge cel">八门生计</span>
+          </div>
+          ${(l.sections || []).map(sec => `
+            <div class="djh-fw-subblock">
+              <h4>${esc(sec.title)}</h4>
+              <ul class="djh-fw-ul">${(sec.items || []).map(it => `<li>${esc(it)}</li>`).join('')}</ul>
+            </div>`).join('')}
+        </article>`).join('')}</div>` : '<div class="djh-fw-empty">未找到匹配的营生条目。</div>';
+    } else if (fwState.almanacSub === 'festivals') {
+      const items = festivals.filter(f => fwMatch(f, q));
+      bodyHtml = items.length ? `<div class="djh-fw-cards-2">${items.map(f => `
+        <article class="djh-fw-card">
+          <div class="djh-fw-card-head">
+            <h4 class="djh-fw-card-title">${esc(f.name)}</h4>
+            <span class="djh-fw-badge red">岁时节令</span>
+          </div>
+          ${f.season ? `<div style="font-size:12px;color:var(--f-gold);">${esc(f.season)}</div>` : ''}
+          ${(f.sections || []).map(sec => `
+            <div class="djh-fw-subblock">
+              <h4>${esc(sec.title)}</h4>
+              <ul class="djh-fw-ul">${(sec.items || []).map(it => `<li>${esc(it)}</li>`).join('')}</ul>
+            </div>`).join('')}
+        </article>`).join('')}</div>` : '<div class="djh-fw-empty">未找到匹配的节令条目。</div>';
+    } else {
+      const items = realms.filter(sr => fwMatch(sr, q));
+      bodyHtml = items.length ? `<div class="djh-fw-cards-2">${items.map(sr => `
+        <article class="djh-fw-card">
+          <div class="djh-fw-card-head">
+            <h4 class="djh-fw-card-title">${esc(sr.name)}</h4>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="djh-fw-badge red">${esc(sr.province)}</span>
+              <span class="djh-fw-badge gold">门槛：${esc(sr.recommended_realm)}</span>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--f-cel);"><b>传闻所在：</b>${esc(sr.location)}</div>
+          <div class="djh-fw-rumor">${esc(sr.rumor)}</div>
+          ${sr.prep ? `<div style="font-size:12px;color:var(--f-soft);"><b>行前备具：</b>${esc(sr.prep)}</div>` : ''}
+        </article>`).join('')}</div>` : '<div class="djh-fw-empty">未找到匹配的秘境传闻。</div>';
+    }
+    return `
+      <div class="djh-fw-sec-head">
+        <h3>榜谱岁时与秘境传闻</h3>
+        <span class="djh-fw-sec-note">风云三榜、十大海捕恶人、八门营生、十四岁时节令与八处秘境传闻</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+        ${subs.map(([k, lbl]) => `<button type="button" class="djh-fw-chip ${fwState.almanacSub === k ? 'on' : ''}" data-fw-alm="${k}">${lbl}</button>`).join('')}
+      </div>
+      ${bodyHtml}
+    `;
+  }
+
+  function renderFwOverview(data, q) {
+    const list = (data.overview || []).filter(o => fwMatch(o, q));
+    if (!(data.overview || []).length) {
+      return `
+        <div class="djh-fw-sec-head">
+          <h3>江湖通识百卷</h3>
+          <span class="djh-fw-sec-note">武道十三境、百年简史、官制武庠、世情物价与塞外风物</span>
+        </div>
+        ${fwCloudHint('12 篇无剧透大景通识百科')}
+      `;
+    }
+    const current = list.find(o => o.id === fwState.overviewId) || list[0];
+    if (!current) return '<div class="djh-fw-empty">未找到符合条件的江湖通识卷目。</div>';
+    return `
+      <div class="djh-fw-sec-head">
+        <h3>江湖通识百卷</h3>
+        <span class="djh-fw-sec-note">共 ${data.overview.length} 卷 · 武道十三境、百年简史、官制武庠与世情物价</span>
+      </div>
+      <div class="djh-fw-ov-layout">
+        <aside class="djh-fw-ov-nav">
+          ${list.map(o => `
+            <button type="button" class="djh-fw-ov-btn ${o.id === current.id ? 'on' : ''}" data-fw-ov="${esc(o.id)}">
+              <span>${esc(o.title)}</span>
+              <span class="djh-fw-badge">${esc(o.badge)}</span>
+            </button>`).join('')}
+        </aside>
+        <section class="djh-fw-ov-body">
+          <div class="djh-fw-card-head">
+            <h4 style="margin:0;font-size:19px;letter-spacing:.16em;">${esc(current.title)}</h4>
+            <span class="djh-fw-badge gold">${esc(current.badge)}</span>
+          </div>
+          ${(current.sections || []).map(sec => `
+            <div class="djh-fw-ov-sec">
+              <h4>${esc(sec.title)}</h4>
+              <ul class="djh-fw-ul">${(sec.items || []).map(it => `<li style="font-size:13px;color:var(--f-soft);line-height:1.78;">${esc(it)}</li>`).join('')}</ul>
+            </div>`).join('')}
+        </section>
+      </div>
+    `;
+  }
+
+  function updateFwChrome() {
+    const data = getFwData();
+    const q = fwState.q.trim();
+    const hits = fwTabHits(data, q);
+    const stEl = $id('djhFwStatus');
+    if (stEl) {
+      if (_fwSource === 'cloud') {
+        stEl.innerHTML = '<span class="djh-fw-pill cloud">完整云端版</span>';
+      } else if (_fwLoading) {
+        stEl.innerHTML = '<span class="djh-fw-pill warn">离线简版 · 云端同步中…</span>';
+      } else {
+        stEl.innerHTML = `<span class="djh-fw-pill" title="${esc(_fwError || '')}">离线简版</span><button type="button" class="djh-fw-chip" data-fw-retry="1" style="padding:2px 8px;font-size:10.5px;">↻ 同步云端</button>`;
+        stEl.querySelectorAll('[data-fw-retry]').forEach(b => b.addEventListener('click', () => fetchFullFengwuzhi(true)));
+      }
+    }
+    const navEl = $id('djhFwNav');
+    if (navEl) {
+      navEl.querySelectorAll('[data-fw-tab]').forEach(btn => {
+        const t = btn.dataset.fwTab;
+        btn.classList.toggle('on', t === fwState.tab && !fwState.detailChar);
+        const old = btn.querySelector('.djh-fw-hit');
+        if (old) old.remove();
+        if (hits && hits[t] > 0) {
+          const sp = hostDoc.createElement('span');
+          sp.className = 'djh-fw-hit';
+          sp.textContent = String(hits[t]);
+          btn.appendChild(sp);
+        }
+      });
+    }
+  }
+
+  function renderFwBody() {
+    const body = $id('djhFwBody');
+    if (!body) return;
+    const data = getFwData();
+    const q = fwState.q.trim();
+    const charMap = new Map((data.characters || []).map(c => [c.name, c]));
+
+    if (fwState.detailChar && charMap.has(fwState.detailChar)) {
+      body.innerHTML = renderFwCharDetail(charMap.get(fwState.detailChar));
+    } else if (fwState.tab === 'provinces') {
+      body.innerHTML = renderFwProvinces(data, q, charMap);
+    } else if (fwState.tab === 'characters') {
+      body.innerHTML = renderFwCharacters(data, q);
+    } else if (fwState.tab === 'storylines') {
+      body.innerHTML = renderFwStorylines(data, q);
+    } else if (fwState.tab === 'almanac') {
+      body.innerHTML = renderFwAlmanac(data, q, charMap);
+    } else {
+      body.innerHTML = renderFwOverview(data, q);
+    }
+
+    bindPortraitImgFallback(body);
+
+    body.querySelectorAll('[data-fw-retry]').forEach(b => b.addEventListener('click', () => fetchFullFengwuzhi(true)));
+    body.querySelectorAll('[data-fw-prov]').forEach(b => b.addEventListener('click', () => {
+      fwState.activeProv = fwState.activeProv === b.dataset.fwProv ? '全部' : b.dataset.fwProv;
+      renderFwBody();
+    }));
+    body.querySelectorAll('[data-fw-prov-chip]').forEach(b => b.addEventListener('click', () => {
+      fwState.activeProv = b.dataset.fwProvChip;
+      renderFwBody();
+    }));
+    body.querySelectorAll('[data-fw-jump]').forEach(b => b.addEventListener('click', () => {
+      fwState.activeProv = b.dataset.fwJump;
+      renderFwBody();
+    }));
+    const resetProv = $id('djhFwResetProv');
+    if (resetProv) resetProv.addEventListener('click', () => { fwState.activeProv = '全部'; renderFwBody(); });
+    body.querySelectorAll('[data-fw-fac]').forEach(b => b.addEventListener('click', () => {
+      const nm = b.dataset.fwFac;
+      if (fwState.factionExpanded.has(nm)) fwState.factionExpanded.delete(nm); else fwState.factionExpanded.add(nm);
+      renderFwBody();
+    }));
+    body.querySelectorAll('[data-fw-char]').forEach(b => b.addEventListener('click', () => {
+      fwState.detailChar = b.dataset.fwChar;
+      fwState.detailPure = false;
+      updateFwChrome();
+      renderFwBody();
+      body.scrollTop = 0;
+    }));
+    const cProv = $id('djhFwCharProv');
+    if (cProv) cProv.addEventListener('change', () => { fwState.charProv = cProv.value; renderFwBody(); });
+    const cGen = $id('djhFwCharGen');
+    if (cGen) cGen.addEventListener('change', () => { fwState.charGender = cGen.value; renderFwBody(); });
+    const cOnly = $id('djhFwOnlyCg');
+    if (cOnly) cOnly.addEventListener('click', () => { fwState.charOnlyPortrait = !fwState.charOnlyPortrait; renderFwBody(); });
+    const cReset = $id('djhFwResetChar');
+    if (cReset) cReset.addEventListener('click', () => {
+      fwState.charProv = '全部'; fwState.charGender = '全部'; fwState.charOnlyPortrait = false;
+      renderFwBody();
+    });
+    const sProv = $id('djhFwStoryProv');
+    if (sProv) sProv.addEventListener('change', () => { fwState.storyProv = sProv.value; renderFwBody(); });
+    body.querySelectorAll('[data-fw-stag]').forEach(b => b.addEventListener('click', () => {
+      fwState.storyTag = b.dataset.fwStag;
+      renderFwBody();
+    }));
+    body.querySelectorAll('[data-fw-alm]').forEach(b => b.addEventListener('click', () => {
+      fwState.almanacSub = b.dataset.fwAlm;
+      renderFwBody();
+    }));
+    body.querySelectorAll('[data-fw-ov]').forEach(b => b.addEventListener('click', () => {
+      fwState.overviewId = b.dataset.fwOv;
+      renderFwBody();
+    }));
+    const backList = $id('djhFwBackList');
+    if (backList) backList.addEventListener('click', () => {
+      fwState.detailChar = '';
+      fwState.detailPure = false;
+      updateFwChrome();
+      renderFwBody();
+    });
+    const pureBtn = $id('djhFwPureBtn');
+    if (pureBtn) pureBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fwState.detailPure = !fwState.detailPure;
+      renderFwBody();
+    });
+    const doSwap = () => {
+      if (!fwState.detailChar) return;
+      if (cyclePortraitVariant(fwState.detailChar, 1)) renderFwBody();
+    };
+    const swapBtn = $id('djhFwSwapCg');
+    if (swapBtn) swapBtn.addEventListener('click', (e) => { e.stopPropagation(); doSwap(); });
+    const swapTop = $id('djhFwSwapTop');
+    if (swapTop) swapTop.addEventListener('click', (e) => { e.stopPropagation(); doSwap(); });
+    const dArt = $id('djhFwDetailArt');
+    if (dArt && dArt.classList.contains('can-cycle')) dArt.addEventListener('click', doSwap);
+  }
+
+  function closeFengwuzhi() {
+    if (_fwEscHandler) {
+      try { hostDoc.removeEventListener('keydown', _fwEscHandler, true); } catch (_) {}
+      _fwEscHandler = null;
+    }
+    const back = $id('djhFwBack');
+    if (back) back.remove();
+  }
+
+  function openFengwuzhi(initialTab) {
+    if (destroyed) return;
+    if (initialTab) fwState.tab = initialTab;
+    fwState.detailChar = '';
+    fwState.detailPure = false;
+    closeFengwuzhi();
+
+    const toneName = ui.storyTone === 'night' ? '玄墨' : (ui.storyTone === 'warm' ? '暖笺' : '素宣');
+    const back = hostDoc.createElement('div');
+    back.className = 'djh-fw-back';
+    back.id = 'djhFwBack';
+    back.innerHTML = `
+      <div class="djh-fw-modal" id="djhFwModal" role="dialog" aria-label="流年风物志">
+        <header class="djh-fw-head">
+          <div class="djh-fw-brand">
+            <span class="djh-fw-seal">流年<br>风物</span>
+            <span class="djh-fw-title">流年风物志</span>
+            <span class="djh-fw-status" id="djhFwStatus"></span>
+          </div>
+          <div class="djh-fw-tools">
+            <div class="djh-fw-search-wrap">
+              <input type="text" class="djh-fw-search" id="djhFwSearch" value="${esc(fwState.q)}" placeholder="搜人物、门派、风声、通识…">
+              <button type="button" class="djh-fw-search-clr" id="djhFwSearchClr" title="清空搜索" style="display:${fwState.q ? 'block' : 'none'};">×</button>
+            </div>
+            <button type="button" class="djh-sp-act" id="djhFwThemeBtn" title="切换 素宣 / 暖笺 / 玄墨">${toneName}</button>
+            <button type="button" class="djh-sp-act" id="djhFwCloseBtn">合卷 ×</button>
+          </div>
+        </header>
+        <nav class="djh-fw-nav" id="djhFwNav">
+          <button type="button" class="djh-fw-tab" data-fw-tab="provinces">山河势力</button>
+          <button type="button" class="djh-fw-tab" data-fw-tab="characters">江湖人物</button>
+          <button type="button" class="djh-fw-tab" data-fw-tab="storylines">江湖风声</button>
+          <button type="button" class="djh-fw-tab" data-fw-tab="almanac">榜谱岁时</button>
+          <button type="button" class="djh-fw-tab" data-fw-tab="overview">江湖通识</button>
+        </nav>
+        <main class="djh-fw-body" id="djhFwBody"></main>
+      </div>
+    `;
+    root.appendChild(back);
+    syncOverlaysViewport();
+
+    back.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'djhFwBack') closeFengwuzhi();
+    });
+    const closeBtn = $id('djhFwCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeFengwuzhi);
+    const themeBtn = $id('djhFwThemeBtn');
+    if (themeBtn) themeBtn.addEventListener('click', cycleStoryTone);
+
+    const navEl = $id('djhFwNav');
+    if (navEl) {
+      navEl.querySelectorAll('[data-fw-tab]').forEach(btn => btn.addEventListener('click', () => {
+        fwState.tab = btn.dataset.fwTab;
+        fwState.detailChar = '';
+        fwState.detailPure = false;
+        updateFwChrome();
+        renderFwBody();
+        const bodyEl = $id('djhFwBody');
+        if (bodyEl) bodyEl.scrollTop = 0;
+      }));
+    }
+
+    const sInp = $id('djhFwSearch');
+    const sClr = $id('djhFwSearchClr');
+    if (sInp) {
+      let fwIme = false;
+      const onSearch = () => {
+        fwState.q = sInp.value;
+        if (sClr) sClr.style.display = fwState.q ? 'block' : 'none';
+        fwState.detailChar = '';
+        updateFwChrome();
+        renderFwBody();
+      };
+      sInp.addEventListener('compositionstart', () => { fwIme = true; });
+      sInp.addEventListener('compositionend', () => { fwIme = false; onSearch(); });
+      sInp.addEventListener('input', () => { if (!fwIme) onSearch(); });
+    }
+    if (sClr) {
+      sClr.addEventListener('click', () => {
+        fwState.q = '';
+        if (sInp) sInp.value = '';
+        sClr.style.display = 'none';
+        fwState.detailChar = '';
+        updateFwChrome();
+        renderFwBody();
+      });
+    }
+
+    _fwEscHandler = (ev) => {
+      if (ev.key === 'Escape') {
+        if (fwState.detailChar) {
+          fwState.detailChar = '';
+          fwState.detailPure = false;
+          updateFwChrome();
+          renderFwBody();
+        } else {
+          closeFengwuzhi();
+        }
+      }
+    };
+    try { hostDoc.addEventListener('keydown', _fwEscHandler, true); } catch (_) {}
+
+    updateFwChrome();
+    renderFwBody();
+    if (_fwSource !== 'cloud') {
+      fetchFullFengwuzhi(false).catch(() => {});
+    }
+  }
+
   // 对齐《龙族状态栏》《龙族小手机》原生生命周期卸载机制（零轮询）：
   // 切换角色卡或关闭当前卡时，TavernHelper 会卸载本脚本 iframe 并触发 pagehide / unload / script-unload，立即彻底拆除抽屉、状态条、流年匣与防护样式
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    closeFengwuzhi();
     while (disposers.length) {
       const fn = disposers.pop();
       try { fn(); } catch (_) {}

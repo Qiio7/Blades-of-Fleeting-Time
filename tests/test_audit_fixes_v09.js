@@ -162,7 +162,7 @@ const rumorEng = require('../src/engine/rumor_snapshot_engine');
 
 // 9. Packaged v0.9.0 card check: ALL 167 faction arts have strict ZOD lineage & zero 朝传式合击 anywhere
 {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v1.0.0.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v1.1.0_Hotfix1.json');
   const raw = fs.readFileSync(cardPath, 'utf8');
   assert.strictEqual(raw.includes('朝传式合击'), false, 'Invalid ZOD lineage 朝传式合击 must not appear in card');
   const card = JSON.parse(raw);
@@ -183,4 +183,13 @@ const rumorEng = require('../src/engine/rumor_snapshot_engine');
   assert.ok(artCount >= 240, `Expected >=240 enriched faction arts, got ${artCount}`);
 }
 
-console.log('[PASS] audit fixes v0.9.0: all 10 GPT white-box audit regressions verified!');
+assert.strictEqual(combatEng.buildPreTurnCombatFact({}, '她问我是否要拔剑迎战'), '');
+assert.ok(combatEng.buildPreTurnCombatFact({}, '我没有答话，随即拔剑迎战').includes('<engine_combat_dice>'));
+assert.strictEqual(combatEng.buildPreTurnCombatFact({}, '我没有答话，随即决定明天再拔剑迎战'), '');
+assert.strictEqual(timeEng.detectTravelIntent('我已启程前往汴京，打算到后先投宿', '襄州')?.target, '汴京');
+assert.strictEqual(timeEng.detectTravelIntent('我打算启程前往汴京，到后先投宿', '襄州'), null);
+assert.strictEqual(econEng.buildPreTurnEconomyFact({}, '我对他说，我已接下镖局委托'), '');
+assert.ok(econEng.buildPreTurnEconomyFact({}, '我已接下镖局委托').includes('营生行情锚定'));
+assert.ok(econEng.buildPreTurnEconomyFact({}, '我对他说，我要出门。随后我已接下镖局委托').includes('营生行情锚定'));
+
+console.log('[PASS] audit fixes and action trigger regressions');

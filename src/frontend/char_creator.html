@@ -6,36 +6,57 @@
 <title>刀剑遣流年 · 入世卷</title>
 <style>
   :root {
-    --c-paper: #f6f2e8;
-    --c-paper-2: #ede6d6;
-    --c-surface: rgba(252, 249, 242, 0.72);
-    --c-ink: #1a242b;
-    --c-soft: #4c5860;
-    --c-mute: #80898d;
-    --c-cel: #2f5e62;
-    --c-cel-bg: rgba(47, 94, 98, 0.08);
-    --c-gold: #b8944f;
-    --c-gold-line: rgba(184, 148, 79, 0.36);
-    --c-red: #a5342e;
-    --c-red-bg: rgba(165, 52, 46, 0.07);
-    --c-line: rgba(26, 36, 43, 0.11);
+    color-scheme: light;
+    color-scheme: only light;
+    forced-color-adjust: none;
+    --c-paper: #f7f4ec;
+    --c-paper-2: #efeae0;
+    --c-surface: transparent;
+    --c-glass: rgba(247, 244, 236, 0.76);
+    --c-ink: #1a2328;
+    --c-soft: #4e585d;
+    --c-mute: #868e91;
+    --c-cel: #2a5b60;
+    --c-cel-bg: rgba(42, 91, 96, 0.06);
+    --c-gold: #ad8a4b;
+    --c-gold-line: rgba(173, 138, 75, 0.34);
+    --c-red: #a9322c;
+    --c-red-bg: rgba(169, 50, 44, 0.055);
+    --c-line: rgba(26, 35, 40, 0.095);
     --c-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
-    --c-kai: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+    --c-kai: "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  }
+  [data-theme="warm"] {
+    --c-paper: #f3e7cc;
+    --c-paper-2: #e9d8b3;
+    --c-glass: rgba(243, 231, 204, 0.80);
+    --c-ink: #2b2013;
+    --c-soft: #5c4932;
+    --c-mute: #8a755a;
+    --c-cel: #265459;
+    --c-cel-bg: rgba(38, 84, 89, 0.07);
+    --c-gold: #9a702c;
+    --c-gold-line: rgba(154, 112, 44, 0.38);
+    --c-red: #a53129;
+    --c-red-bg: rgba(165, 49, 41, 0.065);
+    --c-line: rgba(43, 32, 19, 0.115);
   }
   [data-theme="dark"] {
-    --c-paper: #141a1f;
-    --c-paper-2: #1a2229;
-    --c-surface: rgba(24, 32, 39, 0.78);
-    --c-ink: #eae3d5;
-    --c-soft: #b3aea3;
-    --c-mute: #7c868c;
-    --c-cel: #6eb1b3;
-    --c-cel-bg: rgba(110, 177, 179, 0.13);
-    --c-gold: #d2ae69;
-    --c-gold-line: rgba(210, 174, 105, 0.3);
-    --c-red: #d7665e;
-    --c-red-bg: rgba(215, 102, 94, 0.13);
-    --c-line: rgba(234, 227, 213, 0.11);
+    color-scheme: dark;
+    forced-color-adjust: none;
+    --c-paper: #101419;
+    --c-paper-2: #161c23;
+    --c-glass: rgba(16, 20, 25, 0.78);
+    --c-ink: #efe6d4;
+    --c-soft: #b3ab9c;
+    --c-mute: #798188;
+    --c-cel: #7bc2c4;
+    --c-cel-bg: rgba(123, 194, 196, 0.09);
+    --c-gold: #d6b676;
+    --c-gold-line: rgba(214, 182, 118, 0.28);
+    --c-red: #dc655c;
+    --c-red-bg: rgba(220, 101, 92, 0.10);
+    --c-line: rgba(239, 230, 212, 0.09);
   }
   * { box-sizing: border-box; }
   html, body {
@@ -43,569 +64,602 @@
     color: var(--c-ink); font-family: var(--c-serif);
     -webkit-font-smoothing: antialiased;
   }
+
+  /* 3A Museum Song Scroll Container (Matching 岁录 & 流年匣 corner brackets & generous breathing space) */
   .cr-wrap {
+    position: relative;
     width: 100%;
     margin: 4px auto 12px;
     background: var(--c-paper);
     border: 1px solid var(--c-gold-line);
-    border-radius: 10px;
+    border-radius: 6px;
     overflow: hidden;
-    box-shadow: 0 18px 46px rgba(16, 24, 30, 0.13);
+    box-shadow: 0 20px 54px rgba(10, 16, 22, 0.14);
+    transition: background .25s ease, color .25s ease, border-color .25s ease;
   }
+  [data-theme="dark"] .cr-wrap { box-shadow: 0 24px 64px rgba(0, 0, 0, 0.56); }
+  .cr-wrap::before, .cr-wrap::after {
+    content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 6;
+    border-color: var(--c-gold); border-style: solid; opacity: .68;
+  }
+  .cr-wrap::before { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+  .cr-wrap::after { top: 8px; right: 8px; border-width: 1px 1px 0 0; }
   .cr-wrap.is-sealed .cr-head,
   .cr-wrap.is-sealed .cr-nav,
   .cr-wrap.is-sealed .cr-body,
   .cr-wrap.is-sealed .cr-foot { display: none; }
 
-  /* Sealed Scroll Keepsake Plaque (Plan A) */
+  /* Dual-Theme Bespoke Artwork Switching */
+  .cr-art-light, .cr-art-dark {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: right center; pointer-events: none;
+    transition: opacity .3s ease, filter .3s ease;
+  }
+  .cr-art-dark { opacity: 0; }
+  [data-theme="warm"] .cr-art-light { filter: sepia(.20) saturate(.92) contrast(1.02); }
+  [data-theme="dark"] .cr-art-light { opacity: 0; }
+  [data-theme="dark"] .cr-art-dark { opacity: .94; }
+
+  /* Sealed Scroll Keepsake Plaque */
   .cr-sealed {
     display: none;
     position: relative;
-    min-height: 224px;
+    min-height: 236px;
     overflow: hidden;
     background: var(--c-paper);
   }
   .cr-wrap.is-sealed .cr-sealed { display: flex; flex-direction: column; justify-content: space-between; }
-  .cr-sealed-art {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: right center;
-    opacity: 0.92; pointer-events: none;
-  }
-  [data-theme="dark"] .cr-sealed-art { filter: brightness(0.42) contrast(1.08) saturate(0.85); opacity: 0.72; }
   .cr-sealed-veil {
     position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(90deg, rgba(246,242,232,0.96) 0%, rgba(246,242,232,0.88) 44%, rgba(246,242,232,0.34) 72%, rgba(246,242,232,0.06) 100%);
+    background: linear-gradient(90deg, var(--c-paper) 0%, rgba(247,244,236,0.78) 46%, rgba(247,244,236,0.12) 76%, transparent 100%);
+  }
+  [data-theme="warm"] .cr-sealed-veil {
+    background: linear-gradient(90deg, var(--c-paper) 0%, rgba(243,231,204,0.78) 46%, rgba(243,231,204,0.12) 76%, transparent 100%);
   }
   [data-theme="dark"] .cr-sealed-veil {
-    background: linear-gradient(90deg, rgba(20,26,31,0.96) 0%, rgba(20,26,31,0.86) 48%, rgba(20,26,31,0.42) 78%, rgba(20,26,31,0.18) 100%);
+    background: linear-gradient(90deg, var(--c-paper) 0%, rgba(16,20,25,0.78) 46%, rgba(16,20,25,0.18) 76%, transparent 100%);
   }
   .cr-sealed-inner {
     position: relative; z-index: 2;
-    padding: 26px 32px 22px;
-    max-width: 66%;
+    padding: 30px 38px 22px;
+    max-width: 68%;
     display: flex; flex-direction: column; gap: 12px;
   }
-  .cr-sealed-top {
-    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  }
-  .cr-sealed-kicker {
-    font-size: 11px; letter-spacing: 0.28em; color: var(--c-cel); font-weight: 600;
-  }
+  .cr-sealed-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .cr-sealed-kicker { font-size: 11px; letter-spacing: 0.28em; color: var(--c-cel); font-weight: 600; }
   .cr-sealed-chop {
-    display: inline-block; padding: 2px 9px;
-    border: 1.5px solid var(--c-red); color: var(--c-red);
-    background: var(--c-red-bg); border-radius: 3px;
-    font-size: 11.5px; font-weight: 700; letter-spacing: 0.24em;
-    box-shadow: inset 0 0 0 1px rgba(165,52,46,0.18);
+    display: inline-block; padding: 1px 8px;
+    border: 1px solid var(--c-red); color: var(--c-red);
+    background: transparent; border-radius: 2px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.22em; text-indent: 0.22em;
   }
   .cr-sealed-motto {
     margin: 2px 0 0;
-    font-size: clamp(19px, 2.6vw, 24px);
-    font-weight: 600; letter-spacing: 0.14em; line-height: 1.55;
+    font-size: clamp(19px, 2.5vw, 24px);
+    font-weight: 600; letter-spacing: 0.16em; line-height: 1.55;
     color: var(--c-ink);
   }
-  .cr-sealed-sub {
-    font-family: var(--c-kai);
-    font-size: 13px; letter-spacing: 0.18em; color: var(--c-soft);
-  }
-  .cr-sealed-ledger {
-    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;
-  }
+  .cr-sealed-sub { font-family: var(--c-kai); font-size: 13px; letter-spacing: 0.18em; color: var(--c-soft); }
+  .cr-sealed-ledger { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
   .cr-sealed-tag {
     font-size: 11.5px; letter-spacing: 0.1em;
-    padding: 3px 10px; border-radius: 3px;
-    background: var(--c-surface); border: 1px solid var(--c-gold-line);
+    padding: 2px 10px; border-radius: 2px;
+    background: var(--c-glass); border: 1px solid var(--c-gold-line);
     color: var(--c-ink);
   }
   .cr-sealed-foot {
     position: relative; z-index: 2;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 32px 14px;
-    border-top: 1px dashed var(--c-gold-line);
-    background: linear-gradient(90deg, rgba(246,242,232,0.82), rgba(246,242,232,0.28));
+    padding: 12px 38px 16px;
+    border-top: 1px solid var(--c-line);
     font-size: 11.5px; color: var(--c-mute); letter-spacing: 0.14em;
-  }
-  [data-theme="dark"] .cr-sealed-foot {
-    background: linear-gradient(90deg, rgba(20,26,31,0.84), rgba(20,26,31,0.36));
   }
   .cr-unseal-btn {
     cursor: pointer; background: transparent;
-    border: 1px solid var(--c-gold-line); border-radius: 3px;
+    border: 1px solid var(--c-gold-line); border-radius: 2px;
     color: var(--c-soft); font-family: var(--c-serif);
-    font-size: 11.5px; letter-spacing: 0.14em; padding: 4px 11px;
+    font-size: 11.5px; letter-spacing: 0.14em; padding: 4px 12px;
     transition: all 0.18s;
   }
   .cr-unseal-btn:hover { border-color: var(--c-cel); color: var(--c-cel); }
-  @media (max-width: 700px) {
-    .cr-sealed-inner { max-width: 100%; padding: 20px 18px 16px; }
-    .cr-sealed-veil { background: linear-gradient(180deg, rgba(246,242,232,0.92) 0%, rgba(246,242,232,0.80) 65%, rgba(246,242,232,0.58) 100%); }
-    [data-theme="dark"] .cr-sealed-veil { background: linear-gradient(180deg, rgba(20,26,31,0.92) 0%, rgba(20,26,31,0.82) 100%); }
-    .cr-sealed-foot { padding: 10px 18px 12px; }
-  }
 
-  /* Header Banner */
+  /* Header Banner — Open Ma-Xia Song Landscape with Left Negative Space */
   .cr-head {
     position: relative;
-    min-height: 164px;
-    display: flex; align-items: flex-end; justify-content: space-between;
-    padding: 24px 36px 26px;
-    border-bottom: 1px solid var(--c-line);
+    min-height: 184px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 20px;
+    padding: 28px 40px 26px;
     overflow: hidden;
   }
-  .cr-head img {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: right center; pointer-events: none;
-  }
-  [data-theme="dark"] .cr-head img { filter: brightness(0.38) contrast(1.06); }
   .cr-head-veil {
     position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(95deg, rgba(246,242,232,0.97) 0%, rgba(246,242,232,0.88) 44%, rgba(246,242,232,0.18) 100%);
+    background:
+      linear-gradient(180deg, transparent 58%, var(--c-paper) 100%),
+      linear-gradient(90deg, var(--c-paper) 0%, rgba(247,244,236,0.52) 44%, transparent 66%);
+  }
+  [data-theme="warm"] .cr-head-veil {
+    background:
+      linear-gradient(180deg, transparent 58%, var(--c-paper) 100%),
+      linear-gradient(90deg, var(--c-paper) 0%, rgba(243,231,204,0.54) 44%, transparent 66%);
   }
   [data-theme="dark"] .cr-head-veil {
-    background: linear-gradient(95deg, rgba(20,26,31,0.97) 0%, rgba(20,26,31,0.84) 48%, rgba(20,26,31,0.22) 100%);
+    background:
+      linear-gradient(180deg, transparent 54%, var(--c-paper) 100%),
+      linear-gradient(90deg, var(--c-paper) 0%, rgba(16,20,25,0.56) 44%, transparent 66%);
   }
-  .cr-head-copy { position: relative; z-index: 2; }
+  .cr-head-copy { position: relative; z-index: 2; max-width: 560px; }
   .cr-kicker {
-    font-size: 11px; letter-spacing: 0.26em; color: var(--c-cel);
-    margin-bottom: 7px; display: flex; align-items: center; gap: 10px;
+    font-size: 11px; letter-spacing: 0.28em; color: var(--c-cel);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 10px;
   }
   .cr-kicker::before { content: ""; width: 22px; height: 1px; background: var(--c-gold); }
-  .cr-head-copy h1 { margin: 0; font-size: 30px; letter-spacing: 0.22em; font-weight: 700; }
-  .cr-head-copy p { margin: 7px 0 0; font-size: 13px; color: var(--c-soft); letter-spacing: 0.08em; }
-  .cr-theme {
-    position: relative; z-index: 2; cursor: pointer;
-    border: 1px solid var(--c-gold-line); background: var(--c-surface);
-    color: var(--c-soft); font-family: var(--c-serif); font-size: 11.5px;
-    letter-spacing: 0.14em; padding: 5px 12px; border-radius: 999px;
+  .cr-head-copy h1 {
+    margin: 0; font-size: 32px; letter-spacing: 0.28em; font-weight: 600; color: var(--c-ink);
+  }
+  .cr-head-copy p {
+    margin: 10px 0 0; font-size: 12.5px; color: var(--c-soft); letter-spacing: 0.1em; line-height: 1.75;
   }
 
-  /* Step Navigation Bar (Hairline editorial tabs) */
+  /* Minimal Hairline Top-Right Utility Buttons (Matching 岁录的风物志/素宣/阅读/流年匣) */
+  .cr-head-tools {
+    position: relative; z-index: 2; align-self: flex-start;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .cr-arch-btn, .cr-theme {
+    cursor: pointer; border: 1px solid var(--c-gold-line);
+    background: var(--c-glass); backdrop-filter: blur(8px);
+    color: var(--c-ink); font-family: var(--c-serif);
+    font-size: 12px; font-weight: 500; letter-spacing: 0.14em;
+    padding: 6px 13px; border-radius: 2px; transition: all .18s;
+  }
+  .cr-arch-btn:hover, .cr-theme:hover { border-color: var(--c-cel); color: var(--c-cel); }
+
+  /* Step Navigation Bar (Exact 岁录 gallery tab bar with vermilion dot) */
   .cr-nav {
-    display: flex; border-bottom: 1px solid var(--c-line);
-    padding: 0 28px; gap: 6px; overflow-x: auto;
+    display: flex; align-items: center; gap: 28px;
+    padding: 0 40px; overflow-x: auto;
+    border-top: 1px solid var(--c-line);
+    border-bottom: 1px solid var(--c-line);
     background: var(--c-paper);
   }
   .cr-tab {
     cursor: pointer; border: none; background: transparent;
-    padding: 14px 14px 12px; font-family: var(--c-serif);
-    font-size: 13px; letter-spacing: 0.12em; color: var(--c-mute);
+    padding: 15px 2px 14px; font-family: var(--c-serif);
+    font-size: 13.5px; letter-spacing: 0.16em; color: var(--c-mute);
     position: relative; white-space: nowrap; transition: color .2s;
+    display: inline-flex; align-items: center; gap: 6px;
   }
   .cr-tab:hover { color: var(--c-ink); }
-  .cr-tab.active { color: var(--c-red); font-weight: 600; }
-  .cr-tab.active::after {
-    content: ""; position: absolute; left: 10px; right: 10px; bottom: 0;
-    height: 2px; background: var(--c-red);
+  .cr-tab.active { color: var(--c-ink); font-weight: 600; }
+  .cr-tab.active::before {
+    content: ""; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--c-red); order: 2; margin-left: 2px;
   }
-  .cr-tab.disabled { opacity: 0.36; pointer-events: none; }
+  .cr-tab.active::after {
+    content: ""; position: absolute; left: -6px; right: -6px; bottom: -1px;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, var(--c-gold), transparent);
+  }
+  .cr-tab.disabled { opacity: 0.34; pointer-events: none; }
 
-  /* Body */
-  .cr-body { padding: 26px 36px 30px; }
+  /* Body Canvas — Generous Negative Space */
+  .cr-body { padding: 30px 40px 34px; }
   .cr-sec { display: none; animation: crIn .22s ease; }
   .cr-sec.active { display: block; }
   @keyframes crIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
   .cr-h {
-    margin: 0 0 16px; font-size: 14px; font-weight: 600;
-    letter-spacing: 0.18em; color: var(--c-cel);
+    margin: 28px 0 16px; font-size: 13px; font-weight: 600;
+    letter-spacing: 0.22em; color: var(--c-cel);
     display: flex; align-items: center; gap: 12px;
   }
+  .cr-sec > .cr-h:first-child, .cr-high-sec > .cr-h:first-child { margin-top: 0; }
   .cr-h::after { content: ""; flex: 1; height: 1px; background: var(--c-line); }
-  .cr-sub { font-size: 12px; color: var(--c-mute); font-weight: 400; letter-spacing: 0.06em; }
+  .cr-sub { font-size: 11.5px; color: var(--c-mute); font-weight: 400; letter-spacing: 0.06em; }
 
-  /* Mode Duel (Step 1) */
-  .cr-duel {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px;
-    margin-bottom: 22px;
+  /* Inline Editorial Seal Chop (Exact 岁录 .djh-note-bar DNA — ZERO filled slabs!) */
+  .cr-chop {
+    display: inline-block; padding: 0 7px; line-height: 1.6;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-indent: 0.2em;
+    border: 1px solid var(--c-cel); color: var(--c-cel); border-radius: 2px;
+    flex-shrink: 0;
   }
-  .cr-mode {
-    cursor: pointer; text-align: left;
-    padding: 24px 24px 22px;
-    border: 1px solid var(--c-line);
-    border-top: 2px solid var(--c-gold-line);
-    background: var(--c-surface); color: var(--c-ink);
-    font-family: var(--c-serif); transition: all .22s ease;
-  }
-  .cr-mode:hover { border-color: var(--c-gold); }
-  .cr-mode.sel {
-    border-color: var(--c-red); border-top-color: var(--c-red);
-    background: var(--c-red-bg);
-  }
-  .cr-mode i {
-    display: block; font-style: normal; font-size: 12px;
-    letter-spacing: 0.22em; color: var(--c-red); margin-bottom: 10px;
-  }
-  .cr-mode h3 { margin: 0 0 8px; font-size: 19px; letter-spacing: 0.14em; }
-  .cr-mode p { margin: 0; font-size: 13px; line-height: 1.85; color: var(--c-soft); }
+  .cr-chop.red { border-color: var(--c-red); color: var(--c-red); }
+  .cr-chop.gold { border-color: var(--c-gold); color: var(--c-gold); }
 
-  /* Official Preset Area */
-  .cr-official-box {
-    border-top: 1px solid var(--c-line);
-    padding-top: 20px; margin-top: 8px;
-  }
-  .cr-preset-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
-    margin-bottom: 18px;
-  }
-  .cr-preset {
-    cursor: pointer; text-align: left; padding: 16px 18px;
-    border: 1px solid var(--c-line); border-left: 2.5px solid var(--c-cel);
-    background: var(--c-surface); color: var(--c-ink); font-family: var(--c-serif);
-    transition: all .2s;
-  }
-  .cr-preset.sel { border-color: var(--c-red); border-left-color: var(--c-red); background: var(--c-red-bg); }
-  .cr-preset.soon { opacity: 0.62; cursor: default; border-left-color: var(--c-line); }
-  .cr-preset h4 { margin: 0 0 6px; font-size: 15px; letter-spacing: 0.1em; }
-  .cr-preset p { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--c-soft); }
-
-  /* Form Fields (Hairline ledger inputs) */
-  .cr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; margin-bottom: 22px; }
-  .cr-field { display: flex; flex-direction: column; gap: 6px; }
-  .cr-field.full { grid-column: 1 / -1; }
-  .cr-lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .cr-lbl-row label { font-size: 12.5px; color: var(--c-soft); letter-spacing: 0.1em; }
-  .cr-lbl-acts { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .cr-deduce-btn {
-    cursor: pointer; border: 1px solid rgba(47, 94, 98, 0.42); background: var(--c-cel-bg);
-    color: var(--c-cel); font-family: var(--c-serif); font-size: 11px; font-weight: 600;
-    letter-spacing: 0.08em; padding: 2px 9px; border-radius: 3px; transition: all .18s;
-  }
-  .cr-deduce-btn:hover { background: var(--c-cel); color: #faf6ee; border-color: var(--c-cel); }
-  .cr-deduce-btn:disabled { opacity: 0.55; cursor: wait; }
-  .cr-clear-btn {
-    cursor: pointer; border: 1px solid var(--c-line); background: transparent;
-    color: var(--c-mute); font-family: var(--c-serif); font-size: 11px;
-    letter-spacing: 0.06em; padding: 2px 7px; border-radius: 3px; transition: all .18s;
-  }
-  .cr-clear-btn:hover { border-color: var(--c-red); color: var(--c-red); }
-  .cr-deduce-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding: 10px 14px; margin-bottom: 16px;
-    border: 1px solid rgba(47, 94, 98, 0.28); border-left: 3px solid var(--c-cel);
-    background: var(--c-cel-bg); border-radius: 4px;
-    font-size: 12px; color: var(--c-soft); line-height: 1.65;
-  }
-  .cr-deduce-bar strong { color: var(--c-ink); }
-  .cr-deduce-bar-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .cr-btn-cel {
-    border-color: var(--c-cel); background: var(--c-cel); color: #faf6ee;
-  }
-  .cr-btn-cel:hover { background: #244b4f; color: #fff; border-color: #244b4f; }
-  .cr-btn:disabled { opacity: 0.55; cursor: wait; }
-  @keyframes crFlash {
-    0% { box-shadow: 0 0 0 2px rgba(47, 94, 98, 0.55); background: rgba(47, 94, 98, 0.12); }
-    100% { box-shadow: none; background: var(--c-surface); }
-  }
-  .cr-flash { animation: crFlash 1.1s ease; }
-  .cr-input, .cr-select, .cr-textarea {
-    width: 100%; padding: 9px 11px;
-    border: none; border-bottom: 1px solid var(--c-line);
-    background: var(--c-surface); color: var(--c-ink);
-    font-family: var(--c-serif); font-size: 14px; outline: none;
-    transition: border-color .2s;
-  }
-  .cr-input:focus, .cr-select:focus, .cr-textarea:focus { border-bottom-color: var(--c-cel); }
-  .cr-input:disabled, .cr-textarea:disabled { opacity: 0.5; font-style: italic; }
-  .cr-textarea { min-height: 76px; resize: vertical; line-height: 1.75; border: 1px solid var(--c-line); }
-
-  /* Province & Faction Selectors */
-  .cr-prov-grid {
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
-    margin-bottom: 18px;
-  }
-  .cr-prov-btn {
-    cursor: pointer; padding: 9px 6px; text-align: center;
-    border: 1px solid var(--c-line); background: var(--c-surface);
-    color: var(--c-ink); font-family: var(--c-serif); font-size: 13.5px;
-    letter-spacing: 0.14em; transition: all .18s;
-  }
-  .cr-prov-btn:hover { border-color: var(--c-gold); }
-  .cr-prov-btn.sel {
-    border-color: var(--c-red); background: var(--c-red); color: #faf5ea; font-weight: 600;
-  }
-
-  .cr-fac-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
-  }
-  .cr-fac {
-    cursor: pointer; text-align: left; padding: 12px 15px;
-    border: 1px solid var(--c-line); border-left: 2px solid transparent;
-    background: var(--c-surface); color: var(--c-ink); font-family: var(--c-serif);
-    transition: all .18s;
-  }
-  .cr-fac:hover { border-left-color: var(--c-gold); }
-  .cr-fac.sel { border-color: var(--c-cel); border-left: 3px solid var(--c-cel); background: var(--c-cel-bg); }
-  .cr-fac-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-  .cr-fac-name { font-size: 14.5px; font-weight: 600; letter-spacing: 0.08em; }
-  .cr-fac-loc { font-size: 11px; color: var(--c-mute); }
-  .cr-fac-desc { font-size: 12px; line-height: 1.6; color: var(--c-soft); margin: 0; }
-
-  /* Realm Track & Martial Arts Table */
-  .cr-realm-bar {
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
-    margin-bottom: 22px;
-  }
-  .cr-realm {
-    cursor: pointer; padding: 10px 6px; text-align: center;
-    border: 1px solid var(--c-line); background: var(--c-surface);
-    color: var(--c-ink); font-family: var(--c-serif); transition: all .18s;
-  }
-  .cr-realm b { display: block; font-size: 14px; letter-spacing: 0.1em; }
-  .cr-realm span { display: block; font-size: 11px; color: var(--c-mute); margin-top: 2px; }
-  .cr-realm.sel { border-color: var(--c-red); background: var(--c-red-bg); }
-  .cr-realm.sel b { color: var(--c-red); }
-
-  .cr-art-list { display: grid; gap: 8px; margin-bottom: 22px; }
-  .cr-art-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 11px 14px; border: 1px solid var(--c-line); background: var(--c-surface);
-    transition: all .18s;
-  }
-  .cr-art-row.sel { border-color: var(--c-cel); background: var(--c-cel-bg); }
-  .cr-art-main { flex: 1; cursor: pointer; }
-  .cr-art-name { font-size: 14px; font-weight: 600; letter-spacing: 0.06em; }
-  .cr-art-meta { font-size: 11.5px; color: var(--c-cel); margin-left: 8px; }
-  .cr-art-desc { font-size: 12px; color: var(--c-soft); margin-top: 3px; line-height: 1.55; }
-  .cr-prof-toggle { display: inline-flex; gap: 4px; flex-shrink: 0; }
-  .cr-prof-btn {
-    cursor: pointer; border: 1px solid var(--c-line); background: var(--c-paper);
-    color: var(--c-mute); font-family: var(--c-serif); font-size: 12px;
-    padding: 4px 10px; transition: all .15s;
-  }
-  .cr-prof-btn.on { border-color: var(--c-red); background: var(--c-red); color: #faf5ea; font-weight: 600; }
-
-  .cr-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .cr-pill {
-    cursor: pointer; padding: 6px 13px; border: 1px solid var(--c-line);
-    background: var(--c-surface); color: var(--c-soft); font-family: var(--c-serif);
-    font-size: 12.5px; letter-spacing: 0.06em; transition: all .15s;
-  }
-  .cr-pill.sel { border-color: var(--c-cel); background: var(--c-cel); color: #f6f3eb; }
-
-  .cr-poem-box {
-    margin: 12px 0 18px; padding: 12px 16px; border-left: 2.5px solid var(--c-gold);
-    background: var(--c-paper-2); color: var(--c-soft); font-size: 13px;
-    line-height: 1.85; letter-spacing: 0.08em;
-  }
-  .cr-poem-box b { color: var(--c-cel); font-weight: 600; margin-right: 8px; letter-spacing: 0.14em; font-size: 12px; }
-  .cr-unopened-box {
-    padding: 16px 18px; border: 1px dashed var(--c-gold-line); background: var(--c-paper-2);
-    color: var(--c-soft); font-size: 13px; line-height: 1.8; margin-bottom: 14px;
-  }
-  .cr-silver-hint {
-    font-size: 11.5px; color: var(--c-cel); margin-top: 4px; letter-spacing: 0.06em;
-  }
-
+  /* Step 1: POV Hairline Ledger Strip (No gray slabs!) */
   .cr-pov-row {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line);
+    margin-bottom: 28px;
   }
   .cr-pov-btn {
-    cursor: pointer; text-align: left; padding: 11px 14px;
-    border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-ink);
-    font-family: var(--c-serif); transition: all .2s;
+    position: relative; cursor: pointer; text-align: left;
+    padding: 18px 20px; border: none; border-left: 1px solid var(--c-line);
+    background: transparent; color: var(--c-ink);
+    font-family: var(--c-serif); transition: background .18s, color .18s;
   }
-  .cr-pov-btn:hover { border-color: var(--c-gold); }
-  .cr-pov-btn.sel { border-color: var(--c-cel); background: var(--c-cel-bg); }
-  .cr-pov-btn b { display: block; font-size: 13.5px; letter-spacing: 0.08em; margin-bottom: 3px; }
-  .cr-pov-btn span { font-size: 11.5px; color: var(--c-mute); }
-  .cr-preset-meta {
-    display: inline-block; font-size: 11px; color: var(--c-cel);
-    letter-spacing: 0.08em; margin-bottom: 6px;
-    padding: 1px 7px; border: 1px solid rgba(47,94,98,.28); background: var(--c-cel-bg);
+  .cr-pov-btn:first-child { border-left: none; padding-left: 4px; }
+  .cr-pov-btn:hover { background: var(--c-cel-bg); }
+  .cr-pov-btn.sel { background: transparent; }
+  .cr-pov-btn.sel::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px;
+    background: linear-gradient(90deg, var(--c-gold), var(--c-cel));
   }
-  .cr-preset-meta.ev {
-    color: var(--c-red); border-color: rgba(165,52,46,.32); background: var(--c-red-bg);
+  .cr-pov-btn.sel::after {
+    content: "已选"; position: absolute; top: 16px; right: 16px;
+    font-size: 10px; letter-spacing: 0.16em; text-indent: 0.16em;
+    padding: 0 5px; line-height: 1.55; border-radius: 2px;
+    border: 1px solid var(--c-red); color: var(--c-red);
   }
-  .cr-preset-filter {
-    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
-  }
+  .cr-pov-btn b { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: 0.12em; margin-bottom: 5px; }
+  .cr-pov-btn.sel b { color: var(--c-ink); }
+  .cr-pov-btn span { font-size: 12px; color: var(--c-mute); letter-spacing: 0.04em; line-height: 1.6; }
+
+  /* Step 1: Custom Hero — Airy Hairline Editorial Row (Kills giant pink box!) */
   .cr-custom-hero {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    padding: 18px 22px; margin: 4px 0 18px;
-    border: 1.5px solid var(--c-red); border-left: 4px solid var(--c-red);
-    background: var(--c-red-bg); border-radius: 5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    padding: 20px 0 22px; margin: 0 0 8px;
+    border-bottom: 1px solid var(--c-line);
+    background: transparent;
   }
+  .cr-custom-hero-copy { max-width: 620px; }
   .cr-custom-hero h3 {
-    margin: 0 0 5px; font-size: 16.5px; letter-spacing: 0.14em; color: var(--c-ink);
+    margin: 0 0 8px; font-size: 17px; font-weight: 600; letter-spacing: 0.18em; color: var(--c-ink);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   }
-  .cr-custom-hero p {
-    margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--c-soft);
-  }
+  .cr-custom-hero p { margin: 0; font-size: 12.5px; line-height: 1.85; color: var(--c-soft); letter-spacing: 0.04em; }
+
+  /* Step 1: Official 12 Presets Fold — Transparent Hairline Drawer (Kills beige bar!) */
   .cr-official-fold {
-    margin: 4px 0 16px; border: 1px solid var(--c-gold-line);
-    border-radius: 5px; background: var(--c-surface); overflow: hidden;
+    margin: 0 0 18px; border: none; border-bottom: 1px solid var(--c-line);
+    background: transparent;
   }
   .cr-official-fold summary {
     cursor: pointer; list-style: none;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding: 14px 18px; background: var(--c-paper-2);
-    font-size: 14px; font-weight: 600; letter-spacing: 0.12em; color: var(--c-cel);
-    user-select: none; transition: background .18s;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 18px 0; background: transparent;
+    font-size: 14px; font-weight: 600; letter-spacing: 0.14em; color: var(--c-ink);
+    user-select: none; transition: color .18s;
   }
   .cr-official-fold summary::-webkit-details-marker { display: none; }
-  .cr-official-fold summary:hover { background: var(--c-cel-bg); }
-  .cr-official-fold-sub {
-    font-size: 11.5px; font-weight: 400; color: var(--c-mute); letter-spacing: 0.06em;
-  }
+  .cr-official-fold summary:hover { color: var(--c-cel); }
+  .cr-official-fold-sub { font-size: 12px; font-weight: 400; color: var(--c-mute); letter-spacing: 0.06em; }
   .cr-official-fold-arrow {
-    font-size: 12px; color: var(--c-cel); transition: transform .2s; display: inline-block; margin-right: 6px;
+    font-size: 11px; color: var(--c-gold); transition: transform .2s; display: inline-block; margin-right: 8px;
   }
   .cr-official-fold[open] .cr-official-fold-arrow { transform: rotate(90deg); }
-  .cr-official-fold-body {
-    padding: 16px 18px 8px; border-top: 1px solid var(--c-line);
+  .cr-official-fold-body { padding: 4px 0 22px; }
+  .cr-preset-filter { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .cr-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+  .cr-preset {
+    cursor: pointer; text-align: left; padding: 16px 18px;
+    border: 1px solid var(--c-line); border-radius: 2px;
+    background: transparent; color: var(--c-ink); font-family: var(--c-serif);
+    transition: border-color .18s, background .18s;
   }
-  .cr-preset-act {
-    margin-top: 10px; font-size: 12px; color: var(--c-red); font-weight: 600; letter-spacing: 0.12em;
+  .cr-preset:hover { border-color: var(--c-gold-line); background: var(--c-cel-bg); }
+  .cr-preset.sel { border-color: var(--c-red); background: var(--c-red-bg); }
+  .cr-preset h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; letter-spacing: 0.12em; }
+  .cr-preset p { margin: 0; font-size: 12.5px; line-height: 1.75; color: var(--c-soft); }
+  .cr-preset-meta {
+    display: inline-block; font-size: 10.5px; color: var(--c-cel);
+    letter-spacing: 0.14em; margin-bottom: 8px;
+    padding: 0 6px; line-height: 1.55; border: 1px solid var(--c-cel); border-radius: 2px;
   }
-  .cr-import-banner {
-    display: none; padding: 10px 14px; margin-bottom: 16px;
-    border-left: 2.5px solid var(--c-red); background: var(--c-red-bg);
-    font-size: 12.5px; color: var(--c-ink); line-height: 1.7;
+  .cr-preset-meta.ev { color: var(--c-red); border-color: var(--c-red); }
+  .cr-preset-act { margin-top: 10px; font-size: 12px; color: var(--c-red); font-weight: 600; letter-spacing: 0.14em; }
+
+  /* Editorial Note Bars (Replaces ALL chunky gray/red callout boxes — exact 岁录 DNA!) */
+  .cr-deduce-bar, .cr-ai-bar, .cr-import-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 13px 0; margin: 0 0 20px;
+    border: none; border-bottom: 1px solid var(--c-line);
+    background: transparent; border-radius: 0;
+    font-size: 12.5px; color: var(--c-soft); line-height: 1.85;
+  }
+  .cr-import-banner { display: none; border-bottom-color: var(--c-red); color: var(--c-ink); }
+  .cr-ai-bar { display: block; border-top: 1px solid var(--c-line); margin-top: 18px; }
+  .cr-deduce-bar strong, .cr-ai-bar strong { color: var(--c-ink); font-weight: 600; }
+  .cr-deduce-bar-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+
+  /* Form Fields (Ultra-clean Song ledger lines) */
+  .cr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; margin-bottom: 24px; }
+  .cr-field { display: flex; flex-direction: column; gap: 7px; }
+  .cr-field.full { grid-column: 1 / -1; }
+  .cr-lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cr-lbl-row label { font-size: 12px; color: var(--c-mute); letter-spacing: 0.14em; }
+  .cr-lbl-acts { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .cr-deduce-btn {
+    cursor: pointer; border: 1px solid var(--c-gold-line); background: transparent;
+    color: var(--c-cel); font-family: var(--c-serif); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.12em; padding: 2px 9px; border-radius: 2px; transition: all .18s;
+  }
+  .cr-deduce-btn:hover { border-color: var(--c-cel); background: var(--c-cel-bg); }
+  .cr-deduce-btn:disabled { opacity: 0.45; cursor: wait; }
+  .cr-clear-btn {
+    cursor: pointer; border: none; border-bottom: 1px solid transparent; background: transparent;
+    color: var(--c-mute); font-family: var(--c-serif); font-size: 11px;
+    letter-spacing: 0.1em; padding: 2px 4px; transition: all .18s;
+  }
+  .cr-clear-btn:hover { color: var(--c-red); border-bottom-color: var(--c-red); }
+  @keyframes crFlash {
+    0% { box-shadow: 0 2px 0 0 var(--c-gold); }
+    100% { box-shadow: none; }
+  }
+  .cr-flash { animation: crFlash 1.1s ease; }
+  .cr-input, .cr-select, .cr-textarea {
+    width: 100%; padding: 9px 2px 8px;
+    border: none; border-bottom: 1px solid var(--c-line);
+    background: transparent; color: var(--c-ink);
+    font-family: var(--c-serif); font-size: 14px; letter-spacing: 0.04em; outline: none;
+    transition: border-color .2s;
+  }
+  .cr-select option { background: var(--c-paper); color: var(--c-ink); }
+  .cr-input::placeholder, .cr-textarea::placeholder { color: var(--c-mute); opacity: .78; }
+  .cr-input:focus, .cr-select:focus, .cr-textarea:focus { border-bottom-color: var(--c-gold); }
+  .cr-input:disabled, .cr-textarea:disabled { opacity: 0.45; font-style: italic; }
+  .cr-textarea {
+    min-height: 92px; padding: 12px 14px; resize: vertical; line-height: 1.9;
+    border: 1px solid var(--c-line); border-radius: 2px;
+  }
+  .cr-textarea:focus { border-color: var(--c-gold-line); }
+
+  /* Province & Faction Selectors (Open gallery hairline tiles) */
+  .cr-prov-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+    margin-bottom: 18px;
+  }
+  .cr-prov-btn {
+    position: relative; cursor: pointer; padding: 10px 6px; text-align: center;
+    border: 1px solid var(--c-line); border-radius: 2px; background: transparent;
+    color: var(--c-soft); font-family: var(--c-serif); font-size: 13.5px;
+    letter-spacing: 0.2em; text-indent: 0.2em; transition: all .18s;
+  }
+  .cr-prov-btn:hover { border-color: var(--c-gold-line); color: var(--c-ink); }
+  .cr-prov-btn.sel {
+    border-color: var(--c-red); background: var(--c-red-bg); color: var(--c-red); font-weight: 600;
   }
 
-  /* Preview & Footer Bar */
-  .cr-ai-bar {
-    padding: 12px 16px; border-left: 2.5px solid var(--c-cel);
-    background: var(--c-cel-bg); font-size: 12.5px; color: var(--c-soft);
-    margin-bottom: 14px; line-height: 1.7;
+  .cr-poem-box {
+    margin: 6px 0 24px; padding: 4px 0 4px 16px;
+    border-left: 1.5px solid var(--c-gold-line); background: transparent;
+    color: var(--c-soft); font-family: var(--c-kai); font-size: 13.5px;
+    line-height: 1.9; letter-spacing: 0.12em;
   }
-  .cr-ai-bar strong { color: var(--c-ink); }
+  .cr-poem-box b {
+    font-family: var(--c-serif); color: var(--c-cel); font-weight: 600;
+    margin-right: 10px; letter-spacing: 0.18em; font-size: 11.5px;
+  }
+
+  .cr-fac-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-bottom: 24px; }
+  .cr-fac {
+    cursor: pointer; text-align: left; padding: 14px 16px;
+    border: 1px solid var(--c-line); border-radius: 2px;
+    background: transparent; color: var(--c-ink); font-family: var(--c-serif);
+    transition: border-color .18s, background .18s;
+  }
+  .cr-fac:hover { border-color: var(--c-gold-line); }
+  .cr-fac.sel { border-color: var(--c-cel); background: var(--c-cel-bg); }
+  .cr-fac-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+  .cr-fac-name { font-size: 14.5px; font-weight: 600; letter-spacing: 0.1em; }
+  .cr-fac.sel .cr-fac-name { color: var(--c-cel); }
+  .cr-fac-loc { font-size: 11px; color: var(--c-mute); letter-spacing: 0.06em; }
+  .cr-fac-desc { font-size: 12px; line-height: 1.7; color: var(--c-soft); margin: 0; }
+
+  /* Step 3: Realm Track (Kills giant dotted beige box & chunky solid teal pill!) */
+  .cr-realm-bar { display: flex; flex-direction: column; gap: 18px; margin-bottom: 18px; }
+  .cr-realm-group { display: flex; flex-direction: column; gap: 10px; }
+  .cr-realm-group.is-high {
+    padding: 14px 0 0; border: none; border-top: 1px dashed var(--c-gold-line);
+    background: transparent; border-radius: 0;
+  }
+  .cr-realm-glbl {
+    font-size: 11.5px; letter-spacing: 0.16em; color: var(--c-mute);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  }
+  .cr-realm-group.is-high .cr-realm-glbl { color: var(--c-gold); font-weight: 600; }
+  .cr-realm-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .cr-realm-grid.is-high { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cr-realm {
+    position: relative; cursor: pointer; padding: 12px 8px; text-align: center;
+    border: 1px solid var(--c-line); border-radius: 2px; background: transparent;
+    color: var(--c-ink); font-family: var(--c-serif); transition: all .18s;
+  }
+  .cr-realm:hover { border-color: var(--c-gold-line); }
+  .cr-realm b { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: 0.14em; }
+  .cr-realm span { display: block; font-size: 11px; color: var(--c-mute); margin-top: 4px; letter-spacing: 0.06em; }
+  .cr-realm.sel { border-color: var(--c-red); background: var(--c-red-bg); }
+  .cr-realm.sel b { color: var(--c-red); }
+
+  .cr-high-sec {
+    margin: 12px 0 24px; padding: 16px 0 4px;
+    border: none; border-top: 1px solid var(--c-gold-line);
+    background: transparent; border-radius: 0;
+  }
+  .cr-high-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: end; }
+
+  /* Open Hairline Pills (No chunky solid teal slabs!) */
+  .cr-pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: center; }
+  .cr-pill {
+    cursor: pointer; padding: 6px 14px; border: 1px solid var(--c-line); border-radius: 2px;
+    background: transparent; color: var(--c-soft); font-family: var(--c-serif);
+    font-size: 12.5px; letter-spacing: 0.1em; transition: all .16s;
+  }
+  .cr-pill:hover { border-color: var(--c-gold-line); color: var(--c-ink); }
+  .cr-pill.sel {
+    border-color: var(--c-cel); background: var(--c-cel-bg); color: var(--c-cel); font-weight: 600;
+  }
+
+  /* Step 3: Martial Arts Open Ledger Rows (Matching Image 4's 已习武学 — NO stacked boxed slabs!) */
+  .cr-art-list {
+    display: flex; flex-direction: column;
+    border-top: 1px solid var(--c-line); margin-bottom: 26px;
+  }
+  .cr-art-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 10px 14px 14px;
+    border: none; border-bottom: 1px solid var(--c-line); border-left: 2px solid transparent;
+    background: transparent; transition: all .18s;
+  }
+  .cr-art-row:hover { background: var(--c-cel-bg); }
+  .cr-art-row.sel { border-left-color: var(--c-cel); background: var(--c-cel-bg); }
+  .cr-art-main { flex: 1; cursor: pointer; }
+  .cr-art-name { font-size: 14.5px; font-weight: 600; letter-spacing: 0.1em; color: var(--c-ink); }
+  .cr-art-row.sel .cr-art-name { color: var(--c-cel); }
+  .cr-art-meta { font-size: 11.5px; color: var(--c-mute); margin-left: 10px; letter-spacing: 0.08em; }
+  .cr-art-desc { font-size: 12px; color: var(--c-soft); margin-top: 4px; line-height: 1.65; }
+  .cr-prof-toggle { display: inline-flex; gap: 6px; flex-shrink: 0; }
+  .cr-prof-btn {
+    cursor: pointer; border: 1px solid var(--c-line); border-radius: 2px; background: transparent;
+    color: var(--c-mute); font-family: var(--c-serif); font-size: 12px; letter-spacing: 0.1em;
+    padding: 3px 10px; transition: all .15s;
+  }
+  .cr-prof-btn:hover:not(:disabled) { border-color: var(--c-gold-line); color: var(--c-ink); }
+  .cr-prof-btn.on {
+    border-color: var(--c-red); background: var(--c-red-bg); color: var(--c-red); font-weight: 600;
+  }
+  .cr-prof-btn:disabled { opacity: 0.28; cursor: default; }
+
+  .cr-unopened-box {
+    padding: 14px 0; border: none; border-bottom: 1px solid var(--c-line); background: transparent;
+    color: var(--c-soft); font-size: 13px; line-height: 1.85; margin-bottom: 16px;
+  }
+  .cr-silver-hint { font-size: 11.5px; color: var(--c-cel); margin-top: 4px; letter-spacing: 0.08em; }
+
+  /* Step 4: Preview & Footer Bar */
   .cr-preview-box {
-    margin: 12px 0 18px; border: 1px solid var(--c-line); background: var(--c-paper-2);
+    margin: 8px 0 18px; border: none; border-bottom: 1px solid var(--c-line); background: transparent;
   }
   .cr-preview-box summary {
-    cursor: pointer; padding: 9px 14px; font-size: 12.5px;
-    color: var(--c-cel); letter-spacing: 0.1em; user-select: none;
+    cursor: pointer; padding: 12px 0; font-size: 12.5px;
+    color: var(--c-cel); letter-spacing: 0.14em; user-select: none; list-style: none;
   }
+  .cr-preview-box summary::-webkit-details-marker { display: none; }
   .cr-preview-pre {
-    margin: 0; padding: 12px 14px; border-top: 1px solid var(--c-line);
-    font-family: var(--c-serif); font-size: 12.5px; line-height: 1.8;
+    margin: 0 0 14px; padding: 14px 16px; border-left: 1.5px solid var(--c-gold-line);
+    background: var(--c-cel-bg);
+    font-family: var(--c-serif); font-size: 12px; line-height: 1.85;
     color: var(--c-soft); white-space: pre-wrap;
   }
 
   .cr-foot {
-    margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--c-line);
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--c-line);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   }
   .cr-btn {
-    cursor: pointer; padding: 9px 20px; border: 1px solid var(--c-gold-line);
-    background: var(--c-surface); color: var(--c-ink); font-family: var(--c-serif);
-    font-size: 13.5px; letter-spacing: 0.14em; transition: all .2s;
+    cursor: pointer; padding: 8px 20px; border: 1px solid var(--c-gold-line); border-radius: 2px;
+    background: transparent; color: var(--c-ink); font-family: var(--c-serif);
+    font-size: 13px; letter-spacing: 0.16em; transition: all .18s;
   }
   .cr-btn:hover { border-color: var(--c-cel); color: var(--c-cel); }
+  .cr-btn-cel { border-color: var(--c-cel); color: var(--c-cel); background: var(--c-cel-bg); }
+  .cr-btn-cel:hover { background: var(--c-cel); color: #faf6ee; }
+  .cr-btn:disabled { opacity: 0.45; cursor: wait; }
+
+  /* 3A Carved Vermilion Seal Primary CTA (Exact Image 5 流年匣 signature button!) */
   .cr-btn-pri {
-    border-color: var(--c-red); background: var(--c-red); color: #faf5ea;
-    padding: 10px 26px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 12px;
+    padding: 7px 20px 7px 9px; border: 1px solid rgba(169, 50, 44, 0.72); border-radius: 2px;
+    background: var(--c-red-bg); color: var(--c-ink); font-family: var(--c-serif);
+    transition: all .2s ease;
   }
-  .cr-btn-pri:hover { background: #8e2822; color: #fff; }
-  .cr-status {
-    margin-top: 12px; font-size: 12.5px; color: var(--c-cel);
-    line-height: 1.7; display: none;
+  [data-theme="dark"] .cr-btn-pri {
+    background: linear-gradient(135deg, rgba(169,50,44,.26) 0%, rgba(22,12,12,.86) 100%);
+    color: #f6e9d5;
   }
+  .cr-btn-pri:hover { border-color: var(--c-red); box-shadow: 0 0 18px rgba(169, 50, 44, 0.24); transform: translateY(-1px); }
+  .cr-seal-stamp {
+    display: inline-grid; grid-template-columns: 1fr 1fr; place-items: center;
+    width: 32px; height: 32px; border: 1.2px solid var(--c-red); border-radius: 2px;
+    color: var(--c-red); font-size: 10px; line-height: 1.02; font-weight: 700; flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(169, 50, 44, 0.18);
+  }
+  .cr-seal-label { display: flex; flex-direction: column; text-align: left; gap: 1px; }
+  .cr-seal-label strong { font-size: 13.5px; letter-spacing: 0.18em; font-weight: 600; }
+  .cr-seal-label span { font-size: 10.5px; letter-spacing: 0.1em; color: var(--c-gold); }
+
+  .cr-status { margin-top: 12px; font-size: 12.5px; color: var(--c-cel); line-height: 1.75; display: none; }
 
   /* Discreet Guide Drawer */
-  .cr-guide {
-    margin-top: 16px; border-top: 1px dashed var(--c-line); padding-top: 12px;
-  }
+  .cr-guide { margin-top: 10px; padding-top: 4px; }
   .cr-guide summary {
     cursor: pointer; font-size: 12px; color: var(--c-mute);
-    letter-spacing: 0.14em; list-style: none;
+    letter-spacing: 0.16em; list-style: none; padding: 8px 0;
   }
   .cr-guide summary::-webkit-details-marker { display: none; }
   .cr-guide-body {
-    margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px; font-size: 12px; line-height: 1.75; color: var(--c-soft);
+    margin-top: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px; font-size: 12px; line-height: 1.8; color: var(--c-soft);
   }
   .cr-guide-item { border-left: 1.5px solid var(--c-gold-line); padding-left: 12px; }
-  .cr-guide-item b { display: block; color: var(--c-ink); margin-bottom: 3px; letter-spacing: 0.08em; }
+  .cr-guide-item b { display: block; color: var(--c-ink); margin-bottom: 3px; letter-spacing: 0.1em; }
 
-  @media (max-width: 700px) {
-    .cr-head { padding: 20px; }
-    .cr-body { padding: 18px 18px 24px; }
-    .cr-duel, .cr-pov-row, .cr-preset-grid, .cr-grid-2, .cr-fac-grid, .cr-guide-body { grid-template-columns: 1fr; }
-    .cr-prov-grid, .cr-realm-bar { grid-template-columns: repeat(3, 1fr); }
-  }
-
-  /* Header Tools & 10-Slot Opening Archive Modal */
-  .cr-head-tools {
-    position: relative; z-index: 2;
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  }
-  .cr-arch-btn {
-    cursor: pointer; border: 1px solid rgba(47, 94, 98, 0.55);
-    background: var(--c-surface); color: var(--c-cel);
-    font-family: var(--c-serif); font-size: 11.5px; font-weight: 600;
-    letter-spacing: 0.12em; padding: 5px 12px; border-radius: 999px;
-    transition: all .18s;
-  }
-  .cr-arch-btn:hover { background: var(--c-cel); color: #faf6ee; border-color: var(--c-cel); }
+  /* 10-Slot Opening Archive Drawer (Hairline Song aesthetic) */
   .cr-arch-back {
-    display: none;
-    border-bottom: 1.5px solid var(--c-gold-line);
-    background: var(--c-paper);
+    display: none; border-bottom: 1px solid var(--c-gold-line); background: var(--c-paper);
   }
   .cr-arch-back.open { display: block; animation: crIn .2s ease; }
-  .cr-arch-dlg {
-    width: 100%;
-    background: var(--c-paper);
-    display: flex; flex-direction: column;
-    color: var(--c-ink);
-  }
+  .cr-arch-dlg { width: 100%; background: var(--c-paper); display: flex; flex-direction: column; color: var(--c-ink); }
   .cr-arch-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding: 14px 24px; background: var(--c-paper-2); border-bottom: 1px solid var(--c-line);
+    padding: 16px 40px; border-bottom: 1px solid var(--c-line);
   }
-  .cr-arch-head h3 { margin: 0; font-size: 16px; letter-spacing: 0.16em; }
-  .cr-arch-meta { font-size: 11.5px; color: var(--c-mute); margin-top: 2px; }
+  .cr-arch-head h3 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: 0.2em; }
+  .cr-arch-meta { font-size: 11.5px; color: var(--c-mute); margin-top: 3px; letter-spacing: 0.08em; }
   .cr-arch-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    padding: 10px 24px; border-bottom: 1px dashed var(--c-line); background: var(--c-cel-bg);
+    padding: 10px 40px; border-bottom: 1px solid var(--c-line);
     font-size: 12px; color: var(--c-soft);
   }
-  .cr-arch-body {
-    max-height: 460px; overflow-y: auto; padding: 14px 24px 18px;
-    display: grid; gap: 9px;
-  }
+  .cr-arch-body { max-height: 440px; overflow-y: auto; padding: 14px 40px 20px; display: flex; flex-direction: column; }
   .cr-slot {
-    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center;
-    padding: 11px 14px; border: 1px solid var(--c-line); border-radius: 6px;
-    background: var(--c-surface); transition: border-color .16s;
+    display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 14px; align-items: center;
+    padding: 12px 8px; border-bottom: 1px solid var(--c-line); background: transparent;
   }
-  .cr-slot.has { border-left: 3px solid var(--c-cel); }
-  .cr-slot.cur { border-color: var(--c-red); border-left: 3px solid var(--c-red); background: var(--c-red-bg); }
+  .cr-slot.cur { border-left: 2px solid var(--c-red); padding-left: 12px; }
   .cr-slot-idx {
-    width: 44px; height: 44px; border-radius: 5px;
+    width: 38px; height: 38px; border-radius: 2px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 16px; font-weight: 700; letter-spacing: 0.08em;
-    border: 1px solid var(--c-gold-line); background: var(--c-paper-2); color: var(--c-cel);
+    font-size: 14px; font-weight: 600; letter-spacing: 0.08em;
+    border: 1px solid var(--c-gold-line); color: var(--c-cel);
   }
-  .cr-slot.cur .cr-slot-idx { background: var(--c-red); color: #faf6ee; border-color: var(--c-red); }
+  .cr-slot.cur .cr-slot-idx { border-color: var(--c-red); color: var(--c-red); background: var(--c-red-bg); }
   .cr-slot-main { min-width: 0; }
-  .cr-slot-title { font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--c-ink); }
-  .cr-slot-sub { font-size: 11.5px; color: var(--c-soft); margin-top: 3px; line-height: 1.5; }
+  .cr-slot-title { font-size: 14px; font-weight: 600; letter-spacing: 0.1em; color: var(--c-ink); }
+  .cr-slot-sub { font-size: 11.5px; color: var(--c-soft); margin-top: 3px; line-height: 1.55; }
   .cr-slot-time { font-size: 11px; color: var(--c-mute); margin-top: 2px; }
   .cr-slot-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .cr-slot-btn {
-    cursor: pointer; border: 1px solid var(--c-line); background: var(--c-paper);
-    color: var(--c-ink); font-family: var(--c-serif); font-size: 11.5px;
-    padding: 4px 10px; border-radius: 4px; letter-spacing: 0.06em; transition: all .15s;
+    cursor: pointer; border: 1px solid var(--c-line); background: transparent;
+    color: var(--c-soft); font-family: var(--c-serif); font-size: 11.5px;
+    padding: 4px 10px; border-radius: 2px; letter-spacing: 0.08em; transition: all .15s;
   }
   .cr-slot-btn:hover { border-color: var(--c-cel); color: var(--c-cel); }
-  .cr-slot-btn.pri { background: var(--c-cel); border-color: var(--c-cel); color: #faf6ee; }
-  .cr-slot-btn.pri:hover { background: #244b4f; }
+  .cr-slot-btn.pri { border-color: var(--c-cel); color: var(--c-cel); background: var(--c-cel-bg); }
+  .cr-slot-btn.pri:hover { background: var(--c-cel); color: #faf6ee; }
   .cr-slot-btn.del:hover { border-color: var(--c-red); color: var(--c-red); }
-  .cr-arch-io {
-    display: none; padding: 10px 20px 14px; border-top: 1px solid var(--c-line);
-    background: var(--c-paper-2);
-  }
+  .cr-arch-io { display: none; padding: 12px 40px 18px; border-top: 1px solid var(--c-line); }
   .cr-arch-io.open { display: block; }
   .cr-arch-io textarea {
     width: 100%; min-height: 76px; padding: 8px 10px; font-family: monospace; font-size: 11.5px;
-    border: 1px solid var(--c-line); background: var(--c-paper); color: var(--c-ink);
+    border: 1px solid var(--c-line); background: transparent; color: var(--c-ink);
   }
-  @media (max-width: 640px) {
-    .cr-slot { grid-template-columns: 36px minmax(0, 1fr); }
-    .cr-slot-idx { width: 36px; height: 36px; font-size: 14px; }
+
+  @media (max-width: 700px) {
+    .cr-head { min-height: 152px; padding: 22px 20px 20px; flex-direction: column; align-items: flex-start; }
+    .cr-head-tools { align-self: flex-end; }
+    .cr-nav { padding: 0 20px; gap: 18px; }
+    .cr-body { padding: 20px 20px 26px; }
+    .cr-arch-head, .cr-arch-bar, .cr-arch-body, .cr-arch-io { padding-left: 20px; padding-right: 20px; }
+    .cr-pov-row, .cr-preset-grid, .cr-grid-2, .cr-fac-grid, .cr-guide-body, .cr-high-row { grid-template-columns: 1fr; }
+    .cr-pov-btn { border-left: none; border-top: 1px solid var(--c-line); padding: 14px 4px; }
+    .cr-pov-btn:first-child { border-top: none; }
+    .cr-prov-grid, .cr-realm-grid { grid-template-columns: repeat(3, 1fr); }
+    .cr-sealed-inner { max-width: 100%; padding: 22px 20px 16px; }
+    .cr-sealed-foot { padding: 10px 20px 14px; }
+    .cr-slot { grid-template-columns: 34px minmax(0, 1fr); }
+    .cr-slot-idx { width: 34px; height: 34px; font-size: 13px; }
     .cr-slot-acts { grid-column: 1 / -1; justify-content: flex-start; }
   }
 </style>
@@ -613,7 +667,8 @@
 <body>
 <div class="cr-wrap" id="ccRoot" data-theme="light">
   <section class="cr-sealed" id="crSealedView" aria-label="入世卷已封卷">
-    <img class="cr-sealed-art" src="__ART_SEALED_SCROLL__" alt="入世卷封缄">
+    <img class="cr-art-light" src="__ART_CREATOR_BANNER__" alt="入世卷封缄">
+    <img class="cr-art-dark" src="__ART_CREATOR_BANNER_DARK__" alt="入世卷封缄">
     <div class="cr-sealed-veil"></div>
     <div class="cr-sealed-inner">
       <div class="cr-sealed-top">
@@ -630,7 +685,8 @@
     </div>
   </section>
   <header class="cr-head">
-    <img src="__ART_CREATOR_BANNER__" alt="入世卷">
+    <img class="cr-art-light" src="__ART_CREATOR_BANNER__" alt="入世卷">
+    <img class="cr-art-dark" src="__ART_CREATOR_BANNER_DARK__" alt="入世卷">
     <div class="cr-head-veil"></div>
     <div class="cr-head-copy">
       <div class="cr-kicker">大景 · 元狩二年</div>
@@ -638,8 +694,8 @@
       <p>自定身世、州府、门派武学与开场；留白之处，尽可交由天道推演并写入岁录。</p>
     </div>
     <div class="cr-head-tools">
-      <button class="cr-arch-btn" id="btnOpenArchive" type="button">✦ 档案库 (0/10)</button>
-      <button class="cr-theme" id="ccThemeBtn" type="button">夜墨</button>
+      <button class="cr-arch-btn" id="btnOpenArchive" type="button">档案库 (0/10)</button>
+      <button class="cr-theme" id="ccThemeBtn" type="button">素宣</button>
     </div>
   </header>
 
@@ -686,35 +742,37 @@
   <div class="cr-body">
     <!-- Step 1: Narrative POV + Official Presets (Editable Import) vs Blank Custom -->
     <section class="cr-sec active" data-sec="1">
-      <h2 class="cr-h">开场白人称 <span class="cr-sub">仅用于本卷开场白模板与首幕生成；后续正文人称交由预设负责</span></h2>
+      <h2 class="cr-h">开场白人称</h2>
       <div class="cr-pov-row" id="povRow">
         <button class="cr-pov-btn sel" data-pov="second" type="button">
           <b>第二人称 ·「你」</b>
-          <span>开场白以「你」入镜，代入感强</span>
         </button>
         <button class="cr-pov-btn" data-pov="first" type="button">
           <b>第一人称 ·「我」</b>
-          <span>开场白以「我」自述，贴近心境</span>
         </button>
         <button class="cr-pov-btn" data-pov="third" type="button">
           <b>第三人称 ·「他 / 她」</b>
-          <span>开场白以章回笔法客观起幕</span>
         </button>
       </div>
 
-      <h2 class="cr-h">自定身世入局 <span class="cr-sub">自由挑选十二州、44 势力、261 门武学，支持实时「✦ 天道推演」并二次修改</span></h2>
+      <h2 class="cr-h">自定身世入局</h2>
       <div class="cr-custom-hero">
-        <div>
-          <h3>从零自行造册 · 亲书大景身世</h3>
-          <p>不套用固定模板，由你亲自定下名姓、州府、门派势力、修为招式与开场白；任意留白栏位皆可点「✦ 天道推演」现推后再逐字微调。</p>
+        <div class="cr-custom-hero-copy">
+          <h3><span class="cr-chop red">自由造册</span>从零亲书大景身世</h3>
         </div>
-        <button class="cr-btn cr-btn-pri" id="btnStartBlank" type="button">从零自行造册 →</button>
+        <button class="cr-btn-pri" id="btnStartBlank" type="button">
+          <span class="cr-seal-stamp"><b>自</b><b>行</b><b>造</b><b>册</b></span>
+          <span class="cr-seal-label">
+            <strong>从零自行造册</strong>
+            <span>十二州门派自由起手</span>
+          </span>
+        </button>
       </div>
 
       <details class="cr-official-fold" id="officialFold">
         <summary>
-          <span><span class="cr-official-fold-arrow">▸</span>十二州官方身世与事件开局（共 12 套精选模板）</span>
-          <span class="cr-official-fold-sub" id="officialFoldBadge">点击展开浏览 · 套用后第 2～4 卷仍可任意修改</span>
+          <span style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;"><span class="cr-official-fold-arrow">▸</span><span class="cr-chop">官定开局</span>十二州身世与事件开局（12 套精选）</span>
+          <span class="cr-official-fold-sub" id="officialFoldBadge">点击展开浏览 · 套用后仍可任意修改</span>
         </summary>
         <div class="cr-official-fold-body">
           <div class="cr-preset-filter" id="presetFilter"></div>
@@ -723,12 +781,12 @@
       </details>
 
       <details class="cr-guide">
-        <summary>▸ 展开卷末须知（十三境、领悟度与配套预设说明）</summary>
+        <summary>▸ 展开卷末须知（武道十三境、经脉树与配套预设说明）</summary>
         <div class="cr-guide-body">
-          <div class="cr-guide-item"><b>武道十三境</b>未开脉外，一生至天楼均分初入、稳固、圆满三小阶；圆满且集齐三项硬锁方可破入下一大境。差二境压制，差三境天堑。</div>
-          <div class="cr-guide-item"><b>招式五重领悟度与悟机</b>拙 / 灵 / 意 / 心 / 道，五重悟境依悟性而定，低境奇才亦可凭悟性以精克拙。攒够 3 / 8 / 15 / 30 份悟机即可在流年匣「研武」直接落印破招或自创独门武学。</div>
-          <div class="cr-guide-item"><b>单线互斥与真实生死</b>同时仅激活一条手写剧情线，亡者永不现世复活；所有银两均以「文」实算（1两=1000文）。</div>
-          <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v1.0.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣）。</div>
+          <div class="cr-guide-item"><b>武道十三境与经脉树</b>一至八生遵循满溢分生，每境脉数翻倍；小阶不设琐碎打卡任务，三破四、五破六、六破七与八叩玄四大分水岭方设破关硬坎，大机缘特许连破但须压实新枝虚浮。</div>
+          <div class="cr-guide-item"><b>招式五重领悟度与悟机</b>拙 / 灵 / 意 / 心 / 道，五重悟境依悟性而定，低境奇才亦可凭悟性以精克拙。在流年匣可耗悟机落印破招、自创武学，高境更可逆推自创运劲法门与开山证就独门《玄经》。</div>
+          <div class="cr-guide-item"><b>单线互斥与真实生死</b>同时仅激活一条手写剧情线，岁录可随时暂搁或开关自动起线；亡者永不现世复活；所有银两均以「文」实算（1两=1000文）。</div>
+          <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v1.1.6.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣 / 岁录风物志）。</div>
         </div>
       </details>
     </section>
@@ -737,10 +795,10 @@
     <section class="cr-sec" data-sec="2">
       <div class="cr-import-banner" id="importBanner"></div>
       <div class="cr-deduce-bar">
-        <span><strong>天道推演</strong>：可随时点单栏「✦ 天道推演」或一键补全当前卷留白，推演结果将<strong>直接填入框中供你自由修改</strong>。</span>
+        <span><span class="cr-chop" style="margin-right:10px;">天道推演</span>可点单栏推演或一键补全本卷留白，结果直接填入框中供你自由修改。</span>
         <div class="cr-deduce-bar-acts">
-          <button class="cr-deduce-btn" type="button" data-deduce-batch="step2">✦ 推演本卷留白</button>
-          <button class="cr-clear-btn" type="button" data-deduce-local="step2">⚡ 本地瞬息拟稿</button>
+          <button class="cr-deduce-btn" type="button" data-deduce-batch="step2">推演本卷留白</button>
+          <button class="cr-clear-btn" type="button" data-deduce-local="step2">瞬息拟稿</button>
         </div>
       </div>
       <h2 class="cr-h">名姓与形貌</h2>
@@ -821,10 +879,41 @@
 
     <!-- Step 3: Realm + Faction Arts + Comprehension + Gear -->
     <section class="cr-sec" data-sec="3">
-      <h2 class="cr-h">起手修为 <span class="cr-sub">自选至多五生，皆循十三境实修底盘（未开脉者暂不可习门派武学）</span></h2>
+      <h2 class="cr-h">起手修为</h2>
       <div class="cr-realm-bar" id="realmBar"></div>
+      <div class="cr-pill-row" id="realmStageBar" style="margin-top:10px;margin-bottom:4px;"></div>
 
-      <h2 class="cr-h" id="artsHeading">势力可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局领悟度自定「拙」或「灵」</span></h2>
+      <div id="yunjinSec" class="cr-high-sec" style="display:none;">
+        <h2 class="cr-h" style="margin-bottom:10px;">运劲法门</h2>
+        <div class="cr-high-row">
+          <div class="cr-field">
+            <div class="cr-lbl-row"><label>所修法门</label></div>
+            <select class="cr-select" id="fYunjinSel"></select>
+            <input class="cr-input" id="fYunjinCustom" style="display:none;margin-top:6px;" maxlength="20" placeholder="请输入自拟或师门另授运劲法门名（如：松风回雪劲）">
+            <div class="cr-silver-hint" id="yunjinTraitHint"></div>
+          </div>
+          <div class="cr-field">
+            <div class="cr-lbl-row"><label>运劲领悟度</label></div>
+            <div class="cr-prof-toggle" id="fYunjinProf"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="zhenyiSec" class="cr-high-sec" style="display:none;border-left-color:var(--c-red);">
+        <h2 class="cr-h" style="margin-bottom:10px;">武道真意</h2>
+        <div class="cr-field">
+          <div class="cr-lbl-row">
+            <label>真意名号</label>
+            <span class="cr-lbl-acts">
+              <button class="cr-deduce-btn" id="deduceZhenyiBtn" type="button" data-deduce="zhenyi">天道推演</button>
+              <button class="cr-clear-btn" id="btnClearZhenyi" type="button" data-clear="fZhenyi">清空</button>
+            </span>
+          </div>
+          <input class="cr-input" id="fZhenyi" maxlength="24" placeholder="例：孤鸿寒江意">
+        </div>
+      </div>
+
+      <h2 class="cr-h" id="artsHeading">势力可习武学 <span class="cr-sub">任选 1 至 3 门</span></h2>
       <div class="cr-art-list" id="artList"></div>
 
       <h2 class="cr-h">盘缠、随身兵刃与江湖营生</h2>
@@ -833,25 +922,25 @@
           <div class="cr-lbl-row">
             <label>起手银两（单位：两，1 两 = 1000 文）</label>
             <span class="cr-lbl-acts">
-              <button class="cr-deduce-btn" id="deduceSilverBtn" type="button" data-deduce="silver">✦ 天道推演</button>
+              <button class="cr-deduce-btn" id="deduceSilverBtn" type="button" data-deduce="silver">天道推演</button>
               <button class="cr-clear-btn" type="button" data-clear="fSilver">清空</button>
             </span>
           </div>
-          <input class="cr-input" id="fSilver" type="number" min="0" max="10000" step="0.1" value="5" placeholder="自由填写两数，如 2.5 或 10（留空则由首幕定数）">
+          <input class="cr-input" id="fSilver" type="number" min="0" max="10000" step="0.1" value="5" placeholder="自由填写两数，如 2.5 或 10">
           <div class="cr-silver-hint" id="silverHint">折合岁录：5000 文（5 两银）</div>
         </div>
         <div class="cr-field">
           <div class="cr-lbl-row">
             <label>随身兵刃</label>
             <span class="cr-lbl-acts">
-              <button class="cr-deduce-btn" id="deduceWeaponBtn" type="button" data-deduce="weapon">✦ 天道推演</button>
+              <button class="cr-deduce-btn" id="deduceWeaponBtn" type="button" data-deduce="weapon">天道推演</button>
               <button class="cr-clear-btn" type="button" data-clear="fWeapon">清空</button>
             </span>
           </div>
-          <input class="cr-input" id="fWeapon" placeholder="如：青钢长剑、雁翎刀、竹骨折扇、乌木杖，或填「无」（点推演可依所选武学即刻配发）">
+          <input class="cr-input" id="fWeapon" placeholder="如：青钢长剑、雁翎刀、竹骨折扇、乌木杖，或填「无」">
         </div>
         <div class="cr-field full">
-          <div class="cr-lbl-row"><label>起手营生（选填，初入行口碑）</label></div>
+          <div class="cr-lbl-row"><label>起手营生</label></div>
           <div class="cr-pill-row" id="livRow" style="margin-bottom:0;"></div>
         </div>
       </div>
@@ -860,38 +949,44 @@
     <!-- Step 4: Opening Scenario + TianDao summary + Launch -->
     <section class="cr-sec" data-sec="4">
       <div class="cr-deduce-bar" id="deduceEngineBar">
-        <span id="deduceEngineNote"><strong>✦ 天道推演</strong>：点击下方按钮可直接推演所有留白项或第一幕开场白，结果将<strong>直接填入输入框，你可以任意修改后再封卷</strong>。</span>
+        <span id="deduceEngineNote"><span class="cr-chop" style="margin-right:10px;">天道推演</span></span>
         <div class="cr-deduce-bar-acts">
-          <button class="cr-deduce-btn" id="btnDeduceAllTop" type="button" data-deduce-batch="all">✦ 一键推演全部留白</button>
-          <button class="cr-clear-btn" id="btnDeduceLocalTop" type="button" data-deduce-local="all">⚡ 本地瞬息拟稿</button>
+          <button class="cr-deduce-btn" id="btnDeduceAllTop" type="button" data-deduce-batch="all">一键推演全部留白</button>
+          <button class="cr-clear-btn" id="btnDeduceLocalTop" type="button" data-deduce-local="all">瞬息拟稿</button>
         </div>
       </div>
-      <h2 class="cr-h">开局情景 <span class="cr-sub">可亲笔写下一段完整开场（建议 600 字以上），也可点右上「✦ 天道推演开场」先生成再修改</span></h2>
+      <h2 class="cr-h">开局情景</h2>
       <div class="cr-field full" style="margin-bottom:14px;">
         <div class="cr-lbl-row">
-          <label>第一幕完整开场白</label>
+          <label>第一幕开场白</label>
           <span class="cr-lbl-acts">
-            <button class="cr-deduce-btn" id="deduceSceneBtn" type="button" data-deduce="scene">✦ 天道推演开场</button>
-            <button class="cr-clear-btn" type="button" data-deduce-local="scene">⚡ 本地拟稿</button>
+            <button class="cr-deduce-btn" id="deduceSceneBtn" type="button" data-deduce="scene">天道推演开场</button>
+            <button class="cr-clear-btn" type="button" data-deduce-local="scene">本地拟稿</button>
             <button class="cr-clear-btn" type="button" data-clear="fScene">清空留待首幕</button>
           </span>
         </div>
-        <textarea class="cr-textarea" id="fScene" style="min-height:190px;" placeholder="可直接写一段完整开场白，或点击右上「✦ 天道推演开场」实时生成一段草稿填在这里供你随意增删修改；若留空不填，落印后将由首幕 AI 依你所选州府、势力与身世临场起幕。"></textarea>
+        <textarea class="cr-textarea" id="fScene" style="min-height:190px;" placeholder="可直接写一段开场白，或点击右上「天道推演开场」结合本州人物与风声现推。"></textarea>
       </div>
 
       <div class="cr-ai-bar" id="aiCountBar"></div>
       <details class="cr-preview-box">
-        <summary>▸ 看看会送出的入世启程令（变量与开场预览）</summary>
+        <summary>▸ 展开入世启程令预览（变量与开场核对）</summary>
         <pre class="cr-preview-pre" id="promptPreview"></pre>
       </details>
     </section>
 
     <div class="cr-foot">
       <button class="cr-btn" id="btnPrev" type="button">上一卷</button>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="cr-btn cr-btn-cel" id="btnDeduceFoot" type="button" style="display:none;">✦ 天道推演留白</button>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button class="cr-btn cr-btn-cel" id="btnDeduceFoot" type="button" style="display:none;">天道推演留白</button>
         <button class="cr-btn" id="btnNext" type="button">下一卷</button>
-        <button class="cr-btn cr-btn-pri" id="btnLaunch" type="button">落印 · 展卷启程</button>
+        <button class="cr-btn-pri" id="btnLaunch" type="button">
+          <span class="cr-seal-stamp"><b>落</b><b>印</b><b>启</b><b>程</b></span>
+          <span class="cr-seal-label">
+            <strong>落印 · 展卷启程</strong>
+            <span>写入大景岁录并开启第一幕</span>
+          </span>
+        </button>
       </div>
     </div>
     <div class="cr-status" id="crStatus"></div>
@@ -961,6 +1056,8 @@
         return {};
       }
       const WORLD_FACTIONS = __DATA_FACTIONS_JSON__;
+      const PUBLIC_YUNJIN = __DATA_PUBLIC_YUNJIN_JSON__;
+      const DEDUCE_WORLD = __DATA_DEDUCE_WORLD_JSON__;
   const PROVINCES = ['襄州','汴京','江南','杭州','东越','九华','荆州','巴蜀','云滇','秦川','燕云','徐海'];
   const PROV_STARTER_LOC = {
     '襄州': '襄阳府·玉华集', '汴京': '开封府·相国寺外瓦市', '江南': '姑苏府·平江坊',
@@ -988,8 +1085,22 @@
     { n: 2, name: '二生', sub: '两脉贯气' },
     { n: 3, name: '三生', sub: '正式弟子' },
     { n: 4, name: '四生', sub: '中坚好手' },
-    { n: 5, name: '五生', sub: '地方强人' }
+    { n: 5, name: '五生', sub: '地方强人' },
+    { n: 6, name: '六生', sub: '名宿堂主' },
+    { n: 7, name: '七生', sub: '运劲真意' },
+    { n: 8, name: '八生', sub: '百廿八脉' }
   ];
+  const REALM_STAGES = [
+    { key: '初入', sub: '初破此境 · 脉络初开' },
+    { key: '稳固', sub: '真气浑熟 · 根基扎实' },
+    { key: '圆满', sub: '已触境壁 · 齐三条件可破下境' }
+  ];
+  function formatRealmLabel(realmNum, stage) {
+    const r = REALMS[Number(realmNum) || 0] || REALMS[0];
+    if (!r || r.n === 0) return '未开脉';
+    const sg = (stage && stage !== '无') ? stage : '初入';
+    return `${r.name}·${sg}`;
+  }
   const SANXIU_ARTS = [
     { name: '起手长剑十三式', lineage: '馆传', kind: '剑', desc: '江湖武馆最正统的剑架，攻守平稳扎实。' },
     { name: '官道朴刀六合势', lineage: '馆传', kind: '刀', desc: '镖师与行商护卫常用刀法，势沉力稳。' },
@@ -1004,33 +1115,35 @@
     {
       id: 'cining_li_branch',
       title: '慈宁青阶 · 河洛微枝',
-      tag: '汴京 · 河洛李氏 · 二生',
-      desc: '河洛李氏偏房歌姬所出的微末庶子，自幼在老宅外院伺候主家；太后省亲还乡时恰被珠帘后多瞧了两眼，一纸懿旨以「乞养照料」之名拎进了深似海的汴京慈宁宫。',
+      tag: '汴京 · 河洛李氏 · 二生·初入',
+      desc: '河洛李氏偏房歌姬所出的微末庶出，自幼在老宅外院伺候主家；太后省亲还乡时恰被珠帘后多瞧了两眼，一纸懿旨以“乞养照料”之名拎进了深似海的汴京慈宁宫。',
       prov: '汴京',
       loc: '开封皇城 · 慈宁宫西偏院',
       locFaction: '大景皇室',
       faction: '河洛李氏',
       role: '李氏旁支庶出 · 慈宁宫乞养近侍',
-      bgTpl: '生母原是河洛李氏某房偏支早逝的一名歌姬，连族谱正页都未曾落墨。自记事起，{P}便在河洛老宅外院半仆半主地讨生活，替嫡脉子弟跑腿研墨、端茶递水，平日里只靠趴在演武场墙根外偷瞧，勉强拼凑出半套最浅的《碧落游云步》，凭着一口不肯认命的闷气才冲开了两脉。元狩二年早春，崇宁太后李持盈凤驾省亲还乡，满院李氏嫡脉争相在廊下显摆枪棒与诗文，唯独{P}垂首候在石阶暗影里替人换冷茶，反叫珠帘后的太后多瞧了两眼。回銮前夕，一道轻描淡写的懿旨落进国舅府——不封爵、不赐官，只以「深宫缺个合眼缘的本家晚辈照料起居、留作乞养读书」的名义，将{P}从偏院杂役堆里一纸拎进了高墙深似海的汴京皇城。',
+      bgTpl: '生母原是河洛李氏某房偏支早逝的一名歌姬，连族谱正页都未曾落墨。自记事起，{P}便在河洛老宅外院半仆半主地讨生活，替嫡脉子弟跑腿研墨、端茶递水，平日里靠扒在演武场墙根外偷瞧，勉强拼凑出半套最浅的《碧落游云步》，暗地熬开了两脉。元狩二年早春，崇宁太后李持盈凤驾省亲还乡，满院李氏嫡脉争相在廊下显摆枪棒与诗文，唯独{P}候在石阶暗影里替人换冷茶，反叫珠帘后的太后多瞧了两眼。回銮前夕，一道懿旨落进国舅府，不封爵、不赐官，只以“深宫缺个合眼缘的本家晚辈照料起居、留作乞养读书”的名义，将{P}从偏院杂役堆里一纸拎进了汴京皇城。',
       realm: 2,
+      realmStage: '初入',
       silverLiang: '1.5',
       weapon: '无',
       livelihood: '暂不涉足',
       arts: [{ name: '碧落游云步', lineage: '山传', kind: '身法', prof: '拙' }],
-      sceneTpl: '元狩二年三月初一，暮色才刚漫过汴京皇城重重琉璃瓦脊，风里还裹着早春未散的料峭寒意。\n\n{P}提着一只半旧的青布包袱，跟在领路内侍身后，一步步走过长得仿佛没有尽头的夹道红墙。鞋底踩在青砖上发出的轻响被高墙吸得干干净净，唯有檐角铜铃在晚风里偶尔颤出一声冷清清的余音。直到绕过两道垂花月洞门，领路的老内侍才在一处僻静偏院前停下脚步，推开漆色微暗的木门。\n\n院里栽着两株尚未吐绿的老青桐，三间砖瓦耳房虽不及主殿金碧辉煌，窗纸却糊得雪白崭新，案上摆着一只素青瓷茶壶、两套刚裁好还带着浆洗气息的细棉常服，铜炭盆里烧着几块不起烟的银霜炭，推门便扑面而来一股陌生的暖意——比{P}在河洛老宅冬夜里睡过的柴房暖和得太多，却也静得叫人心里发紧。\n\n“这便是往后安置你的地方，离慈宁宫西偏廊只隔半盏茶脚程。”老内侍垂着眼皮，声音平平淡淡听不出喜怒，顺手将一块寸许长的素木出入腰牌搁在案角，“宫里不比河洛老宅，有几桩规矩你今夜便记牢了：头一桩，只许在慈宁宫外围与御街采买通道行走，福宁殿方向与西侧司玄阁高墙莫要多瞄一眼；二一桩，兵刃利铁一概禁绝，平日收起外头那些江湖习气；三一桩，耳根要灵、嘴皮要紧，听见什么都烂在肚子里。”\n\n交代罢，老内侍拢起袖子正待转身，临到门槛前又略顿了顿，回头瞥了{P}一眼：“明儿卯时三刻便起身梳洗，换上案上那套新衣，往慈宁宫暖阁外廊候着。太后娘娘用过早膳惯常要去池边撒鲤鱼食，点名要你过去奉茶、顺道问几句河洛旧宅的家常。旁的杂家不多嘴——在这皇城里，能叫慈宁宫亲自点名留下的人不多，明日这一趟差事，你自个儿心里有数便是。”\n\n院门「吱呀」一声轻合，外头渐次亮起巡夜禁军提灯走过的昏黄微光。炭盆里偶尔爆开一点微红火星，案头那方素木腰牌静静压着{P}此生头一回触手可及的新衣。明早卯时三刻，珠帘之后便是掌着大景半壁权柄的崇宁太后。'
+      sceneTpl: '元狩二年三月初一，暮色才刚漫过汴京皇城重重琉璃瓦脊，风里还裹着早春未散的料峭寒意。\n\n{P}提着一只半旧的青布包袱，跟在领路内侍身后，一步步走过长得仿佛没有尽头的夹道红墙。鞋底踩在青砖上发出的轻响被高墙吸得干干净净，唯有檐角铜铃在晚风里偶尔颤出一声冷清清的余音。直到绕过两道垂花月洞门，领路的老内侍才在一处僻静偏院前停下脚步，推开漆色微暗的木门。\n\n院里栽着两株尚未吐绿的老青桐，三间砖瓦耳房虽不及主殿金碧辉煌，窗纸却糊得雪白崭新，案上摆着一只素青瓷茶壶、两套刚裁好还带着浆洗气息的细棉常服，铜炭盆里烧着几块不起烟的银霜炭，推门便扑面而来一股陌生的暖意——比{P}在河洛老宅冬夜里睡过的柴房暖和得太多，却也静得叫人心里发紧。\n\n“这便是往后安置你的地方，离慈宁宫西偏廊只隔半盏茶脚程。”老内侍垂着眼皮，声音平平淡淡听不出喜怒，顺手将一块寸许长的素木出入腰牌搁在案角，“宫里不比河洛老宅，有几桩规矩你今夜便记牢了：头一桩，只许在慈宁宫外围与御街采买通道行走，福宁殿方向与西侧司玄阁高墙莫要多瞄一眼；二一桩，兵刃利铁一概禁绝，平日收起外头那些江湖习气；三一桩，耳根要灵、嘴皮要紧，听见什么都烂在肚子里。”\n\n交代罢，老内侍拢起袖子正待转身，临到门槛前又略顿了顿，回头瞥了{P}一眼：“明儿卯时三刻便起身梳洗，换上案上那套新衣，往慈宁宫暖阁外廊候着。太后娘娘用过早膳惯常要去池边撒鲤鱼食，点名要你过去奉茶、顺道问几句河洛旧宅的家常。旁的杂家不多嘴，在这皇城里，能叫慈宁宫亲自点名留下的人不多，明日这一趟差事，你自个儿心里有数便是。”\n\n院门“吱呀”一声轻合，外头渐次亮起巡夜禁军提灯走过的昏黄微光。炭盆里偶尔爆开一点微红火星，案头那方素木腰牌静静压着{P}此生头一回触手可及的新衣。明早卯时三刻，珠帘之后便是掌着大景半壁权柄的崇宁太后。'
     },
     {
       id: 'yanyun_juechen_sword',
       title: '绝尘孤锋 · 朔风剑童',
-      tag: '燕云 · 散人传人 · 五生',
-      desc: '生于燕云绝尘镇的边城少年，五年前被路过的「青萍剑侠」傅青萍看中根骨亲授剑步；今夜暴沙席卷酒肆，玄甲铁骑持海捕铁令破门而入，直衔《孤剑折沙》。',
+      tag: '燕云 · 散人传人 · 五生·稳固',
+      desc: '生于燕云绝尘镇的边城少年，五年前曾得路过的傅青萍在镇外破庙亲授剑步；今夜暴沙席卷酒肆，玄甲铁骑持海捕铁令破门而入，直衔《孤剑折沙》。',
       prov: '燕云',
       loc: '苍梧 · 绝尘镇风沙酒肆',
       locFaction: '江湖散人',
       faction: '江湖散人',
       role: '绝尘镇独行剑客 · 傅青萍昔年记名传人',
-      bgTpl: '{P}自幼长在燕云边陲的绝尘镇，爹娘早年殁于一场冬末沙暴，全靠替镇口铁匠铺拉风箱、给往来驼队喂马才拉扯成人。五年前深秋，当年名动北疆的「青萍剑侠」傅青萍路过绝尘镇歇脚，无意间撞见{P}拿半截断木条在黄沙里比划剑架，见{P}根骨清奇、出腕沉稳，竟破例在镇外破庙留了大半年，将一身《朔风疾剑》与《孤烟踏沙步》倾囊相授，临别只留下一句「剑在手里，别跪着活」便策马北去。谁料两年后苍梧边城骤传惊变——傅青萍竟背上「通敌刺王」的死罪，孤剑闯肃王府惨败废脉，三千两海捕铁令贴满了燕云每一道城墙。镇上人人都骂他狂妄自大、活该沦为丧家之犬，唯独{P}始终不信那个寡言清孤的教剑人会投敌卖国；三年来{P}顶着边风苦练不辍，硬生生在黄沙里将修为磨到了五生，腰间三尺冷铁时刻待发。',
+      bgTpl: '{P}自幼长在燕云边陲的绝尘镇，爹娘早年殁于一场冬末沙暴，全靠替镇口铁匠铺拉风箱、给往来驼队喂马才拉扯成人。五年前深秋，名动北疆的剑客傅青萍路过绝尘镇歇脚，撞见{P}拿半截断木条在黄沙里比划剑架，在镇外破庙留了大半年，将一身《朔风疾剑》与《孤烟踏沙步》倾囊相授，临别只留下一句“剑在手里，别跪着活”便策马北去。两年后苍梧边城传出惊变，说傅青萍涉通敌刺王、孤剑闯肃王府惨败废脉，三千两海捕铁令贴满了燕云各城门。此后三年再无他的下落，{P}留在边城黄沙里照着旧架苦练不辍，已将修为磨至五生。',
       realm: 5,
+      realmStage: '稳固',
       silverLiang: '6',
       weapon: '关外冷铁长剑',
       livelihood: '暂不涉足',
@@ -1038,20 +1151,21 @@
         { name: '朔风疾剑', lineage: '脉传', kind: '剑', prof: '灵', desc: '傅青萍亲授的北疆快剑路数，起手如朔风卷沙，专抢先手破甲寻隙。', special: '师承特授' },
         { name: '孤烟踏沙步', lineage: '山传', kind: '身法', prof: '灵', desc: '傅青萍亲授的大漠轻身步法，借狂风流沙折转腾挪，最利边荒追逃。', special: '师承特授' }
       ],
-      sceneTpl: '元狩二年三月初一，暮色才刚压低燕云天际，绝尘镇外便刮起了开春头一场遮天蔽日的黄沙暴。粗砂抽打在酒肆木板窗上噼啪作响，吹得梁下两盏粗油灯忽明忽暗，满屋烧刀子的辛辣味里都掺进了土腥气。\n\n{P}坐在靠柱的旧木桌旁，面前一碗凉透的浑酒原封未动，左手按在横放膝头的关外冷铁长剑上，目光却不由自主地落向斜对面最阴暗的墙角。那里缩着个浑身黄尘的灰衣汉子，胡茬凌乱、瘦得颧骨凸出，每隔片刻便掩唇压低嗓子闷咳几声，左腕破袖口下隐约露出一道森白扭曲的陈年旧疤。\n\n邻桌两个喝红了眼的驼客忽然瞪直了眼，压低嗓门又藏不住恶意地嗤笑起来：“快瞧瞧墙角那副丧家犬模样！那不是三年前狂得没边儿的青萍剑侠傅青萍吗？当年二十二岁一剑挑翻北元三将时何等风光，偏偏疯了心去刺杀肃王爷，落得经脉俱废、三千两海捕令挂满城门的下场，真是活该！”\n\n刺耳的唾骂声落在死寂下来的酒肆里，墙角那个灰衣汉子却连眼皮都未曾抬一下，既不辩解也不动怒，只是垂眼望着桌沿一滴酒渍，苍白嘴唇微微发白。{P}喉头一紧——五年过去，那张被风沙磨老了十岁的脸旁人或许只剩嘲弄，{P}却一眼便认出了当年在镇外破庙里握着枯枝教{P}拆招的背影。\n\n就在此时，「轰」地一声巨响，酒肆两扇厚木门被铁靴生生踹裂！漫天狂沙倒灌入屋，十余名身披玄黑重甲、腰佩长刀的肃王府玄甲巡骑持弩涌进门来，为首校尉高举一面猩红海捕铁令，厉声暴喝：“奉肃王府令！通敌逆贼傅青萍就藏在此间，闲杂人等立刻抱头伏地，敢拦路者格杀勿论！”\n\n尖叫与碗碟碎裂声瞬间炸开，酒客们争先恐后往桌底滚去。唯有墙角那道削瘦身影在乱局里缓缓站起身来，伸出缠满尘土的右手，平静地解开背后那层粗麻布——布条散落半幅，赫然露出一柄崩出三处豁口、却仍在昏灯下寒气森森的旧名剑《青萍》。\n\n玄甲巡骑的强弩已咔哒上弦，十几把长刀齐刷刷逼向三丈之外那个油尽灯枯的孤影。狂沙灌耳，膝上那柄关外冷铁长剑的鞘口已硌得掌心发凉。'
+      sceneTpl: '元狩二年三月初一，暮色才刚压低燕云天际，绝尘镇外便刮起了开春头一场遮天蔽日的黄沙暴。粗砂抽打在酒肆木板窗上噼啪作响，吹得梁下两盏粗油灯忽明忽暗，满屋烧刀子的辛辣味里都掺进了土腥气。\n\n{P}坐在靠柱的旧木桌旁，面前一碗凉透的浑酒原封未动，左手按在横放膝头的关外冷铁长剑上，目光落向斜对面最阴暗的墙角。那里缩着个浑身黄尘的灰衣汉子，胡茬凌乱、瘦得颧骨凸出，每隔片刻便掩唇闷咳几声，左腕破袖口下隐约露出一道森白扭曲的旧疤。\n\n邻桌两个喝红了眼的驼客忽然停下筷子，眯着眼往墙角瞄了半晌，压低嗓门嗤笑起来：“哎，缩在角落咳嗽那半死不活的，眉眼怎么那么像城门画影上挂着的傅青萍？”\n\n对面瘦驼客啐了一口枣核，撇嘴接茬：“胡扯吧，当年闯肃王府刺王爷那疯子，早叫玄甲军废了经脉，还能活着爬回绝尘镇？不过要是真撞见个喘气的，送去苍梧府衙可值三千两现银呢！”\n\n刺耳的议论声飘进忽然安静下来的酒肆，墙角那个灰衣汉子连眼皮都未抬一下，既不辩解也不挪步，只垂眼盯着桌沿一滴浑酒，嘴唇发白。五年过去，那张被风沙磨老了十岁的脸旁人未必认得准，{P}却一眼认出了当年在镇外破庙握着枯枝教{P}拆招的背影。\n\n就在此时，“轰”地一声巨响，酒肆两扇厚木门被铁靴生生踹裂！漫天狂沙倒灌入屋，十余名身披玄黑重甲、腰佩长刀的肃王府玄甲巡骑持弩涌进门来，为首校尉高举一面猩红海捕铁令，厉声暴喝：“奉肃王府令！逆贼傅青萍就藏在此间，闲杂人等立刻抱头伏地，敢拦路者格杀勿论！”\n\n尖叫与碗碟碎裂声瞬间炸开，酒客们争先恐后往桌底滚去。唯有墙角那道削瘦身影在乱局里缓缓站起身来，伸出缠满尘土的右手，解开背后那层粗麻布，布条散落半幅，露出一柄崩出三处豁口、仍在昏灯下泛着冷光的旧名剑《青萍》。\n\n玄甲巡骑的强弩已咔哒上弦，十几把长刀齐刷刷逼向三丈之外那个孤影。狂沙灌耳，膝上那柄关外冷铁长剑的鞘口已硌得掌心发凉。'
     },
     {
       id: 'zhenwu_inner_sword',
       title: '云海松锋 · 真武内门',
-      tag: '襄州 · 真武 · 四生',
-      desc: '真武山内门入室弟子，承师长严教、与同门相熟，亦与邻峰玉真观大师姐冰清颐有过几面点头之交；晨练收剑之际，山下玉华集忽传外门道童与玉真采药女徒接连失踪之警，直衔《玉华血药劫》。',
+      tag: '襄州 · 真武 · 四生·稳固',
+      desc: '真武山内门入室弟子，在紫霄殿云海间听松练剑六七载；晨练收剑之际，山下玉华集忽传外门道童与邻峰玉真观采药女徒接连失踪之警，直衔《玉华血药劫》。',
       prov: '襄州',
       loc: '真武山 · 紫霄殿前演武坪',
       locFaction: '真武',
       faction: '真武',
       role: '真武内门入室弟子',
-      bgTpl: '{P}年少时随乡里香客上真武山还愿，恰逢山门开山试骨，凭一股沉静不浮的心性被收入内门，至今已在真武云海间听松练剑六七载，修为稳步踏入四生，寻常巡视潜龙峡、演练两仪剑架皆游刃有余。门中师长同门各有脾性：当代掌教叶守阳真人常坐紫霄殿外煮茶看云，曾见{P}收剑时心气不躁，笑着点拨过两句「剑随松风、急则失圆」；戒律堂许玄微长老素来板正古板，{P}早年贪看潜龙峡飞瀑误了晚课，没少被这位嘴硬心护短的宿老罚去思过崖抄经；入世派执事宋玄度师兄性子直且素重规矩铁证，平日最照顾踏实练武的同门，近来却常因山下俗务与许长老在殿前争得面红耳赤。此外，{P}幼年采松子时曾误入后山藏经阁外，帮一位洗白旧道袍的扫地老道拾过几回湿松针，老道常分{P}半碗粗陶山茶、随口笑评两句剑势快慢，前山同门都只当那是看守旧阁的孤僻老道，谁也不知其深浅。真武与邻峰朝阳岭玉真观同出襄州道脉、向来守望相助，前岁腊月送丹与玉华集采买时，{P}与玉真观真传大师姐冰清颐打过几回照面——她人前总裹着烟青滚毛边大氅，话少周全、疏离如隔窗看雪；唯独上回冻雨茶摊上，{P}替她安静挡开两个借故搭话的轻浮纨绔，既不居功也不多嘴寒暄，反倒换来这位素来拒人五步外的冰师姐临别淡淡颔首致谢。自此两峰往来遇上，便算得上是互守分寸的点头之交。',
+      bgTpl: '{P}年少时随乡里香客上真武山还愿，恰逢山门开山试骨被收入内门，至今已在山上听松练剑六七载，修为踏入四生，寻常巡视潜龙峡、演练两仪剑架皆已熟稔。在山上这些年，掌教叶守阳真人曾在紫霄殿外见{P}收剑，顺口点拨过两句“剑随松风、急则失圆”；去年深秋{P}贪看潜龙峡飞瀑误了晚课，被戒律堂许玄微长老罚去思过崖抄了三遍《清静经》；执事师兄宋玄度主理外务巡山，{P}随他巡过几回山道，近来见他常为山下俗务在殿前同许长老起争执。',
       realm: 4,
+      realmStage: '稳固',
       silverLiang: '4',
       weapon: '真武制式松纹青钢剑',
       livelihood: '暂不涉足',
@@ -1060,7 +1174,7 @@
         { name: '真武两仪剑', lineage: '脉传', kind: '剑', prof: '拙' },
         { name: '缩地移星步', lineage: '脉传', kind: '步法', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，辰初的晨雾还未从真武山腰散尽，紫霄殿前汉白玉石栏外云海翻涌如絮，几株百岁虬松枝头正滴着隔夜山露。\n\n{P}站在演武坪东侧青石板上，一身藏青真武云纹道袍下摆已沾了些微湿气，手里那柄真武制式松纹青钢剑在晓雾中划出一道道圆转绵长的银弧。先走完一遍早已熟极而流的《绕指柔云剑》，剑脊粘雾不散、柔劲浑然，随后脚步借《缩地移星步》微错半寸，顺势转入前阵子刚授下的《真武两仪剑》——虚招挑雾、实锋压中，一阴一阳刚要衔接变势，腕底真气却偏偏在转折处滞了一线，带起一缕急促剑风，震落檐角两滴寒露。\n\n廊柱阴影里忽然传来一声温和轻笑。只见掌教叶守阳真人披着洗得发白的旧八卦道袍，正端着一盏刚沏好的武当云雾茶靠栏看云，冲{P}慢条斯理地摆了摆手：“剑架已稳，就是换势那一下太想把劲儿递出去——真武的剑，先把自家门户守圆了，对手自然露破绽。”\n\n话音方落，紫霄殿前的长青石阶下却骤然传来一阵少见的急促脚步声。抬头望去，平日最讲究行止端方的执事师兄宋玄度正大步跨上演武坪，藏青道袍下摆溅满山道黄泥，两道剑眉锁得死紧，左手死死攥着一张揉皱的均州衙门告示，腰间青铜巡山腰牌撞得当啷作响。\n\n“师尊！”宋玄度先朝廊下叶掌教匆匆稽首，随即压低声音快步走到{P}近前，神色罕见地透出几分焦灼与冷怒，“三日前外门派往玉华集采办药材的小道童至今音讯全无，我昨夜连夜下山核查，均州衙门今晨竟反常贴出重金剿匪榜，一口咬定是伏牛黑旗在伏牛关外劫了百草大药行的贵重伤药车、连带着害了咱们的道童性命！”\n\n宋玄度喉结滚了滚，又朝朝阳岭方向望了一眼，语气越发凝重：“更蹊跷的是，方才山门知客来报，玉真观前日进山采药的记名小女徒苏小芸也无故失了踪。玉真观那位素来怕冷嫌麻烦的冰清颐大师姐，一听人不见了，裹紧大氅二话不说已亲自下山，眼下就在山下玉华集药市一带顺着线索查访。许玄微长老刚在戒律堂动了大怒，斥我轻信官府文书、严禁真武大张旗鼓卷入官匪浑水，只肯准我带一名稳重内门弟子先往玉华集暗中核实真伪。”\n\n松风掠过演武坪，云海深处隐约传来山下均州城早市的铜锣微响。宋玄度按住腰间松纹长剑剑柄，定定望着刚收剑入鞘的{P}：“门里同辈中你素来心细沉稳，又与玉真观冰师姐有过几面点头之交，山下打交道免得多生枝节。眼下玉华集盘查陡紧、山道风声不对，我先去山门外牵两匹快马，收拾妥当咱们便下山。”'
+      sceneTpl: '元狩二年三月初一，辰初的晨雾还未从真武山腰散尽，紫霄殿前汉白玉石栏外云海翻涌如絮，几株百岁虬松枝头正滴着隔夜山露。\n\n{P}站在演武坪东侧青石板上，一身藏青真武云纹道袍下摆已沾了些微湿气，手里那柄真武制式松纹青钢剑在晓雾中划出一道道圆转绵长的银弧。先走完一遍早已熟极而流的《绕指柔云剑》，剑脊粘雾不散，随后脚步借《缩地移星步》微错半寸，顺势转入前阵子刚授下的《真武两仪剑》，虚招挑雾、实锋压中，一阴一阳刚要衔接变势，腕底真气却偏偏在转折处滞了一线，带起一缕急促剑风，震落檐角两滴寒露。\n\n廊柱阴影里忽然传来一声温和轻笑。只见掌教叶守阳真人披着洗得发白的旧八卦道袍，正端着一盏刚沏好的武当云雾茶靠栏看云，冲{P}慢条斯理地摆了摆手：“剑架已稳，就是换势那一下太想把劲儿递出去。真武的剑，先把自家门户守圆了，对手自然露破绽。”\n\n话音方落，紫霄殿前的长青石阶下却骤然传来一阵急促脚步声。抬头望去，执事师兄宋玄度大步跨上演武坪，藏青道袍下摆溅满山道黄泥，两道剑眉锁得死紧，左手攥着一张揉皱的均州衙门告示，腰间青铜巡山腰牌撞得当啷作响。\n\n“师尊！”宋玄度先朝廊下叶掌教匆匆稽首，随即压低声音快步走到{P}近前，“三日前外门派往玉华集采办药材的小道童至今音讯全无，我昨夜连夜下山核查，均州衙门今晨竟反常贴出重金剿匪榜，一口咬定是伏牛黑旗在伏牛关外劫了百草大药行的贵重伤药车，连带着害了咱们的道童性命！”\n\n宋玄度喉结滚了滚，又朝朝阳岭方向望了一眼，语气越发沉重：“更蹊跷的是，方才山门知客来报，邻峰玉真观前日进山采药的记名女徒也断了音讯，听说朝阳岭那边已派了门下真传下山往玉华集一带摸排线索。许玄微长老刚在戒律堂发了火，斥我轻信官府文书、严禁真武大张旗鼓卷入官匪浑水，只肯准我带一名内门弟子先往玉华集暗中核实真伪。”\n\n松风掠过演武坪，云海深处隐约传来山下均州城早市的铜锣微响。宋玄度按住腰间松纹长剑剑柄，望向刚收剑入鞘的{P}：“坪上这会儿跑熟了山道、手底又稳的内门同门正好就你在。眼下玉华集盘查陡紧、山道风声不对，我先去山门外牵两匹快马，收拾妥当咱们便下山。”'
     },
     {
       id: 'jiuhua_duanpo_night',
@@ -1068,25 +1182,26 @@
       cat: 'event',
       title: '断魄夜账 · 冷巷孤影',
       tag: '九华 · 事件开局（自由择势力/背景）',
-      desc: '【自由势力事件开局】不锁门派、修为与身世背景！你接下师门或雇主差事赴九华办妥，雨夜返程避风抄近路经过池州紫云水榭后院，竟迎面撞见蓝彩蝶以《断魄》一击刺穿陆怀远咽喉，直入《断魄夜账》。',
+      desc: '【自由势力事件开局】不锁门派、修为与身世背景！你办妥差事赴九华雨夜返程，抄近路经过池州紫云水榭后院，迎面撞见蓝彩蝶以《断魄》刺穿陆怀远咽喉，直入《断魄夜账》。',
       prov: '九华',
       loc: '池州府 · 紫云水榭后院青石冷巷',
       locFaction: '池州陆氏',
-      sceneTpl: '元狩二年三月初一，戌末亥初的九华山雨下得又冷又急，豆大的雨点顺着池州府城西青瓦檐角直往下灌，把石板巷浇得漆黑发亮。\n\n{P}方才办妥此番远赴九华的差事，本打算趁夜赶回客栈歇脚、明早便启程复命，谁知半道狂风骤起吹折了油纸伞，只得缩着肩拐进一条临水的僻静青石冷巷，想借池州陆氏别业「紫云水榭」后墙那截宽檐暂避一阵骤雨。\n\n刚绕过一道半掩的垂花角门，檐下雨帘深处却骤然掠过一抹淡得发白的幽冷寒光——快得连雷声都慢了半拍！\n\n还没等{P}看清出招起手，只听一声短促而沉闷的皮肉破空声响，檐灯昏黄光晕里，一名身着绛紫暗团花杭绸直裰、十指套着翡翠扳指的微胖中年汉子双目暴突，咽喉正中竟已被一柄薄如秋叶的寒光短刺《断魄》贯穿！那人正是池州首富陆氏二爷陆怀远。\n\n握刃之人穿着一袭乌黑避水轻纱连帽斗篷，青丝仅用一根暗红骨簪松松束在脑后，容颜清艳苍白得像雨水里泡透的玉，看模样不过二十岁光景。她手腕轻巧一旋抽出短刺，竟连半滴血珠都未曾溅上黑纱，动作轻盈随手得像拆开一只旧机关匣。\n\n陆怀远喉间发出「咯咯」两声濒死气音，身子摇晃着朝后门方向扑倒，垂死之际眼珠死死盯住恰好僵在门槛阴影里的{P}，不知哪儿来的最后一股疯劲，竟一把将怀里死护着的一只巴掌大、沾满温热鲜血的乌木漆盒狠狠塞进{P}怀中，十指痉挛般抓皱了{P}的前襟，从血沫里挤出半句没头没尾的嘶哑遗言：“别……别给厉……”\n\n话音未落，人已重重栽进积水里断了气。\n\n几乎就在同一瞬，后院外长街骤然响起急促铜锣与杂沓马蹄声，数十支火把隔着雨幕百步逼近，池州巡夜捕快与陆家护院的呼喝声正飞快朝紫云水榭合围而来！\n\n那黑纱女子偏过头，透过冷雨饶有兴味地上下打量了满手沾血、怀抱漆盒的{P}一眼，竟不急着出手灭口抢盒，反倒唇角弯起一抹漫不经心的轻笑，足尖轻点青苔湿墙，身形如幽夜孤蝶般悄无声息飘上飞檐瓦脊。\n\n“倒是个会挑时辰的过客。”她隔着茫茫雨帘垂眸抛下一句轻飘飘的话，声音清脆却透着死潭般的凉，“这只箱子暂且替我捂暖了。明夜子时，石佛禅寺后崖见——若是丢了，或者笨到拿去报官，这笔夜账可就不好算了。”\n\n话音随夜风散尽，瓦脊上已空无一人。巷口火把光柱猛地扫过半掩的角门，陆家护院杂沓的脚步声已在十步之外，怀里那只染血乌木漆盒沉甸甸地抵着胸口，余温尚未散尽。'
+      sceneTpl: '元狩二年三月初一，戌末亥初的九华山雨下得又冷又急，豆大的雨点顺着池州府城西青瓦檐角直往下灌，把石板巷浇得漆黑发亮。\n\n{P}方才办妥此番远赴九华的差事，本打算趁夜赶回客栈歇脚、明早便启程复命，谁知半道狂风骤起吹折了油纸伞，只得缩着肩拐进一条临水的僻静青石冷巷，想借池州陆氏别业“紫云水榭”后墙那截宽檐暂避一阵骤雨。\n\n刚绕过一道半掩的垂花角门，檐下雨帘深处却骤然掠过一抹淡得发白的幽冷寒光，快得连雷声都慢了半拍！\n\n还没等{P}看清出招起手，只听一声短促而沉闷的皮肉破空声响，檐灯昏黄光晕里，一名身着绛紫暗团花杭绸直裰、十指套着翡翠扳指的微胖中年汉子双目暴突，咽喉正中竟已被一柄薄如秋叶的寒光短刺《断魄》贯穿！那人正是池州首富陆氏二爷陆怀远。\n\n握刃之人穿着一袭乌黑避水轻纱连帽斗篷，青丝仅用一根暗红骨簪松松束在脑后，肤色在昏黄檐灯下白得发冷，看模样不过二十岁光景。她手腕一转抽出短刺，竟没让半滴血珠沾上黑纱，收刃利落得近乎漫不经心。\n\n陆怀远喉间发出“咯咯”两声濒死气音，身子摇晃着朝后门方向扑倒，垂死之际眼珠死死盯住恰好僵在门槛阴影里的{P}，不知哪儿来的最后一股疯劲，竟一把将怀里死护着的一只巴掌大、沾满温热鲜血的乌木漆盒狠狠塞进{P}怀中，十指痉挛般抓皱了{P}的前襟，从血沫里挤出半句没头没尾的嘶哑遗言：“别……别给厉……”\n\n话音未落，人已重重栽进积水里断了气。\n\n几乎就在同一瞬，后院外长街骤然响起急促铜锣与杂沓马蹄声，数十支火把隔着雨幕百步逼近，池州巡夜捕快与陆家护院的呼喝声正飞快朝紫云水榭合围而来！\n\n那黑纱女子偏过头，透过冷雨饶有兴味地上下打量了满手沾血、怀抱漆盒的{P}一眼，竟不急着出手灭口抢盒，反倒唇角略挑，足尖轻点青苔湿墙，身形悄无声息掠上飞檐瓦脊。\n\n“倒是个会挑时辰的过客。”她隔着茫茫雨帘垂眸抛下一句轻飘飘的话，声音清脆却透着凉意，“这只箱子暂且替我捂暖了。明夜子时，石佛禅寺后崖见。若是丢了，或者笨到拿去报官，这笔夜账可就不好算了。”\n\n话音随夜风散尽，瓦脊上已空无一人。巷口火把光柱猛地扫过半掩的角门，陆家护院杂沓的脚步声已在十步之外，怀里那只染血乌木漆盒沉甸甸地抵着胸口，余温尚未散尽。'
     },
     {
       id: 'hangzhou_wuxiang_merchant',
       cat: 'growth',
       title: '钱塘跃鲤 · 商门求庠',
-      tag: '杭州 · 富商子弟求入武庠 · 一生',
-      desc: '杭州绸缎大行的少东，家资丰厚却不甘只守账本受清流轻慢，立志凭真本事考入官办「钱塘武庠」搏武举功名；惊蛰春试清晨，涌金门内教场街铁面山长孟川正亲自坐堂验骨。',
+      tag: '杭州 · 富商子弟求入武庠 · 一生·稳固',
+      desc: '杭州绸缎大行的少东，不甘困守柜台拨算盘，暗中熬开一脉投考官办“钱塘武庠”；惊蛰春试清晨，涌金门内教场街山长孟川正亲自坐堂验骨。',
       prov: '杭州',
       loc: '杭州府 · 涌金门内钱塘武庠牌坊前',
       locFaction: '钱塘武庠',
       faction: '江湖散人',
       role: '杭州绸缎商行少东 · 钱塘武庠投考少年',
-      bgTpl: '{P}生于杭州城内一家老字号绸缎商行，家中银钱宽裕、穿金戴银本不发愁，偏生自幼听惯了衍圣书院文人与豪门纨绔背后那句「满身铜臭的商贾胚子」。{P}偏不信这口邪气，既不愿花钱捐个虚衔，也不甘一辈子困在柜台后拨算盘，三年来偷偷请城外老武师打磨筋骨，硬生生熬开了一脉、练熟了一套《起手长剑十三式》与《踏泥行路步》。按大景官学律例，杭州「钱塘武庠」允本地殷实良家按制捐输边粮换取附学试考之格，却仍须当场过山长验骨与演武两关。今年开春，{P}顶着爹娘半忧半叹的嘱托，只带了十八两体面盘缠与一柄寻常青钢细剑，一早便赶到涌金门内教场街，誓要堂堂正正凭真功夫踏进钱塘武庠的大门。',
+      bgTpl: '{P}生于杭州城内一家老字号绸缎商行，家中银钱宽裕、衣食无忧，却没少听城里士绅纨绔背后念叨那句“满身铜臭的商贾胚子”。{P}既未花钱捐虚衔，也没打算一辈子守着绸缎庄账本，三年来私下请城外老武师打磨筋骨，硬生生熬开了一脉、练熟了一套《起手长剑十三式》与《踏泥行路步》。按大景官学律例，杭州“钱塘武庠”允本地殷实良家按制捐输边粮换取附学试考之格，却仍须当场过山长验骨与演武两关。今年开春，{P}别过爹娘，只带了十八两盘缠与一柄青钢细剑，一早赶到涌金门内教场街投考钱塘武庠。',
       realm: 1,
+      realmStage: '稳固',
       silverLiang: '18',
       weapon: '青钢细剑',
       livelihood: '暂不涉足',
@@ -1094,21 +1209,22 @@
         { name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' },
         { name: '踏泥行路步', lineage: '馆传', kind: '身法', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，钱塘江畔早春薄雾如轻纱漫过西湖柳堤，涌金门内教场街两旁的早点铺刚揭开蒸笼，小笼包与龙井茶的暖香顺着湿润石板路飘散开来。\n\n{P}按着腰间新佩的青钢细剑，站在钱塘武庠高大的青石牌坊外排队候考。牌坊内是一大片夯实平整的黄土演武坪，西侧引西湖活水修出一池齐腰深的水池，水面矗立着三十六根碗口粗的浸油梅花木桩——这便是东南名闻遐迩的钱塘武庠「踏水桩」初试关。\n\n前头忽然爆发出一阵喧哗。只见一名穿着织金湖绸锦袍、身边还跟着两个老仆的官宦纨绔刚递上一封烫金荐信，坐在青石高台后的钱塘武庠山长孟川连茶碗都没放下，粗黑大手一把抓过那封荐信，当着满场数十名投考少年的面「刺啦」撕成两半，揉成纸团随手丢出台阶！\n\n这位退任东南水师老副将肤色黝黑、左手虎口一道旧刀疤森然醒目，嗓门洪亮得震得牌坊檐尘簌簌往下掉：“少拿哪位同知大人的条子来压老子！站不稳梅花桩半炷香，别说捐三百石边粮，就是把西湖填成银子，钱塘武庠也不收软骨头——滚回画舫听曲去！”\n\n那纨绔脸皮涨成猪肝色，灰溜溜被老仆拉着逃出大门。排队的人群里响起几声压低的喝彩，也有几个同来投考的商贾子弟吓得腿肚子打颤，交头接耳嘀咕孟山长今年脾气比往年还冲。\n\n不远处西湖柳岸晨雾渐开，隔水隐约可见苏堤南段「醉月楼」的素纱檐角，听闻那楼里首席花魁苏暮烟与东家花妈妈最爱评点城中趣事；而北边巷口则是衍圣书院白墙黛瓦，隐有朗朗诵书声传来。此时石阶上负责点名的武庠教习已翻开名册，高声喊到了{P}的名字。牌坊内是孟川如鹰隼般打量过来的灼灼目光，水池上三十六根浸油梅花桩在早春薄雾里泛着湿润寒光。'
+      sceneTpl: '元狩二年三月初一，钱塘江畔早春薄雾如轻纱漫过西湖柳堤，涌金门内教场街两旁的早点铺刚揭开蒸笼，小笼包与龙井茶的暖香顺着湿润石板路飘散开来。\n\n{P}按着腰间新佩的青钢细剑，站在钱塘武庠高大的青石牌坊外排队候考。牌坊内是一大片夯实平整的黄土演武坪，西侧引西湖活水修出一池齐腰深的水池，水面矗立着三十六根碗口粗的浸油梅花木桩，这便是钱塘武庠“踏水桩”初试关。\n\n前头忽然爆发出一阵喧哗。只见一名穿着织金湖绸锦袍、身边还跟着两个老仆的官宦纨绔刚递上一封烫金荐信，坐在青石高台后的钱塘武庠山长孟川连茶碗都没放下，粗黑大手一把抓过那封荐信，当着满场数十名投考少年的面“刺啦”撕成两半，揉成纸团随手丢出台阶！\n\n这位退任东南水师老副将肤色黝黑、左手虎口一道旧刀疤醒目，嗓门洪亮得震得牌坊檐尘簌簌往下掉：“少拿哪位同知大人的条子来压老子！站不稳梅花桩半炷香，别说捐三百石边粮，就是把西湖填成银子，钱塘武庠也不收软骨头，滚回画舫听曲去！”\n\n那纨绔脸皮涨成猪肝色，灰溜溜被老仆拉着逃出大门。排队的人群里响起几声压低的喝彩，也有几个同来投考的商贾子弟吓得腿肚子打颤，交头接耳嘀咕孟山长今年脾气比往年还冲。\n\n水池边微风拂过，岸上早有两名教习扛着沙漏和竹尺立在桩口，池底碎石在清晨活水里隐约可见。此时石阶上负责点名的武庠教习已翻开名册，高声喊到了{P}的名字。高台上是孟川直直落过来的目光，水池上三十六根浸油梅花桩在早春薄雾里泛着湿润冷光。'
     },
     {
       id: 'jiangnan_pingjiang_qin',
       cat: 'jianghu',
       title: '平江听雪 · 烟水青衫',
-      tag: '江南 · 寒门乐伶游侠 · 二生',
-      desc: '寄寓姑苏平江坊的寒门游学少年，以乐伶清曲谋生、私下苦修防身武艺；细雨清晨立于平江桥畔，听雪坊琴姬秦绾素手调弦，对岸素月医庐白发女大夫李雾月恰踏船登岸。',
+      tag: '江南 · 寒门乐伶游侠 · 二生·稳固',
+      desc: '寄寓姑苏平江坊的寒门游学客，以乐伶清曲谋生、私下在武馆苦修防身武艺；细雨清晨立于平江桥畔，听雪坊二楼琴音初起，桥北早茶棚里却飘来太湖与枫林镇的诡异风声。',
       prov: '江南',
       loc: '姑苏府 · 平江坊听雪坊外石桥',
       locFaction: '江湖散人',
       faction: '江湖散人',
       role: '平江坊客座乐伶 · 江南游学青衫客',
-      bgTpl: '{P}出身江南寒微书香人家，父母早逝后只剩几箱残书与一把祖传乌木折骨铁扇。为免沦落街头，{P}一方面凭自幼打下的音律底子在姑苏平江坊一带当客座乐伶、替清馆与茶楼配琴伴箫赚取润资，另一方面暗中在巷尾武馆苦熬筋骨，竟也踏入二生境、练得一手轻快《踏泥行路步》与《起手长剑十三式》防身。在平江坊住了大半年，{P}与临水清馆「听雪坊」的坊主梅姨相熟——梅姨嘴上天天拿团扇数落茶叶涨价，实则常悄悄多塞两碟定胜糕；馆里头牌琴姬秦绾虽总是垂眸少言、如沾露梨花般怯静，偶尔却肯在雨天递来一把油纸伞，甚至因{P}懂音律又守分寸，偶在试弦间隙同{P}说上几句水阁闲话。',
+      bgTpl: '{P}出身江南寒微书香人家，父母早逝后只剩几箱残书与一把祖传乌木折骨铁扇。为谋生计，{P}凭自幼打下的音律底子在姑苏平江坊一带当客座乐伶，替茶楼与清馆散座配琴伴箫赚取润资，夜里则在巷尾武馆苦熬筋骨，踏入二生境、练熟了《踏泥行路步》与《起手长剑十三式》防身。在平江坊住了大半年，临水清馆“听雪坊”的坊主梅素兰常雇{P}去一楼散座救急配曲，润资按场结清，散场时偶会多留两块定胜糕；至于坊里二楼不轻见散客的头牌琴姬秦绾，{P}只在过桥时隔着水雾听过几回她的琴声，尚未正式打过照面。',
       realm: 2,
+      realmStage: '稳固',
       silverLiang: '6',
       weapon: '乌木折骨铁扇',
       livelihood: '乐伶',
@@ -1116,21 +1232,22 @@
         { name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' },
         { name: '踏泥行路步', lineage: '馆传', kind: '身法', prof: '灵' }
       ],
-      sceneTpl: '元狩二年三月初一，江南的早春总少不了一场酥润如丝的绵绵细雨。姑苏平江坊狭长的青石河道里泛起层层涟漪，两岸白墙黛瓦湿漉漉地映在水面上，几条载着新鲜菱角与碧螺春茶篓的乌篷船正摇着吱呀呀的木橹缓缓穿桥而过。\n\n{P}撑着一把桐油竹骨伞立在青石拱桥南端，袖中揣着那把防身的乌木折骨铁扇，正听着临水那座素雅二层木楼里传出的清越琴音——那是平江坊最负盛名的清馆「听雪坊」。\n\n二楼临河的雕花木窗半推着，水汽朦胧间，身着浅碧细葛长裙的头牌琴姬秦绾正垂着长睫轻试七弦古琴《冷露》，一曲《平沙落雁》起调清冷如碎玉落盘。一楼门廊下，梳着素净发髻的老鸨梅素兰摇着乌木团扇，操着一口慢条斯理的吴侬软语正数落刚送茶来的伙计，抬眼瞥见桥头站着的{P}，眼角顿时笑起细纹，扬声招呼：“哟，大清早立在桥头淋雨作甚？快进来烤烤袖口，阿绾今早刚试了新曲，正少个懂音律的明白人替她听听弦音准不准呢！”\n\n就在{P}刚要迈步下桥之际，河埠对岸却传来一阵轻缓木桨拍水声。一叶小乌篷稳稳靠上湿漉漉的石阶，船篷里钻出一袭素白布裙的清冷女子——一头罕见的霜白长发仅以木簪松束，臂弯挽着一只盖着油布的青竹药笼，正是平江坊人人交口称赞却又捉摸不透的素月医庐白发女大夫李雾月。她踏上石阶时脚步轻得几乎没有声响，淡淡扫了桥头一眼，便提着药笼朝坊内巷口走去。\n\n与此同时，桥北那家冒着热气的早茶棚里，几个腰挎短刀、靴底沾满太湖芦苇泥的汉子正压低嗓门咬耳朵，隐约飘来「云帆古渡」「叠翠茶岭」「近夜枫林镇邪门得很」之类的零碎风声。细雨顺着伞骨滑落青石板，听雪坊的琴声与茶棚里的私语一左一右漫进耳中。'
+      sceneTpl: '元狩二年三月初一，江南的早春总少不了一场酥润如丝的绵绵细雨。姑苏平江坊狭长的青石河道里泛起层层涟漪，两岸白墙黛瓦湿漉漉地映在水面上，几条载着新鲜菱角与碧螺春茶篓的乌篷船正摇着吱呀呀的木橹缓缓穿桥而过。\n\n{P}撑着一把桐油竹骨伞立在青石拱桥南端，袖中揣着那把防身的乌木折骨铁扇，临水那座素雅二层木楼里正飘出几声清冷试弦音——那是平江坊临水清馆“听雪坊”。\n\n二楼临河的雕花木窗只推开一条窄缝，水汽朦胧间看不真切窗后人影，只闻七弦古琴的泛音落得极轻，一曲《平沙落雁》试了半段便收住。一楼门廊下，坊主梅素兰摇着乌木团扇，操着一口慢条斯理的吴侬软语正数落刚送茶来的伙计，抬眼瞥见桥头站着的{P}，眼角笑起细纹，扬声招呼：“哟，大清早立在桥头淋雨作甚？快进来烤烤袖口！今早原定一楼散座配箫的陈师傅染了风寒没来，你既路过，正好替我顶半个时辰场子，润资照旧按双份算！”\n\n与此同时，桥北那家冒着热气的早茶棚里，几个腰挎短刀、靴底沾满太湖芦苇泥的汉子正压低嗓门咬耳朵，隐约飘来“云帆古渡”“叠翠茶岭”“近夜枫林镇邪门得很”之类的零碎风声。细雨顺着伞骨滑落青石板，水巷一侧是听雪坊暖灯与梅姨的招呼声，另一侧是茶棚里压低了嗓门的江湖传闻。'
     },
     {
       id: 'jingzhou_wuxiang_student',
       cat: 'growth',
       title: '楚风寒锋 · 荆楚武生',
-      tag: '荆州 · 江陵荆楚武庠 · 二生',
-      desc: '湘楚小镇农家出身的寒门少年，凭一股狠劲考入官办「江陵荆楚武庠」；卯时晨雾演武坪上，严苛护短的女教习黎沅芷亲自点卯抽考，而豪绅塞进来的纨绔正蠢蠢欲动。',
+      tag: '荆州 · 江陵荆楚武庠 · 二生·初入',
+      desc: '湘楚小镇铁匠铺出身的寒门少年，去年冬末考入官办“江陵荆楚武庠”；卯时晨雾演武坪上，女教习黎沅芷亲自点卯抽考，队列里豪绅旁听生正蠢蠢欲动。',
       prov: '荆州',
       loc: '荆州 · 江陵府城东荆楚武庠演武坪',
       locFaction: '江陵荆楚武庠',
       faction: '江陵荆楚武庠',
       role: '江陵荆楚武庠在册寒门武生',
-      bgTpl: '{P}原是荆州乡下小镇一户普通铁匠铺拉风箱长大的寒门子弟，父母省吃俭用供不起名门大派的香火拜师礼，{P}便天天天不亮起来打水抡锤、跟着村口退伍老卒练桩功，硬凭一股不要命的韧劲冲开两脉，在去年冬末初试里压过三十多名对手，背着半袋炒米堂堂正正考进了江陵府城东的官办「江陵荆楚武庠」。进庠不过数月，{P}已把官学基础的《楚风直背剑》与《州武庠制式擒拿》练得板正扎实；山长邹克己老大人平日和蔼稳重、总在考课后默默记下寒门武生的进境，而主事女教习黎沅芷虽严苛得动辄罚跑二十圈，{P}却亲眼见过她为了护住一名被知府亲戚欺负的寒门师兄，提剑堵在府衙门前硬杠了整整半日。',
+      bgTpl: '{P}原是荆州乡下小镇一户铁匠铺拉风箱长大的寒门子弟，家中供不起名门大派的拜师礼，自幼跟着村口退伍老卒练桩功、抡大锤熬开两脉，去年冬末初试压过三十多名对手，背着半袋炒米考进了江陵府城东的官办“江陵荆楚武庠”。进庠数月，{P}已将官学基础的《楚风直背剑》与《州武庠制式擒拿》练得扎实。上月考课罢，山长邹克己看过{P}的木牌，顺口问过一句家里的铁匠铺开在哪个镇；至于执掌晨课的主事女教习黎沅芷，进院以来只管催着队列练架子、迟到半刻便罚跑二十圈，鲜少跟新入学的武生多说半句闲话。',
       realm: 2,
+      realmStage: '初入',
       silverLiang: '2',
       weapon: '武庠制式直背铁剑',
       livelihood: '暂不涉足',
@@ -1138,21 +1255,22 @@
         { name: '楚风直背剑', lineage: '朝传', kind: '剑法', prof: '拙' },
         { name: '州武庠制式擒拿', lineage: '馆传', kind: '拳脚', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，卯时三刻的楚地大雾还沉沉压在江陵府城东的青砖高墙上，武庠大院里已响起震耳欲聋的梆子点卯声。\n\n百余名十六至二十余岁的武生身着统一的灰青粗布武庠短打，冒着湿冷江雾在宽阔演武坪上列成四排方阵。{P}手握一柄沉甸甸的武庠制式直背铁剑站在第三排，虎口因连日加练磨出的薄茧微微发烫，怀里揣着早饭啃剩的半块干面饼。\n\n青砖高阶上，退任兵部老武官、武庠山长邹克己背着手静静看着队列，眉头微皱似在思量公文；而阶下负手来回踱步的，正是全院武生又敬又怕的主事女教习黎沅芷——她一身利落玄青束袖劲装，长发高束如马尾，寒门女武进士磨出来的冷峻眉眼里不见半点柔色。\n\n“都打起精神来！”黎沅芷铁靴磕在青砖上发出一声脆响，清冽嗓音穿透晨雾，“今岁秋闱武乡试与聚贤围大比将近，汴京武成监的保送名额全荆州只得三个！别以为混进了这道门就能安稳领官粮——今日辰时头一课，抽签捉对拆《楚风直背剑》，谁手软发虚，中午的糙米肉汤就别喝了！”\n\n话音刚落，旁边队列里两名穿着绸面衬里、腰挂玉佩的「恩荫旁听生」便交换了个轻蔑眼神。其中一人是江陵大盐商的侄儿，压低嗓门却故意让周围听见地嗤笑一声：“某些乡下打铁的土包子练得再拼命又如何？聚贤围的名额哪轮得到泥腿子去争，省省力气给少爷擦剑鞘罢！”\n\n几名寒门武生顿时捏紧了剑柄，怒火直往脑门冲。就在此时，黎沅芷目光冷冷一扫，竹签筒里抽出一支青竹筹高高举起——偏偏正好点中了{P}与那名出言不逊的豪绅旁听生出列拆招！全坪百余道目光齐刷刷聚了过来，高阶上的邹克己山长也停下踱步抬眼望来。晨雾渐散，那豪绅子弟已冷笑着抽出长剑跨入场中，直背铁剑在{P}掌心沉甸甸地泛着寒气。'
+      sceneTpl: '元狩二年三月初一，卯时三刻的楚地大雾还沉沉压在江陵府城东的青砖高墙上，武庠大院里已响起震耳欲聋的梆子点卯声。\n\n百余名十六至二十余岁的武生身着统一的灰青粗布武庠短打，冒着湿冷江雾在宽阔演武坪上列成四排方阵。{P}手握一柄沉甸甸的武庠制式直背铁剑站在第三排，虎口因连日加练磨出的薄茧微微发烫，怀里揣着早饭啃剩的半块干面饼。\n\n青砖高阶上，退任兵部老武官、武庠山长邹克己背着手看着队列，眉头微皱似在思量公文；阶下负手来回踱步的则是主事女教习黎沅芷，一身玄青束袖劲装，黑发高束，手里攥着一筒青竹考签。\n\n“都打起精神来！”黎沅芷铁靴磕在青砖上发出一声脆响，清冽嗓音穿透晨雾，“今岁秋闱武乡试与聚贤围大比将近，汴京武成监的保送名额全荆州只得三个！别以为混进了这道门就能安稳领官粮，今日辰时头一课，抽签捉对拆《楚风直背剑》，谁手软发虚，中午的糙米肉汤就别喝了！”\n\n话音刚落，旁边队列里两名穿着绸面衬里、腰挂玉佩的“恩荫旁听生”交换了个眼神。其中一人是江陵大盐商的侄儿，压低嗓门却故意让周围听见地嗤笑一声：“某些乡下打铁的土包子练得再拼命又如何？聚贤围的名额哪轮得到泥腿子去争，省省力气给少爷擦剑鞘罢！”\n\n几名寒门武生顿时捏紧了剑柄。就在此时，黎沅芷目光冷冷一扫，竹签筒里抽出一支青竹筹高高举起，偏偏正好点中了{P}与那名出言不逊的豪绅旁听生出列拆招！全坪百余道目光齐刷刷聚了过来，高阶上的邹克己山长也停下踱步抬眼望来。晨雾渐散，那豪绅子弟已冷笑着抽出长剑跨入场中，直背铁剑在{P}掌心沉甸甸地泛着寒气。'
     },
     {
       id: 'dongyue_ninghai_sailor',
       cat: 'jianghu',
       title: '沧海潮声 · 宁海新帆',
-      tag: '东越 · 闽海潮生帮 · 三生',
-      desc: '东越宁海大埠闽海潮生帮外堂年轻押船刀客，常年随帮众出海行商抗浪；晨雾码头上，少帮主商明珠正清点远洋货单，市舶司却突增双倍暗哨，昨夜鬼哭屿外又传异火沉船。',
+      tag: '东越 · 闽海潮生帮 · 三生·初入',
+      desc: '东越宁海大埠闽海潮生帮外堂年轻押船刀客，随老舵把陈老栓跑船三载；晨雾码头上，市舶司突增双倍暗哨，昨夜鬼哭屿外又传异火沉船，少帮主商明珠下跳板寻人跑一趟急信。',
       prov: '东越',
       loc: '东越 · 宁海大埠十三行海舶码头',
       locFaction: '闽海潮生帮',
       faction: '闽海潮生帮',
       role: '闽海潮生帮外堂押船刀客',
-      bgTpl: '{P}自幼长在东越宁海渔村，水性出众、听潮辨风是一把好手。三年前一场秋飓风掀翻家里渔船，走投无路之际蒙闽海潮生帮老舵把陈老栓收留进帮，从最底层扛缆绳的甲板帮工一步步干到外堂押船刀客，凭着海上搏浪拼出的狠劲迈入三生，练熟了《浪里斩缆手》与在颠簸甲板上如履平地的《踏浪飞索步》。帮中少帮主商明珠虽是女子，掌舵算账与对敌杀伐却比十个老江湖还干脆，平日最赏识手脚麻利、嘴紧肯干的年轻船客；{P}随帮跑过几趟福州至钱塘的近海商线，也算正式入了「海客」这一行当。',
+      bgTpl: '{P}自幼长在东越宁海渔村，熟谙水性与潮信。三年前一场秋飓风掀翻家里渔船，走投无路之际蒙闽海潮生帮老舵把陈老栓收留进帮，从扛缆绳的甲板帮工做起，熬开三脉，练熟了《浪里斩缆手》与甲板上用的《踏浪飞索步》，靠着跑了几趟福州至钱塘的近海商船攒下资历，新近才调进外堂押船刀客名册，也算正式入了“海客”这一行当。帮中少帮主商明珠平日坐镇主船管大账，{P}只在码头卸货时远远见过几面，尚未在她手底单独办过差事。',
       realm: 3,
+      realmStage: '初入',
       silverLiang: '5',
       weapon: '短柄斩浪弯刀',
       livelihood: '海客',
@@ -1160,21 +1278,22 @@
         { name: '浪里斩缆手', lineage: '脉传', kind: '刀法', prof: '拙' },
         { name: '踏浪飞索步', lineage: '脉传', kind: '身法', prof: '灵' }
       ],
-      sceneTpl: '元狩二年三月初一，东海咸湿的海风卷着早春薄雾吹进宁海大埠，十三行木栈码头上千桅如林，装卸香料、瓷器与苏木的号子声此起彼伏，海鸥贴着浪尖发出清亮鸣叫。\n\n{P}腰挎一柄刃口微弧的短柄斩浪弯刀，脚踩草鞋稳稳立在潮生帮三桅福船「破浪号」的跳板旁，帮着陈老栓核对刚卸下来的两车南洋沉香与椒货。甲板高处，身着利落玄赤海客劲装的少帮主商明珠正单脚踩在缆桩上翻看账册，海风吹得她额前碎发飞扬，那双精明锐利的眸子却时不时越过货箱，冷冷扫向码头栅栏外。\n\n今日的宁海大埠气氛确实不大对劲。平日里只在税关门口嗑瓜子晒太阳的宁海市舶司差役，今早竟足足加派了一倍人手，连腰间官造雁翎刀的皮扣都解开了半截，带队巡查的官吏板着脸挨船翻验水牌，神色紧张得像丢了库银。\n\n陈老栓往海里啐了一口旱烟沫，压低嗓门凑到{P}耳边嘟囔：“邪门了！昨夜三更鬼哭屿外海面又冒出一团青幽幽的鬼火，据说一条满载丝绸瓷器打算北上杭州的大商舶连帆带人烧得只剩半截焦木漂回岸边——市舶司的赵大人与郑提举今早脸色黑得跟锅底似的！”\n\n话音未落，码头斜对面那间海鲜茶棚二楼临窗处，两道冷寂的目光悄无声息落到了「破浪号」货舱上。{P}循着直觉微微偏头一瞥，只见棚里坐着两名披着深蓝粗布斗篷的异乡客，斗篷下摆露出一截异于中原制式的狭长漆鞘刀尾，正低声说着几句生硬拗口的官话，见{P}看过来便不着痕迹地收回视线端起粗瓷茶碗。\n\n此时商明珠「啪」地合上账本，纵身轻盈跃下跳板，径直走到{P}身前扬了扬下巴，将一卷封了火漆的油布海图按进{P}手里：“昨夜那场沉船风声已经压不住了，偏偏咱们这批急货三日内必须发往钱塘。市舶司那边我去周旋，茶棚楼上那几个外乡人看着来者不善，桃源古集老舵口那边也等着回信——这码头上的风向，今早怕是要变了。”'
+      sceneTpl: '元狩二年三月初一，东海咸湿的海风卷着早春薄雾吹进宁海大埠，十三行木栈码头上千桅如林，装卸香料、瓷器与苏木的号子声此起彼伏，海鸥贴着浪尖发出清亮鸣叫。\n\n{P}腰挎一柄刃口微弧的短柄斩浪弯刀，脚踩草鞋立在潮生帮三桅福船“破浪号”的跳板旁，帮着陈老栓核对刚卸下来的两车南洋沉香与椒货。甲板高处，身着玄赤海客劲装的少帮主商明珠单脚踩在缆桩上翻看账册，海风吹起额前碎发，目光时不时越过货箱扫向码头栅栏外。\n\n今日的宁海大埠气氛不大对劲。平日里只在税关门口晒太阳的宁海市舶司差役，今早足足加派了一倍人手，连腰间官造雁翎刀的皮扣都解开了半截，带队巡查的官吏板着脸挨船翻验水牌，神色绷得像丢了库银。\n\n陈老栓往海里啐了一口旱烟沫，压低嗓门凑到{P}耳边嘟囔：“邪门了！昨夜三更鬼哭屿外海面又冒出一团青幽幽的鬼火，据说一条满载丝绸瓷器打算北上杭州的大商舶连帆带人烧得只剩半截焦木漂回岸边，市舶司的赵大人与郑提举今早脸色黑得跟锅底似的！”\n\n话音未落，码头斜对面海鲜茶棚二楼临窗处，两道目光落到了“破浪号”货舱上。{P}偏头一瞥，只见棚里坐着两名披着深蓝粗布斗篷的异乡客，斗篷下摆露出一截异于中原制式的狭长漆鞘刀尾，正低声说着生硬拗口的官话，见{P}看过来便收回视线端起粗瓷茶碗。\n\n此时商明珠“啪”地合上账本，纵身跃下跳板，朝陈老栓偏了偏下巴：“老栓，内堂熟手这会儿全被市舶司那帮人盯死了，你手底挑个生面孔、手脚快点的，替我跑一趟桃源古集老舵口递个口信。”陈老栓立刻把烟袋往腰上一插，指了指身旁的{P}。商明珠这才正眼上下打量了{P}两息，将一只寻常油纸信封抛过来：“行，头一回替我跑急差。去古集老舵口找管事核对三日后北上的潮期，顺路把茶棚楼上那几个外乡人的去向多留两只眼，办利索了回来记头功。”'
     },
     {
       id: 'bashu_qingcheng_sword',
       cat: 'growth',
       title: '剑门烟雨 · 青城客剑',
-      tag: '巴蜀 · 青城剑派 · 三生',
-      desc: '青城山三代年轻入室弟子，奉掌门杜长青与大师兄杜青崖之命下山赴锦官城采办；细雨火锅香漫过锦江长街，却撞见蜀中唐门执事神色匆匆押着一口沉重黑布机匣穿过巷口。',
+      tag: '巴蜀 · 青城剑派 · 三生·稳固',
+      desc: '青城山三代年轻入室弟子，奉大师兄杜青崖之命下山赴锦官城采办细药；细雨火锅香漫过锦江长街，却撞见蜀中唐门执事神色匆匆押着一口黑布机匣穿过巷口。',
       prov: '巴蜀',
       loc: '巴蜀 · 锦官城锦江畔九眼桥茶坊',
       locFaction: '青城剑派',
       faction: '青城剑派',
       role: '青城剑派三代入室弟子',
-      bgTpl: '{P}自小拜入巴蜀青城山，在终年翠绿苍幽的古柏云雾间打磨剑架七年，修为已稳步踏入三生，将本门正统的《青城松柏剑》练出了几分灵动圆润，亦习得《古柏苍穹步》穿林越涧。掌门杜长青素来端严稳重，大师兄杜青崖与师姐杜若兰办事周全素来照顾同门，而三代里那位洒脱不羁的罗清川师兄则常背着酒葫芦溜下锦官城喝酒吃锅子，临走还总不忘给{P}和晏明月小师妹带几包麻辣兔丁。今年元狩二年开春，山门丹房缺几味川中细药与松烟好墨，杜青崖便打发素来踏实稳重的{P}携四两公费与私蓄下山走一趟锦官城，顺道听听蜀中近来的江湖动静。',
+      bgTpl: '{P}自小拜入巴蜀青城山，在古柏云雾间打磨剑架七年，修为踏入三生，已习得本门正统的《青城松柏剑》与《古柏苍穹步》。去年底掌门杜长青考校完剑架，准了{P}今年开春起可下山历练；三代师兄罗清川上回偷溜去锦官城吃锅子，被大师兄杜青崖抓回山门罚去思过房面壁。今年开春山门丹房缺几味川中细药与松烟好墨，杜青崖便打发{P}携四两盘缠下山走一趟锦官城采办，顺道听听蜀中近来的动静。',
       realm: 3,
+      realmStage: '稳固',
       silverLiang: '4',
       weapon: '青城松纹长剑',
       livelihood: '暂不涉足',
@@ -1182,21 +1301,22 @@
         { name: '青城松柏剑', lineage: '山传', kind: '剑', prof: '灵' },
         { name: '古柏苍穹步', lineage: '山传', kind: '身法', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，巴蜀的春雨细密得像一层永远拧不干的青翠水雾，轻轻柔柔洒在锦官城湿润的青石长街上。锦江水势初涨，九眼桥畔临河茶坊里竹椅排得满满当当，盖碗花茶的清苦混着隔壁长街飘来的滚烫牛油红油火锅香气，熏得满城都是懒洋洋的烟火气。\n\n{P}穿着一身洗得干净的青城苍绿道式劲装，背后斜负青城松纹长剑，刚把采办妥当的药包与松烟墨收进油布行囊，正坐在临街竹椅上歇脚喝一盏碧潭飘雪茶。\n\n邻桌几名自贡井盐帮的挑夫正大嗓门摆龙门阵，眉飞色舞地议论着天门山近来贴出的大风声——据说蜀中唐门今年开春要在天门山摆「千机试」，各路好手与暗器行家纷纷往锦官城涌来，连城门口的客栈房钱都涨了三成。还有人压低声音说，昨晚城西巷子里有人瞧见一名戴着西域银铃、眼眸深邃的异域女子独自买走了三斤烈酒，也不知是哪路过江猛龙。\n\n正听着趣闻，窗外细雨长街上却忽然安静了一瞬。{P}顺着茶客们纷纷避让的目光望去，只见四名身着深墨劲装、袖口绣着细密暗银丝纹的蜀中唐门执事步履急促地穿过九眼桥头，四人合抬着一口蒙着厚黑油布、四角包铁的沉重红木长匣，步子稳得惊人却透着一丝掩不住的戒备——就在他们经过茶坊转角的一刹那，黑布一角被穿堂风掀起半寸，里头竟隐约传来一声细微而清脆、宛如精钢齿轮咬合般的「咔哒」轻响！\n\n那几名唐门执事脸色微变，立刻按紧油布加快脚步拐进了通往城西的深巷。与此同时，茶坊二楼楼梯口传来一阵轻快脚步声，一个穿着敞领青衫、腰挂红漆酒葫芦的熟悉身影正懒洋洋晃下楼来——竟是本该在山上闭门面壁的三代师兄罗清川，他远远瞧见{P}，顿时眼睛一亮咧嘴笑招呼着大步凑过来，顺手往桌边竹椅一坐：“嘿，这不是咱们最守规矩的小同门吗，怎么也溜下山吃锅子来了——方才楼下抬过去那口唐门大铁匣子，里头的机簧声我都听见了。”'
+      sceneTpl: '元狩二年三月初一，巴蜀的春雨细密得像一层拧不干的水雾，洒在锦官城湿润的青石长街上。锦江水势初涨，九眼桥畔临河茶坊里竹椅排得满满当当，盖碗花茶的清苦混着隔壁长街飘来的滚烫牛油火锅香气，熏得满城都是烟火气。\n\n{P}穿着一身洗得干净的青城苍绿道式劲装，背后斜负青城松纹长剑，刚把采办妥当的药包与松烟墨收进油布行囊，坐在临街竹椅上歇脚喝一盏碧潭飘雪茶。\n\n邻桌几名自贡井盐帮的挑夫正大嗓门摆龙门阵，议论着天门山近来贴出的风声——说蜀中唐门今年开春要在天门山摆“千机试”，各路好手与暗器行家纷纷往锦官城涌来，连城门口的客栈房钱都涨了三成。还有人压低声音说，昨晚城西巷子里有人瞧见一名戴着西域银铃的异域女子独自买走了三斤烈酒，也不知是哪路过江猛龙。\n\n正听着闲谈，窗外细雨长街上却忽然安静了一瞬。{P}顺着茶客们避让的目光望去，只见四名身着深墨劲装、袖口绣着暗银丝纹的蜀中唐门执事步履急促地穿过九眼桥头，四人合抬着一口蒙着厚黑油布、四角包铁的沉重红木长匣，步子稳得惊人。就在他们经过茶坊转角的一刹那，黑布一角被穿堂风掀起半寸，里头竟隐约传来一声细微清脆、宛如精钢齿轮咬合般的“咔哒”轻响！\n\n那几名唐门执事脸色微变，立刻按紧油布加快脚步拐进了通往城西的深巷。与此同时，茶坊二楼楼梯口传来一阵轻快脚步声，一个穿着敞领青衫、腰挂红漆酒葫芦的熟悉身影正晃下楼来——竟是本该在山上闭门面壁的三代师兄罗清川。他远远瞧见{P}，眼睛一亮大步凑过来，顺手往桌边竹椅一坐：“嘿，真巧啊，杜师兄派你下山采办的？方才楼下抬过去那口唐门大铁匣子，里头的机簧声我都听见了。”'
     },
     {
       id: 'yundian_chama_caravan',
       cat: 'jianghu',
       title: '苍山茶铃 · 古驿马帮',
-      tag: '云滇 · 茶马帮 · 三生',
-      desc: '云滇大理茶马帮年轻押队镖手，常年赶着滇马穿梭十万大山；晨雾古驿里，帮主严铁山正点验发往盘虬岭的熟茶驮队，偏偏早茶摊上传来雾道昨夜走失马帮的诡异风声。',
+      tag: '云滇 · 茶马帮 · 三生·初入',
+      desc: '云滇大理茶马帮年轻押队镖手，常年赶着滇马穿梭十万大山；晨雾古驿里，帮主严铁山正点验发往盘虬岭的熟茶驮队，偏偏早茶摊上传来雾道昨夜走失马帮的风声。',
       prov: '云滇',
       loc: '云滇 · 大理府茶马古驿石板长街',
       locFaction: '茶马帮',
       faction: '茶马帮',
       role: '茶马帮年轻押队伙计',
-      bgTpl: '{P}生在云滇苍山脚下，自幼听着马帮铜铃声长大，十六岁起便跟着茶马帮大帮主严铁山跑大理至漱玉集、盘虬岭的险峻山道，练就了一身扛得住湿热瘴气的硬朗筋骨，修为踏入三生，一手《走镖棍法》舞得虎虎生风，也学了半套抽打野兽山匪颇顺手的《赶马鞭法》。严铁山虽然满脸胡茬、嗓门粗粝，待手底下肯拼命的年轻伙计却向来厚道，从不克扣脚钱；跟着马帮走南闯北这几年，{P}既懂茶盐药材行市（初入「行商」行当），也摸清了云滇的保命铁律——路上撞见佩戴银铃的五毒教苗女或脸上抹靛蓝山纹的三十六寨猎手，切记管住眼睛与嘴巴，各走各道方能平安归家。',
+      bgTpl: '{P}生在云滇苍山脚下，自幼听着马帮铜铃声长大，十六岁投进大理茶马帮，跟着大帮主严铁山跑大理至漱玉集、盘虬岭的山道，脚钱月结从未短过。几年来扛着湿热瘴气练开了三脉，使一根《走镖棍法》熟铜齐眉棍，也学了半套驱兽护驮的《赶马鞭法》。跑商这几年，{P}既摸熟了茶盐药材行市（初入“行商”行当），也记牢了马帮跑山的老规矩：路上撞见佩戴银铃的五毒教苗女或脸上抹靛蓝山纹的三十六寨猎手，各走各道、少多嘴少乱看，方能平安把货送进寨口。',
       realm: 3,
+      realmStage: '初入',
       silverLiang: '5',
       weapon: '包铁熟铜齐眉棍',
       livelihood: '行商',
@@ -1204,21 +1324,22 @@
         { name: '走镖棍法', lineage: '馆传', kind: '枪棍', prof: '灵' },
         { name: '赶马鞭法', lineage: '馆传', kind: '奇门', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，苍山顶上残留的早春积雪映着初升朝阳，大理府茶马古驿的青石长街早已热闹起来。成群披着粗麻鞍垫的矮脚滇马喷着白气，脖颈下的黄铜马铃叮当作响，烤饵块、陈年熟普洱与草果香料的气息弥漫在微凉的晨雾里。\n\n{P}肩扛一根包铁熟铜齐眉棍，正弯腰帮着老伙计拉紧头马背上两筐紧压的陈茶饼与三七药材。驿门石墩旁，身材壮实如熊的茶马帮主严铁山正皱着浓眉核对货单，手里那杆大旱烟袋抽得噼啪作响。\n\n古驿街角人来人往、各色山民侠客混杂：两名腰悬砍山长刀、缠着黑布头帕的三十六寨汉子刚在铁匠铺买完箭簇，沉默地与三名衣裙缀满细碎银铃、背着竹药篓的五毒教年轻苗女擦肩而过，双方眼神微碰即收，谁也没有多说半句废话；街尾阴影处，一顶蒙着素青薄纱的竹轿悄无声息滑过青石板，抬轿人脚步轻得连马蹄声都压不住。\n\n就在此时，旁边早茶摊上一个跑散帮的脚夫满脸惊魂未定地跑进驿院，端起凉茶猛灌两大口，压低嗓门急切道：“严帮主！盘虬岭南坡那段白雾沟昨夜出邪门事了！前面一支从漱玉集进山的私茶马帮，连人带十二匹骡马进雾后就没了动静，今早巡山猎户只在隘口捡着半截染血的马缰和几枚没见过的暗红花瓣，官府驿卒根本不敢往深山里钻！”\n\n院子里原本说笑的马帮伙计顿时鸦雀无声，几匹性子烈的滇马似也嗅出了不安，躁动地刨着石板。严铁山把旱烟锅在鞋底重重磕了磕，转头拍了拍{P}厚实的肩膀，沉声道：“这趟发往盘虬岭外漱玉集的茶药货耽误不得，误了交期全帮上下喝西北风。你眼尖腿快、又懂山道规矩，备好避瘴草药和家伙事儿，半个时辰后头队便发拔。”'
+      sceneTpl: '元狩二年三月初一，苍山顶上残留的早春积雪映着初升朝阳，大理府茶马古驿的青石长街早已热闹起来。成群披着粗麻鞍垫的矮脚滇马喷着白气，脖颈下的黄铜马铃叮当作响，烤饵块、陈年熟普洱与草果香料的气息弥漫在微凉的晨雾里。\n\n{P}肩扛一根包铁熟铜齐眉棍，正弯腰帮着老伙计拉紧头马背上两筐紧压的陈茶饼与三七药材。驿门石墩旁，身材壮实如熊的茶马帮主严铁山皱着浓眉核对货单，手里那杆大旱烟袋抽得噼啪作响。\n\n古驿街角人来人往、各色山民侠客混杂：两名腰悬砍山长刀、缠着黑布头帕的三十六寨汉子刚在铁匠铺买完箭簇，沉默地与三名衣裙缀满细碎银铃、背着竹药篓的五毒教年轻苗女擦肩而过，双方眼神微碰即收，谁也没有多说半句废话；街尾阴影处，一顶蒙着素青薄纱的竹轿悄无声息滑过青石板，抬轿人脚步轻得连马蹄声都压不住。\n\n就在此时，旁边早茶摊上一个跑散帮的脚夫满脸惊魂未定地跑进驿院，端起凉茶猛灌两大口，压低嗓门急切道：“严帮主！盘虬岭南坡那段白雾沟昨夜出邪门事了！前面一支从漱玉集进山的私茶马帮，连人带十二匹骡马进雾后就没了动静，今早巡山猎户只在隘口捡着半截染血的马缰和几枚没见过的暗红花瓣，官府驿卒根本不敢往深山里钻！”\n\n院子里原本说笑的马帮伙计顿时鸦雀无声，几匹性子烈的滇马似也嗅出了不安，躁动地刨着石板。严铁山把旱烟锅在鞋底重重磕了磕，转头拍了拍{P}的肩膀，沉声道：“这趟发往盘虬岭外漱玉集的茶药货耽误不得，误了交期全帮上下喝西北风。你眼尖腿快、又走熟了山道，备好避瘴草药和家伙事儿，半个时辰后头队便发拔。”'
     },
     {
       id: 'qinchuan_chencang_escort',
       cat: 'jianghu',
       title: '关陇风雪 · 铁马新镖',
-      tag: '秦川 · 陈仓铁马局 · 三生',
-      desc: '秦川陈仓铁马局新晋年轻镖师，随总镖头雷震关押走关陇寒道；倒春寒飞雪里，雍州武庠拉练号声震天，驿前白帝阁剑客借火歇脚，总镖头刚接下一趟发往暮霜集的急镖。',
+      tag: '秦川 · 陈仓铁马局 · 三生·稳固',
+      desc: '秦川陈仓铁马局新晋年轻镖师，随总镖头雷震关押走关陇寒道；倒春寒飞雪里，雍州武庠拉练号声震天，总镖头刚接下一趟发往暮霜集的急镖。',
       prov: '秦川',
       loc: '秦川 · 陈仓驿铁马局校场外官道',
       locFaction: '陈仓铁马局',
       faction: '陈仓铁马局',
       role: '陈仓铁马局年轻镖师',
-      bgTpl: '{P}土生土长在秦川关中大地，嗓门爽利、性子耿直，十七岁投进名震关陇的「陈仓铁马局」当学徒趟子手，三年风雪压镖下来练出一副扛冻耐打的好身板，修为稳入三生，一杆《陈仓护镖枪》使得中规中矩，近身也练熟了几式《关陇开山刀》与雪地防滑的《踏冰稳桩步》。总镖头雷震关虽是脾气暴躁的关西铁汉，却最讲「人在镖在、绝不坑自家兄弟」的江湖信义；跟着镖局跑过雍州城北、暮霜集与陈仓古道后，{P}不仅正式在「镖师」行当里挂了号，也见惯了白帝阁白衣剑客踏雪过驿的清孤风姿与暮霜雪刀会汉子大碗喝酒的豪气。',
+      bgTpl: '{P}土生土长在秦川关中，十七岁投进陈仓铁马局当学徒趟子手，跟着总镖头雷震关押过三年风雪寒道，练出三生修为，使一杆《陈仓护镖枪》，近身亦习得《关陇开山刀》与雪地防滑的《踏冰稳桩步》。去年冬末在陈仓古道遇雪匪劫车，雷震关单刀断后硬把全队人马带回驿站，那趟回来{P}正式挂上了“镖师”名牌。这几年押车往返雍州城北、暮霜集与陈仓古道，驿道上没少跟白帝阁的剑客与暮霜雪刀会的刀客擦肩照面。',
       realm: 3,
+      realmStage: '稳固',
       silverLiang: '5',
       weapon: '关西熟铁朴刀',
       livelihood: '镖师',
@@ -1227,21 +1348,22 @@
         { name: '关陇开山刀', lineage: '山传', kind: '刀', prof: '拙' },
         { name: '踏冰稳桩步', lineage: '馆传', kind: '身法', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，江南早已细雨润柳，地处西北高寒的秦川却偏偏落下一场倒春寒细雪。凛冽山风卷着碎雪粒抽打在陈仓驿黄土夯筑的驿墙上，官道旁那面绣着「铁马」二字的玄黑镖旗被吹得猎猎作响。\n\n{P}裹紧羊皮短袄，将随身那柄厚背关西熟铁朴刀背紧在肩后，正和两三名镖局师兄一起往三辆大车车辕上捆扎防雪油布。远方官道上忽然传来整齐雄壮的操练喊杀声——那是雍州武庠山长秦岳带着关西武生们冒雪拉练回城，八尺白蜡杆大枪如林起伏，震得官道积雪微微发颤。\n\n驿馆门前热气腾腾的羊肉泡馍摊旁，两名身着素白滚貂边剑袍、背负寒铁长剑的年轻男女正牵马借炭盆烘手。单看那股清冷如雪岭寒松的气度，陈仓驿里无人不认得那是凌霄峰「白帝阁」下山办差的门人；而摊子另一角，卖馍老汉一边掰着干馍，一边压低嗓门冲几个车夫神神秘秘地念叨：“近半个月冻蛟岭那头邪乎得很，后半夜老听见冰谷里传出闷雷似的响动，连暮霜雪刀会那帮天不怕地不怕的刀客都不敢往北坡打猎了！”\n\n正说着，镖局大门「吱呀」拉开，络腮胡挂着雪霜的总镖头雷震关大步走出来，手里扬着一张盖了鲜红火漆的急镖保单，冲校场大吼一声：“儿郎们！刚接了雍州大药商一趟加急红镖——三车御寒药材与冬衣，五日内必须稳稳送到暮霜集接货栈！眼下雪道湿滑、冻蛟岭风声又不对，暮霜雪刀会那帮家伙近来脾气冲得很，这趟镖工钱加倍，但绝不是游山玩水的差事！”\n\n雷震关铜铃大眼一转，落在利落拴紧车绳的{P}身上，咧嘴一笑拍了拍镖车：“你小子手脚稳、刀枪都拿得出手，这趟头车押运算你一份。卯末便要插旗起镖，趁这半炷香工夫吃口热饭、把刀绳绑紧。”'
+      sceneTpl: '元狩二年三月初一，江南早已细雨润柳，地处西北高寒的秦川却偏偏落下一场倒春寒细雪。凛冽山风卷着碎雪粒抽打在陈仓驿黄土夯筑的驿墙上，官道旁那面绣着“铁马”二字的玄黑镖旗被吹得猎猎作响。\n\n{P}裹紧羊皮短袄，将随身那柄厚背关西熟铁朴刀背紧在肩后，正和两三名镖局师兄一起往三辆大车车辕上捆扎防雪油布。远方官道上忽然传来整齐雄壮的操练喊杀声，那是雍州武庠山长秦岳带着关西武生们冒雪拉练回城，八尺白蜡杆大枪如林起伏，震得官道积雪微微发颤。\n\n驿馆门前热气腾腾的羊肉泡馍摊旁，两名身着素白滚貂边剑袍、衣襟绣着暗雪纹的年轻男女正牵马借炭盆烘手，背负寒铁长剑，陈仓驿里跑惯镖的都认得那是凌霄峰“白帝阁”下山办差的门人；摊子另一角，卖馍老汉一边掰着干馍，一边压低嗓门冲几个车夫念叨：“近半个月冻蛟岭那头邪乎得很，后半夜老听见冰谷里传出闷雷似的响动，连暮霜雪刀会那帮刀客都不敢往北坡打猎了！”\n\n正说着，镖局大门“吱呀”拉开，络腮胡挂着雪霜的总镖头雷震关大步走出来，手里扬着一张盖了鲜红火漆的急镖保单，冲校场大吼一声：“儿郎们！刚接了雍州大药商一趟加急红镖，三车御寒药材与冬衣，五日内必须稳稳送到暮霜集接货栈！眼下雪道湿滑、冻蛟岭风声又不对，暮霜雪刀会那帮家伙近来脾气冲得很，这趟镖工钱加倍，但绝不是游山玩水的差事！”\n\n雷震关铜铃大眼一转，落在拴紧车绳的{P}身上，咧嘴一笑拍了拍镖车：“你小子手脚稳、刀枪都拿得出手，这趟头车押运算你一份。卯末便要插旗起镖，趁这半炷香工夫吃口热饭、把刀绳绑紧。”'
     },
     {
       id: 'xuhai_zhaowu_scout',
       cat: 'jianghu',
       title: '大漠孤烟 · 昭武斥候',
-      tag: '徐海 · 昭武镇西军 · 四生',
+      tag: '徐海 · 昭武镇西军 · 四生·初入',
       desc: '西北昭武镇西军麾下年轻游骑斥候，常年出关巡哨赤草滩与戈壁荒原；春草初萌之际，大漠残阳下北元黑狼帐游骑频频现踪，老百户耿河递来半壶烧刀子与夜巡草图。',
       prov: '徐海',
       loc: '徐海 · 昭武关西门边军马市',
       locFaction: '昭武镇西军',
       faction: '昭武镇西军',
       role: '昭武镇西军游骑斥候',
-      bgTpl: '{P}生在边荒军户之家，打小在徐海戈壁的狂风黄沙里摸爬滚打，十五岁投进总兵徐镇西麾下的「昭武镇西军」，因眼力奇准、马术娴熟被百户耿河挑进游骑斥候营。几年来跟着耿河在赤草滩、陶窑集与北元草场边缘数次与黑狼帐游骑搏命厮杀，硬生生在生死边缘磨进了四生境，一手《破朔横刀斩》大开大合、专劈皮甲，背上长弓更习得《昭武连珠箭》以备大漠奔射。边关苦寒，朝廷粮饷时常拖欠，军中弟兄们多靠彼此挡刀换命攒下过命交情；对关外赤草关东刀盟那些狂放豪客，镇西军平日虽互相提防，真到了北元铁骑叩关的时刻却也常并肩浴血。',
+      bgTpl: '{P}生在边荒军户之家，打小在徐海戈壁的狂风黄沙里长大，十五岁投进总兵徐镇西麾下的“昭武镇西军”，因马术娴熟、识得荒原暗径被百户耿河挑进游骑斥候营。几年来跟着耿河在赤草滩、陶窑集与北元草场边缘数次与黑狼帐游骑交锋，在生死边缘磨进了四生境，一手《破朔横刀斩》专劈皮甲，背上长弓亦习得《昭武连珠箭》。边关苦寒，朝廷粮饷时常拖欠，军中弟兄多靠彼此挡刀换命攒下交情；去冬北元游骑突袭陶窑集粮道时，镇西军与关外“赤草关东刀盟”那帮刀客并肩守过一夜土堡，平日进马市喝酒却照旧各坐各桌、互相提防。',
       realm: 4,
+      realmStage: '初入',
       silverLiang: '4',
       weapon: '边军制式横刀',
       livelihood: '暂不涉足',
@@ -1249,7 +1371,7 @@
         { name: '破朔横刀斩', lineage: '朝传', kind: '刀法', prof: '灵' },
         { name: '昭武连珠箭', lineage: '朝传', kind: '弓弩', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，残阳如血，将西北无边无际的戈壁碎石滩染成一片苍凉铁红。徐海的春风里不见半点柔意，猎猎罡风卷着枯草与砂砾扑打在昭武关斑驳的夯土城墙上，城楼角楼里的铜铃发出沙哑低鸣。\n\n{P}勒住胯下满身尘土的青鬃边马，缓步穿过昭武关西门外喧嚣粗粝的边军马市。马市里混杂着刚换防下来的镇西军卒、运送粗盐铁锅的关内驼客，以及几名袒着半边皮袄、腰挎沉重阔刀的「赤草关东刀盟」豪客，烈酒的辛辣味与烤羊肉的焦香在风沙里飘出老远。\n\n马桩边，左肩曾挨过北元弯刀、嗓音粗哑的老百户耿河正蹲在地上拿枯枝画着防区草图。听见马蹄声，他抬起那张风霜刻满沟壑的脸，随手抛过来一只沉甸甸的牛皮酒囊：“回来得刚好，喝两口暖暖胃——里头是刚从陶窑集换来的烧刀子。”\n\n待{P}仰头灌下一口辣得喉咙冒火的烈酒，耿河神色骤然沉了下来，用枯枝重重点了点草图西北角标着「赤草滩」与「残剑轩」的方向：“开春草芽刚冒头，北元黑狼帐那边便安分不住了。昨日申时，西哨岗在十里外红柳林撞见五骑黑狼帐游骑探路，带队的好像还是草原上有名的狠角色，见咱们放箭也不恋战，掉头就往戈壁深处溜了。徐镇西总兵刚下死令，城内戒备提至甲等，严防蛮子趁夜绕道袭扰陶窑集粮道。”\n\n远处戈壁天际线渐次沉入暮蓝，几缕不知是牧民炊烟还是探马狼烟的细烟在狂风里斜斜扯断。耿河拍掉手上黄沙站起身，按住腰间磨得发亮的战刀柄望向{P}：“咱们斥候营今晚子时前得摸一趟关外三十里。箭囊战马点齐了，酒馆里那帮赤草滩的刀客也正喝在兴头上，天彻底黑透前咱们把风声和哨位一道摸清。”'
+      sceneTpl: '元狩二年三月初一，残阳如血，将西北无边无际的戈壁碎石滩染成一片苍凉铁红。徐海的春风里不见半点柔意，猎猎罡风卷着枯草与砂砾扑打在昭武关斑驳的夯土城墙上，城楼角楼里的铜铃发出沙哑低鸣。\n\n{P}勒住胯下满身尘土的青鬃边马，缓步穿过昭武关西门外喧嚣粗粝的边军马市。马市里混杂着刚换防下来的镇西军卒、运送粗盐铁锅的关内驼客，以及几名袒着半边皮袄、腰挎沉重阔刀的“赤草关东刀盟”豪客，烈酒的辛辣味与烤羊肉的焦香在风沙里飘出老远。\n\n马桩边，左肩曾挨过北元弯刀、嗓音粗哑的老百户耿河正蹲在地上拿枯枝画着防区草图。听见马蹄声，他抬起那张风霜刻满沟壑的脸，随手抛过来一只沉甸甸的牛皮酒囊：“回来得刚好，喝两口暖暖胃，里头是刚从陶窑集换来的烧刀子。”\n\n待{P}仰头灌下一口辣得喉咙冒火的烈酒，耿河神色骤然沉了下来，用枯枝重重点了点草图西北角标着“赤草滩”与“残剑轩”的方向：“开春草芽刚冒头，北元黑狼帐那边便安分不住了。昨日申时，西哨岗在十里外红柳林撞见五骑黑狼帐游骑探路，见咱们放箭也不恋战，掉头就往戈壁深处溜了。徐镇西总兵刚下死令，城内戒备提至甲等，严防蛮子趁夜绕道袭扰陶窑集粮道。”\n\n远处戈壁天际线渐次沉入暮蓝，几缕不知是牧民炊烟还是探马狼烟的细烟在狂风里斜斜扯断。耿河拍掉手上黄沙站起身，按住腰间磨得发亮的战刀柄望向{P}：“咱们斥候营今晚子时前得摸一趟关外三十里。箭囊战马点齐了，酒馆里那帮赤草滩的刀客也正喝在兴头上，天彻底黑透前咱们把风声和哨位一道摸清。”'
     }
   ];
 
@@ -1284,24 +1406,44 @@
     prov: '襄州',
     faction: '真武',
     realm: 1,
-    pickedArts: {}, // name -> { art, prof: '拙'|'灵' }
+    realmStage: '初入', // '初入' | '稳固' | '圆满' (未开脉时自动为 '无')
+    yunjin: '',
+    yunjinProf: '灵',
+    yunjinCustomized: false,
+    pickedArts: {}, // name -> { art, prof: '拙'|'灵'|'意' }
     livelihood: '暂不涉足',
     deducing: false
   };
 
   const root = document.getElementById('ccRoot');
   const themeBtn = document.getElementById('ccThemeBtn');
-  try {
-    if (localStorage.getItem('djqln_theme') === 'dark') {
-      root.setAttribute('data-theme', 'dark');
-      themeBtn.textContent = '日宣';
+  const THEME_CYCLE = [
+    { key: 'light', label: '素宣', tone: 'paper' },
+    { key: 'warm', label: '暖笺', tone: 'warm' },
+    { key: 'dark', label: '玄墨', tone: 'night' }
+  ];
+  function applyCreatorTheme(key, save) {
+    const item = THEME_CYCLE.find(x => x.key === key) || THEME_CYCLE[0];
+    root.setAttribute('data-theme', item.key);
+    if (themeBtn) themeBtn.textContent = item.label;
+    if (save) {
+      try {
+        localStorage.setItem('djqln_theme', item.key);
+        localStorage.setItem('djqln_story_tone', item.tone);
+      } catch (e) {}
     }
+  }
+  try {
+    const savedTone = localStorage.getItem('djqln_story_tone');
+    const savedTheme = localStorage.getItem('djqln_theme');
+    const initKey = savedTone === 'night' ? 'dark' : (savedTone === 'warm' ? 'warm' : (savedTheme === 'dark' ? 'dark' : (savedTheme === 'warm' ? 'warm' : 'light')));
+    applyCreatorTheme(initKey, false);
   } catch (e) {}
   themeBtn.addEventListener('click', () => {
-    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    themeBtn.textContent = next === 'dark' ? '日宣' : '夜墨';
-    try { localStorage.setItem('djqln_theme', next); } catch (e) {}
+    const cur = root.getAttribute('data-theme') || 'light';
+    const idx = THEME_CYCLE.findIndex(x => x.key === cur);
+    const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
+    applyCreatorTheme(next.key, true);
   });
 
   function getFactionList(prov) {
@@ -1320,6 +1462,19 @@
     return list.find(f => f.name === st.faction) || list[0];
   }
 
+  function classifyArtCategory(a) {
+    const k = String((a && a.kind) || '');
+    if (/运劲|吐纳|玄经/.test(k)) return '运劲与玄经';
+    if (/身法|步法|轻功|身/.test(k)) return '身法';
+    if (/(?:暗器|毒蛊|音律|易容|点穴|医|毒|琴|笛|机括)/.test(k)) return '秘艺';
+    return '招式';
+  }
+
+  function pickMainCombatArt(arts) {
+    const list = Array.isArray(arts) ? arts : [];
+    return list.find(a => classifyArtCategory(a) === '招式') || list[0] || null;
+  }
+
   function getAvailableArts() {
     const fac = getCurFactionObj();
     const base = (fac && fac.arts && fac.arts.length) ? fac.arts : SANXIU_ARTS;
@@ -1329,6 +1484,7 @@
       if (!seen.has(a.name)) { seen.add(a.name); out.push(a); }
     });
     base.forEach(a => {
+      if (st.realm <= 5 && a.lineage === '蕴意') return;
       if (!seen.has(a.name)) { seen.add(a.name); out.push(a); }
     });
     return out;
@@ -1341,9 +1497,120 @@
     }
     const arts = getAvailableArts();
     const validNames = new Set(arts.map(a => a.name));
-    Object.keys(st.pickedArts).forEach(k => { if (!validNames.has(k)) delete st.pickedArts[k]; });
+    Object.keys(st.pickedArts).forEach(k => {
+      if (!validNames.has(k)) {
+        delete st.pickedArts[k];
+      } else if (st.realm <= 5 && st.pickedArts[k].prof === '意') {
+        st.pickedArts[k].prof = '灵';
+      }
+    });
     if (!Object.keys(st.pickedArts).length && arts.length) {
       st.pickedArts[arts[0].name] = { art: arts[0], prof: '拙' };
+    }
+  }
+
+  function getSelectedYunjin() {
+    if (st.realm <= 5) return '';
+    const sel = document.getElementById('fYunjinSel');
+    const cus = document.getElementById('fYunjinCustom');
+    const sv = sel ? String(sel.value || '').trim() : '';
+    if (sv === '__custom__') return (cus && cus.value.trim()) || '';
+    if (sv) return sv;
+    if (cus && cus.value && cus.value.trim()) return cus.value.trim();
+    return String(st.yunjin || '').trim();
+  }
+
+  function findYunjinEntry(name) {
+    if (!name || !Array.isArray(PUBLIC_YUNJIN)) return null;
+    return PUBLIC_YUNJIN.find(y => y.name === name) || null;
+  }
+
+  function renderHighRealmSec() {
+    const yjSec = document.getElementById('yunjinSec');
+    const zySec = document.getElementById('zhenyiSec');
+    if (st.realm <= 5) {
+      if (yjSec) yjSec.style.display = 'none';
+      if (zySec) zySec.style.display = 'none';
+      return;
+    }
+    if (yjSec) yjSec.style.display = 'block';
+    if (zySec) zySec.style.display = st.realm >= 7 ? 'block' : 'none';
+
+    const fac = getCurFactionObj();
+    const facYunjin = (fac && fac.yunjin) || '';
+    if (st.realm >= 7 && !st.yunjin && !st.yunjinCustomized && facYunjin) {
+      st.yunjin = facYunjin;
+    }
+    if (!['拙', '灵', '意'].includes(st.yunjinProf)) st.yunjinProf = '灵';
+
+    const sel = document.getElementById('fYunjinSel');
+    const cus = document.getElementById('fYunjinCustom');
+    if (sel) {
+      sel.innerHTML = '';
+      const optValues = new Set();
+      const addOpt = (val, text) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = text;
+        sel.appendChild(o);
+        optValues.add(val);
+      };
+      addOpt('', st.realm === 6 ? '暂不修习运劲法门（六生可留空，入世后再求）' : '暂留空白（七八生建议择一运劲，或交首幕补全）');
+      if (facYunjin) {
+        addOpt(facYunjin, `★ 本门正传：${facYunjin}`);
+      }
+      (Array.isArray(PUBLIC_YUNJIN) ? PUBLIC_YUNJIN : []).forEach(it => {
+        if (!it || !it.name || it.name === facYunjin) return;
+        addOpt(it.name, `${it.name}（${it.sect || '江湖'}）`);
+      });
+      addOpt('__custom__', '✎ 自拟 / 师门另授运劲法门…');
+
+      const cur = String(st.yunjin || '').trim();
+      if (!cur) {
+        sel.value = '';
+        if (cus) { cus.style.display = 'none'; cus.value = ''; }
+      } else if (optValues.has(cur)) {
+        sel.value = cur;
+        if (cus) cus.style.display = 'none';
+      } else {
+        sel.value = '__custom__';
+        if (cus) { cus.value = cur; cus.style.display = 'block'; }
+      }
+    }
+
+    const curYj = getSelectedYunjin();
+    const traitEl = document.getElementById('yunjinTraitHint');
+    if (traitEl) {
+      const item = findYunjinEntry(curYj);
+      if (curYj) {
+        traitEl.textContent = item && item.trait
+          ? `运劲特质：${item.trait}`
+          : '运劲特质：自拟运劲法门，凝气行脉（七八生与同源招式配合尤佳）。';
+      } else {
+        traitEl.textContent = st.realm === 6
+          ? '当前暂未预习运劲法门；六生圆满欲破七生时须习得一门正经运劲。'
+          : '当前暂未选定运劲法门；可从上方列表任选江湖公开法门或自拟。';
+      }
+    }
+
+    const profBox = document.getElementById('fYunjinProf');
+    if (profBox) {
+      profBox.innerHTML = '';
+      profBox.style.opacity = curYj ? '1' : '.35';
+      profBox.style.pointerEvents = curYj ? 'auto' : 'none';
+      ['拙', '灵', '意'].forEach(pKey => {
+        const pb = document.createElement('button');
+        pb.type = 'button';
+        pb.className = 'cr-prof-btn' + (st.yunjinProf === pKey ? ' on' : '');
+        pb.dataset.yjProf = pKey;
+        pb.textContent = pKey;
+        pb.addEventListener('click', () => {
+          st.yunjinProf = pKey;
+          renderHighRealmSec();
+          updatePreview();
+        });
+        profBox.appendChild(pb);
+      });
     }
   }
 
@@ -1386,6 +1653,12 @@
       st.customLocFaction = pre.locFaction || null;
       st.faction = pre.faction;
       st.realm = pre.realm;
+      st.realmStage = pre.realm > 0 ? (pre.realmStage || '初入') : '无';
+      st.yunjin = '';
+      st.yunjinProf = '灵';
+      st.yunjinCustomized = false;
+      const zyIn = document.getElementById('fZhenyi');
+      if (zyIn) zyIn.value = '';
       st.livelihood = pre.livelihood || '暂不涉足';
 
       // Map preset arts against canonical faction arts; preserve tutor-granted special arts in presetExtraArts!
@@ -1493,9 +1766,10 @@
         st.presetExtraArts = [];
         const fl = getFactionList(p);
         st.faction = fl[0].name;
+        if (!st.yunjinCustomized) st.yunjin = '';
         st.pickedArts = {};
         ensureDefaultArt();
-        renderProvs(); renderFactions(); renderArts(); updatePreview();
+        renderProvs(); renderFactions(); renderRealms(); renderArts(); updatePreview();
       });
       g.appendChild(b);
     });
@@ -1524,9 +1798,10 @@
           st.customLocFaction = null;
         }
         st.presetExtraArts = [];
+        if (!st.yunjinCustomized) st.yunjin = '';
         st.pickedArts = {};
         ensureDefaultArt();
-        renderFactions(); renderArts(); updatePreview();
+        renderFactions(); renderRealms(); renderArts(); updatePreview();
       });
       g.appendChild(b);
     });
@@ -1540,14 +1815,67 @@
   function renderRealms() {
     const bar = document.getElementById('realmBar');
     bar.innerHTML = '';
-    REALMS.forEach(r => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cr-realm' + (st.realm === r.n ? ' sel' : '');
-      b.innerHTML = `<b>${r.name}</b><span>${r.sub}</span>`;
-      b.addEventListener('click', () => { st.realm = r.n; ensureDefaultArt(); renderRealms(); renderArts(); updatePreview(); });
-      bar.appendChild(b);
-    });
+
+    const makeRealmGroup = (labelText, realmsList, isHigh) => {
+      const grp = document.createElement('div');
+      grp.className = 'cr-realm-group' + (isHigh ? ' is-high' : '');
+      const glbl = document.createElement('div');
+      glbl.className = 'cr-realm-glbl';
+      glbl.textContent = labelText;
+      grp.appendChild(glbl);
+      const grid = document.createElement('div');
+      grid.className = 'cr-realm-grid' + (isHigh ? ' is-high' : '');
+      realmsList.forEach(r => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cr-realm' + (st.realm === r.n ? ' sel' : '');
+        b.innerHTML = `<b>${r.name}</b><span>${r.sub}</span>`;
+        b.addEventListener('click', () => {
+          const prevRealm = st.realm;
+          st.realm = r.n;
+          if (st.realm === 0) st.realmStage = '无';
+          else if (!['初入', '稳固', '圆满'].includes(st.realmStage)) st.realmStage = '初入';
+          if (prevRealm <= 6 && st.realm >= 7 && !st.yunjin && !st.yunjinCustomized) {
+            const fac = getCurFactionObj();
+            if (fac && fac.yunjin) st.yunjin = fac.yunjin;
+          }
+          ensureDefaultArt(); renderRealms(); renderArts(); updatePreview();
+        });
+        grid.appendChild(b);
+      });
+      grp.appendChild(grid);
+      return grp;
+    };
+
+    bar.appendChild(makeRealmGroup('常规起步（未开脉 ～ 五生）', REALMS.filter(r => r.n <= 5), false));
+    bar.appendChild(makeRealmGroup('高阶入世（六生 ～ 八生 · 解锁蕴意绝艺 / 运劲法门 / 武道真意）', REALMS.filter(r => r.n >= 6), true));
+
+    const sbar = document.getElementById('realmStageBar');
+    if (sbar) {
+      sbar.innerHTML = '';
+      if (st.realm === 0) {
+        sbar.innerHTML = '<span style="font-size:12px;color:var(--c-mute);">未开脉为凡俗起步，不设初入 / 稳固 / 圆满三小阶。</span>';
+      } else {
+        if (!['初入', '稳固', '圆满'].includes(st.realmStage)) st.realmStage = '初入';
+        const lbl = document.createElement('span');
+        lbl.style.cssText = 'font-size:12px;color:var(--c-soft);align-self:center;margin-right:4px;';
+        lbl.textContent = `${REALMS[st.realm].name}小阶：`;
+        sbar.appendChild(lbl);
+        REALM_STAGES.forEach(sg => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'cr-pill' + (st.realmStage === sg.key ? ' sel' : '');
+          b.title = sg.sub;
+          b.textContent = `${sg.key}（${sg.sub.split(' · ')[0]}）`;
+          b.addEventListener('click', () => {
+            st.realmStage = sg.key;
+            renderRealms(); updatePreview();
+          });
+          sbar.appendChild(b);
+        });
+      }
+    }
+    renderHighRealmSec();
   }
 
   function renderArts() {
@@ -1561,11 +1889,17 @@
       return;
     }
     const arts = getAvailableArts();
-    document.getElementById('artsHeading').innerHTML = `${fac.name} · 可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局自定「拙」或「灵」</span>`;
+    const isHigh = st.realm >= 6;
+    document.getElementById('artsHeading').innerHTML = isHigh
+      ? `${fac.name} · 可习武学 <span class="cr-sub">任选 1 至 3 门（含蕴意绝艺）· 开局自定「拙」「灵」或「意」</span>`
+      : `${fac.name} · 可习武学 <span class="cr-sub">任选 1 至 3 门 · 开局自定「拙」或「灵」</span>`;
     arts.forEach(a => {
       const picked = st.pickedArts[a.name];
       const row = document.createElement('div');
       row.className = 'cr-art-row' + (picked ? ' sel' : '');
+      const yiBtn = isHigh
+        ? `<button type="button" class="cr-prof-btn ${picked && picked.prof === '意' ? 'on' : ''}" data-p="意">意</button>`
+        : '';
       row.innerHTML = `
         <div class="cr-art-main">
           <div><span class="cr-art-name">${picked ? '✓ ' : ''}${a.name}</span><span class="cr-art-meta">${a.lineage} · ${a.kind}${a.special ? ' · ' + a.special : ''}</span></div>
@@ -1574,6 +1908,7 @@
         <div class="cr-prof-toggle" ${picked ? '' : 'style="opacity:.35;pointer-events:none;"'}>
           <button type="button" class="cr-prof-btn ${picked && picked.prof === '拙' ? 'on' : ''}" data-p="拙">拙</button>
           <button type="button" class="cr-prof-btn ${picked && picked.prof === '灵' ? 'on' : ''}" data-p="灵">灵</button>
+          ${yiBtn}
         </div>
       `;
       row.querySelector('.cr-art-main').addEventListener('click', () => {
@@ -1648,11 +1983,17 @@
     const arts = st.realm === 0 ? [] : Object.values(st.pickedArts).map(x => ({
       name: x.art.name, lineage: x.art.lineage, kind: x.art.kind, prof: x.prof
     }));
+    const yunjin = getSelectedYunjin();
+    const yunjinProf = yunjin ? (['拙', '灵', '意'].includes(st.yunjinProf) ? st.yunjinProf : '灵') : '';
+    const zyEl = document.getElementById('fZhenyi');
+    const zhenyi = st.realm >= 7 && zyEl ? zyEl.value.trim() : '';
     const aiFields = [];
     if (!name) aiFields.push({ label: '名姓', path: '/主角/姓名' });
     if (!look) aiFields.push({ label: '形貌气度', path: '正文描摹' });
     if (!role) aiFields.push({ label: '势力内身份', path: '/主角/职阶' });
     if (!bg) aiFields.push({ label: '背景来历与关系', path: '/主角/出身 与 /人物' });
+    if (st.realm >= 7 && !yunjin) aiFields.push({ label: '运劲法门', path: '/主角/境界/运劲与玄经' });
+    if (st.realm >= 7 && !zhenyi) aiFields.push({ label: '武道真意', path: '/主角/境界/武道真意' });
     if (silver == null) aiFields.push({ label: '起手银两', path: '/主角/银两' });
     if (!weapon) aiFields.push({ label: '随身兵刃', path: '/主角/手持兵刃' });
     if (!scene) aiFields.push({ label: '第一幕完整开场', path: '首幕正文(≥600字)' });
@@ -1665,7 +2006,10 @@
       factionProv: st.prov,
       loc: st.customLoc || PROV_STARTER_LOC[openProv] || openProv,
       locFaction: st.customLocFaction || '',
-      faction: st.faction, role, bg, realm: st.realm, realmName: REALMS[st.realm].name,
+      faction: st.faction, role, bg, realm: st.realm,
+      realmStage: st.realm > 0 ? (['初入', '稳固', '圆满'].includes(st.realmStage) ? st.realmStage : '初入') : '无',
+      realmName: formatRealmLabel(st.realm, st.realmStage),
+      yunjin, yunjinProf, zhenyi,
       silver, weapon, livelihood: st.livelihood, arts,
       look, scene, aiFields
     };
@@ -1675,6 +2019,14 @@
     const artStr = p.realm === 0
       ? '未开脉（经脉未启，暂不携带门派武学）'
       : p.arts.map(a => `${a.name}（${a.lineage}·${a.kind}｜领悟度：${a.prof}）`).join('、');
+    const yjStr = p.realm >= 6
+      ? (p.yunjin
+        ? `｜运劲：${p.yunjin}（领悟度：${p.yunjinProf || '灵'}）`
+        : (p.realm >= 7 ? '｜运劲：【天道推演：七八生宜择一公开运劲并写入 /主角/境界/运劲与玄经】' : '｜运劲：暂未修习（六生可后求）'))
+      : '';
+    const zyStr = p.realm >= 7
+      ? `｜武道真意：${p.zhenyi || '【天道推演：依主修招式与运劲凝练4~8字真意并写入 /主角/境界/武道真意】'}`
+      : '';
     const silverStr = p.silver != null
       ? `${p.silver}文（约 ${(p.silver / 1000).toFixed(2).replace(/\.?0+$/, '')} 两银）`
       : '【天道推演：依身世门第拟定并写入 /主角/银两】';
@@ -1686,7 +2038,7 @@
       `首幕开场人称：${p.povLabel}（仅规范本轮开场白视角；后续正文人称交由预设负责）`,
       `名姓：${p.name || '【天道推演：依身世州府拟定名姓并写入 /主角/姓名】'}${p.alias ? '（字号：' + p.alias + '）' : ''}｜${p.gender}｜${p.age}岁（${p.birthMonth}月生）`,
       `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}｜身份：${p.role || '【天道推演：拟定并写入 /主角/职阶】'}`,
-      `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}`,
+      `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}${yjStr}${zyStr}`,
       `盘缠与器物：${silverStr}｜兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜营生：' + p.livelihood + '（初入行）' : ''}`,
       `形貌气度：${p.look || '【天道推演：依身世气度自然描摹】'}`,
       `背景来历与关系：${p.bg || '【天道推演：依所选州府与势力自然拟定来历并写入 /主角/出身】'}`,
@@ -1700,11 +2052,11 @@
 
   function updatePreview() {
     const p = collectPayload();
-    const total = 14;
+    const total = 14 + (p.realm >= 7 ? 2 : (p.realm === 6 ? 1 : 0));
     const aiN = p.aiFields.length;
     document.getElementById('aiCountBar').innerHTML = aiN
-      ? `开场白人称：<strong>${POV_META[p.pov].short}</strong>（后续正文由预设负责） ｜ 已填妥 <strong>${total - aiN}</strong> 项，尚有 <strong>${aiN}</strong> 项留白（${p.aiFields.map(x => x.label).join('、')}）。你可以先点<strong>「✦ 一键推演全部留白」</strong>当场生成并自由修改，也可直接封卷交给首幕临场补全。`
-      : `开场白人称：<strong>${POV_META[p.pov].short}</strong>（后续正文由预设负责） ｜ 全部 <strong>${total}</strong> 项皆已落纸定妥，第一幕将严格照此开篇并核验岁录变量。`;
+      ? `<span class="cr-chop" style="margin-right:10px;">入世清点</span>开场白人称：<strong>${POV_META[p.pov].short}</strong> ｜ 已填妥 <strong>${total - aiN}</strong> 项，留白 <strong>${aiN}</strong> 项（${p.aiFields.map(x => x.label).join('、')}）；可先点<strong>一键推演全部留白</strong>现推再改，或直接封卷由首幕补全。`
+      : `<span class="cr-chop" style="margin-right:10px;">入世清点</span>开场白人称：<strong>${POV_META[p.pov].short}</strong> ｜ 全部 <strong>${total}</strong> 项已落纸定妥，首幕将严格照此开篇并同步岁录。`;
     document.getElementById('promptPreview').textContent = buildPromptText(p);
   }
 
@@ -1722,10 +2074,10 @@
     const footDed = document.getElementById('btnDeduceFoot');
     if (footDed) {
       footDed.style.display = st.step >= 2 ? 'inline-block' : 'none';
-      footDed.textContent = st.step === 2 ? '✦ 推演本卷留白' : (st.step === 3 ? '✦ 推演盘缠兵刃' : '✦ 一键推演全部留白');
+      footDed.textContent = st.step === 2 ? '推演本卷留白' : (st.step === 3 ? '推演盘缠兵刃' : '一键推演全部留白');
     }
     document.getElementById('btnNext').style.display = st.step === 4 ? 'none' : 'inline-block';
-    document.getElementById('btnLaunch').style.display = st.step === 4 ? 'inline-block' : 'none';
+    document.getElementById('btnLaunch').style.display = st.step === 4 ? 'inline-flex' : 'none';
     if (st.step === 4) updatePreview();
   }
 
@@ -1755,28 +2107,58 @@
         sd.主角.职阶 = p.role || '';
         sd.主角.出身 = p.bg ? p.bg.slice(0, 120) : (p.faction === '江湖散人' ? '江湖散人' : p.faction + '弟子');
         if (p.silver != null) sd.主角.银两 = p.silver;
-        sd.主角.境界 = Object.assign(sd.主角.境界 || {}, { 境: p.realm, 阶段: p.realm > 0 ? '初入' : '无', 主修招式: p.arts[0] ? p.arts[0].name : '' });
-        const NEXT_REALM_NAMES = ['一生·初入', '二生·初入', '三生·初入', '四生·初入', '五生·初入', '六生·初入', '七生·初入', '八生·初入', '玄一·初入', '玄二·初入', '玄三·初入', '天楼·初入', '绝巅已至'];
-        const nextTarget = NEXT_REALM_NAMES[Math.max(0, Math.min(12, Number(p.realm) || 0))] || '二生·初入';
+        const mainArt = pickMainCombatArt(p.arts);
+        const yjName = p.realm >= 6 && p.yunjin ? String(p.yunjin).trim() : '';
+        const zyName = p.realm >= 7 && p.zhenyi ? String(p.zhenyi).trim() : '';
+        sd.主角.境界 = Object.assign(sd.主角.境界 || {}, {
+          境: p.realm,
+          阶段: p.realm > 0 ? (p.realmStage || '初入') : '无',
+          武道真意: zyName,
+          运劲与玄经: yjName,
+          主修招式: mainArt ? mainArt.name : ''
+        });
+        const realmNames = ['', '一生', '二生', '三生', '四生', '五生', '六生', '七生', '八生', '玄一·缁衣', '玄二·抟身', '玄三·谒阙', '天楼'];
+        const realm = Number(sd.主角.境界.境);
+        const stage = sd.主角.境界.阶段;
+        const nextTarget = realm === 0
+          ? ''
+          : (stage === '圆满'
+            ? (realm === 8 ? '玄一·缁衣（初入）' : (realmNames[realm + 1] ? `${realmNames[realm + 1]}·初入` : ''))
+            : `${realmNames[realm]}·${stage === '初入' ? '稳固' : '圆满'}`);
+        const aim = mainArt ? `以所修《${mainArt.name}》` : '以所修路数';
+        const goals = (realm === 0 || stage !== '圆满' || !nextTarget) ? []
+          : (realm === 3)
+            ? [
+                '四脉气机充盈满溢且经脉通畅无虚浮',
+                `${aim}经一场见血真战或破境灵药助力，以真气冲开八脉气网`,
+                '首次引动真气透体传导外放，踏过三破四「气出凡躯关」'
+              ]
+          : (realm === 5)
+            ? [
+                '十六脉满溢扎实，经脉无暗伤虚浮',
+                `${aim}立下一桩名动一州的真实硬实绩（力战同境名宿、独探秘境或定鼎高险大线）`,
+                '以江湖实绩聚势，一举破开三十二脉踏入六生·初入'
+              ]
+          : (realm === 6)
+            ? [
+                `已习得${yjName ? `《${yjName}》` : '正经运劲法门'}且至少一门核心武学悟至「意」`,
+                `${aim}在势均力敌的交锋中以运劲凝气收束离体真气，稳稳立定自身路数`,
+                '以运劲统御六十四脉离体真气，借切身磨砺凝出属于自己的「武道真意」，踏过六破七「离体束气关」'
+              ]
+          : (realm === 8)
+            ? [
+                '百廿八脉圆融通畅无虚浮岔脉，且至少三门已习武学悟至「意」境',
+                `${aim}在足以印证本心的难局中守住武道真意，历经真实天地观澜或本心蜕变`,
+                '以完整契合的《玄经》重编百廿八脉为叩玄鼎炉，褪去尘衣引动天地玄气破入玄一·缁衣（初入）'
+              ]
+          : [
+              `${realmNames[realm]}经脉满溢扎实，通畅无虚浮岔脉`,
+              `${aim}经历一次真实高压实战或生死险境，以实绩催动经脉分生`,
+              `借气机满溢破芽之势稳步迈入${nextTarget}`
+            ];
         sd.主角.破境 = {
           下一目标: nextTarget,
-          目标条件: p.realm === 0
-            ? [
-                { 类型: '火候', 内容: '习得入门吐纳或强身架势以感应气血', 状态: '未完成' },
-                { 类型: '试锋', 内容: '历经一次实战或拜师入门考校', 状态: '未完成' },
-                { 类型: '契机', 内容: '打通首脉正式踏入一生武道', 状态: '未完成' }
-              ]
-            : (p.realm >= 6
-              ? [
-                  { 类型: '火候', 内容: '主修招式参悟至「意」以引动气脉', 状态: '未完成' },
-                  { 类型: '试锋', 内容: '历经一场强敌实战斗法验明锋芒', 状态: '未完成' },
-                  { 类型: '契机', 内容: '习得高阶运劲或玄经法门凝束真气', 状态: '未完成' }
-                ]
-              : [
-                  { 类型: '火候', 内容: '打磨基础吐纳与主修招式至稳实', 状态: '未完成' },
-                  { 类型: '试锋', 内容: '历经一次实打实的同境或江湖切磋交锋', 状态: '未完成' },
-                  { 类型: '契机', 内容: '亲历一桩地方风波或得前辈点拨气脉', 状态: '未完成' }
-                ]),
+          目标条件: goals.map((内容, i) => ({ 类型: ['火候', '试锋', '契机'][i], 内容, 状态: '未完成' })),
           已完成里程碑: []
         };
         sd.主角.营生 = {};
@@ -1793,16 +2175,33 @@
           for (const v of VALID_LINEAGES) { if (s.startsWith(v)) return v; }
           return '馆传';
         };
+        const facObj = getCurFactionObj();
+        const facArtNames = new Set(((facObj && facObj.arts) || []).map(a => a.name));
+        const yjObj = yjName ? findYunjinEntry(yjName) : null;
+        const isFactionYunjin = Boolean(
+          yjName && p.faction && p.faction !== '江湖散人' && (
+            (facObj && facObj.yunjin === yjName) ||
+            (yjObj && yjObj.sect && yjObj.sect.includes(p.faction))
+          )
+        );
         sd.主角.武学 = { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
         if (p.realm > 0) {
+          if (yjName) {
+            sd.主角.武学.运劲与玄经[yjName] = {
+              类别: '运劲',
+              领悟度: p.yunjinProf || '灵',
+              特质: (yjObj && yjObj.trait) || '凝气行脉'
+            };
+          }
           p.arts.forEach(a => {
             const lin = normLineage(a.lineage);
             const k = String(a.kind || '');
-            if (/运劲|吐纳|玄经/.test(k)) {
+            const artCat = classifyArtCategory(a);
+            if (artCat === '运劲与玄经') {
               sd.主角.武学.运劲与玄经[a.name] = { 类别: /玄经/.test(k) ? '玄经' : '运劲', 领悟度: a.prof, 特质: '凝气行脉' };
-            } else if (/身法|步法|轻功|身/.test(k)) {
+            } else if (artCat === '身法') {
               sd.主角.武学.身法[a.name] = { 传承: lin, 领悟度: a.prof, 耗气: 4, 专长: '脱身' };
-            } else if (/(?:暗器|毒蛊|音律|易容|点穴|医|毒|琴|笛|机括)/.test(k)) {
+            } else if (artCat === '秘艺') {
               const mCat = /点穴/.test(k) ? '点穴' : (/毒|蛊|医/.test(k) ? '毒蛊' : (/音|琴|笛/.test(k) ? '音律' : (/易容/.test(k) ? '易容' : '暗器')));
               sd.主角.武学.秘艺[a.name] = { 类别: mCat, 传承: lin, 领悟度: a.prof, 耗气: 5, 消耗物: '' };
             } else {
@@ -1810,7 +2209,14 @@
                 : (/剑/.test(k) ? '剑'
                 : (/枪|棍|棒|戟|长兵|重兵|阵/.test(k) ? '枪棍'
                 : (/拳|掌|指|腿|擒拿|爪/.test(k) ? '拳脚' : '奇门')));
-              sd.主角.武学.招式[a.name] = { 流派: sty, 传承: lin, 领悟度: a.prof, 耗气: 5, 路数: '稳健', 配套同源: false };
+              sd.主角.武学.招式[a.name] = {
+                流派: sty,
+                传承: lin,
+                领悟度: a.prof,
+                耗气: 5,
+                路数: '稳健',
+                配套同源: Boolean(isFactionYunjin && facArtNames.has(a.name))
+              };
             }
           });
         }
@@ -1863,11 +2269,17 @@
     st.customProv = null;
     st.customLoc = null;
     st.customLocFaction = null;
+    st.yunjin = '';
+    st.yunjinProf = '灵';
+    st.yunjinCustomized = false;
+    const zyIn = document.getElementById('fZhenyi');
+    if (zyIn) zyIn.value = '';
     const ban = document.getElementById('importBanner');
     if (ban) ban.style.display = 'none';
     const foldBadge = document.getElementById('officialFoldBadge');
     if (foldBadge) foldBadge.textContent = '点击展开浏览 · 套用后第 2～4 卷仍可任意修改';
     renderOfficial();
+    renderRealms();
     renderArts();
     setStep(2);
   });
@@ -1899,15 +2311,15 @@
     if (!note) return;
     const hasAi = Boolean(findGenerateRaw());
     note.innerHTML = hasAi
-      ? '<strong>✦ 天道推演（已连通当前酒馆模型）</strong>：点击单栏「✦ 天道推演」或一键推演，将静默调用当前模型生成并<strong>直接填入表单供你修改</strong>；亦可点「⚡ 本地瞬息拟稿」零等待出稿。'
-      : '<strong>⚡ 天道推演（当前为本地古风引擎）</strong>：点击单栏或一键推演即可瞬息生成并<strong>直接填入表单供你修改</strong>；导入酒馆后将自动优先连通当前模型实时推演。';
+      ? '<span class="cr-chop" style="margin-right:10px;">天道推演</span><span style="color:var(--c-mute);">已连通酒馆模型 · 结合本州人物与风声推演</span>'
+      : '<span class="cr-chop" style="margin-right:10px;">天道推演</span><span style="color:var(--c-mute);">本地拟稿模式</span>';
   }
 
   const SURNAMES = ['沈','陆','顾','谢','周','林','苏','贺','温','姜','裴','岑','孟','楚','杜','魏','严','程','许','江','傅','秦','韩','梁','叶','季','薛','纪'];
   const MALE_GIVEN = ['砚书','清川','知行','景和','明远','长风','子安','寒舟','青崖','泊舟','临川','修远','南乔','怀瑾','承泽','云深','扶摇','枕流','松雪','听澜','望舒','玄清','知微','暮川'];
   const FEMALE_GIVEN = ['清沅','明月','疏影','晚晴','知夏','云舒','素问','青黛','若水','微澜','寒露','映雪','南枝','秋水','扶疏','枕月','霜华','芷若','景宁','归鸿','轻舟','舒窈','沉璧','书瑶'];
-  const FIELD_LABELS = { name: '名姓', look: '形貌气度', role: '势力内身份', bg: '背景来历', silver: '起手银两', weapon: '随身兵刃', scene: '第一幕开场白' };
-  const FIELD_INPUT_IDS = { name: 'fName', look: 'fLook', role: 'fRole', bg: 'fBg', silver: 'fSilver', weapon: 'fWeapon', scene: 'fScene' };
+  const FIELD_LABELS = { name: '名姓', look: '形貌气度', role: '势力内身份', bg: '背景来历', zhenyi: '武道真意', silver: '起手银两', weapon: '随身兵刃', scene: '第一幕开场白' };
+  const FIELD_INPUT_IDS = { name: 'fName', look: 'fLook', role: 'fRole', bg: 'fBg', zhenyi: 'fZhenyi', silver: 'fSilver', weapon: 'fWeapon', scene: 'fScene' };
 
   function pickOne(arr, avoid) {
     if (!arr || !arr.length) return '';
@@ -1923,7 +2335,7 @@
     const facDesc = (fac && fac.desc) || '江湖行事各有规矩。';
     const curVal = (document.getElementById(FIELD_INPUT_IDS[field]) && document.getElementById(FIELD_INPUT_IDS[field]).value.trim()) || '';
     const artNames = (p.arts || []).map(a => `《${a.name}》`).join('与');
-    const firstArt = (p.arts && p.arts[0]) || null;
+    const firstArt = pickMainCombatArt(p.arts);
     const pronoun = p.pov === 'first' ? '我' : (p.pov === 'third' ? (p.gender === '女' ? '她' : '他') : '你');
 
     if (field === 'name') {
@@ -1947,10 +2359,10 @@
             ? '穿一领素雅细绸青衫，衣襟绣着几道暗云纹，不事张扬'
             : '一身耐脏的烟青粗布行装，裤脚沾着些许道途风尘'));
       const trait = pickOne([
-        '右手虎口留着一层常年练武磨出的薄茧，说话不急不躁。',
-        '眼神沉稳克制，遇事少露惊慌，说话爱直来直去。',
-        '身手轻快利落，眉眼间带着几分山野间的舒朗与警觉。',
-        '神色平淡寡言，唯有谈及兵刃与是非时目光格外清亮。'
+        '右手虎口留着一层常年握械磨出的薄茧，袖口挽着半寸。',
+        '肩背挺直，靴底沾着几星干透的路土，腰间系一只旧素布荷包。',
+        '眉骨利落，手背微晒出浅麦色，走起路来步幅匀稳轻快。',
+        '颈侧与袖口拾掇得干净，指节分明，常年习武的手掌掌心微糙。'
       ]);
       return `${hair}，${dress}；${trait}`;
     }
@@ -1990,12 +2402,32 @@
       if (/奇门|扇|鞭|暗器|毒|音/.test(k)) return pickOne(['乌木折骨铁扇', '精钢点穴判官笔', '牛筋熟铁九节鞭']);
       return pickOne([`${facName === '江湖散人' ? '寻常' : facName + '制式'}青钢长剑`, '松纹精铁细剑', '素鞘长剑']);
     }
+    if (field === 'zhenyi') {
+      const k = firstArt ? String(firstArt.kind || '') : '';
+      const hint = `${facName} ${firstArt ? firstArt.name : ''} ${p.yunjin || ''}`;
+      let pool = ['孤鸿寒江意', '秋水澄锋意', '沧浪归流意'];
+      if (/真武|两仪|太虚/.test(hint)) pool = ['太和守圆意', '松风化雨意', '阴阳分流意'];
+      else if (/白帝|凝霜|太白/.test(hint)) pool = ['太白凝霜意', '雪岭孤剑意', '素霜破甲意'];
+      else if (/移花|明玉/.test(hint)) pool = ['明玉回风意', '碎玉清音意', '落花返照意'];
+      else if (/五毒|化瘴/.test(hint)) pool = ['幽瘴噬骨意', '万蛊蛰伏意', '玄毒沉渊意'];
+      else if (/修罗|断魄/.test(hint)) pool = ['断魄绝脉意', '幽夜孤刃意', '寒刃封喉意'];
+      else if (/玉真|冰泉/.test(hint)) pool = ['冰泉润脉意', '朝露寒萍意', '涧雪明心意'];
+      else if (/唐门|牵丝/.test(hint)) pool = ['千机牵丝意', '无声惊蛰意', '灵丝破机意'];
+      else if (/青城|青云/.test(hint)) pool = ['青云连绵意', '幽谷疾风意', '松崖惊鸿意'];
+      else if (/丐帮|叠浪/.test(hint)) pool = ['叠浪吞江意', '醉卧长风意', '浊浪拍岸意'];
+      else if (/书院|衍圣|四照/.test(hint)) pool = ['静气守心意', '春风化竹意', '文心定澜意'];
+      else if (/军|镇西|玄甲|杨家|破虏/.test(hint)) pool = ['铁血破阵意', '孤枪镇关意', '朔风烈甲意'];
+      else if (/刀/.test(k)) pool = ['断浪裂风意', '朔雪横刀意', '烈火斩岳意'];
+      else if (/枪|棍|棒|戟|长兵|阵/.test(k)) pool = ['破阵惊雷意', '长虹贯日意', '镇岳凝锋意'];
+      else if (/拳|掌|指|擒拿|爪/.test(k)) pool = ['江海纳川意', '寸劲破磐意', '风雷入掌意'];
+      return pickOne(pool, curVal);
+    }
     if (field === 'bg') {
       const roleStr = p.role || localDeduceField('role', p);
       const artClause = p.realm === 0
         ? '至今尚未开脉，只凭一股韧劲打熬筋骨，正盼着寻得良师机缘正式踏入武道'
         : `历经数载苦修，已稳步踏入${p.realmName}，将${artNames || '入门架势'}练得颇为顺手`;
-      return `${pronoun}生于${p.prov}寻常人家，少时见惯州府市井百态与江湖风波，性子比同龄人多了几分沉稳。机缘巧合之下，${pronoun}以「${roleStr}」之身立足${facName === '江湖散人' ? p.prov + '江湖' : facName}（${facDesc.replace(/[。！]$/, '')}），${artClause}。平日里与街坊旧识或同门长辈往来守分寸、重信诺；元狩二年开春，大景风云榜放榜在即，${p.prov}地界暗流微动，${pronoun}也迎来了真正踏入江湖深水的一步。`;
+      return `${pronoun}生于${p.prov}寻常人家，少时走惯州府街巷与近郊山道。机缘巧合之下，${pronoun}以“${roleStr}”之身立足${facName === '江湖散人' ? p.prov + '江湖' : facName}，${artClause}。平日里与街坊旧识、同门师长多有日常往来；元狩二年开春，大景风云榜放榜在即，${p.prov}地界风声渐紧，${pronoun}也迎来了真正踏入江湖深水的一步。`;
     }
     if (field === 'scene') {
       const roleStr = p.role || localDeduceField('role', p);
@@ -2004,11 +2436,25 @@
       const artClause = p.realm === 0
         ? '虽然尚未正式开脉，早间仍在院角扎了半个时辰马步，额角渗出一层薄汗。'
         : `清早刚借着寒气走完一趟${artNames || '晨课招架'}，气息收归丹田，虎口仍残留着练武后的温热。`;
+      const dwProv = (typeof DEDUCE_WORLD === 'object' && DEDUCE_WORLD && DEDUCE_WORLD[p.prov]) || null;
+      const dwRoster = (dwProv && Array.isArray(dwProv.roster)) ? dwProv.roster : [];
+      const facChars = (p.faction && p.faction !== '江湖散人')
+        ? dwRoster.filter(c => c.f === p.faction || (c.f && p.faction && c.f.includes(p.faction)))
+        : [];
+      const refChar = facChars[0] || dwRoster[0] || null;
+      const dwHooks = (dwProv && Array.isArray(dwProv.hooks)) ? dwProv.hooks : [];
+      const refHook = dwHooks[0] || null;
+      const hookPara = refHook
+        ? `临街茶棚里三五江湖客正压低嗓门议论本州近闻：${refHook.h}人群里不时有人朝巷口张望，神色各异。`
+        : `今日正是三月初一，大景风云榜春季放榜的风声一早便在茶楼酒肆间传开。临街茶棚里三五江湖客正压低嗓门议论各州动静，人群里不时有人朝巷口张望，神色各异。`;
+      const meetPara = refChar
+        ? `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的脚步声，${refChar.f ? refChar.f + '的' : ''}${refChar.n}穿过晨雾径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。早春的微风掠过檐角铜铃，${p.loc}平静了一冬的清晨，便在这一刻悄然掀开了序幕。`
+        : `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的马蹄与脚步声，一名熟面孔穿过雾气径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。早春的微风掠过檐角铜铃，${p.loc}平静了一冬的清晨，便在这一刻悄然掀开了序幕。`;
       return [
         `元狩二年三月初一，清明早春的晨雾还未从${p.prov}地界散尽。${p.loc}青石街巷湿漉漉地泛着冷光，早点摊揭开木笼，米粥与茶汤的暖香混着潮润草木气漫过屋檐。`,
         `${pronoun}作为${facName === '江湖散人' ? '行游此地的江湖散人' : facName + '的' + roleStr}，${wpnStr}，${artClause}${poem ? `远望街外山川烟色，恰应了本地人常念的那句「${poem.split('。')[0]}」。` : ''}`,
-        `今日正是三月初一，大景风云榜春季放榜的风声一早便在茶楼酒肆间传开。临街茶棚里三五江湖客正压低嗓门议论各州动静，桌角压着几张刚从州府衙门抄来的海捕悬赏与集市告示，人群里不时有人朝巷口张望，神色各异。`,
-        `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的马蹄与脚步声，一名神色匆忙的熟面孔穿过雾气径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。早春的微风掠过檐角铜铃，${p.loc}平静了一冬的清晨，便在这一刻悄然掀开了序幕。`
+        hookPara,
+        meetPara
       ].join('\n\n');
     }
     return '';
@@ -2064,8 +2510,8 @@
     '李空厌': '李空厌（明面）：深藏不露的隐世高人，极少在江湖露面。',
     '公子阙': '公子阙（明面）：行踪缥缈的江湖隐客。',
     '阴重华': '阴重华（明面）：常年独行西北荒原的冷峻高人。',
-    '戚梦洲': '戚梦洲（明面）：大景武成监威望素著的资深教官。',
-    '沈知白': '沈知白（明面）：温和守礼的游学文士。',
+    '戚梦洲': '戚梦洲（明面）：先皇后嫡长女、今上亲姐，对外体弱礼佛、深居汴京永宁长公主府。',
+    '沈知白': '沈知白（明面）：大景武成监少监兼实权掌院，行事克制务实，在京中教官与武生间威望甚高。',
     '曹寂': '曹寂（明面）：大景内廷谨小慎微的低阶老宦官。',
     '七时': '七时（明面）：杭州城内精明热情的客栈东家。',
     '绯夜玥': '绯夜玥（明面）：西域来客，行踪神秘。',
@@ -2117,8 +2563,6 @@
 
   async function fetchDeduceWorldbookContext(p, targetFields) {
     const entries = await loadPrimaryWbEntriesForDeduce();
-    if (!entries.length) return { text: '', matchedNames: [] };
-
     const byName = new Map();
     const charEntries = [];
     for (const e of entries) {
@@ -2136,63 +2580,98 @@
     const chunks = [];
     const matchedNames = [];
     const addEntry = (entryName, maxLen) => {
-      if (!byName.has(entryName)) return;
+      if (!byName.has(entryName)) return false;
       const cleaned = sanitizeWbForDeduce(byName.get(entryName), maxLen);
-      if (!cleaned) return;
+      if (!cleaned) return false;
       chunks.push(`【${entryName}】\n${cleaned}`);
       matchedNames.push(entryName);
+      return true;
     };
 
     if (isLong) {
-      addEntry('世界观_大景世情与物价', 520);
+      addEntry('世界观_大景世情与物价', 480);
       addEntry('世界观_武道十三境总纲', 420);
     }
 
-    // 所在州府风土
-    addEntry(`区域详情_${p.prov}`, isLong ? 880 : 520);
-
-    // 所选势力详情（江湖散人则带本州势力人名概览）
-    if (p.faction && p.faction !== '江湖散人') {
-      addEntry(`势力详情_${p.faction}`, isLong ? 1250 : 820);
-    } else {
-      addEntry(`势力人名_${p.prov}`, isLong ? 550 : 420);
+    // 1. 所在州府风土（世界书直读 + 内置真源兜底，绝不空手！）
+    const dwProv = (typeof DEDUCE_WORLD === 'object' && DEDUCE_WORLD && DEDUCE_WORLD[p.prov]) || null;
+    if (!addEntry(`区域详情_${p.prov}`, isLong ? 880 : 520) && dwProv && dwProv.region) {
+      chunks.push(`【州府风物_${p.prov}】\n${dwProv.region}`);
+      matchedNames.push(`州府_${p.prov}`);
     }
+
+    // 2. 所选势力详情 + 本州势力人名（无论散人或入宗门，一律带上本州人名表！）
+    if (p.faction && p.faction !== '江湖散人') {
+      addEntry(`势力详情_${p.faction}`, isLong ? 1200 : 780);
+    }
+    addEntry(`势力人名_${p.prov}`, isLong ? 700 : 480);
     if (isLong && p.locFaction && p.locFaction !== p.faction && p.locFaction !== '江湖散人' && p.locFaction !== '大景皇室') {
       addEntry(`势力详情_${p.locFaction}`, 520);
     }
 
-    // 汴京/官学/朝堂/边军类开局额外带上朝廷官场要点
     if (isLong && (p.prov === '汴京' || /武庠|武成监|皇室|朝|军|司玄|国舅/.test((p.faction || '') + (p.locFaction || '') + (p.role || '')))) {
       addEntry('世界观_大景朝廷与官场', 460);
     }
 
-    // 长文本推演时：自动匹配已填背景/身份中明确提及的最多 2 位 NPC（严格执行反剧透）
-    if (isLong) {
+    // 3. 必带内置防剧透【本派/本州既有公开人物表】（即使酒馆 getWorldbook 失败或留白开局，也 100% 给足真人物！）
+    const dwRoster = (dwProv && Array.isArray(dwProv.roster)) ? dwProv.roster : [];
+    const sameFacChars = (p.faction && p.faction !== '江湖散人')
+      ? dwRoster.filter(c => c.f === p.faction || (c.f && p.faction && (c.f.includes(p.faction) || p.faction.includes(c.f))))
+      : [];
+    const otherProvChars = dwRoster.filter(c => !sameFacChars.includes(c));
+    const pickedRoster = [...sameFacChars.slice(0, 10), ...otherProvChars.slice(0, isLong ? 10 : 6)];
+    if (pickedRoster.length) {
+      const lines = pickedRoster.map(c => `- ${c.n}（${c.g || '未知'}｜${c.a ? c.a + '岁｜' : ''}${c.f || '散人'}｜${c.r || ''}）：${c.id || ''}`);
+      chunks.push(`【${p.prov}${p.faction && p.faction !== '江湖散人' ? '·' + p.faction : ''}既有公开人物名录（具名出场人物必须严格从此表选用，严禁自创书外掌门/长老/同门）】\n${lines.join('\n')}`);
+      matchedNames.push(`真源人物表(${pickedRoster.length}人)`);
+    }
+
+    // 4. 长文本推演时：从世界书再补最多 4 位精准人物详情（优先已提及人物，其次自动补本派核心真人物，彻底解决留白开局抽不到人物详情的 bug！）
+    if (isLong && charEntries.length) {
       const hay = `${p.role || ''} ${p.bg || ''} ${p.scene || ''}`;
       let npcCount = 0;
       const seenNpc = new Set();
-      for (const secretName of Object.keys(SECRET_CHAR_SURFACE)) {
-        if (npcCount >= 2) break;
-        if (hay.includes(secretName) && !seenNpc.has(secretName)) {
-          seenNpc.add(secretName);
-          chunks.push(`【人物公开印象_${secretName}】\n${SECRET_CHAR_SURFACE[secretName]}`);
-          matchedNames.push(`人物_${secretName}(公开)`);
+      const tryAddNpc = (name) => {
+        if (npcCount >= 4 || !name || seenNpc.has(name)) return;
+        if (SECRET_CHAR_SURFACE[name]) {
+          seenNpc.add(name);
+          chunks.push(`【人物公开印象_${name}】\n${SECRET_CHAR_SURFACE[name]}`);
+          matchedNames.push(`人物_${name}(公开)`);
           npcCount++;
+          return;
         }
-      }
-      for (const ce of charEntries) {
-        if (npcCount >= 2) break;
-        if (seenNpc.has(ce.charName) || SECRET_CHAR_SURFACE[ce.charName]) continue;
-        if (hay.includes(ce.charName)) {
-          const cleaned = sanitizeWbForDeduce(ce.content, 420);
+        const ce = charEntries.find(x => x.charName === name);
+        if (ce) {
+          const cleaned = sanitizeWbForDeduce(ce.content, 380);
           if (cleaned) {
-            seenNpc.add(ce.charName);
+            seenNpc.add(name);
             chunks.push(`【${ce.entryName}】\n${cleaned}`);
             matchedNames.push(ce.entryName);
             npcCount++;
           }
         }
+      };
+      for (const secretName of Object.keys(SECRET_CHAR_SURFACE)) {
+        if (hay.includes(secretName)) tryAddNpc(secretName);
       }
+      for (const ce of charEntries) {
+        if (hay.includes(ce.charName)) tryAddNpc(ce.charName);
+      }
+      for (const c of sameFacChars) {
+        if (npcCount >= 4) break;
+        tryAddNpc(c.n);
+      }
+      for (const c of otherProvChars) {
+        if (npcCount >= 3) break;
+        tryAddNpc(c.n);
+      }
+    }
+
+    // 5. 长文本推演时：注入本州既有公开剧情风声引子（零剧透，引导 AI 用书里写好的真实主线引子，绝不乱编书外支线！）
+    if (isLong && dwProv && Array.isArray(dwProv.hooks) && dwProv.hooks.length) {
+      const hLines = dwProv.hooks.slice(0, 3).map(h => `- 《${h.t}》市井风声：${h.h}`);
+      chunks.push(`【${p.prov}既有主线公开风声（开场若需埋事件引子，优先自然带出其中一则表层风声，严禁剧透真相或另编书外假主线）】\n${hLines.join('\n')}`);
+      matchedNames.push(`本州主线风声(${Math.min(3, dwProv.hooks.length)}条)`);
     }
 
     return { text: chunks.join('\n\n'), matchedNames };
@@ -2243,6 +2722,8 @@
         `世界观：大景朝元狩二年三月初一（清明早春），纯古风武侠江湖。`,
         `开场人称：${p.povLabel}`,
         `主角基础：性别=${p.gender}，年龄=${p.age}岁，生辰=${p.birthMonth}月，州府=${p.prov}（起手地：${p.loc}），归属势力=${p.faction}（${(fac && fac.desc) || ''}），修为=${p.realmName}（境${p.realm}），已习武学=${artStr}，营生=${p.livelihood}`,
+        p.yunjin ? `运劲法门=${p.yunjin}（${p.yunjinProf || '灵'}）` : '',
+        p.zhenyi ? `已填武道真意=${p.zhenyi}` : '',
         p.name ? `已填姓名：${p.name}` : '',
         p.look ? `已填形貌：${p.look}` : '',
         p.role ? `已填势力职阶：${p.role}` : '',
@@ -2260,26 +2741,28 @@
         const f = targetFields[0];
         const reqMap = {
           name: '请只输出一个贴合大景古风与性别的主角姓名（2~3个汉字，不要标点、不要解释、不要引号）。',
-          look: '请只输出一段 40~75 字的古风白描形貌气度（衣着、眉眼、神态或手上细节，克制自然，严禁现代词与“极温柔/极冷峻”等八股，不要标题）。',
+          look: '请只输出一段 40~75 字的古风白描外貌穿戴（发式、眉眼、衣着或手上茧疤等可见细节，不替玩家定性格，严禁现代词与“极温柔/极冷峻”等八股，不要标题）。',
           role: '请只输出一个简洁的势力内身份或职阶称谓（4~14字，如“真武内门弟子”“江陵武庠寒门武生”，不要解释）。',
-          bg: '请只输出一段 160~260 字的古风身世来历与开局关系（贴合所选州府、势力、修为与武学，严禁现代词、不滥用“极”字、不要标题）。',
+          bg: '请只输出一段 150~240 字的古风身世来历与起手渊源（贴合所选州府、势力、修为与武学）。铁律：① 凡提及具名师长、同门、掌柜或旧识，必须严格从上方【既有公开人物名录】中选用并核准其性别身份，严禁杜撰书外不存在的门派高层或同门姓名；② 只写已发生的客观经历与日常起手位置，严禁替作者概括 NPC 的性格外貌标签（如“素来古板”“嘴硬心软”），严禁替玩家锁死性格，严禁提前写死与核心江湖人物的熟络破冰或提前剧透其反差底牌（把初见与相识的乐趣留给正文）；③ 严禁现代词、不要标题。',
           weapon: '请只输出一件贴合所选武学与门派的古风随身兵刃名称（2~10字，若纯拳脚或未开脉可写“无”，不要解释）。',
-          scene: `请严格按「${p.povLabel}」与元狩二年三月初一时令，输出一篇 550~750 字的纯正古风武侠第一幕开场白（3~5个自然段，细写风物天气、当下处境与自然引子；严禁现代词、严禁结尾用反问句或“你打算怎么办？”，不要任何前后说明或标签）。`
+          zhenyi: '请只输出一个贴合所选门派、主修武学与运劲法门的4~8字古风「武道真意」名号（如“孤鸿寒江意”“松风化雨意”，只输出名号本身，不要引号或解释）。',
+          scene: `请严格按「${p.povLabel}」与元狩二年三月初一时令，输出一篇 550~750 字的纯正古风武侠第一幕开场白（3~5个自然段，细写风物天气、当下处境与自然引子）。铁律：① 具名出场或提及的人物必须严格取自上方【既有公开人物名录】（最多 1~3 位贴合当下地点的真人物，严禁编造不存在的掌门/长老/师妹/捕头姓名）；② 若带出江湖风声或事件引子，优先自然呼应上方【本州既有主线公开风声】之一，严禁另行杜撰书外原创支线；③ 在场人物台词必须符合其视角与当下急缓，严禁借角色或路人之口替作者背诵他人性格、外貌清单或完整履历，严禁替玩家定性格，严禁现代词与结尾反问句，不要任何前后说明或标签。`
         };
-        sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定，只输出所要求的纯正文内容，绝不输出代码块、前缀说明或无关寒暄。';
+        sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定与公开人物名录，绝不自创书外具名 NPC 或假主线，只输出所要求的纯正文内容，绝不输出代码块、前缀说明或无关寒暄。';
         userPrompt = `${contextLines}${wbBlock}\n\n任务：${reqMap[f]}`;
       } else {
         const schemaDesc = targetFields.map(f => {
           if (f === 'name') return '"name": "2~3字古风名姓"';
-          if (f === 'look') return '"look": "45~75字古风白描形貌气度"';
+          if (f === 'look') return '"look": "45~75字古风白描外貌穿戴，不替玩家定性格"';
           if (f === 'role') return '"role": "4~14字势力内身份职阶"';
-          if (f === 'bg') return '"bg": "150~240字古风背景来历与关系"';
+          if (f === 'bg') return '"bg": "150~240字客观出身来历，不背NPC性格标签、不锁死主角性格、不提前写熟核心人物或剧透反差底牌"';
           if (f === 'silver') return '"silver": "纯数字两数，如 4.5"';
           if (f === 'weapon') return '"weapon": "2~10字随身兵刃或无"';
-          if (f === 'scene') return `"scene": "550~700字按${p.povLabel}与元狩二年三月初一起幕的古风开场白，分段用\\n\\n，结尾严禁设问句"`;
+          if (f === 'zhenyi') return '"zhenyi": "4~8字古风武道真意名号"';
+          if (f === 'scene') return `"scene": "550~700字按${p.povLabel}与元狩二年三月初一起幕的古风开场白，分段用\\n\\n，人物台词只说视角内该说的话、不替作者背人设，结尾严禁设问句"`;
           return '';
         }).filter(Boolean).join(',\n  ');
-        sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定，只返回一个合法 JSON 对象，不要输出任何额外解释或 markdown 说明。文风克制古雅，不滥用「极」字，开场白结尾不留问句。';
+        sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定与【既有公开人物名录】，所有具名师长同门与江湖人物必须严格从名录选用、严禁杜撰书外具名人物或假主线，事件引子优先呼应【本州既有主线公开风声】；只返回一个合法 JSON 对象，不要输出任何额外解释或 markdown 说明。出身与开场白严禁替作者科普 NPC 性格标签、严禁锁死主角性格或人际亲疏，文风克制古雅，不滥用“极”字，开场白结尾不留问句。';
         userPrompt = `${contextLines}${wbBlock}\n\n请仅为以下留白栏位推演内容，并严格按此 JSON 结构输出：\n{\n  ${schemaDesc}\n}`;
       }
 
@@ -2308,6 +2791,7 @@
         if (f === 'name') val = val.split(/[\s，。,；;]/)[0].slice(0, 8);
         if (f === 'weapon') val = val.split(/[\r\n，。,；;]/)[0].slice(0, 18);
         if (f === 'role') val = val.split(/[\r\n。]/)[0].slice(0, 26);
+        if (f === 'zhenyi') val = val.split(/[\r\n，。,；;]/)[0].slice(0, 16);
         applyDeducedValues({ [f]: val || localDeduceField(f, p) }, '当前酒馆模型');
       } else {
         let parsed = null;
@@ -2345,9 +2829,13 @@
 
   function getMissingFieldsForBatch(scope) {
     const p = collectPayload();
+    const step3List = st.realm >= 7 ? ['zhenyi', 'silver', 'weapon'] : ['silver', 'weapon'];
+    const allList = st.realm >= 7
+      ? ['name', 'look', 'role', 'bg', 'zhenyi', 'silver', 'weapon', 'scene']
+      : ['name', 'look', 'role', 'bg', 'silver', 'weapon', 'scene'];
     const list = scope === 'step2'
       ? ['name', 'look', 'role', 'bg']
-      : (scope === 'step3' ? ['silver', 'weapon'] : ['name', 'look', 'role', 'bg', 'silver', 'weapon', 'scene']);
+      : (scope === 'step3' ? step3List : allList);
     return list.filter(f => {
       if (f === 'silver') return p.silver == null;
       return !p[f];
@@ -2392,7 +2880,7 @@
     });
   }
 
-  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene'].forEach(id => {
+  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene', 'fZhenyi'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     const handler = () => {
@@ -2405,6 +2893,37 @@
     el.addEventListener('input', handler);
     el.addEventListener('change', handler);
   });
+  const fYjSelEl = document.getElementById('fYunjinSel');
+  if (fYjSelEl) {
+    fYjSelEl.addEventListener('change', () => {
+      const val = String(fYjSelEl.value || '').trim();
+      const cus = document.getElementById('fYunjinCustom');
+      const fac = getCurFactionObj();
+      const facYj = (fac && fac.yunjin) || '';
+      if (val === '__custom__') {
+        st.yunjin = (cus && cus.value.trim()) || '';
+        st.yunjinCustomized = true;
+        if (cus) cus.style.display = 'block';
+      } else {
+        st.yunjin = val;
+        st.yunjinCustomized = (val !== facYj);
+        if (cus) { cus.style.display = 'none'; cus.value = ''; }
+      }
+      renderHighRealmSec();
+      updatePreview();
+      scheduleDraftSave();
+    });
+  }
+  const fYjCusEl = document.getElementById('fYunjinCustom');
+  if (fYjCusEl) {
+    const yjCusHandler = () => {
+      st.yunjin = fYjCusEl.value.trim();
+      st.yunjinCustomized = true;
+      updatePreview();
+    };
+    fYjCusEl.addEventListener('input', yjCusHandler);
+    fYjCusEl.addEventListener('change', () => { yjCusHandler(); scheduleDraftSave(); });
+  }
 
   function getChatSealKey() {
     try {
@@ -2420,13 +2939,15 @@
       ? '未开脉（暂未习武）'
       : p.arts.map(a => `${a.name}（${a.lineage}·${a.kind}｜${a.prof}）`).join('、');
     const wpnStr = p.weapon == null ? '待天道推演' : (p.weapon === '无' || p.weapon === '赤手空拳' ? '无（赤手空拳）' : p.weapon);
+    const yjPart = (p.realm >= 6 && p.yunjin) ? `｜运劲法门：${p.yunjin}（${p.yunjinProf || '灵'}）` : '';
+    const zyPart = (p.realm >= 7 && p.zhenyi) ? `｜武道真意：${p.zhenyi}` : '';
     const lines = [
       '<主角入世档案>',
-      '系统指令: 本文为本局玩家经「入世卷」封卷定下的永久身世铁档，纵使开场楼层滚出上下文亦须始终牢记其外貌气度、出身来历与开局旧交，严禁吃设定。',
+      '系统指令: 本文仅锚定主角经「入世卷」封卷定下的既成身世、外貌穿戴、起手身份与入世前过往交集，纵使开场楼层滚出上下文亦须记住这些事实，严禁吃身世设定。但须严格区分“入世前起点”与“当下发展”：主角临场性情由玩家当下言行决定，与开局旧交的亲疏、态度与情感随剧情自然演变，绝不把开局状态锁死为永久关系；所有 NPC 的外貌、脾性与言行一律以其独立《人物详情》与《人物性情》为准。',
       `名姓: ${p.name || '（由首幕天道推演补全，以当前变量为准）'}${p.alias ? '（字号：' + p.alias + '）' : ''}`,
       `性别与岁数: ${p.gender}｜开局 ${p.age} 岁（${p.birthMonth} 月生）`,
       `起手州府与势力: ${p.prov} · ${p.loc}｜归属：${p.faction}｜身份：${p.role || '（以当前变量为准）'}`,
-      `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
+      `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}${yjPart}${zyPart}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
     ];
     if (p.look) lines.push(`形貌气度: ${p.look}`);
     if (p.bg) lines.push(`背景来历与开局关系: ${p.bg}`);
@@ -2610,7 +3131,7 @@
                 prov: (sd.所在 && sd.所在.州) || '',
                 loc: (sd.所在 && sd.所在.具体地点) || '',
                 faction: sd.主角.势力 || '',
-                realmName: (REALMS[rIdx] && REALMS[rIdx].name) || ''
+                realmName: formatRealmLabel(rIdx, sd.主角.境界 && sd.主角.境界.阶段)
               };
             }
           }
@@ -2764,6 +3285,11 @@
       prov: st.prov,
       faction: st.faction,
       realm: st.realm,
+      realmStage: st.realm > 0 ? st.realmStage : '无',
+      yunjin: getSelectedYunjin(),
+      yunjinProf: st.yunjinProf || '灵',
+      yunjinCustomized: Boolean(st.yunjinCustomized),
+      zhenyi: (document.getElementById('fZhenyi') && document.getElementById('fZhenyi').value) || '',
       livelihood: st.livelihood,
       pickedArts: picked,
       presetExtraArts: (st.presetExtraArts || []).map(a => Object.assign({}, a)),
@@ -2792,6 +3318,10 @@
     st.prov = snap.prov || '襄州';
     st.faction = snap.faction || '真武';
     st.realm = Number.isFinite(Number(snap.realm)) ? Number(snap.realm) : 1;
+    st.realmStage = st.realm > 0 ? (['初入', '稳固', '圆满'].includes(snap.realmStage) ? snap.realmStage : '初入') : '无';
+    st.yunjin = snap.yunjin || '';
+    st.yunjinProf = ['拙', '灵', '意'].includes(snap.yunjinProf) ? snap.yunjinProf : '灵';
+    st.yunjinCustomized = snap.yunjinCustomized !== undefined ? Boolean(snap.yunjinCustomized) : Boolean(snap.yunjin);
     st.livelihood = snap.livelihood || '暂不涉足';
     st.appliedPresetId = snap.appliedPresetId || null;
     st.appliedSceneOnly = Boolean(snap.appliedSceneOnly);
@@ -2818,6 +3348,7 @@
     setVal('fBg', snap.bg || '');
     setVal('fSilver', snap.silver != null ? snap.silver : '');
     setVal('fWeapon', snap.weapon || '');
+    setVal('fZhenyi', snap.zhenyi || '');
     setVal('fScene', snap.scene || '');
 
     document.querySelectorAll('.cr-pov-btn').forEach(b => b.classList.toggle('sel', b.dataset.pov === st.pov));
@@ -2907,9 +3438,10 @@
 
   function buildSlotSummary(data) {
     if (!data) return '';
-    const rObj = REALMS[Number(data.realm) || 0] || REALMS[1];
+    const rLabel = formatRealmLabel(Number(data.realm) || 0, data.realmStage);
     const arts = Object.keys(data.pickedArts || {}).slice(0, 3).join('、');
-    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rObj.name}${arts ? ' ｜ ' + arts : ''}`;
+    const yj = Number(data.realm) >= 6 && data.yunjin ? ` · ${data.yunjin}` : '';
+    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rLabel}${yj}${arts ? ' ｜ ' + arts : ''}`;
   }
 
   function saveToArchSlot(idx, customTitle) {
@@ -3079,7 +3611,7 @@
   });
 
   // 任何字段变动时轻防抖写入自动草稿，防止误刷新丢失长段开场白
-  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene'].forEach(id => {
+  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene', 'fZhenyi'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', scheduleDraftSave);
   });

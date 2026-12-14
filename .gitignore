@@ -5,6 +5,11 @@
 /build/
 /assets/art/optimized/
 /Source/Portraits/
+/Source/Portraits_Temp/
+
+# 本地 NovelAI API 密钥与私有环境配置，严禁提交到版本库
+.env.nai
+
 __pycache__/
 *.pyc
 .DS_Store

@@ -19,8 +19,38 @@
   }
 
   const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  const SHICHEN_BASE_HOUR = { 子: 23, 丑: 1, 寅: 3, 卯: 5, 辰: 7, 巳: 9, 午: 11, 未: 13, 申: 15, 酉: 17, 戌: 19, 亥: 21 };
+  const KE_CN = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   const CN_NUM = { '零': 0, '〇': 0, '一': 1, '元': 1, '正': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '冬': 11, '腊': 12 };
   const NEG_PREFIX_RE = /(?:没|没有|未|并未|绝不|不|别|勿|莫|无意|不想|不去|不愿|懒得|拒绝|并非|岂会|怎会|绝无|不可)[\u4e00-\u9fa5]{0,2}$/;
+
+  function parseKe(val) {
+    if (val == null || val === '') return null;
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return Math.max(1, Math.min(8, Math.round(val)));
+    }
+    const s = String(val).trim();
+    const numM = s.match(/([1-8])/);
+    if (numM) return Number(numM[1]);
+    const map = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '初': 1, '正': 4, '末': 8 };
+    for (const [k, v] of Object.entries(map)) {
+      if (s.includes(k)) return v;
+    }
+    return null;
+  }
+
+  function formatShichen24h(shichen, ke) {
+    const sc = String(shichen || '').trim().charAt(0);
+    if (!(sc in SHICHEN_BASE_HOUR)) return '';
+    const baseH = SHICHEN_BASE_HOUR[sc];
+    const pad = (n) => String(n).padStart(2, '0');
+    const k = parseKe(ke);
+    if (k == null) {
+      return `${pad(baseH)}:00～${pad((baseH + 2) % 24)}:00`;
+    }
+    const mins = (baseH * 60 + k * 15) % 1440;
+    return `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+  }
 
   function resolveTavernEvent(key, fallbackLower) {
     try {
@@ -83,7 +113,12 @@
     return (((y - 1) * 360 + (m - 1) * 30 + (d - 1)) * 12) + sIdx;
   }
 
-  function fromAbsShichen(absVal, birthMonth) {
+  function toAbsKe(t) {
+    const k = parseKe(t && t.刻) || 1;
+    return toAbsShichen(t || {}) * 8 + (k - 1);
+  }
+
+  function fromAbsShichen(absVal, birthMonth, keOpt) {
     const truth = getTruth();
     const safe = Math.max(0, Math.floor(absVal));
     const sIdx = safe % 12;
@@ -97,9 +132,17 @@
       月: m,
       日: d,
       时辰: SHICHEN[sIdx],
+      刻: parseKe(keOpt) || 1,
       节气: truth ? truth.getSolarTerm(m, d) : '谷雨',
       出生月: birthMonth || 3,
     };
+  }
+
+  function fromAbsKe(absKeVal, birthMonth) {
+    const safe = Math.max(0, Math.floor(absKeVal));
+    const ke = (safe % 8) + 1;
+    const absShichen = Math.floor(safe / 8);
+    return fromAbsShichen(absShichen, birthMonth, ke);
   }
 
   function countBirthdayCrossings(oldTime, newTime, birthMonth) {
@@ -119,13 +162,15 @@
     return count;
   }
 
-  function advanceTime(curTime, { addShichen = 0, addDays = 0, birthMonth = null } = {}) {
+  function advanceTime(curTime, { addShichen = 0, addDays = 0, addKe = 0, birthMonth = null } = {}) {
     const bm = birthMonth || (curTime && curTime.出生月) || 3;
-    const oldAbs = toAbsShichen(curTime || { 年: 2, 月: 3, 日: 1, 时辰: '辰' });
-    const delta = Math.max(0, Math.round(addDays * 12 + addShichen));
-    const next = fromAbsShichen(oldAbs + delta, bm);
-    const agedUp = countBirthdayCrossings(curTime || next, next, bm);
-    return { nextTime: next, deltaShichen: delta, deltaDays: Math.floor(delta / 12), agedUp };
+    const base = curTime || { 年: 2, 月: 3, 日: 1, 时辰: '辰', 刻: 1 };
+    const oldAbsKe = toAbsKe(base);
+    const deltaKe = Math.max(0, Math.round(addDays * 96 + addShichen * 8 + addKe));
+    const next = fromAbsKe(oldAbsKe + deltaKe, bm);
+    const deltaShichen = Math.floor(deltaKe / 8);
+    const agedUp = countBirthdayCrossings(base, next, bm);
+    return { nextTime: next, deltaShichen, deltaKe, deltaDays: Math.floor(deltaKe / 96), agedUp };
   }
 
   function parseSceneCard(text) {
@@ -137,12 +182,13 @@
     const datePart = parts[0] || '';
     const locPart = parts[4] || '';
 
-    const dm = datePart.match(/元狩([一二三四五六七八九十\d]+)年([正冬腊一二三四五六七八九十\d]+)月(初?[一二三四五六七八九十廿卅\d]+)日?(?:[·・\s]*([子丑寅卯辰巳午未申酉戌亥])时?)?/);
+    const dm = datePart.match(/元狩([一二三四五六七八九十\d]+)年([正冬腊一二三四五六七八九十\d]+)月(初?[一二三四五六七八九十廿卅\d]+)日?(?:[·・\s]*([子丑寅卯辰巳午未申酉戌亥])(?:时?(?:([一二两三四五六七八1-8])刻|([初正末]))|时)?)?/);
     if (!dm) return null;
     const year = parseCnOrNum(dm[1]);
     const month = parseCnOrNum(dm[2]);
     const day = parseCnOrNum(dm[3]);
     const shichen = dm[4] || null;
+    const ke = parseKe(dm[5] || dm[6]);
     if (!year || !month || !day) return null;
 
     const truth = getTruth();
@@ -152,7 +198,7 @@
         if (locPart.includes(p)) { prov = p; break; }
       }
     }
-    return { 年: year, 月: month, 日: day, 时辰: shichen, 州: prov, 地点原文: locPart };
+    return { 年: year, 月: month, 日: day, 时辰: shichen, 刻: ke, 州: prov, 地点原文: locPart };
   }
 
   function computeCalendarState(curTime, curProv) {
@@ -218,16 +264,23 @@
   function detectTravelIntent(userText, curProv) {
     const truth = getTruth();
     if (!userText || !truth || !truth.PROVINCES) return null;
-    const txt = String(userText);
-    if (!hasPositiveMatch(txt, /(?:前往|动身去|启程去|赶往|出发去|行往|奔赴|进京|入京|去往|南下|北上|西行|东去|我去|要去|想去|先去|打算去|准备去|赶去|走去|骑马去|坐船去)/g)) {
-      return null;
-    }
+    const text = String(userText).replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|"[^"\n]*(?:"|$)/g, ' ');
+    const deferred = /[？?]|不想|不打算|不准备|没有|并未|未曾|绝不|假如|如果|倘若|要是|设想|梦见|回忆|计划|打算|准备|想要|想去|明日|明天|改日|待会|等到|^若|届时|曾经|听说|说道|说[：:]/;
+    const action = /^(?:我(?:已(?:经)?|现在|即刻|当即)?\s*)?(?:(?:骑马|快马|策马|坐船|步行)?(?:动身|启程|出发)(?:前往|去)?|(?:正在|已|骑马|快马|策马|坐船|步行)(?:赶往|前往|赴|抵达)|我去)\s*/;
+    const provinces = new RegExp(`^(${Object.keys(truth.PROVINCES).join('|')}|进京|入京|京城|开封)`);
     let target = null;
-    for (const p of Object.keys(truth.PROVINCES)) {
-      if (p !== curProv && txt.includes(p)) { target = p; break; }
+    let txt = '';
+    for (const clause of text.split(/[。！!；;\n]/)) {
+      if (/[？?]/.test(clause)) continue;
+      txt = clause.trim().split(/[，,]/)[0];
+      if (deferred.test(txt)) continue;
+      const match = action.exec(txt);
+      if (!match) continue;
+      const place = provinces.exec(txt.slice(match[0].length))?.[1];
+      target = place && (truth.PROVINCES[place] ? place : '汴京');
+      if (target) break;
     }
-    if (!target && /(?:进京|入京|京城|开封)/.test(txt) && curProv !== '汴京') target = '汴京';
-    if (!target) return null;
+    if (!target || target === curProv) return null;
 
     const useHorse = /(?:骑马|快马|策马|马车|乘车)/.test(txt);
     const footRoute = truth.findShortestRoute(curProv, target, 'foot');
@@ -251,7 +304,7 @@
         ? `最短路线：${fr.path.join(' → ')}`
         : `步行最短路线：${fr.path.join(' → ')}；骑马最短路线：${hr.path.join(' → ')}`;
       lines.push(
-        `【路网硬校验】自${curProv}往${travel.target}${pathDesc}；步行需 ${fr.daysFoot} 日（约 ${fr.daysFoot * 120} 文路费）、骑马需 ${hr.daysHorse} 日（约 ${hr.daysHorse * 260} 文路费）。跨州严禁瞬移，请按真实天数与路费演绎并同步落账 /所在/州 与 /主角/银两。`
+        `【路网硬校验】自${curProv}往${travel.target}${pathDesc}；步行需 ${fr.daysFoot} 日（约 ${fr.daysFoot * 120} 文路费）、骑马需 ${hr.daysHorse} 日（约 ${hr.daysHorse * 260} 文路费）。仅作行程估算；未抵达不改州，仅按正文已成立的耗时与实付盘缠落账。`
       );
     }
 
@@ -273,6 +326,7 @@
     const truth = getTruth();
 
     let deltaShichen = 1;
+    let deltaKe = 8;
     let nextTime = null;
     if (parsed) {
       const targetTime = {
@@ -280,15 +334,18 @@
         月: parsed.月,
         日: parsed.日,
         时辰: parsed.时辰 || cur.时辰 || '辰',
+        刻: parsed.刻 != null ? parsed.刻 : (parseKe(cur.刻) || 1),
       };
-      const rawDelta = toAbsShichen(targetTime) - toAbsShichen(cur);
-      if (rawDelta >= 0 && rawDelta <= 360 * 12) {
-        deltaShichen = rawDelta;
+      const rawDeltaKe = toAbsKe(targetTime) - toAbsKe(cur);
+      if (rawDeltaKe >= 0 && rawDeltaKe <= 360 * 96) {
+        deltaKe = rawDeltaKe;
+        deltaShichen = Math.floor(rawDeltaKe / 8);
         nextTime = {
           年: targetTime.年,
           月: targetTime.月,
           日: targetTime.日,
           时辰: targetTime.时辰,
+          刻: targetTime.刻,
           节气: truth ? truth.getSolarTerm(targetTime.月, targetTime.日) : (cur.节气 || '谷雨'),
           出生月: cur.出生月 || 3,
         };
@@ -297,9 +354,10 @@
 
     let agedUp = 0;
     if (!nextTime) {
-      const adv = advanceTime(cur, { addShichen: 1, birthMonth: cur.出生月 || 3 });
+      const adv = advanceTime(cur, { addKe: 2, birthMonth: cur.出生月 || 3 });
       nextTime = adv.nextTime;
       deltaShichen = adv.deltaShichen;
+      deltaKe = adv.deltaKe;
       agedUp = adv.agedUp;
     } else {
       agedUp = countBirthdayCrossings(cur, nextTime, cur.出生月 || 3);
@@ -331,6 +389,7 @@
 
     return {
       deltaShichen,
+      deltaKe,
       deltaDays,
       agedUp,
       activeEvents: cal.activeToday,
@@ -672,11 +731,16 @@
   }
 
   const API = Object.freeze({
-    VERSION: '0.9.0',
+    VERSION: '2.0.0-hf1',
+    KE_CN,
     parseCnOrNum,
+    parseKe,
+    formatShichen24h,
     parseSceneCard,
     toAbsShichen,
+    toAbsKe,
     fromAbsShichen,
+    fromAbsKe,
     advanceTime,
     computeCalendarState,
     detectTravelIntent,

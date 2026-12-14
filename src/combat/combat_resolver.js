@@ -12,7 +12,7 @@ const REALM_TABLE = JSON.parse(fs.readFileSync(REALMS_PATH, 'utf8'));
 
 const STAGE_BONUS = { 初入: 0, 稳固: 1, 圆满: 2 };
 const LINEAGE_ORDER = { 馆传: 1, 山传: 2, 脉传: 3, 朝传: 3, 蕴意: 4, 心传: 5 };
-const LINEAGE_QI_COST = { 馆传: 0, 山传: 8, 脉传: 16, 朝传: 16, 蕴意: 28, 心传: 40 };
+const LINEAGE_QI_COST = { 馆传: 3, 山传: 7, 脉传: 13, 朝传: 13, 蕴意: 22, 心传: 32 };
 
 const PROF_BONUS = {
   馆传: { 拙: 0, 灵: 1, 意: 3, 心: 5, 道: 7 },
@@ -62,12 +62,12 @@ function isQiExhausted(combatant) {
   return combatant.真气.当前 < 15;
 }
 
-function checkExemptions(defender, context = {}) {
+function checkExemptions(defender, context = {}, realmGap = 2) {
   const reasons = [];
   if (isHeavyWounded(defender)) reasons.push('目标已负重伤');
   if (isQiExhausted(defender)) reasons.push('目标真气枯竭');
   if (context.highGradeArtifactOrPoison) reasons.push('动用高阶神兵或绝杀奇毒击中死穴');
-  if ((context.alliesCount || 1) >= 3) reasons.push('多人结阵合围耗敌');
+  if ((context.alliesCount || 1) >= 3 && realmGap <= 2) reasons.push('多人结阵合围耗敌');
   return reasons;
 }
 
@@ -217,7 +217,7 @@ function resolveAction(params) {
 
   // 3) 差二境：境壁压制
   if (realmGap === 2) {
-    const exemptions = checkExemptions(defender, context);
+    const exemptions = checkExemptions(defender, context, realmGap);
     if (exemptions.length === 0) {
       return {
         allowed: false,

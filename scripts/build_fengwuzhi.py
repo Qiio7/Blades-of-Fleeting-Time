@@ -840,6 +840,7 @@ OVERVIEW_META = [
     ("世界观_境界表现_下中段.txt", "境界表现 · 下中段", "未开脉至六生"),
     ("世界观_境界表现_上段与玄门.txt", "境界表现 · 上段与玄门", "七生至天楼"),
     ("世界观_武学与兵装品评.txt", "武学与兵装品评", "传承与品阶"),
+    ("Rules/规则_玄经运劲推演与自创.txt", "玄经叩玄鼎炉与运劲自创考", "六十四脉至百廿八脉"),
     ("世界观_大景武道现状与名兵玄经归属.txt", "名兵玄经公开谱", "公开归属"),
     ("世界观_大景百年编年史.txt", "大景百年编年史", "百载大事记"),
     ("世界观_戚氏皇室谱系.txt", "戚氏皇室公开谱系", "两代宗室"),
@@ -881,6 +882,12 @@ def sanitize_overview_text(fname: str, raw: str) -> str:
             if "永宁长公主戚梦洲女扮男装化名沈知白" in s:
                 out.append("    依托: 少监兼掌院沈知白坐镇大景武成监；一头盯紧在京就学的诸王世子，一头拔擢杭州、襄州、荆州、九华、秦川五座州武庠递上来的寒门武生。")
                 continue
+        if fname == "Rules/规则_玄经运劲推演与自创.txt":
+            if s.startswith("四_推演与证经正文演绎规尺") or s.startswith("玄经叩玄鼎炉、运劲两路起源与自创推演演绎规则:"):
+                if s.startswith("四_"):
+                    skip_sec = True
+                continue
+            ln = re.sub(r"（如先帝戚玄晦[^）]*）", "", ln)
         if fname == "世界观_大景百年编年史.txt":
             if "亦自那年起，高境江湖暗处偶传双鱼暗印" in s:
                 ln = re.sub(r"亦自那年起[^。]*。", "", ln)
@@ -894,7 +901,7 @@ def sanitize_overview_text(fname: str, raw: str) -> str:
 def parse_overview() -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for fname, title, badge in OVERVIEW_META:
-        p = SOURCE / "Overview" / fname
+        p = (SOURCE / fname) if "/" in fname else (SOURCE / "Overview" / fname)
         cleaned = sanitize_overview_text(fname, p.read_text(encoding="utf-8"))
         sections: list[dict[str, Any]] = []
         cur_sec: dict[str, Any] | None = None

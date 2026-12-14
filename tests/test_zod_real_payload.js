@@ -229,6 +229,33 @@ const liveTurnPatch = [
   },
 ];
 const parsedLive = schema.parse(applyPatch(initState, liveTurnPatch));
+const normalized = schema.parse(applyPatch(parsedLive, [
+  { op: 'replace', path: '/主角/境界', value: { 境: 6, 阶段: '圆满' } },
+  { op: 'replace', path: '/主角/生死', value: '濒死' },
+  { op: 'replace', path: '/主角/气血', value: { 当前: 85, 上限: 50 } },
+  { op: 'replace', path: '/人物/李顺/境界', value: { 境: 7, 阶段: '稳固' } },
+  { op: 'replace', path: '/人物/李顺/真气', value: { 当前: 70, 上限: 30 } },
+]));
+assert.strictEqual(normalized.主角.境界.阶段, '圆满');
+assert.strictEqual(normalized.主角.生死, '重伤垂危');
+assert.deepStrictEqual(normalized.主角.气血, { 当前: 50, 上限: 50 });
+assert.strictEqual(normalized.人物.李顺.境界.阶段, '稳固');
+assert.deepStrictEqual(normalized.人物.李顺.真气, { 当前: 30, 上限: 30 });
+
+const realmSchema = zodMod.createStatDataSchema(makeMiniZod());
+for (let realm = 0; realm <= 12; realm++) {
+  for (const stage of ['无', '初入', '稳固', '圆满']) {
+    const state = JSON.parse(JSON.stringify(initState));
+    state.主角.境界 = { 境: realm, 阶段: stage };
+    assert.strictEqual(realmSchema.parse(state).主角.境界.阶段,
+      realm === 0 ? '无' : stage === '无' ? '初入' : stage);
+  }
+}
+assert.throws(() => realmSchema.parse(applyPatch(initState, [
+  { op: 'replace', path: '/主角/生死', value: '状态不明' },
+])), /invalid enum/);
+assert.strictEqual(zodMod.coerceLifeStatus('濒死'), '重伤垂危');
+assert.strictEqual(zodMod.coerceLifeStatus('已死'), '已死');
 assert.strictEqual(parsedLive.人物['李持盈'].运劲与玄经.名称, '河洛归元运劲法');
 assert.strictEqual(parsedLive.人物['李持盈'].运劲与玄经.类别, '运劲');
 assert.strictEqual(parsedLive.人物['李顺'].运劲与玄经.类别, '无');

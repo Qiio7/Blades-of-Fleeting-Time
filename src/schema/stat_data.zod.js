@@ -55,11 +55,29 @@ function coerceInt(val, defVal, minVal, maxVal) {
   return r;
 }
 
+function coerceKe(val) {
+  if (val == null || val === '') return 1;
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return Math.max(1, Math.min(8, Math.round(val)));
+  }
+  const s = String(val).trim();
+  const numM = s.match(/(\d+)/);
+  if (numM) return Math.max(1, Math.min(8, Number(numM[1])));
+  const cnMap = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '初': 1, '正': 4, '末': 8 };
+  for (const [k, v] of Object.entries(cnMap)) {
+    if (s.includes(k)) return v;
+  }
+  return 1;
+}
+
 function coerceLifeStatus(val) {
-  const s = String(val || '').trim();
-  if (s === '已死' || /身亡|阵亡|毙命|死/.test(s)) return '已死';
-  if (s === '重伤垂危' || /垂危|濒死/.test(s)) return '重伤垂危';
-  return '存活';
+  const s = String(val ?? '').trim();
+  if (['存活', '重伤垂危', '已死'].includes(s)) return s;
+  if (!s) return '存活';
+  if (/^(?:未死|没死|未死亡|未身亡|没有身亡|尚存活|活着)$/.test(s)) return '存活';
+  if (/^(?:垂危|濒死|将死|未断气|性命垂危|生命垂危|重伤濒死)$/.test(s)) return '重伤垂危';
+  if (/^(?:死|身亡|阵亡|毙命|死亡|已身亡|已阵亡|已死亡|当场毙命)$/.test(s)) return '已死';
+  return val;
 }
 
 function coerceBond(val) {
@@ -204,7 +222,7 @@ function coerceLivelihoodMap(val) {
 }
 
 function parseRealmStage(text, realmNum) {
-  if (realmNum <= 6) return '无';
+  if (realmNum === 0) return '无';
   const s = String(text || '');
   if (s.includes('圆满') || s.includes('顶峰') || s.includes('巅峰') || s.includes('后期')) return '圆满';
   if (s.includes('稳固') || s.includes('中期')) return '稳固';
@@ -221,24 +239,20 @@ function coerceRealmObj(val) {
     }
     const r = Number.isFinite(Number(out.境)) ? Math.max(0, Math.min(12, Math.round(Number(out.境)))) : 1;
     out.境 = r;
-    if (!['无', '初入', '稳固', '圆满'].includes(out.阶段)) {
-      out.阶段 = parseRealmStage(out.阶段, r);
-    } else if (r <= 6) {
-      out.阶段 = '无';
-    }
+    out.阶段 = parseRealmStage(out.阶段, r);
     if (out.武道真意 == null) out.武道真意 = '';
     return out;
   }
   if (typeof val === 'number' && Number.isFinite(val)) {
     const r = Math.max(0, Math.min(12, Math.round(val)));
-    return { 境: r, 阶段: r <= 6 ? '无' : '初入', 武道真意: '' };
+    return { 境: r, 阶段: parseRealmStage('', r), 武道真意: '' };
   }
   if (typeof val === 'string') {
     const m = REALM_STR_PAIRS.find(([kw]) => val.includes(kw));
     const r = m ? m[1] : 1;
     return { 境: r, 阶段: parseRealmStage(val, r), 武道真意: '' };
   }
-  return { 境: 1, 阶段: '无', 武道真意: '' };
+  return { 境: 1, 阶段: '初入', 武道真意: '' };
 }
 
 function coerceVitalObj(val) {
@@ -248,7 +262,7 @@ function coerceVitalObj(val) {
   }
   if (val && typeof val === 'object' && !Array.isArray(val)) {
     const maxV = Number.isFinite(Number(val.上限)) ? Math.max(1, Math.min(100, Math.round(Number(val.上限)))) : 100;
-    const curV = Number.isFinite(Number(val.当前)) ? Math.max(0, Math.min(100, Math.round(Number(val.当前)))) : maxV;
+    const curV = Number.isFinite(Number(val.当前)) ? Math.max(0, Math.min(maxV, Math.round(Number(val.当前)))) : maxV;
     return { 当前: curV, 上限: maxV };
   }
   return { 当前: 100, 上限: 100 };
@@ -663,6 +677,7 @@ function createStatDataSchema(z = getZod()) {
       月: z.number().int().min(1).max(12).default(1),
       日: z.number().int().min(1).max(30).default(1),
       时辰: 十二时辰.default('辰'),
+      刻: z.preprocess(coerceKe, z.number().int().min(1).max(8)).default(1),
       节气: z.string().default('立春'),
       出生月: z.number().int().min(1).max(12).default(1),
     }),
@@ -814,6 +829,8 @@ function createStatDataSchema(z = getZod()) {
       }))).transform((arr) => arr.slice(0, 8)).default([]),
       剧情线: z.object({
         当前: z.string().default(''),
+        暂停自动接入: z.boolean().default(false),
+        空闲计数: z.number().int().min(0).default(0),
         已触发: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
         已完成: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
         结局记录: z.record(z.string()).default({}),
@@ -867,5 +884,6 @@ if (typeof module !== 'undefined' && module.exports) {
     coerceNpcWeapon,
     coerceMilestone,
     coerceInjury,
+    coerceLifeStatus,
   };
 }

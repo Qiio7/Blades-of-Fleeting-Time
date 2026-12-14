@@ -137,6 +137,7 @@ CONSTANT_RULES = {
     "规则_扮演与文风",
     "规则_反全知与隐匿",
     "规则_时序与剧情",
+    "规则_人情与相处",
     "规则_后台思维链与自检准则",
 }
 
@@ -155,25 +156,26 @@ GREEN_OVERVIEW_KEYS: dict[str, list[str]] = {
 
 # Precision native keywords for green Rules & Frontend specs (zero noisy 1-char words!)
 GREEN_RULE_KEYS: dict[str, list[str]] = {
-    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "出招", "偷袭", "暗器", "围攻", "切磋", "擂台", "死斗", "格挡", "厮杀"],
-    "规则_境界与破境": ["突破", "破境", "破关", "冲关", "幕间", "闭关", "岔脉", "运劲", "玄经", "吐纳"],
-    "规则_伤病与救治": ["受伤", "内伤", "重伤", "中毒", "解毒", "疗伤", "医馆", "抓药", "针灸", "暗疾", "经脉受损"],
-    "规则_经济与生计": ["物价", "盘缠", "赊账", "赏银", "赌坊", "押大", "押小", "行市", "当铺", "钱庄"],
-    "规则_人情与相处": ["好感", "情谊", "送礼", "人情", "恩怨", "救命之恩", "同行"],
-    "规则_谈婚论嫁与深层情谊": ["提亲", "成亲", "拜堂", "婚约", "结发", "定情", "倾心", "纳妾", "私定终身", "道侣", "修罗场"],
-    "规则_门派内部与师承": ["拜师", "入门", "门规", "掌门", "长老", "俸禄", "真传", "叛门", "门派大比", "宗门任务"],
-    "规则_通缉与追杀": ["通缉", "海捕", "衙门拿人", "捕快", "杀官", "劫狱", "追杀", "司玄阁拿人", "玄字勘合"],
-    "规则_势力与外交": ["结盟", "敌对", "灭门", "火并", "宣战", "谈判", "外交", "地盘"],
-    "规则_江湖声望与风云榜": ["风云榜", "潜龙榜", "名宿榜", "玄门谱", "江湖绰号", "说书人", "扬名", "上榜", "邸报", "江湖录"],
-    "规则_奇遇险地与天材地宝": ["奇遇", "险地", "秘境", "古洞", "遗迹", "天材地宝", "老参", "异草", "挖宝"],
-    "规则_随机人物与小势力生成": ["客栈老板", "无名小卒", "山贼", "土匪", "散人", "江湖客", "小帮派", "路边打听"],
-    "规则_NPC动态成长与传闻": ["传闻", "风声", "近况", "长进", "重逢", "数月后", "半年后"],
-    "规则_招式领悟与悟机": ["悟机", "领悟度", "破招", "研武", "拆招", "自创武学", "武道真意"],
-    "规则_开宗立派与堂口经营": ["开宗立派", "开山立派", "自立门户", "建派", "立宗", "堂口", "招收弟子", "掌门议事", "立匾"],
-    "规则_江湖盛会与节庆运作": ["灯会", "庙会", "祭海", "万寿大典", "浴佛", "诗剑会", "潜龙会", "论剑会", "秋猎", "机巧会", "大拍"],
-    "规则_匪患与剿匪悬赏": ["匪患", "剿匪", "山匪", "水匪", "水寇", "沙盗", "海寇", "匪寨", "揭榜", "缉盗", "赏银", "海捕"],
+    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "拔刃", "出招", "出掌", "劈向", "刺向", "抢攻", "过招", "动手", "偷袭", "暗器", "围攻", "合围", "切磋", "擂台", "死斗", "格挡", "厮杀", "搏杀", "迎战", "截杀", "破壁", "对招"],
+    "规则_境界与破境": ["突破", "破境", "破关", "冲关", "冲脉", "破芽", "幕间", "闭关", "岔脉", "洗脉", "走火入魔", "运劲", "玄经", "吐纳", "练功", "调息", "圆满", "真试锋"],
+    "规则_伤病与救治": ["受伤", "内伤", "重伤", "轻伤", "中伤", "中毒", "解毒", "疗伤", "止血", "包扎", "金疮药", "医馆", "抓药", "大夫", "郎中", "针灸", "正骨", "洗脉", "辟瘴", "暗疾", "吐血", "经脉受损"],
+    "规则_经济与生计": ["物价", "盘缠", "赊账", "赏银", "银子", "碎银", "铜钱", "房钱", "诊金", "酬银", "赌坊", "押大", "押小", "行市", "当铺", "钱庄", "打尖", "雇车", "雇船", "买药", "跑镖", "走镖", "行商", "海客", "游医", "文士", "乐伶", "猎户"],
+    "规则_谈婚论嫁与深层情谊": ["提亲", "成亲", "拜堂", "婚约", "结发", "定情", "倾心", "纳妾", "私定终身", "道侣", "修罗场", "聘礼", "六礼", "心悦", "表白", "吃醋", "嫁娶"],
+    "规则_门派内部与师承": ["拜师", "入门", "门规", "掌门", "长老", "俸禄", "月俸", "真传", "叛门", "退门", "门派大比", "宗门任务", "藏经阁", "执法堂"],
+    "规则_通缉与追杀": ["通缉", "海捕", "州捕", "县缉", "衙门拿人", "捕快", "杀官", "劫狱", "追杀", "司玄阁拿人", "玄字勘合", "画影图形", "销案"],
+    "规则_势力与外交": ["结盟", "敌对", "灭门", "火并", "宣战", "谈判", "外交", "地盘", "抢地盘", "截货", "拜山", "递帖", "调停", "血海深仇", "势同水火", "守望相助", "同气连枝"],
+    "规则_江湖声望与风云榜": ["风云榜", "潜龙榜", "名宿榜", "玄门谱", "江湖绰号", "说书人", "说书", "评书", "扬名", "上榜", "邸报", "江湖录", "凶名录", "恶人榜", "名号"],
+    "规则_奇遇险地与天材地宝": ["奇遇", "险地", "秘境", "古洞", "遗迹", "天材地宝", "老参", "异草", "雪莲", "挖宝", "暗窟", "沉船", "碑林"],
+    "规则_随机人物与小势力生成": ["客栈", "酒楼", "茶馆", "掌柜", "店小二", "官差", "船夫", "镖头", "脚夫", "乡民", "无名小卒", "山贼", "土匪", "散人", "江湖客", "小帮派", "小武馆", "黑店", "路边打听"],
+    "规则_NPC动态成长与传闻": ["传闻", "风声", "江湖风声", "打听消息", "听风", "近况", "长进", "重逢", "数月后", "半年后"],
+    "规则_招式领悟与悟机": ["悟机", "领悟度", "招式领悟", "破招", "研武", "拆招", "磨招", "练功", "演练", "对练", "顿悟", "悟道", "自创武学", "自创招式", "武道真意"],
+    "规则_玄经运劲推演与自创": ["自创运劲", "自创玄经", "推演运劲", "推演玄经", "运劲法门", "叩玄鼎炉", "重编经脉", "拆经下放", "破笼之路", "开山证经", "玄经来历", "玄经起源", "百廿八脉", "128脉", "束气导刃"],
+    "规则_开宗立派与堂口经营": ["开宗立派", "开山立派", "自立门户", "建派", "立宗", "堂口", "招收弟子", "掌门议事", "立匾", "踢馆", "束脩"],
+    "规则_江湖盛会与节庆运作": ["灯会", "庙会", "祭海", "万寿大典", "浴佛", "诗剑会", "潜龙会", "论剑会", "秋猎", "机巧会", "大拍", "武举", "盛会"],
+    "规则_匪患与剿匪悬赏": ["匪患", "剿匪", "山匪", "水匪", "水寇", "沙盗", "海寇", "匪寨", "揭榜", "缉盗", "赏银", "海捕", "土匪寨"],
     "前端规范_节庆盛会卷轴": ["灯会", "庙会", "祭海大典", "诗剑会", "潜龙会", "论剑会", "秋猎", "机巧会", "佳节", "盛会"],
     "前端规范_令谕悬赏告示": ["告示", "悬赏", "榜文", "放榜", "皇榜", "令谕", "海捕", "通缉", "招生", "招匠", "开山立派"],
+    "前端规范_门派事务令喻": ["晋升", "授职", "升任", "收徒", "门规处置", "逐出山门", "清理门户", "执法堂", "宗门大会", "门派议事", "掌门令", "长老任免"],
     "前端规范_营生雅艺牌": ["走镖", "押镖", "润笔", "评弹", "弹唱", "打猎", "采药", "出海", "海客", "缉盗", "游医", "坐堂", "行商", "贩货"],
     "前端规范_结义情定红笺": ["结义", "金兰", "定情", "拜堂", "成亲", "结发", "婚约", "私定终身", "红笺", "生死之交"],
 }
@@ -488,9 +490,16 @@ def build_dispatcher_storylines_schedules_festivals(
     fest_json = json.dumps(festivals, ensure_ascii=False, separators=(",", ":"))
     return f"""@@generate_before
 <%_
-{{ /* 叶调度_剧情日程与节日：单线互斥锁点亮当前激活线（或本州未完候选），并按时序点亮当令日程、节日与放榜三榜，本条自身不出一个字 */
-  const _curPlot = String(getvar('stat_data.江湖.剧情线.当前', {{ defaults: '' }}) || '').trim();
-  const _donePlots = getvar('stat_data.江湖.剧情线.已完成', {{ defaults: [] }}) || [];
+{{ /* 叶调度_剧情日程与节日：方案A 自动抽签起线（单线互斥锁 + 暂停自动接入总闸 + 冷却间隔 + 前置/境界硬门槛）并点亮当令日程、节日与放榜三榜，本条自身不出一个字 */
+  let _curPlot = String(getvar('stat_data.江湖.剧情线.当前', {{ defaults: '' }}) || '').trim();
+  const _pauseAutoPlot = !!getvar('stat_data.江湖.剧情线.暂停自动接入', {{ defaults: false }});
+  const _inCombat = !!getvar('stat_data.交锋.是否交锋', {{ defaults: false }});
+  const _donePlots = Array.isArray(getvar('stat_data.江湖.剧情线.已完成', {{ defaults: [] }}))
+    ? getvar('stat_data.江湖.剧情线.已完成', {{ defaults: [] }}) : [];
+  const _trigPlots = Array.isArray(getvar('stat_data.江湖.剧情线.已触发', {{ defaults: [] }}))
+    ? getvar('stat_data.江湖.剧情线.已触发', {{ defaults: [] }}) : [];
+  const _endings = getvar('stat_data.江湖.剧情线.结局记录', {{ defaults: {{}} }}) || {{}};
+  const _realm = Number(getvar('stat_data.主角.境界.境', {{ defaults: 1 }})) || 1;
   const _st = String(getvar('stat_data.所在.州', {{ defaults: '' }}) || '');
   const _mNow = Number(getvar('stat_data.时序.月', {{ defaults: 0 }}));
   const _dNow = Number(getvar('stat_data.时序.日', {{ defaults: 0 }}));
@@ -498,17 +507,71 @@ def build_dispatcher_storylines_schedules_festivals(
   const _schedules = {sched_json};
   const _festivals = {fest_json};
   const _on = async (name) => {{ try {{ await activewi(name, true); }} catch (e) {{}} }};
+  const _set = (k, v) => {{ try {{ setvar('stat_data.' + k, v); }} catch (e) {{}} }};
+
+  // 自动兜底：若当前线已记入已完成却忘了清空「当前」，自动归空
+  if (_curPlot && _donePlots.includes(_curPlot)) {{
+    _curPlot = '';
+    _set('江湖.剧情线.当前', '');
+    _set('江湖.剧情线.空闲计数', 0);
+  }}
+
+  const _cluePlots = ['断魄夜账', '金雀错牌', '冻蛟开匣', '惊雷残图', '沧海焚舶_下', '毒蛊天心', '御街弹藩录'];
+  const _clueCount = _cluePlots.filter((p) => _donePlots.includes(p)).length;
+  const _prevChEnd = String(_endings['沧海焚舶_上'] || '');
+  const _prevChFailed = _prevChEnd.includes('失手') || _prevChEnd.includes('断线') || _prevChEnd.includes('旁观');
+
+  const _isStoryEligible = (sName) => {{
+    if (_donePlots.includes(sName)) return false;
+    if (sName === '万花洁癖劫') return _donePlots.includes('嵊溪残碑') || _donePlots.includes('百花琴劫');
+    if (sName === '锦官火锅局') return _donePlots.includes('天门千机试') || _donePlots.includes('断丝画眉');
+    if (sName === '樊楼微服趣') return _donePlots.includes('慈宁丹案') || _donePlots.includes('武成秋闱大比');
+    if (sName === '凌霄偷雪酿') return _donePlots.includes('冻蛟开匣') || _donePlots.includes('凌霄问梅');
+    if (sName === '秋坪会剑趣') return _donePlots.includes('玉华血药劫');
+    if (sName === '毒蛊天心') return _realm >= 6;
+    if (sName === '冻蛟开匣') return _realm >= 6 && _donePlots.includes('断魄夜账') && _donePlots.includes('金雀错牌');
+    if (sName === '沧海焚舶_下') return _donePlots.includes('沧海焚舶_上') && !_prevChFailed;
+    if (sName === '龙首开面局') return _realm >= 7 && _clueCount >= 2;
+    return true;
+  }};
 
   if (_curPlot) {{
     await _on('剧情线_' + _curPlot);
-  }} else {{
-    const _candidates = [...(_storyByProv[_st] || [])];
-    if (_st === '江南') {{
-      if (!_candidates.includes('沧海焚舶_下')) _candidates.push('沧海焚舶_下');
-      if (!_candidates.includes('龙首开面局')) _candidates.push('龙首开面局');
+    if (Number(getvar('stat_data.江湖.剧情线.空闲计数', {{ defaults: 0 }})) !== 0) {{
+      _set('江湖.剧情线.空闲计数', 0);
     }}
-    for (const sName of _candidates) {{
-      if (!_donePlots.includes(sName)) await _on('剧情线_' + sName);
+  }} else if (!_pauseAutoPlot && !_inCombat) {{
+    const _rawCands = [...(_storyByProv[_st] || [])];
+    if (_st === '江南') {{
+      if (!_rawCands.includes('沧海焚舶_下')) _rawCands.push('沧海焚舶_下');
+      if (!_rawCands.includes('龙首开面局')) _rawCands.push('龙首开面局');
+    }}
+    const _eligible = _rawCands.filter(_isStoryEligible);
+    const _idle = (Number(getvar('stat_data.江湖.剧情线.空闲计数', {{ defaults: 0 }})) || 0) + 1;
+    _set('江湖.剧情线.空闲计数', _idle);
+
+    let _picked = '';
+    if (_eligible.length > 0 && _idle >= 2) {{
+      const _prob = _idle === 2 ? 0.55 : (_idle === 3 ? 0.80 : 1.0);
+      if (Math.random() < _prob) {{
+        _picked = _eligible[Math.floor(Math.random() * _eligible.length)];
+      }}
+    }}
+
+    if (_picked) {{
+      _curPlot = _picked;
+      _set('江湖.剧情线.当前', _picked);
+      _set('江湖.剧情线.空闲计数', 0);
+      if (!_trigPlots.includes(_picked)) {{
+        const _nextTrig = _trigPlots.filter((x) => x && x !== '$__META_EXTENSIBLE__$');
+        _nextTrig.push(_picked);
+        _set('江湖.剧情线.已触发', _nextTrig);
+      }}
+      await _on('剧情线_' + _picked);
+    }} else {{
+      for (const sName of _eligible) {{
+        await _on('剧情线_' + sName);
+      }}
     }}
   }}
 
@@ -532,6 +595,10 @@ def build_dispatcher_rules() -> str:
   const _sect = String(getvar('stat_data.主角.势力', { defaults: '江湖散人' }) || '江湖散人');
   const _wanted = String(getvar('stat_data.主角.名号与通缉.通缉.等级', { defaults: '无' }) || '无');
   const _injuries = getvar('stat_data.主角.伤势', { defaults: [] }) || [];
+  const _meridian = String(getvar('stat_data.主角.经脉.状态', { defaults: '通畅' }) || '通畅');
+  const _realm = Number(getvar('stat_data.主角.境界.境', { defaults: 1 }));
+  const _stage = String(getvar('stat_data.主角.境界.阶段', { defaults: '无' }) || '无');
+  const _npcs = getvar('stat_data.人物', { defaults: {} }) || {};
   const _pendingBt = Array.isArray(getvar('stat_data.主角.待报突破', { defaults: [] }))
     ? getvar('stat_data.主角.待报突破', { defaults: [] }) : [];
   const _selfSect = getvar('stat_data.主角.自建宗门', { defaults: null });
@@ -541,18 +608,40 @@ def build_dispatcher_rules() -> str:
   const _on = async (name) => { try { await activewi(name, true); } catch (e) {} };
 
   if (_inCombat) await _on('规则_战力与交锋');
-  if (_injuries.length > 0) await _on('规则_伤病与救治');
-  if (!['', '江湖散人', '散人', '独行'].includes(_sect)) await _on('规则_门派内部与师承');
+  if (_injuries.length > 0 || _meridian !== '通畅') await _on('规则_伤病与救治');
+  if (_realm < 12 || _stage !== '圆满') await _on('规则_境界与破境');
+  if (!['', '江湖散人', '散人', '独行'].includes(_sect)) {
+    await _on('规则_门派内部与师承');
+    await _on('前端规范_门派事务令喻');
+  }
   if (_wanted !== '无') {
     await _on('规则_通缉与追杀');
     await _on('前端规范_令谕悬赏告示');
   }
   if (_pendingBt.length > 0) await _on('规则_招式领悟与悟机');
+  const _hasCustomDeep = _pendingBt.some(s => /运劲|玄经|证经/.test(String(s || '')));
+  if (_hasCustomDeep || (_realm === 6 && _stage === '圆满') || (_realm === 8 && _stage === '圆满')) {
+    await _on('规则_玄经运劲推演与自创');
+  }
   if (_selfSect) {
     await _on('规则_开宗立派与堂口经营');
     await _on('前端规范_令谕悬赏告示');
+    await _on('前端规范_门派事务令喻');
   }
+  let _hasDeepBond = false;
+  let _hasBondScrollNeed = false;
+  for (const [k, npc] of Object.entries(_npcs)) {
+    if (k === '$meta' || !npc || typeof npc !== 'object') continue;
+    if (npc.在场 === false || npc.生死 === '已死') continue;
+    const _fav = Number(npc.好感 || 0);
+    const _bd = String(npc.情谊 || '无');
+    if (_fav >= 75 || (_bd && _bd !== '无')) _hasDeepBond = true;
+    if (_fav >= 120 || _bd === '倾心' || _bd === '定情') _hasBondScrollNeed = true;
+  }
+  if (_hasDeepBond) await _on('规则_谈婚论嫁与深层情谊');
+  if (_hasBondScrollNeed) await _on('前端规范_结义情定红笺');
   if (Object.keys(_myLives).length > 0) {
+    await _on('规则_经济与生计');
     await _on('前端规范_营生雅艺牌');
     if (Object.hasOwn(_myLives, '缉盗')) {
       await _on('规则_匪患与剿匪悬赏');

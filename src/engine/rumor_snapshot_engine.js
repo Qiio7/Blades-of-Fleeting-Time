@@ -256,25 +256,27 @@
       });
     }
 
-    // Pool C: 【奇闻 · 本州未完成且未断线的剧情线暗钩】
-    for (const s of (pool.stories || [])) {
-      if (s.prov !== curProv) continue;
-      if (doneStories.has(s.name)) continue;
-      const dep = STORY_DEPS[s.name];
-      if (dep) {
-        if (!doneStories.has(dep.prev)) continue;
-        const prevEnd = String(endRecs[dep.prev] || '');
-        if (dep.blockedEndings.some(b => prevEnd.includes(b))) continue;
+    // Pool C: 【奇闻 · 本州未完成且未断线的剧情线暗钩】（玩家开启「暂停自动接入」时彻底跳过）
+    if (!pl.暂停自动接入) {
+      for (const s of (pool.stories || [])) {
+        if (s.prov !== curProv) continue;
+        if (doneStories.has(s.name)) continue;
+        const dep = STORY_DEPS[s.name];
+        if (dep) {
+          if (!doneStories.has(dep.prev)) continue;
+          const prevEnd = String(endRecs[dep.prev] || '');
+          if (dep.blockedEndings.some(b => prevEnd.includes(b))) continue;
+        }
+        const rid = `story_${s.name}`;
+        if (snapshotStore.seenRumorIds.has(rid)) continue;
+        candidates.push({
+          id: rid,
+          kind: '奇闻',
+          title: s.hookTitle || `${curProv}市井异闻`,
+          place: `${s.prov}·茶楼风声`,
+          text: s.text,
+        });
       }
-      const rid = `story_${s.name}`;
-      if (snapshotStore.seenRumorIds.has(rid)) continue;
-      candidates.push({
-        id: rid,
-        kind: '奇闻',
-        title: s.hookTitle || `${curProv}市井异闻`,
-        place: `${s.prov}·茶楼风声`,
-        text: s.text,
-      });
     }
 
     if (!candidates.length) return null;
@@ -301,8 +303,8 @@
 
     return [
       '<engine_rumor_fact>',
-      `【不由己·江湖听风（仅作偶闻引子，严禁擅改人物在场/生死/关系，也不可透露传闻之外的隐秘身份；玩家若有意追寻再于后续楼层自然衔接）】`,
-      `请于本轮正文自然收尾处（或正文之后）原样呈现下方听风笺：`,
+      `【不由己·江湖听风（仅为可忽略的背景候选，不代表本轮场景已发生；不得要求正文呈现、不得据此改写人物在场/生死/关系或推进剧情；仅玩家主动追寻时方可在后续楼层展开）】`,
+      `placement: 仅当玩家主动打听该线索且正文已成立实际听闻时，在 <content> 对应段落之后独立呈现风声笺，不复述笺文；否则省略。`,
       '<rumor_slip>',
       `[类目|${picked.kind}]`,
       `[地点|${picked.place}]`,

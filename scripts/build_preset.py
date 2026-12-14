@@ -11,19 +11,20 @@ Build the dedicated 《刀剑遣流年》 SillyTavern preset based on the author
 - Injects 6 original 《刀剑遣流年》 wuxia styles at the top of `sec_style` (`opt_style_djqln_01` default ON, disabling `opt_style_jiangnan`).
 - Injects `⚔️ 时空页眉·大景历` right next to `scene_card_fmt` (enabled=True), disabling Gregorian `scene_card_fmt`.
 - Disables preset's `[12]/[13] ✿ 时空页眉` display regexes so they never collide with the card's `[美化]大景时空页眉`, and reskins all remaining preset beautification regexes (`草稿本`、`灵光小剧场`、`备忘`、`与此同时`、`悄悄话`、`paper`、`选项栏`及 7 个流式态) to 《刀剑遣流年》宋韵青瓷宣纸配色。
-- Outputs `build/绘绘遣流年_v1.0.json`.
+- Outputs `build/绘绘遣流年_v{FILE_VERSION}.json`.
 """
 import copy
 import json
 from pathlib import Path
 
-PRESET_VERSION = "1.0"
+PRESET_VERSION = "1.1.6"
+FILE_VERSION = PRESET_VERSION
 ROOT = Path(__file__).resolve().parent.parent
 BASE_PRESET = ROOT / "261130.json"
 COT_SRC = ROOT / "Source" / "Preset" / "思维链_刀剑遣流年专项.txt"
 SCENE_SRC = ROOT / "Source" / "Preset" / "时空页眉_大景历.txt"
 STYLE_DIR = ROOT / "Source" / "Preset" / "styles"
-OUT_PRESET = ROOT / "build" / f"绘绘遣流年_v{PRESET_VERSION}.json"
+OUT_PRESET = ROOT / "build" / f"绘绘遣流年_v{FILE_VERSION}.json"
 
 COT_ID = "thinking_chain_djqln"
 SCENE_ID = "scene_card_fmt_djqln"
@@ -38,8 +39,8 @@ DJQLN_STYLES = [
 ]
 
 COT_SUBTITLE = (
-    "刀剑遣流年：大景十二州路网与单线互斥、天下大势四态、"
-    "280人反全知与94份人物性情、十三境档差与纯悟机、ZOD严校岁录落账"
+    f"刀剑遣流年 v{PRESET_VERSION}：区分实做与转述、已结算回执与参考，"
+    "按需判定，单份变量更新不复扣"
 )
 
 # ── Song-dynasty celadon / rice-paper / antique-gold / cinnabar CSS token blocks ──

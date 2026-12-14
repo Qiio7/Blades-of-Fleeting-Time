@@ -27,12 +27,16 @@ _%>
     }
   } catch (e) {}
 
-  const needInspect = (name) => {
-    if (!name || !userText.includes(name)) return false;
-    return /(?:查看|查询|检视|打听|诊治|回忆|面板|档案)/.test(userText);
+  const inspectVerb = /(?:查看|查询|检视|打听|诊治|回忆|面板|档案|检查|看看)/;
+  const needInspect = (name, npc) => {
+    if (!inspectVerb.test(userText)) return false;
+    if (name && userText.includes(name)) return true;
+    const identity = npc && typeof npc.身份 === 'string' ? npc.身份.trim() : '';
+    if (identity && identity.length >= 2 && userText.includes(identity)) return true;
+    return false;
   };
 
-  // 1. 清理 $meta 占位符与空噪声字段
+  // 1. 清理 $meta 占位符与历史冗余键
   const stripMeta = (obj) => {
     if (!obj || typeof obj !== 'object') return;
     if (Array.isArray(obj)) {
@@ -46,13 +50,16 @@ _%>
     for (const k of Object.keys(obj)) stripMeta(obj[k]);
   };
   stripMeta(view);
+  if (view.牵挂与恩怨 && typeof view.牵挂与恩怨 === 'object') {
+    delete view.牵挂与恩怨.场景物什;
+  }
 
-  // 2. 人物压缩投影：强制已死者不可在场；离场且未点名查档者压缩为 8 字段简表省 Token
+  // 2. 人物压缩投影：强制已死者不可在场；离场且未点名查档者压缩为 9 字段简表省 Token
   if (view.人物 && typeof view.人物 === 'object') {
     for (const [name, npc] of Object.entries(view.人物)) {
       if (!npc || typeof npc !== 'object') continue;
       if (npc.生死 === '已死') npc.在场 = false;
-      if ((npc.在场 === false || npc.生死 === '已死') && !needInspect(name)) {
+      if ((npc.在场 === false || npc.生死 === '已死') && !needInspect(name, npc)) {
         view.人物[name] = {
           在场: false,
           身份: npc.身份 || '',
@@ -68,19 +75,22 @@ _%>
     }
   }
 
-  // 3. 非交锋态精简交锋对象
+  // 3. 非交锋态精简交锋对象（保留是否交锋标识，避免旧战报重复占上下文）
   if (view.交锋 && view.交锋.是否交锋 === false) {
     view.交锋 = { 是否交锋: false };
   }
 
-  // 4. 清理空营生/空伤势/未建宗门展示噪声（真实存档仍保留原结构）
+  // 4. 清理空营生/空伤势/未建宗门/空待报展示噪声（真实存档仍保留原结构）
   if (view.主角) {
     if (view.主角.营生 && !Object.keys(view.主角.营生).length) delete view.主角.营生;
     if (Array.isArray(view.主角.伤势) && !view.主角.伤势.length) delete view.主角.伤势;
+    if (Array.isArray(view.主角.待报突破) && !view.主角.待报突破.length) delete view.主角.待报突破;
     if (!view.主角.自建宗门) delete view.主角.自建宗门;
   }
 _%>
 <%- JSON.stringify(view) %>
 <%_ } _%>
 </status_current_variable>
-本段为当前只读状态投影：在场人物展示完整档案；离场或已死人物已自动压缩为简表，其省略字段仍在真实存档中。更新变量时只针对本轮确有变化的叶子路径输出补丁，严禁以简表覆盖完整人物对象或删除省略字段。
+本段为当前只读状态投影：在场人物展示完整档案；离场与已死人物默认压缩为简表，仅在玩家明确要求查档或诊治时展开。被省略的武学、兵刃、随身物、伤势、心声及旧交锋记录均完整保留在真实存档中。
+更新变量时必须遵守《变量更新规则》与《变量输出格式》：只针对本轮确有变化的叶子路径输出 RFC 6902 增量补丁，严禁以简表或父对象覆盖完整节点、删除省略字段或重报已结算事件。
+/主角/悟机 由后台研武引擎维护；流年匣已实扣之银两、行囊与破招结果见本轮引擎回执，不重复增扣；确有实际交手时由 AI 定双方并取用本轮 <engine_combat_dice> 真随机骰池结算。

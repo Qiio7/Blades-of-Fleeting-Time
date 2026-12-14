@@ -3,6 +3,7 @@ const assert = require('assert');
 const cultEng = require('../src/engine/cultivation_wuji_engine');
 const combatAuto = require('../src/engine/combat_auto_engine');
 const econEng = require('../src/engine/economy_livelihood_engine');
+const timeEng = require('../src/engine/time_calendar_engine');
 
 // === 1. 自创武功 (Custom Martial Art Creation) ===
 const st = {
@@ -32,6 +33,19 @@ const st = {
 const badTier = cultEng.createCustomArt(st, { name: '万道归元剑', lineage: '道传' });
 assert.strictEqual(badTier.ok, false);
 
+// 连续破招不设每日或单幕次数限制，悟机仅按每次成本扣除
+st.主角.悟机.当前 = 20;
+st.主角.武学.招式['测例刀法'] = { 领悟度: '拙' };
+st.主角.武学.招式['测例身法'] = { 领悟度: '拙' };
+const firstArtBreak = cultEng.attemptBreakthrough(st, '招式', '测例刀法');
+const secondArtBreak = cultEng.attemptBreakthrough(st, '招式', '测例身法');
+assert.strictEqual(firstArtBreak.ok, true);
+assert.strictEqual(secondArtBreak.ok, true);
+assert.strictEqual(st.主角.悟机.当前, 14);
+assert.strictEqual(st.主角.武学.招式['测例刀法'].领悟度, '灵');
+assert.strictEqual(st.主角.武学.招式['测例身法'].领悟度, '灵');
+st.主角.悟机.当前 = 70;
+
 // 脉传 -> 12 悟机 -> creator starts at 灵
 const cMai = cultEng.createCustomArt(st, { name: '听雨断流剑', cat: '招式', style: '剑', lineage: '脉传', essence: '雨声藏锋' });
 assert.strictEqual(cMai.ok, true);
@@ -54,22 +68,49 @@ assert.strictEqual(cXin.initProf, '心');
 assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].领悟度, '心');
 assert.strictEqual(st.主角.悟机.当前, 2); // 70 - 12 - 20 - 36 = 2
 
-// === 2. Engine 06: Combat Auto-Resolver & Genius Bonus ===
-const combatFact = combatAuto.buildPreTurnCombatFact(st, '我拔出长剑使出青萍斩月剑劈向赵铁手！', () => 14);
-assert.ok(combatFact.includes('<engine_combat_verdict>'));
-assert.ok(combatFact.includes('青萍斩月剑（心传·心）'));
-assert.ok(combatFact.includes('赵铁手'));
+// === 2. Engine 06: Pure True-RNG Dice Pool + Objective Realm Reference (LLM owns foe selection) ===
+let diceSeq = [14, 9, 7, 18, 16, 11];
+let dIdx = 0;
+st.主角.伤势 = [{ 名称: '左肩擦伤', 类别: '外伤', 严重度: '中伤', 程度: '轻伤', 检定减益: 1, 已处理: true }];
+const diceFact = combatAuto.buildPreTurnCombatFact(st, '我拔剑迎战赵铁手。', () => diceSeq[dIdx++ % diceSeq.length]);
+const silentCombatFact = combatAuto.buildPreTurnCombatFact(st, '我拦下女主拥入怀里，又扶住同伴。', () => diceSeq[dIdx++ % diceSeq.length]);
+assert.strictEqual(combatAuto.buildPreTurnCombatFact(st, '我没拔剑，只是在回忆上次交手。'), '');
+assert.ok(diceFact.includes('<engine_combat_dice>'));
+assert.ok(diceFact.includes('type: pre_turn_dice_pool'));
+assert.ok(diceFact.includes('scope: actual_combat_or_sparring_only'));
+for (const field of ['rolls_d20:', 'hero_snapshot:', 'present_actors:']) assert.ok(diceFact.includes(field));
+assert.ok(diceFact.includes('① 14 vs 9 | ② 7 vs 18 | ③ 16 vs 11'));
+assert.ok(diceFact.includes('青萍斩月剑（心传·心）'));
+assert.ok(diceFact.includes('左肩擦伤(中伤·已包扎)'));
+assert.ok(diceFact.includes('赵铁手'));
+assert.strictEqual(silentCombatFact, '', 'Intimacy and helping actions must not trigger combat dice');
+assert.strictEqual(diceFact.includes('<engine_combat_verdict>'), false, 'Engine 06 must NOT emit hard verdict');
+assert.strictEqual(diceFact.includes('敌方：'), false, 'Engine 06 must NEVER assign an enemy');
+assert.strictEqual(diceFact.includes('建议实耗'), false, 'Engine 06 must NEVER order HP deduction');
+assert.strictEqual(diceFact.includes('[object Object]'), false, 'Engine 06 must NEVER stringify HP objects');
+st.主角.伤势 = [];
 
-// No false trigger on peaceful dialogue or negated combat
-const noCombat = combatAuto.buildPreTurnCombatFact(st, '我坐下来慢慢喝了口龙井茶，问掌柜近来风声。');
-assert.strictEqual(noCombat, '');
-assert.strictEqual(combatAuto.buildPreTurnCombatFact(st, '我绝不动手，也没有拔剑劈向赵铁手。'), '');
+// Friendly ally or intimate heroine present in stat_data -> only listed neutrally as realm reference, NEVER marked as foe!
+const allyStat = JSON.parse(JSON.stringify(st));
+allyStat.交锋 = { 是否交锋: true, 参战方: {} };
+allyStat.人物 = {
+  雷小宛: { 姓名: '雷小宛', 境界: { 境: 3, 阶段: '稳固' }, 气血: 100, 好感: 13, 情谊: '无', 客观关系: '雇主与镖师', 在场: true, 生死: '存活' },
+  李持盈: { 姓名: '李持盈', 境界: { 境: 6, 阶段: '圆满' }, 气血: { 当前: 82, 上限: 100 }, 伤势: [{ 名称: '腕伤', 严重度: '重伤', 程度: '轻伤', 已处理: false }], 好感: 85, 情谊: '倾心', 客观关系: '太后与贴身侍读', 在场: true, 生死: '存活' },
+};
+const allyDice = combatAuto.buildPreTurnCombatFact(allyStat, '我拦下李持盈拥入怀里，又扶住雷小宛。', () => 12);
+assert.strictEqual(allyDice, '', 'Romance and helping actions must never create combat facts');
+assert.strictEqual(combatAuto.detectCombatAndTarget(allyStat, '我拔刀迎战'), null, 'detectCombatAndTarget must remain retired');
 
 // === 3. Engine 07: Dual-Track Casino + Scene Gating + Market + Livelihoods ===
 // 3a. Visiting casino to investigate (NO bet) or negated bet -> COMPLETELY SILENT!
 const silentCasino = econEng.buildPreTurnEconomyFact(st, '我走进赌坊角落，压低声音向眼线打听黑风寨下落。');
 assert.strictEqual(silentCasino, '');
 assert.strictEqual(econEng.buildPreTurnEconomyFact(st, '我绝不押大二两，也不想押镖。'), '');
+const silverBeforeMention = st.主角.银两;
+for (const text of ['庄家说押大，我身上有二两银子。', '我记得那天押大二两银子。', '押大二两银子？']) {
+  assert.strictEqual(econEng.buildPreTurnEconomyFact(st, text, () => { throw new Error('A mention must not roll'); }), '');
+  assert.strictEqual(st.主角.银两, silverBeforeMention);
+}
 
 // 3b. Explicit bet in town -> seamless true-RNG roll & real silver update!
 const betFact = econEng.buildPreTurnEconomyFact(st, '我掏出二两银子拍在桌上：庄家，押大！', () => 0.8); // dice 5,5,5? Wait 0.8*6+1=5 -> triple! Let's check 0.6 -> 4,4,4; use deterministic sequence
@@ -77,7 +118,7 @@ let seq = [0.7, 0.8, 0.9]; // 5, 5, 6 -> sum 16 (big, not triple) -> WIN +2000!
 let idx = 0;
 st.主角.银两 = 5000;
 const winFact = econEng.buildPreTurnEconomyFact(st, '我掏出二两银子拍在桌上，押大！', () => seq[idx++ % 3]);
-assert.ok(winFact.includes('瓦市赌坊·真随机无感裁决'));
+assert.ok(winFact.includes('瓦市赌坊·已执行下注实算'));
 assert.ok(winFact.includes('5-5-6'));
 assert.strictEqual(st.主角.银两, 7000);
 
@@ -105,9 +146,27 @@ const sellRes = econEng.sellMarketItem(st, localGood.name, localGood.sellWen, 1)
 assert.strictEqual(sellRes.ok, true);
 assert.strictEqual(st.行囊[localGood.name], undefined);
 
-// 3f. Seamless livelihood grounding + road omen
-const escortFact = econEng.buildPreTurnEconomyFact(st, '我准备接镖押镖前往杭州。', () => 0.2);
+// 3f. Only completed or explicitly executed livelihood actions receive numeric grounding
+assert.strictEqual(econEng.buildPreTurnEconomyFact(st, '我想去药铺看看，也提到镖局旧事。'), '');
+assert.strictEqual(econEng.buildPreTurnEconomyFact(st, '我打算接镖押镖前往杭州。'), '');
+assert.strictEqual(econEng.buildPreTurnEconomyFact(st, '假如押镖能赚多少？'), '');
+assert.strictEqual(econEng.parseNaturalBet('我不想押大二两银子。'), null);
+const escortFact = econEng.buildPreTurnEconomyFact(st, '我已接下镖局委托，押送药材前往杭州。', () => 0.2);
 assert.ok(escortFact.includes('营生行情锚定'));
-assert.ok(escortFact.includes('暗骰路途风波签'));
+assert.ok(escortFact.includes('路途风波参考'));
+assert.ok(escortFact.includes('不代表途中事件已发生'));
+
+// 3g. Route hard facts require an executed travel action, not an intention or mention
+assert.strictEqual(timeEng.detectTravelIntent('我想去汴京，改日再说。', '襄州'), null);
+assert.strictEqual(timeEng.detectTravelIntent('若前往汴京，应走哪条路？', '襄州'), null);
+assert.strictEqual(timeEng.detectTravelIntent('我不打算启程前往汴京。', '襄州'), null);
+assert.ok(timeEng.detectTravelIntent('我已启程前往汴京。', '襄州'));
+for (const text of ['等明天我去汴京', '我在信里写「我去汴京」', '我去汴京？']) {
+  assert.strictEqual(timeEng.detectTravelIntent(text, '襄州'), null);
+}
+assert.strictEqual(timeEng.detectTravelIntent('我已启程前往东越，顺口提到汴京。', '襄州').target, '东越');
+for (const text of ['她说：「现在拔剑迎战！」', '我打算明日拔剑迎战。', '我拔剑迎战？']) {
+  assert.strictEqual(combatAuto.buildPreTurnCombatFact(st, text), '');
+}
 
 console.log('[PASS] engines v0.5.0: Custom Art (5/12/20/36 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/Livelihoods all passed!');

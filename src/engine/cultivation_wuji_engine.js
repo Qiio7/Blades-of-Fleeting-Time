@@ -1,16 +1,20 @@
 /**
- * 《刀剑遣流年》Engine 05 · 纯悟机研武与自创武学结算引擎（Pure Wuji & Custom Art Engine）
+ * 《刀剑遣流年》Engine 05 · 纯悟机研武、高境悟机提速与自创武学/运劲/玄经结算引擎（Pure Wuji & Custom Art Engine）
  * 核心铁律（修为管真气底盘，领悟度管招式悟性，两者各自精进）：
  *  - 纯悟机破招：拙→灵 3 份悟机｜灵→意 8 份悟机｜意→心 15 份悟机｜心→道 30 份悟机。
- *  - 自创武学：馆/山 5 悟机→灵｜脉/朝 12 悟机→灵｜蕴意 20 悟机→意｜心传 36 悟机→心（本界无道传，不开放道级自创）。
- *  - 悟机保底：仅认 AI 显式输出的 <悟机契机> 标签（绝不靠正文关键词盲扫），偶有所得(22%) / 水到渠成(32%) / 生死磨砺(45%) / 玄境观澜(65%)，连续 5 次未成则第 6 次必得 +1 悟机。
- *  - 待报突破：玩家在流年匣落印破招或自创武学后，发送前注入 <engine_pending_proficiency>，AI 演出 <proficiency_panel> 后自动清空。
+ *  - 自创常规武学：馆/山 5 悟机→灵｜脉/朝 12 悟机→灵｜蕴意 20 悟机→意｜心传 36 悟机→心（本界无道传，不开放道级自创）。
+ *  - 自创运劲法门：耗 18 份悟机 → 初成即入「意」（门槛：六生圆满或七生以上 + 至少 1 门武学达「意」）。
+ *  - 自创《玄经》：耗 42 份悟机 → 初成即入「意」（门槛：八生圆满或玄门以上 + 至少 3 门达「意」且 1 门达「心」 + 已有运劲法门底子 + 必填真实偏性/修习代价）。
+ *  - 悟机契机与高境提速：仅认 AI 显式输出的 <悟机契机> 标签，基础概率（全档 +3%）：25% / 35% / 48% / 68%；
+ *    随主角境界提升阶梯提速：六~七生 +8%（保底 4）、八生 +15%（保底 4，高档 20% 双倍）、玄一~天楼 +22%（保底 3，高档 30% 双倍）。
+ *  - 待报突破：玩家在流年匣落印破招或自创后，发送前注入 <engine_pending_proficiency>，AI 演出 <proficiency_panel> 后自动清空。
  */
 (function (rootScope) {
   'use strict';
 
   const WUJI_COST = Object.freeze({ '拙': 3, '灵': 8, '意': 15, '心': 30 });
   const NEXT_PROF = Object.freeze({ '拙': '灵', '灵': '意', '意': '心', '心': '道' });
+  const PROF_RANK = Object.freeze({ '拙': 0, '灵': 1, '意': 2, '心': 3, '道': 4 });
   const CREATE_ART_TIERS = Object.freeze({
     '馆传': { cost: 5, initProf: '灵', qiCost: 4 },
     '山传': { cost: 5, initProf: '灵', qiCost: 5 },
@@ -19,13 +23,29 @@
     '蕴意': { cost: 20, initProf: '意', qiCost: 10 },
     '心传': { cost: 36, initProf: '心', qiCost: 14 },
   });
+  const CUSTOM_YUNJIN_COST = 18;
+  const CUSTOM_XUANJING_COST = 42;
   const OPP_CHANCE = Object.freeze({
-    '偶有所得': 0.22,
-    '水到渠成': 0.32,
-    '生死磨砺': 0.45,
-    '玄境观澜': 0.65,
+    '偶有所得': 0.25,
+    '水到渠成': 0.35,
+    '生死磨砺': 0.48,
+    '玄境观澜': 0.68,
   });
   const PITY_LIMIT = 5;
+
+  function getRealmWujiProfile(realmIdx) {
+    const r = Math.max(0, Math.min(12, Number(realmIdx) || 0));
+    if (r >= 9) {
+      return { label: '玄门通天', bonus: 0.22, pityLimit: 3, doubleChance: 0.30, maxChance: 0.95 };
+    }
+    if (r >= 8) {
+      return { label: '八生满溢', bonus: 0.15, pityLimit: 4, doubleChance: 0.20, maxChance: 0.92 };
+    }
+    if (r >= 6) {
+      return { label: '六七生出体', bonus: 0.08, pityLimit: 4, doubleChance: 0, maxChance: 0.90 };
+    }
+    return { label: '凡躯筑基', bonus: 0, pityLimit: PITY_LIMIT, doubleChance: 0, maxChance: 0.88 };
+  }
 
   function resolveTavernEvent(key, fallbackLower) {
     try {
@@ -82,25 +102,249 @@
   }
 
   /**
-   * 结算一次真实悟机契机（含 5 次连续未中保底机制）。
+   * 结算一次真实悟机契机（含境界阶梯提速、动态保底与八生/玄门高档双倍暴击）。
    */
   function evaluateWujiOpportunity(statData, { kind = '偶有所得', reason = '', rng = defaultRng } = {}) {
-    if (!statData || !statData.主角) return { granted: false, wujiTotal: 0, pity: 0 };
+    if (!statData || !statData.主角) return { granted: false, amount: 0, wujiTotal: 0, pity: 0, pityLimit: PITY_LIMIT };
     statData.主角.悟机 = statData.主角.悟机 || { 当前: 0, 保底计数: 0 };
     const w = statData.主角.悟机;
-    const chance = OPP_CHANCE[kind] || 0.22;
+    const realmIdx = Number((statData.主角.境界 && statData.主角.境界.境) || 0);
+    const prof = getRealmWujiProfile(realmIdx);
+    const baseChance = OPP_CHANCE[kind] || 0.25;
+    const chance = Math.min(prof.maxChance, Number((baseChance + prof.bonus).toFixed(4)));
     const pity = Math.max(0, Number(w.保底计数) || 0);
-    const guaranteed = pity >= PITY_LIMIT;
+    const guaranteed = pity >= prof.pityLimit;
     const roll = Number(rng());
     const hit = guaranteed || (roll < chance);
 
     if (hit) {
-      w.当前 = (Number(w.当前) || 0) + 1;
+      let amount = 1;
+      const isHighKind = kind === '生死磨砺' || kind === '玄境观澜';
+      if (isHighKind && prof.doubleChance > 0) {
+        const bonusRoll = Number(rng());
+        if (bonusRoll < prof.doubleChance) amount = 2;
+      }
+      w.当前 = (Number(w.当前) || 0) + amount;
       w.保底计数 = 0;
-      return { granted: true, guaranteed, kind, reason, wujiTotal: w.当前, pity: 0 };
+      return {
+        granted: true,
+        amount,
+        guaranteed,
+        kind,
+        reason,
+        chance,
+        realmTier: prof.label,
+        pityLimit: prof.pityLimit,
+        wujiTotal: w.当前,
+        pity: 0,
+      };
     }
-    w.保底计数 = Math.min(PITY_LIMIT, pity + 1);
-    return { granted: false, guaranteed: false, kind, reason, wujiTotal: Number(w.当前) || 0, pity: w.保底计数 };
+    w.保底计数 = Math.min(prof.pityLimit, pity + 1);
+    return {
+      granted: false,
+      amount: 0,
+      guaranteed: false,
+      kind,
+      reason,
+      chance,
+      realmTier: prof.label,
+      pityLimit: prof.pityLimit,
+      wujiTotal: Number(w.当前) || 0,
+      pity: w.保底计数,
+    };
+  }
+
+  function countProfAtLeast(statData, minProf) {
+    const minR = PROF_RANK[minProf] != null ? PROF_RANK[minProf] : 2;
+    return listAllArts(statData).filter(a => a.cat !== '运劲与玄经' && (PROF_RANK[getProf(a.obj)] || 0) >= minR).length;
+  }
+
+  function listYunjinEntries(statData) {
+    const grp = statData && statData.主角 && statData.主角.武学 && statData.主角.武学.运劲与玄经;
+    if (!grp || typeof grp !== 'object') return [];
+    return Object.entries(grp)
+      .filter(([k, v]) => k !== '$meta' && v && typeof v === 'object')
+      .map(([name, obj]) => ({ name, obj }));
+  }
+
+  /**
+   * 校验自创运劲法门前置门槛：六生圆满或七生以上 + 至少 1 门常规武学达「意」+ 18 份悟机。
+   */
+  function checkCustomYunjinGate(statData) {
+    const p = (statData && statData.主角) || {};
+    const b = p.境界 || {};
+    const realmIdx = Number(b.境 || 0);
+    const stage = String(b.阶段 || '无');
+    const realmOk = realmIdx >= 7 || (realmIdx === 6 && stage === '圆满');
+    const yiCount = countProfAtLeast(statData, '意');
+    const profOk = yiCount >= 1;
+    const haveWuji = Math.max(0, Number((p.悟机 && p.悟机.当前) || 0));
+    const wujiOk = haveWuji >= CUSTOM_YUNJIN_COST;
+    return {
+      ok: realmOk && profOk && wujiOk,
+      realmOk,
+      profOk,
+      wujiOk,
+      yiCount,
+      haveWuji,
+      cost: CUSTOM_YUNJIN_COST,
+      initProf: '意',
+      items: [
+        { ok: realmOk, text: `修为达六生圆满或七生以上（当前：境${realmIdx}·${stage}）` },
+        { ok: profOk, text: `至少 1 门武学领悟度达「意」（当前：${yiCount}/1）` },
+        { ok: wujiOk, text: `悟机满 ${CUSTOM_YUNJIN_COST} 份（当前：${haveWuji}/${CUSTOM_YUNJIN_COST}）` },
+      ],
+    };
+  }
+
+  /**
+   * 校验自创《玄经》前置门槛：八生圆满或玄门以上 + 至少 3 门达「意」且 1 门达「心」+ 已修有运劲法门底子 + 42 份悟机。
+   */
+  function checkCustomXuanjingGate(statData) {
+    const p = (statData && statData.主角) || {};
+    const b = p.境界 || {};
+    const realmIdx = Number(b.境 || 0);
+    const stage = String(b.阶段 || '无');
+    const realmOk = realmIdx >= 9 || (realmIdx === 8 && stage === '圆满');
+    const yiCount = countProfAtLeast(statData, '意');
+    const xinCount = countProfAtLeast(statData, '心');
+    const profOk = yiCount >= 3 && xinCount >= 1;
+    const yjEntries = listYunjinEntries(statData);
+    const yunjinOk = yjEntries.length >= 1;
+    const haveWuji = Math.max(0, Number((p.悟机 && p.悟机.当前) || 0));
+    const wujiOk = haveWuji >= CUSTOM_XUANJING_COST;
+    return {
+      ok: realmOk && profOk && yunjinOk && wujiOk,
+      realmOk,
+      profOk,
+      yunjinOk,
+      wujiOk,
+      yiCount,
+      xinCount,
+      yunjinNames: yjEntries.map(x => x.name),
+      haveWuji,
+      cost: CUSTOM_XUANJING_COST,
+      initProf: '意',
+      items: [
+        { ok: realmOk, text: `修为达八生圆满或踏入玄门（当前：境${realmIdx}·${stage}）` },
+        { ok: profOk, text: `至少 3 门武学达「意」且 1 门达「心」（当前：意 ${yiCount}/3，心 ${xinCount}/1）` },
+        { ok: yunjinOk, text: `已有运劲法门为经脉骨架（当前：${yjEntries.length ? yjEntries.map(x => x.name).join('、') : '尚无'}）` },
+        { ok: wujiOk, text: `悟机满 ${CUSTOM_XUANJING_COST} 份（当前：${haveWuji}/${CUSTOM_XUANJING_COST}）` },
+      ],
+    };
+  }
+
+  /**
+   * 玩家自创「运劲法门」：由本命招意逆推束气行脉法度，耗 18 份悟机 → 初成即入「意」。
+   */
+  function createCustomYunjin(statData, { name, aspect = '凝寒', method = '顺本命招意收束离体真气，导刃归脉', setPrimary = true } = {}) {
+    if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
+    const cleanName = String(name || '').trim().replace(/[<>《》〈〉]/g, '');
+    if (!cleanName || cleanName.length < 2 || cleanName.length > 14) {
+      return { ok: false, reason: '运劲法门名须为 2 至 14 字雅名' };
+    }
+    const gate = checkCustomYunjinGate(statData);
+    if (!gate.realmOk) return { ok: false, reason: '修为须达六生圆满或七生以上，方可逆推束气运劲法门' };
+    if (!gate.profOk) return { ok: false, reason: '须至少有 1 门武学领悟度达「意」，方有招意可循' };
+    if (!gate.wujiOk) return { ok: false, reason: `自创运劲法门需 ${CUSTOM_YUNJIN_COST} 份悟机，当前仅余 ${gate.haveWuji} 份` };
+
+    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
+    statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || {};
+    if (statData.主角.武学.运劲与玄经[cleanName]) {
+      return { ok: false, reason: `已修有同名法门〈${cleanName}〉` };
+    }
+
+    const cleanAspect = String(aspect || '凝寒').trim().slice(0, 16) || '凝寒';
+    const cleanMethod = String(method || '顺本命招意收束离体真气，导刃归脉').trim().slice(0, 80);
+    const trait = `【自创运劲·性相：${cleanAspect}】${cleanMethod}（与自身武学招经同源，与大宗运劲同档平权）`;
+
+    statData.主角.悟机.当前 = gate.haveWuji - CUSTOM_YUNJIN_COST;
+    statData.主角.武学.运劲与玄经[cleanName] = {
+      类别: '运劲',
+      领悟度: '意',
+      特质: trait,
+    };
+    statData.主角.境界 = statData.主角.境界 || {};
+    if (setPrimary || !statData.主角.境界.运劲与玄经) {
+      statData.主角.境界.运劲与玄经 = cleanName;
+    }
+
+    const pending = Array.isArray(statData.主角.待报突破)
+      ? statData.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$')
+      : [];
+    const rec = `【自创运劲法门】〈${cleanName}〉（运劲·初成即入「意」｜消耗 ${CUSTOM_YUNJIN_COST} 份悟机｜主性相：${cleanAspect}｜法度：${cleanMethod}｜与自身武学百分之百招经同源）`;
+    pending.push(rec);
+    statData.主角.待报突破 = pending;
+
+    return {
+      ok: true,
+      artName: cleanName,
+      cat: '运劲与玄经',
+      kind: '运劲',
+      initProf: '意',
+      spentWuji: CUSTOM_YUNJIN_COST,
+      remainWuji: statData.主角.悟机.当前,
+      record: rec,
+    };
+  }
+
+  /**
+   * 玩家自创「《玄经》」：以百廿八脉重铸叩玄鼎炉，无品级只分性相，必具真实偏性或修习代价，耗 42 份悟机 → 初成即入「意」。
+   */
+  function createCustomXuanjing(statData, { name, aspect = '秋霜肃杀', phenomenon = '周身数丈玄气凝作霜岚清鸣', flaw = '', setPrimary = true } = {}) {
+    if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
+    const cleanName = String(name || '').trim().replace(/[<>《》〈〉]/g, '');
+    if (!cleanName || cleanName.length < 2 || cleanName.length > 14) {
+      return { ok: false, reason: '玄经名须为 2 至 14 字雅名' };
+    }
+    const cleanFlaw = String(flaw || '').trim().slice(0, 80);
+    if (cleanFlaw.length < 4) {
+      return { ok: false, reason: '自创《玄经》必须写明一条真实偏性或修习代价（至少 4 字），严禁无代价全能神功' };
+    }
+    const gate = checkCustomXuanjingGate(statData);
+    if (!gate.realmOk) return { ok: false, reason: '修为须达八生圆满叩玄前夕或已踏玄门，方可重编百廿八脉自创《玄经》' };
+    if (!gate.profOk) return { ok: false, reason: '须至少 3 门武学达「意」且 1 门达「心」，方能撑起叩玄总纲' };
+    if (!gate.yunjinOk) return { ok: false, reason: '须先有完整运劲法门作为骨架，方可扩建百廿八脉鼎炉' };
+    if (!gate.wujiOk) return { ok: false, reason: `自创《玄经》需 ${CUSTOM_XUANJING_COST} 份悟机，当前仅余 ${gate.haveWuji} 份` };
+
+    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
+    statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || {};
+    if (statData.主角.武学.运劲与玄经[cleanName]) {
+      return { ok: false, reason: `已修有同名玄经〈${cleanName}〉` };
+    }
+
+    const cleanAspect = String(aspect || '秋霜肃杀').trim().slice(0, 20) || '秋霜肃杀';
+    const cleanPhenom = String(phenomenon || '周身玄气应天地物候而生').trim().slice(0, 70);
+    const trait = `【自创玄经·性相：${cleanAspect}】异象：${cleanPhenom}｜偏性代价：${cleanFlaw}`;
+
+    statData.主角.悟机.当前 = gate.haveWuji - CUSTOM_XUANJING_COST;
+    statData.主角.武学.运劲与玄经[cleanName] = {
+      类别: '玄经',
+      领悟度: '意',
+      特质: trait,
+    };
+    statData.主角.境界 = statData.主角.境界 || {};
+    if (setPrimary) {
+      statData.主角.境界.运劲与玄经 = cleanName;
+    }
+
+    const pending = Array.isArray(statData.主角.待报突破)
+      ? statData.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$')
+      : [];
+    const rec = `【开山证经·自创《玄经》】〈${cleanName}〉（无品级玄经·初成即入「意」｜消耗 ${CUSTOM_XUANJING_COST} 份悟机｜天地性相：${cleanAspect}｜玄气异象：${cleanPhenom}｜真实偏性代价：${cleanFlaw}｜江湖震动联动：显锋后司玄阁造册、武成监藏兵阁品评入谱、蛰龙会暗中盯梢）`;
+    pending.push(rec);
+    statData.主角.待报突破 = pending;
+
+    return {
+      ok: true,
+      artName: cleanName,
+      cat: '运劲与玄经',
+      kind: '玄经',
+      initProf: '意',
+      spentWuji: CUSTOM_XUANJING_COST,
+      remainWuji: statData.主角.悟机.当前,
+      record: rec,
+    };
   }
 
   /**
@@ -229,6 +473,91 @@
     return { wujiRes, cleared };
   }
 
+  function realmStepOf(b) {
+    if (!b || typeof b !== 'object') return 0;
+    const r = Math.max(0, Math.min(12, Number(b.境) || 0));
+    if (r === 0) return 0;
+    const st = { '初入': 1, '稳固': 2, '圆满': 3 }[String(b.阶段 || '初入')] || 1;
+    return (r - 1) * 3 + st;
+  }
+
+  /**
+   * 方案丙轻量护栏 ①：根据当前实时变量核验经脉虚实与大境硬锁（绝不掷骰、绝不卡日历），
+   * 仅在存在经脉虚浮/受损或身处关键分水岭圆满时产出 1 段简洁 <engine_meridian_guard>。
+   */
+  function buildMeridianGuardBlock(statData) {
+    const p = statData && statData.主角;
+    if (!p || typeof p !== 'object') return '';
+    const b = p.境界 || {};
+    const r = Math.max(0, Math.min(12, Number(b.境) || 0));
+    const st = String(b.阶段 || '无');
+    const mer = p.经脉 || {};
+    const mStatus = typeof mer === 'string' ? mer : String(mer.状态 || '通畅');
+    const notes = [];
+
+    if (mStatus && mStatus !== '通畅') {
+      notes.push(`经脉当前为「${mStatus}」（新枝虚浮或脉损），在未经真硬仗磨合、静心化气或名医洗脉压实回「通畅」前，严禁判定稳妥跨入下一大境；若强冲必触折枝反噬。`);
+    }
+
+    if (st === '圆满') {
+      const yjEntries = listYunjinEntries(statData);
+      const hasAnyYj = yjEntries.length > 0;
+      const hasXuanjing = yjEntries.some(x => x.obj && x.obj.类别 === '玄经');
+      const yiCount = countProfAtLeast(statData, '意');
+      const xinCount = countProfAtLeast(statData, '心');
+      const daoCount = countProfAtLeast(statData, '道');
+
+      if (r === 6) {
+        const miss = [];
+        if (!hasAnyYj) miss.push('尚未习得运劲法门');
+        if (yiCount < 1) miss.push(`核心武学入「意」不足（${yiCount}/1）`);
+        if (miss.length) {
+          notes.push(`六破七「离体束气关」硬锁未备：${miss.join('、')}；缺锁强冲必致离体真气四散倒卷伤脉。`);
+        }
+      } else if (r === 8) {
+        const miss = [];
+        if (!hasXuanjing) miss.push('尚未修习完整契合的《玄经》');
+        if (yiCount < 3) miss.push(`武学入「意」不足（${yiCount}/3）`);
+        if (miss.length) {
+          notes.push(`八叩玄「百廿八脉叩玄关」硬锁未备：${miss.join('、')}；缺锁强冲必致玄气倒灌重创心脉。`);
+        }
+      } else if (r === 9 || r === 10) {
+        if (xinCount < 1) {
+          notes.push(`玄门登阶硬锁未备：尚无核心武学达「心」（${xinCount}/1），严禁判定晋升下一玄门玉阶。`);
+        }
+      } else if (r === 11) {
+        if (daoCount < 1) {
+          notes.push(`叩问天楼硬锁未备：尚无本命核心武学达「道」（${daoCount}/1），严禁判定登临天楼。`);
+        }
+      }
+    }
+
+    if (!notes.length) return '';
+    return `<engine_meridian_guard>\n【经脉树实况护栏】${notes.join('｜')}\n</engine_meridian_guard>`;
+  }
+
+  /**
+   * 方案丙轻量护栏 ②：侦测单轮跨阶连破（步进 >= 2），自动标记新枝「虚浮岔脉」，防连破无代价。
+   */
+  function enforceChainBreakthroughBrittle(prevStep, statData) {
+    if (!statData || !statData.主角 || !statData.主角.境界) return false;
+    const curStep = realmStepOf(statData.主角.境界);
+    if (prevStep > 0 && curStep - prevStep >= 2) {
+      statData.主角.经脉 = statData.主角.经脉 || { 状态: '通畅', 受损处: [] };
+      if (statData.主角.经脉.状态 === '通畅') {
+        statData.主角.经脉.状态 = '虚浮岔脉';
+      }
+      const arr = Array.isArray(statData.主角.经脉.受损处)
+        ? statData.主角.经脉.受损处.filter(x => x && x !== '$__META_EXTENSIBLE__$')
+        : [];
+      const tag = '乘势连破新枝未老（须先压实）';
+      if (!arr.includes(tag)) arr.push(tag);
+      statData.主角.经脉.受损处 = arr;
+      return true;
+    }
+    return false;
+  }
+
   function buildPendingPromptBlock(statData) {
     const pending = Array.isArray(statData && statData.主角 && statData.主角.待报突破)
       ? statData.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$')
@@ -270,15 +599,40 @@
     };
 
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
+    const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
+    let lastKnownRealmStep = 0;
+
     subEvent(evBeforeGen, async () => {
       try {
-        if (typeof uninject === 'function') await uninject(['djqln_pending_prof']);
+        if (typeof uninject === 'function') await uninject(['djqln_pending_prof', 'djqln_meridian_guard']);
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
+        lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
+        const toInject = [];
         const block = buildPendingPromptBlock(vars.stat_data);
-        if (block && typeof inject === 'function') {
-          await inject([{ id: 'djqln_pending_prof', position: 'in_chat', depth: 1, role: 'system', content: block }]);
+        if (block) toInject.push({ id: 'djqln_pending_prof', position: 'in_chat', depth: 1, role: 'system', content: block });
+        const mGuard = buildMeridianGuardBlock(vars.stat_data);
+        if (mGuard) toInject.push({ id: 'djqln_meridian_guard', position: 'in_chat', depth: 1, role: 'system', content: mGuard });
+        if (toInject.length && typeof inject === 'function') {
+          await inject(toInject);
         }
+      } catch (e) {}
+    });
+
+    subEvent(evMsgRecv, async () => {
+      try {
+        const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+        const rv = typeof replaceVariables === 'function' ? replaceVariables : (rootScope.replaceVariables || (rootScope.parent && rootScope.parent.replaceVariables));
+        const vars = await readLatestVars();
+        if (!vars || !vars.stat_data) return;
+        if (lastKnownRealmStep > 0 && enforceChainBreakthroughBrittle(lastKnownRealmStep, vars.stat_data)) {
+          if (mvu && typeof mvu.replaceMvuData === 'function') {
+            await mvu.replaceMvuData(vars, { type: 'message', message_id: 'latest' });
+          } else if (typeof rv === 'function') {
+            await rv(vars, { type: 'message', message_id: 'latest' });
+          }
+        }
+        lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
       } catch (e) {}
     });
 
@@ -298,15 +652,26 @@
   }
 
   const API = Object.freeze({
-    VERSION: '0.9.0',
+    VERSION: '2.0.0',
     WUJI_COST,
     NEXT_PROF,
     CREATE_ART_TIERS,
+    CUSTOM_YUNJIN_COST,
+    CUSTOM_XUANJING_COST,
+    OPP_CHANCE,
     PITY_LIMIT,
+    getRealmWujiProfile,
+    checkCustomYunjinGate,
+    checkCustomXuanjingGate,
     evaluateWujiOpportunity,
     attemptBreakthrough,
     createCustomArt,
+    createCustomYunjin,
+    createCustomXuanjing,
     settleTurnCultivation,
+    realmStepOf,
+    buildMeridianGuardBlock,
+    enforceChainBreakthroughBrittle,
     buildPendingPromptBlock,
     bindTavernHelper,
   });

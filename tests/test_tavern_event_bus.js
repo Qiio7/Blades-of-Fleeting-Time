@@ -12,7 +12,7 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v1.0.0.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v1.1.0_Hotfix1.json');
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();
@@ -31,7 +31,9 @@ async function main() {
         悟机: { 当前: 2, 保底计数: 0 },
         待报突破: [],
       },
-      行囊: {}, 人物: {},
+      行囊: {}, 人物: {
+        '赵铁手': { 姓名: '赵铁手', 在场: true, 生死: '存活', 境界: { 境: 4, 阶段: '稳固' }, 气血: { 当前: 72, 上限: 90 } },
+      },
       交锋: { 是否交锋: false, 回合: 0 },
       江湖: { 天下大势: '承平暗涌', 日程: [], 剧情线: { 当前: '', 已触发: [], 已完成: [], 结局记录: {} } },
     },
@@ -100,14 +102,16 @@ async function main() {
     return fns.length;
   }
 
-  // 2. Test pre-turn negation guards on generation_after_commands
+  // 2. Idle chat and negated combat intent must not inject combat facts
   chatMessages.push({ message_id: 1, message: '我没拔剑，也不想前往汴京，更绝不押大二两银子。' });
   await emit('generation_after_commands');
-  assert.strictEqual(injected.has('djqln_combat_verdict'), false, 'Negated combat must not trigger verdict');
+  assert.strictEqual(injected.has('djqln_combat_verdict'), false, 'Legacy hard combat verdict must never be injected');
+  assert.strictEqual(injected.has('djqln_combat_dice'), false, 'Negated combat intent must not inject dice');
   assert.strictEqual(injected.has('djqln_economy_fact'), false, 'Negated bet must not trigger casino');
   assert.strictEqual((injected.get('djqln_time_route_fact') || '').includes('最短路线'), false, 'Negated travel must not trigger route');
-  // Town + idle storyline + cooldown ready -> rumor slip SHOULD fire!
-  assert.ok((injected.get('djqln_rumor_fact') || '').includes('<rumor_slip>'), 'Expected rumor_slip on idle town turn');
+  // Town + idle storyline + cooldown ready -> rumor slip is a background candidate only
+  assert.ok((injected.get('djqln_rumor_fact') || '').includes('<rumor_slip>'), 'Expected rumor_slip candidate on idle town turn');
+  assert.ok((injected.get('djqln_rumor_fact') || '').includes('不得要求正文呈现'), 'Rumors must not force a scene into the reply');
 
   // 3. Test real message_received with "他没指点我。" (0 elapsed time, scene_card unchanged)
   const artBefore = JSON.stringify(chatVars.stat_data.主角.武学);
@@ -137,16 +141,110 @@ async function main() {
   assert.strictEqual(chatVars.stat_data.时序.日, 1, 'message_deleted must restore floor 2 snapshot (day 1)');
   assert.strictEqual(chatVars.stat_data.时序.时辰, '辰', 'message_deleted must restore floor 2 snapshot (辰时)');
 
-  // 6. Test positive combat + positive bet on generation_after_commands
-  chatMessages.push({ message_id: 4, message: '我拍出二两银子押大，见庄家耍诈便拔剑迎战！' });
+  // 6. Romance, helping, and care actions stay outside combat
+  chatMessages.push({ message_id: 4, message: '我拦下女主，拥她入怀，又替她上药。' });
   await emit('generation_after_commands');
-  assert.ok((injected.get('djqln_combat_verdict') || '').includes('<engine_combat_verdict>'), 'Positive combat must inject verdict');
-  assert.ok((injected.get('djqln_economy_fact') || '').includes('瓦市赌坊'), 'Positive bet must inject casino arbitration');
+  assert.strictEqual(injected.has('djqln_combat_dice'), false, 'Romance and care must not inject combat dice');
 
-  // 7. Real MVU slow-async race test (>220ms) + single atomic commit + swipe non-clobber
+  // Explicit combat action receives neutral dice; explicit bet remains numerically settled
+  chatMessages.push({ message_id: 5, message: '我已拔剑迎战赵铁手！' });
+  await emit('generation_after_commands');
+  const combatDice = injected.get('djqln_combat_dice') || '';
+  assert.ok(combatDice.includes('<engine_combat_dice>'), 'True-RNG dice pool must be injected for an explicit combat action');
+  assert.ok(combatDice.includes('赵铁手（四生·稳固 气血72/90）'), 'Dice pool must serialize object HP');
+  assert.strictEqual(combatDice.includes('敌方：'), false, 'Dice pool must never assign a foe');
+
+  chatMessages.push({ message_id: 5, message: '我拍出二两银子押大！' });
+  await emit('generation_after_commands');
+  assert.strictEqual(injected.has('djqln_combat_verdict'), false, 'Must not inject legacy forced combat verdict');
+  const receipt = injected.get('djqln_economy_fact');
+  assert.ok(receipt.includes('瓦市赌坊·已执行下注实算'));
+  const afterBet = chatVars.stat_data.主角.银两;
+  assert.strictEqual(Math.abs(afterBet - 5000), 2000);
+  await Promise.all([emit('generation_after_commands'), emit('generation_after_commands')]);
+  assert.strictEqual(chatVars.stat_data.主角.银两, afterBet);
+  assert.strictEqual(injected.get('djqln_economy_fact'), receipt);
+  chatMessages.push({ message_id: 6, role: 'user', message: '我拍出二两银子押大！' });
+  await emit('generation_after_commands');
+  assert.strictEqual(Math.abs(chatVars.stat_data.主角.银两 - afterBet), 2000);
+
+  chatMessages.pop();
+  const beforeRevisit = chatVars.stat_data.主角.银两;
+  await emit('generation_after_commands');
+  assert.strictEqual(chatVars.stat_data.主角.银两, beforeRevisit, 'A → B → A must not settle A twice');
+  assert.strictEqual(injected.get('djqln_economy_fact'), receipt);
+
+  const hudA = { id: 'a', summary: '买了一袋干粮' };
+  const hudB = { id: 'b', summary: '买了一袋干粮' };
+  chatVars.djqln_hud_pending_actions = ['旧格式回执', hudA];
+  await emit('generation_after_commands');
+  assert.ok(injected.get('djqln_hud_action_receipt').includes('旧格式回执'));
+  assert.ok(injected.get('djqln_hud_action_receipt').includes(hudA.summary));
+  chatVars.djqln_hud_pending_actions.push(hudB);
+  chatMessages.push({ message_id: 6, role: 'assistant', message: '庄家收了骰钟。' });
+  await emit('message_received');
+  assert.deepStrictEqual(chatVars.djqln_hud_pending_actions, [hudB]);
+  await emit('message_received');
+  assert.deepStrictEqual(chatVars.djqln_hud_pending_actions, [hudB]);
+
+  await testCasinoStorage(card);
   await testSlowMvuRaceAndSwipeSafety(card);
 
-  console.log('[PASS] Real TavernHelper lowercase event-bus + slow-MVU race + swipe-safety integration tests all passed!');
+  console.log('[PASS] Simulated TavernHelper event bus, casino persistence, HUD receipts, slow MVU and swipe safety');
+}
+
+async function testCasinoStorage(card) {
+  const source = card.data.extensions.tavern_helper.scripts.find(s => s.name.startsWith('07 ·')).content;
+  for (const mode of ['read-only', 'no-op', 'throw', 'wrong-balance', 'success', 'floor-before-write', 'floor-during-write', 'chat-before-write', 'dry-run']) {
+    const events = new Map();
+    const prompts = new Map();
+    const rowA = { message_id: 7, role: 'user', message: '我拍出二两银子押大！' };
+    const rowB = { ...rowA, message_id: 8 };
+    let row = rowA;
+    const fresh = () => ({ stat_data: { 所在: { 州: '襄州', 具体地点: '玉华集' }, 主角: { 银两: 5000 } } });
+    const floors = new Map([[7, fresh()], [8, fresh()]]);
+    const targets = [];
+    const mvu = {
+      async getMvuData(opt) {
+        assert.strictEqual(opt.type, 'message');
+        targets.push(['read', opt.message_id]);
+        if (mode === 'floor-before-write') row = rowB;
+        if (mode === 'chat-before-write') events.get('chat_changed')();
+        return structuredClone(floors.get(opt.message_id));
+      },
+    };
+    if (mode !== 'read-only') {
+      mvu.replaceMvuData = async (next, opt) => {
+        targets.push(['write', opt.message_id]);
+        if (mode === 'throw') throw new Error('write rejected');
+        if (mode === 'no-op') return;
+        if (mode === 'wrong-balance') next = { ...next, stat_data: floors.get(opt.message_id).stat_data };
+        if (mode === 'floor-during-write') row = rowB;
+        floors.set(opt.message_id, structuredClone(next));
+      };
+    }
+    vm.runInNewContext(source, {
+      Mvu: mvu,
+      eventOn: (name, fn) => events.set(name, fn),
+      getChatMessages: async () => [structuredClone(row)],
+      getVariables: async () => ({}),
+      injectPrompts: async list => list.forEach(x => prompts.set(x.id, x.content)),
+      uninjectPrompts: async ids => ids.forEach(id => prompts.delete(id)),
+    });
+    await events.get('generation_after_commands')('normal', {}, mode === 'dry-run');
+    assert.strictEqual(prompts.has('djqln_economy_fact'), mode === 'success', mode);
+    assert.ok(targets.every(([, id]) => id === 7), `${mode}: reads and writes must use numeric floor 7`);
+    assert.strictEqual(floors.get(8).stat_data.主角.银两, 5000, mode);
+    if (['success', 'floor-during-write'].includes(mode)) {
+      assert.strictEqual(Math.abs(floors.get(7).stat_data.主角.银两 - 5000), 2000, mode);
+      assert.strictEqual(floors.get(7).djqln_casino_receipts.length, 1, mode);
+    } else {
+      assert.strictEqual(floors.get(7).stat_data.主角.银两, 5000, mode);
+    }
+    if (['read-only', 'floor-before-write', 'chat-before-write', 'dry-run'].includes(mode)) {
+      assert.ok(!targets.some(([op]) => op === 'write'), mode);
+    }
+  }
 }
 
 async function testSlowMvuRaceAndSwipeSafety(card) {

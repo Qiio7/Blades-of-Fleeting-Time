@@ -32,10 +32,9 @@ assert.strictEqual(advBday.nextTime.月, 4);
 assert.strictEqual(advBday.nextTime.日, 3);
 assert.strictEqual(advBday.agedUp, 1);
 
-const fact = timeEng.buildPreTurnFact(
-  { 时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰' }, 所在: { 州: '襄州' } },
-  '我准备骑马动身前往东越查案。'
-);
+const routeStat = { 时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰' }, 所在: { 州: '襄州' } };
+assert.strictEqual(timeEng.buildPreTurnFact(routeStat, '我准备骑马动身前往东越查案。').includes('最短路线'), false);
+const fact = timeEng.buildPreTurnFact(routeStat, '我已骑马启程前往东越查案。');
 assert.ok(fact.includes('自襄州往东越最短路线'));
 assert.ok(fact.includes('骑马需 6 日'));
 assert.ok(fact.includes('真武与玉真观开山招生'));

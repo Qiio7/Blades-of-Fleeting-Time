@@ -1,11 +1,10 @@
 /**
- * 《刀剑遣流年》Engine 06 · 十三境战力裁决自动注入引擎（Combat Auto-Resolver）
+ * 《刀剑遣流年》Engine 06 · 十三境真随机骰池与战力底盘快照引擎（Combat Dice & Snapshot）
  * 浏览器 TavernHelper & Node.js 双兼容（零 fs 依赖，直接读取 Engine 03 大景静态真理库）。
  * 职责：
- *  1. 完整继承十三境底盘、差二境压制、差三境天堑、破壁奇袭豁免、伤势/岔脉/气竭减益，
- *     并体现「修为与招式领悟度解耦」后的天才招意精妙加值（拙/灵/意/心/道）。
- *  2. 在 GENERATION_AFTER_COMMANDS 静默侦测交手/拔剑/对峙意图，自动识别在场对手，
- *     用真随机 d20 预判一回合硬裁决并注入 <engine_combat_verdict>，彻底根治 AI 口胡秒杀与算数降智。
+ *  1. 保留十三境战力公式（computeCombatPower / resolveExchange）供单元测试与内部基准复用。
+ *  2. 仅在用户输入明确真实交锋动作时注入轻量化、纯中立的 <engine_combat_dice>（真随机 d20 骰池
+ *     + 主角底盘快照 + 在场存活人物境界速查）；不裁决交锋、不指定参战双方、胜负或伤害。
  */
 (function (rootScope) {
   'use strict';
@@ -30,7 +29,13 @@
   };
   const WEAPON_BONUS = { '寻常': 0, '精良': 1, '名器': 3, '神兵': 5 };
   const QI_COST = { '馆传': 3, '山传': 7, '脉传': 13, '朝传': 13, '蕴意': 22, '心传': 32 };
-  const NEG_PREFIX_RE = /(?:没|没有|未|并未|绝不|不|别|勿|莫|无意|不想|不去|不愿|懒得|拒绝|并非|岂会|怎会|绝无|不可)[\u4e00-\u9fa5]{0,2}$/;
+
+  function realmLabel(realm) {
+    const r = Math.max(0, Number(realm) || 0);
+    const truth = getTruth();
+    const spec = truth && typeof truth.getRealmInfo === 'function' ? truth.getRealmInfo(r) : null;
+    return (spec && spec.name) || (r === 0 ? '凡人' : `${r}境`);
+  }
 
   function resolveTavernEvent(key, fallbackLower) {
     try {
@@ -40,20 +45,6 @@
       if (te && te[key]) return te[key];
     } catch (e) {}
     return fallbackLower;
-  }
-
-  function hasPositiveMatch(text, regex) {
-    const s = String(text || '');
-    const flags = regex.flags.includes('g') ? regex.flags : regex.flags + 'g';
-    const re = new RegExp(regex.source, flags);
-    let m;
-    while ((m = re.exec(s)) !== null) {
-      const before = s.slice(Math.max(0, m.index - 8), m.index);
-      const clauseTail = before.split(/[，。！？；,\.!?\n]/).pop() || '';
-      if (!NEG_PREFIX_RE.test(clauseTail)) return true;
-      if (m.index === re.lastIndex) re.lastIndex++;
-    }
-    return false;
   }
 
   function defaultD20() {
@@ -82,6 +73,7 @@
     const wx = (hero && hero.武学) || {};
     const pools = [wx.招式, wx.秘艺, wx.身法].filter(p => p && typeof p === 'object');
     let chosen = null;
+    let bestScore = -1;
     const txt = String(userText || '');
 
     const mainArt = hero && hero.境界 && hero.境界.主修招式;
@@ -89,7 +81,14 @@
       for (const [name, obj] of Object.entries(p)) {
         if (name === '$meta' || !obj || typeof obj !== 'object') continue;
         if (txt && txt.includes(name)) return { name, ...obj };
-        if (!chosen || (mainArt && name === mainArt)) chosen = { name, ...obj };
+        if (mainArt && name === mainArt) return { name, ...obj };
+        const lin = obj.传承 || obj.阶位 || '馆传';
+        const prof = obj.领悟度 || '拙';
+        const sc = (PROF_BONUS[lin] && PROF_BONUS[lin][prof]) ?? 0;
+        if (!chosen || sc > bestScore) {
+          bestScore = sc;
+          chosen = { name, ...obj };
+        }
       }
     }
     return chosen || { name: '基础拳脚', 传承: '馆传', 领悟度: '拙' };
@@ -101,7 +100,7 @@
     const stage = (actor.境界 && actor.境界.阶段) || '无';
     const rSpec = truth ? truth.getRealmInfo(realm) : { name: `${realm}境`, combat_base: realm * 3 };
     const base = Number(rSpec.combat_base) || 0;
-    const stageMod = realm >= 7 ? (STAGE_BONUS[stage] || 0) : 0;
+    const stageMod = realm >= 1 ? (STAGE_BONUS[stage] || 0) : 0;
 
     const lin = (skill && (skill.传承 || skill.阶位)) || '馆传';
     const prof = (skill && skill.领悟度) || '拙';
@@ -241,86 +240,84 @@
     };
   }
 
-  function detectCombatAndTarget(statData, userText) {
-    const txt = String(userText || '');
-    const inCombat = Boolean(statData && statData.交锋 && statData.交锋.是否交锋);
-    const hasIntent = hasPositiveMatch(txt, /(?:出剑|拔剑|拔刀|出刀|出招|劈向|刺向|拍出一掌|动手|迎战|抢攻|偷袭|暗算|切磋|比试|过招|硬撼|拼命|强闯|拦下|截杀)/g);
-    if (!inCombat && !hasIntent) return null;
+  // Deprecated: opponent selection is intentionally owned by the LLM based on real story context.
+  function detectCombatAndTarget() {
+    return null;
+  }
 
-    const npcs = (statData && statData.人物) || {};
-    const truth = getTruth();
-    const pubChars = (truth && truth.PUBLIC_CHARS) || {};
-
-    // Record dead or off-scene NPCs so they are NEVER resurrected or teleported from PUBLIC_CHARS
-    const unavailableNames = new Set();
-    for (const [name, obj] of Object.entries(npcs)) {
-      if (name === '$meta' || !obj || typeof obj !== 'object') continue;
-      if (obj.生死 === '已死' || obj.在场 === false) unavailableNames.add(name);
-    }
-
-    // 1. Prefer explicitly named, living, AND in-scene NPC
-    let foeName = null;
-    let foeObj = null;
-    for (const [name, obj] of Object.entries(npcs)) {
-      if (name === '$meta' || !obj || typeof obj !== 'object') continue;
-      if (obj.生死 === '已死' || obj.在场 === false) continue;
-      if (txt.includes(name)) { foeName = name; foeObj = obj; break; }
-    }
-    // 2. Any in-scene living NPC
-    if (!foeObj) {
-      for (const [name, obj] of Object.entries(npcs)) {
-        if (name === '$meta' || !obj || typeof obj !== 'object') continue;
-        if (obj.在场 && obj.生死 !== '已死') { foeName = name; foeObj = obj; break; }
-      }
-    }
-    // 3. Named public character from static truth library (ONLY if not recorded dead/off-scene)
-    if (!foeObj) {
-      for (const [name, info] of Object.entries(pubChars)) {
-        if (unavailableNames.has(name)) continue;
-        if (txt.includes(name)) {
-          foeName = name;
-          foeObj = { 姓名: name, 境界: { 境: info.surfaceRealm, 阶段: '无' }, 伤势: [] };
-          break;
-        }
-      }
-    }
-    // 4. If user explicitly named a dead or absent recorded NPC and no other living NPC is present, do NOT forge a fight
-    if (!foeObj && [...unavailableNames].some(n => txt.includes(n))) {
-      return null;
-    }
-    // 4. Generic unnamed foe fallback (capped strictly at 3生 for unnamed street thugs)
-    if (!foeObj && hasIntent) {
-      const heroR = Number((statData && statData.主角 && statData.主角.境界 && statData.主角.境界.境) || 1);
-      foeName = '眼前敌手';
-      foeObj = { 姓名: '眼前敌手', 境界: { 境: Math.min(5, Math.max(1, heroR)), 阶段: '无' }, 伤势: [] };
-    }
-    if (!foeObj) return null;
-    return {
-      foe: { 姓名: foeName, ...foeObj },
-      action: /(?:逃|撤|退|脱身|闪避)/.test(txt) ? '脱身' : '交锋',
-      isAmbush: /(?:偷袭|暗算|背后|出其不意)/.test(txt),
-    };
+  function hasExplicitCombatAction(userText) {
+    const text = String(userText || '').replace(/<[^>]*>/g, '').replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|"[^"\n]*(?:"|$)/g, ' ');
+    const clauses = text.split(/[。！；!;\n]/).map(x => x.trim()).filter(Boolean);
+    const actionRe = /(?:(?:已经|已)?拔刀(?:迎战|攻向|劈向|斩向)|(?:已经|已)?拔剑(?:迎战|刺向|攻向|斩向)|挥刀(?:砍|斩|劈)向|挥剑(?:刺|斩)向|出手(?:攻向|攻击|袭向)|持械(?:攻向|袭击)|与.{1,12}(?:交手|过招|动手|厮杀)|(?:开始|当场|正式)(?:切磋|比武|交手|搏杀)|登台(?:比武|对决)|冲入.{0,8}(?:战阵|敌阵)|迎面(?:攻去|杀去))/;
+    const nonActionRe = /(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说).{0,20}(?:拔刀|拔剑|挥刀|挥剑|出手|交手|过招|切磋|比武|搏杀|动手)|(?:拔刀|拔剑|挥刀|挥剑|出手|交手|过招|切磋|比武|搏杀|动手).{0,20}(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说)/;
+    const unreal = /[？?]|打算|准备|计划|想要|想去|想与|明日|明天|改日|待会|等到|^若|届时|约定|回想|曾经|听说|说道|说[：:]|要不要/;
+    return clauses.some(clause => {
+      if (/[？?]/.test(clause)) return false;
+      return clause.split(/[，,]\s*(?=(?:我)?(?:随即|随后|继而|接着|当即|转身))/).some(actionClause =>
+        actionRe.test(actionClause) && !nonActionRe.test(actionClause) && !unreal.test(actionClause)
+        && !/(?:是否|问我|问道|能否|可否|要不要)/.test(actionClause));
+    });
   }
 
   function buildPreTurnCombatFact(statData, userText, d20Fn) {
-    const found = detectCombatAndTarget(statData, userText);
-    if (!found) return '';
-    const v = resolveExchange(statData.主角 || {}, found.foe, {
-      userText,
-      action: found.action,
-      isAmbush: found.isAmbush,
-      d20Fn: d20Fn || defaultD20,
-    });
-    return [
-      '<engine_combat_verdict>',
-      `【后台十三境硬裁决（正文须严格照此结果演绎，并按卡规输出 <combat_panel>）】`,
-      `- 己方：${v.heroName}｜${v.heroSummary}｜招式：${v.heroSkill}`,
-      `- 敌方：${v.foeName}｜${v.foeSummary}｜招式：${v.foeSkill}`,
-      `- 境差与境壁：境差 ${v.realmDiff > 0 ? '+' + v.realmDiff : v.realmDiff}｜触发境壁（ZOD 枚举）：${v.wall}${v.wallNote !== v.wall ? '（' + v.wallNote + '）' : ''}｜检定结果（ZOD 枚举）：${v.resultEnum}｜对骰：己 ${v.rollA} vs 敌 ${v.rollB}（差值 ${v.margin > 0 ? '+' + v.margin : v.margin}）`,
-      `- 裁决结论：${v.outcome}`,
-      `- 建议实耗：己方气血 -${v.heroDmg}、真气 -${v.qiSpent}｜敌方气血 -${v.foeDmg}（请据此落账 <UpdateVariable>）`,
-      '</engine_combat_verdict>',
-    ].join('\n');
+    if (!statData || typeof statData !== 'object' || !hasExplicitCombatAction(userText)) return '';
+    const roll = typeof d20Fn === 'function' ? d20Fn : defaultD20;
+    const d = () => Math.max(1, Math.min(20, Number(roll()) || defaultD20()));
+    const r1a = d(), r1b = d();
+    const r2a = d(), r2b = d();
+    const r3a = d(), r3b = d();
+
+    const hero = statData.主角 || {};
+    const heroName = String(hero.姓名 || '主角');
+    const heroR = Number((hero.境界 && hero.境界.境) || 0);
+    const heroStage = (hero.境界 && hero.境界.阶段) || (heroR >= 1 ? '初入' : '无');
+    const heroSummary = heroStage && heroStage !== '无' ? `${realmLabel(heroR)}（${heroStage}）` : realmLabel(heroR);
+    const mainSkill = pickBestHeroSkill(hero);
+    const mainLineage = mainSkill.传承 || mainSkill.阶位 || '馆传';
+    const mainProf = mainSkill.领悟度 || '拙';
+    const hpCur = Number(hero.气血 && hero.气血.当前 != null ? hero.气血.当前 : 100);
+    const hpMax = Number(hero.气血 && hero.气血.上限 != null ? hero.气血.上限 : 100);
+    const qiCur = Number(hero.真气 && hero.真气.当前 != null ? hero.真气.当前 : 100);
+    const qiMax = Number(hero.真气 && hero.真气.上限 != null ? hero.真气.上限 : 100);
+    const meridian = String((hero.经脉 && hero.经脉.状态) || '通畅');
+    const injList = Array.isArray(hero.伤势) ? hero.伤势.filter(Boolean) : [];
+    const injText = injList.length
+      ? injList.map(x => `${x.名称 || '伤势'}(${x.严重度 || '轻伤'}${x.已处理 ? '·已包扎' : ''})`).join('、')
+      : '无';
+
+    const npcs = statData.人物 || {};
+    const presentNpcSpecs = [];
+    for (const [name, obj] of Object.entries(npcs)) {
+      if (name === '$meta' || !obj || typeof obj !== 'object') continue;
+      if (obj.生死 === '已死' || obj.在场 !== true) continue;
+      const nr = Number((obj.境界 && obj.境界.境) || 0);
+      const ns = (obj.境界 && obj.境界.阶段) || (nr >= 1 ? '稳固' : '无');
+      const nLbl = ns && ns !== '无' ? `${realmLabel(nr)}·${ns}` : realmLabel(nr);
+      let nHp = '';
+      if (obj.气血 != null) {
+        if (typeof obj.气血 === 'object') {
+          const cur = obj.气血.当前 != null ? obj.气血.当前 : 100;
+          const max = obj.气血.上限 != null ? obj.气血.上限 : 100;
+          nHp = ` 气血${cur}/${max}`;
+        } else {
+          nHp = ` 气血${obj.气血}`;
+        }
+      }
+      presentNpcSpecs.push(`${name}（${nLbl}${nHp}）`);
+    }
+
+    const lines = [
+      '<engine_combat_dice>',
+      'type: pre_turn_dice_pool',
+      'scope: actual_combat_or_sparring_only',
+      `rolls_d20: ① ${r1a} vs ${r1b} | ② ${r2a} vs ${r2b} | ③ ${r3a} vs ${r3b}（攻方 vs 守方）`,
+      `hero_snapshot: ${heroName} | ${heroSummary} | 主修 ${mainSkill.name}（${mainLineage}·${mainProf}） | 气血 ${hpCur}/${hpMax} | 真气 ${qiCur}/${qiMax} | 经脉 ${meridian} | 伤势 ${injText}`,
+    ];
+    if (presentNpcSpecs.length) {
+      lines.push(`present_actors: ${presentNpcSpecs.join('、')}`);
+    }
+    lines.push('</engine_combat_dice>');
+    return lines.join('\n');
   }
 
   function bindTavernHelper() {
@@ -359,17 +356,17 @@
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
     subEvent(evBeforeGen, async () => {
       try {
-        if (typeof uninject === 'function') await uninject(['djqln_combat_verdict']);
+        if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         let userText = '';
         if (typeof getMsgs === 'function') {
           const rows = await getMsgs(-1);
-          if (Array.isArray(rows) && rows.length) userText = String(rows[rows.length - 1]?.message || '');
+          if (Array.isArray(rows) && rows.length) userText = String(rows[rows.length - 1]?.message || rows[rows.length - 1]?.mes || '');
         }
         const fact = buildPreTurnCombatFact(vars.stat_data, userText);
         if (fact && typeof inject === 'function') {
-          await inject([{ id: 'djqln_combat_verdict', position: 'in_chat', depth: 1, role: 'system', content: fact }]);
+          await inject([{ id: 'djqln_combat_dice', position: 'in_chat', depth: 1, role: 'system', content: fact }]);
         }
       } catch (e) {}
     });

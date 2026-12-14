@@ -55,9 +55,8 @@
       "energy_type": "真气",
       "combat_base": 6,
       "has_barrier_qi": false,
-      "skill_gate": "灵",
       "breakthrough_mode": "满溢则生",
-      "breakthrough_key": "四脉满溢，须至少一门主修招式达「灵」作引渠方破八脉"
+      "breakthrough_key": "四脉周流不滞，能在压力中调度各脉，为八脉分化打下根基"
     },
     {
       "realm": 4,
@@ -92,9 +91,8 @@
       "energy_type": "真气",
       "combat_base": 16,
       "has_barrier_qi": false,
-      "skill_gate": "意",
       "breakthrough_mode": "满溢则生",
-      "breakthrough_key": "三十二脉满溢，须一门招式触及「意」作导引，破入六十四脉"
+      "breakthrough_key": "至少一门核心武学达「意」，并修得正经运劲法门，能收束离体真气且初立自身武道路数"
     },
     {
       "realm": 7,
@@ -107,7 +105,7 @@
       "has_barrier_qi": true,
       "uses_yunjin": true,
       "breakthrough_mode": "满溢则生",
-      "breakthrough_key": "六十四脉真气离体成芒，须借「运劲法门」凝束并于死战或奇境冲开百廿八脉"
+      "breakthrough_key": "至少一门核心武学达「意」，借运劲法门凝束六十四脉离体真气，并以死战或奇境淬炼冲开百廿八脉"
     },
     {
       "realm": 8,
@@ -121,7 +119,7 @@
       "uses_yunjin": true,
       "requires_xuanjing_next": true,
       "breakthrough_mode": "满溢叩玄",
-      "breakthrough_key": "百廿八脉圆融无虚浮岔脉，执一部契合《玄经》并有招式入「意」以上，方可踏玄门"
+      "breakthrough_key": "三门武学达「意」，百廿八脉圆融无虚浮岔脉，修习完整契合的《玄经》并历本心蜕变，方能引动且收束玄气"
     },
     {
       "realm": 9,
@@ -147,7 +145,7 @@
       "has_barrier_qi": true,
       "requires_xuanjing": true,
       "breakthrough_mode": "心随意动",
-      "breakthrough_key": "玄气淬炼蜕凡躯，御气五六十丈；于「心/道」境大彻大悟方可灵躯全成"
+      "breakthrough_key": "至少一门与自身道路相合的核心武学达「心」，玄气淬炼蜕凡躯并使玄气与灵躯稳定交融，方可灵躯全成"
     },
     {
       "realm": 11,
@@ -160,7 +158,7 @@
       "has_barrier_qi": true,
       "requires_xuanjing": true,
       "breakthrough_mode": "心随意动",
-      "breakthrough_key": "灵躯大成，百丈玄气无碍交融；非世所罕见之大造化大悟不可窥天楼"
+      "breakthrough_key": "至少一门与自身道路相合的核心武学达「心」，灵躯大成且百丈玄气无碍交融；非世所罕见之大造化大悟不可窥天楼"
     },
     {
       "realm": 12,
@@ -173,7 +171,7 @@
       "has_barrier_qi": true,
       "requires_xuanjing": true,
       "breakthrough_mode": "大道通玄",
-      "breakthrough_key": "隐于幕后的世界级掌权者，顶级世家与上五门定海神针"
+      "breakthrough_key": "至少一门本命核心武学达「道」，历世所罕见的大造化，令武道与天地大道真正相合，方称天楼"
     }
   ]
 }

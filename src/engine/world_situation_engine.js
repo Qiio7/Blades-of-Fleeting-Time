@@ -257,18 +257,18 @@
 
     if (runtimeState.pendingGazette) {
       const g = runtimeState.pendingGazette;
-      lines.push(`【天下大势切变·急报】天下大势已由「${g.oldTrend}」转入「${g.newTrend}」！请于本轮正文顺势借茶楼驿报呈现一张 <jianghu_gazette>《大景邸报》：${g.bulletin}`);
+      lines.push(`【天下大势状态摘要】存档大势由「${g.oldTrend}」转为「${g.newTrend}」；以下仅为可选的背景摘要，不代表本轮现场新发生事件，不强制正文呈现或增加未记录事实。若正文自然出现邸报，再按需呈现 <jianghu_gazette>：《大景邸报》${g.bulletin}`);
       runtimeState.pendingGazette = null;
     }
 
     if (pAlert.badge) {
-      lines.push(`【${curProv}当前明面局势：${pAlert.badge}】${pAlert.note}`);
+      lines.push(`【背景局势参考｜${curProv}：${pAlert.badge}】${pAlert.note}；仅供世界状态参考，不强制本轮正文出现或引发新事件。`);
     } else if (ev.derivedTrend !== '承平暗涌') {
-      lines.push(`【天下大势：${ev.derivedTrend}】${ev.bulletin}`);
+      lines.push(`【背景大势参考｜${ev.derivedTrend}】${ev.bulletin}；仅供世界状态参考，不强制本轮正文出现或引发新事件。`);
     }
 
     if (ev.shadowSurge >= 48 && !ev.shadowRevealed && lines.length) {
-      lines.push('【江湖暗风提示（反全知铁律）】近来多州流传古卷失窃与蒙面死士传闻，仅作市井风声点染，严禁提前泄密任何幕后组织名号或卧底真身。');
+      lines.push('【背景风声参考】近来多州流传古卷失窃与蒙面死士传闻；不代表本轮现场发生，不强制正文提及，且严禁提前泄密任何幕后组织名号或卧底真身。');
     }
 
     if (!lines.length) return '';

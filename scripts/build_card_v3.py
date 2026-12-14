@@ -25,26 +25,30 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "2.0.0 Hotfix#1"
+FILE_VERSION = "2.0.0_Hotfix1"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
 FE_DIR = ROOT / "src" / "frontend"
 ENGINE_DIR = ROOT / "src" / "engine"
 FACTIONS_DIR = ROOT / "Source" / "World Lore" / "Factions"
+ITEMS_DIR = ROOT / "Source" / "World Lore" / "Items"
 STORIES_DIR = ROOT / "Source" / "World Lore" / "Storylines"
 CHARS_DIR = ROOT / "Source" / "Character"
 WORLDBOOK_PATH = ROOT / "build" / "刀剑遣流年_世界书.json"
-OUT_CARD = ROOT / "build" / f"刀剑遣流年_v{APP_VERSION}.json"
+OUT_CARD = ROOT / "build" / f"刀剑遣流年_v{FILE_VERSION}.json"
 OUT_PREVIEW = ROOT / "build" / "前端视觉预览.html"
 
 NS_UUID = uuid.UUID("7c8b2f0e-4d1c-4c88-9b7e-1029384756ab")
 PROVINCES = ["襄州", "汴京", "江南", "杭州", "东越", "九华", "荆州", "巴蜀", "云滇", "秦川", "燕云", "徐海"]
 HIDDEN_STARTER_FACTIONS = {"蛰龙会", "大景皇室"}
+SECRET_YUNJIN = {"寒渊流毒劲"}
 
 ART_SPECS = {
     "__ART_WELCOME_HERO__": ("welcome_hero.jpg", 1120, 630, 82),
-    "__ART_CREATOR_BANNER__": ("creator_banner.jpg", 900, 506, 72),
+    "__ART_CREATOR_BANNER__": ("creator_banner.jpg", 1120, 630, 82),
+    "__ART_CREATOR_BANNER_DARK__": ("creator_banner_dark.jpg", 1120, 630, 82),
     "__ART_SEALED_SCROLL__": ("sealed_scroll.jpg", 800, 450, 72),
     "__ART_STORY_MASTHEAD__": ("story_masthead.jpg", 960, 360, 80),
     "__ART_WUJI_EPIPHANY__": ("wuji_epiphany.jpg", 860, 480, 80),
@@ -61,6 +65,9 @@ ART_SPECS = {
     "__ART_LIVELIHOOD_BANNER__": ("livelihood_banner.jpg", 960, 540, 80),
     "__ART_GAZETTE_BANNER__": ("gazette_banner.jpg", 960, 540, 80),
     "__ART_RUMOR_SLIP__": ("rumor_slip.jpg", 960, 540, 80),
+    "__ART_SECT_AFFAIR__": ("sect_affair_banner.jpg", 960, 540, 80),
+    "__ART_FORGE_DARK__": ("forge_ink_dark.jpg", 1280, 720, 78),
+    "__ART_FORGE_XUAN__": ("forge_ink_xuan.jpg", 1280, 720, 78),
 }
 
 
@@ -68,13 +75,75 @@ def stable_id(name: str) -> str:
     return str(uuid.uuid5(NS_UUID, name))
 
 
+def _load_public_item_yunjin() -> tuple[list[dict], dict[str, dict]]:
+    """Load the 18 public 运劲详考_*.txt entries (strictly excluding secret 寒渊流毒劲 & 玄经)."""
+    items: list[dict] = []
+    by_faction: dict[str, dict] = {}
+    if not ITEMS_DIR.is_dir():
+        return items, by_faction
+
+    known_factions = [
+        "真武", "衍圣书院", "五毒教", "修罗楼", "玉真观", "姑苏虞氏", "四照书院",
+        "白帝阁", "移花仙宫", "杨家峡旧部", "河洛李氏", "丐帮", "天风流",
+        "蜀中唐门", "肃王府玄甲军", "昭武镇西军", "大景武成监", "司玄阁",
+        "北元黑狼帐", "青城剑派",
+    ]
+    for fp in sorted(ITEMS_DIR.glob("运劲详考_*.txt")):
+        yname = fp.stem.replace("运劲详考_", "", 1).strip()
+        if yname in SECRET_YUNJIN or "玄经" in yname:
+            continue
+        txt = fp.read_text(encoding="utf-8")
+        m_src = re.search(r"出处与修习者\s*[:：]\s*([^\n]+)", txt)
+        m_tr = re.search(r"固定特质\s*[:：]\s*([^\n]+)", txt)
+        src = m_src.group(1).strip() if m_src else ""
+        trait = m_tr.group(1).strip() if m_tr else "凝气行脉"
+        if len(trait) > 72:
+            trait = trait[:71] + "…"
+
+        matched_factions: list[str] = []
+        for fn in known_factions:
+            if fn in src:
+                matched_factions.append(fn)
+        if not matched_factions and "肃王" in src:
+            matched_factions.append("肃王府玄甲军")
+        if not matched_factions:
+            matched_factions = re.findall(r"「([^」]+)」", src)
+        sect_label = " / ".join(dict.fromkeys(matched_factions)) or "江湖公传"
+
+        entry = {"name": yname, "sect": sect_label, "trait": trait}
+        items.append(entry)
+        for fn in matched_factions:
+            if fn not in HIDDEN_STARTER_FACTIONS and fn not in by_faction:
+                by_faction[fn] = entry
+    return items, by_faction
+
+
+def _extract_faction_yunjin_candidate(txt: str) -> tuple[str, str]:
+    """Extract a public faction's own 运劲法门 from its lore file (never 玄经 or secret 寒渊流毒劲)."""
+    yj_re = re.compile(
+        r"^\s*-\s*([^\n:(（]+?)\s*[（(]([^)）]*运劲[^)）]*)[)）]\s*[:：]\s*([^\n]+)",
+        re.M,
+    )
+    for m in yj_re.finditer(txt):
+        yname = m.group(1).strip()
+        meta = m.group(2).strip()
+        ydesc = m.group(3).strip()
+        if yname in SECRET_YUNJIN or "玄经" in yname or "玄经" in meta:
+            continue
+        if len(ydesc) > 72:
+            ydesc = ydesc[:71] + "…"
+        return yname, ydesc
+    return "", ""
+
+
 def extract_public_factions() -> dict[str, list[dict]]:
-    """Harvest all public factions & their starter-eligible (馆传/山传/脉传) martial arts by province."""
+    """Harvest all public factions & their starter-eligible (馆传/山传/脉传/朝传/蕴意) martial arts + canonical yunjin."""
     result: dict[str, list[dict]] = {}
     total_fac = 0
     total_arts = 0
+    _, item_by_faction = _load_public_item_yunjin()
     art_re = re.compile(
-        r"^\s*-\s*([^\n:(（]+?)\s*[（(]((?:馆传|山传|脉传|朝传)[^)）]*)[)）]\s*[:：]\s*([^\n]+)",
+        r"^\s*-\s*([^\n:(（]+?)\s*[（(]((?:馆传|山传|脉传|朝传|蕴意)[^)）]*)[)）]\s*[:：]\s*([^\n]+)",
         re.M,
     )
     fallback_art_re = re.compile(r"《([^》]{2,16})》")
@@ -100,6 +169,8 @@ def extract_public_factions() -> dict[str, list[dict]]:
                     aname = m.group(1).strip()
                     meta = m.group(2).strip()
                     adesc = m.group(3).strip()
+                    if "玄经" in aname or "玄经" in meta:
+                        continue
                     parts = re.split(r"[·・/]", meta)
                     raw_lin = parts[0].strip() if parts else "馆传"
                     lineage = next((v for v in ("馆传", "山传", "脉传", "朝传", "蕴意", "心传") if raw_lin.startswith(v)), "馆传")
@@ -121,13 +192,52 @@ def extract_public_factions() -> dict[str, list[dict]]:
                         if len(arts) >= 4:
                             break
 
+                item_yj = item_by_faction.get(fname)
+                if item_yj:
+                    canonical_yj = item_yj["name"]
+                else:
+                    cand_yj, _ = _extract_faction_yunjin_candidate(txt)
+                    canonical_yj = cand_yj
+
                 total_fac += 1
                 total_arts += len(arts)
-                flist.append({"name": fname, "loc": loc, "desc": desc, "arts": arts})
+                flist.append({"name": fname, "loc": loc, "desc": desc, "yunjin": canonical_yj, "arts": arts})
         result[prov] = flist
 
     print(f"[DATA] Harvested {total_fac} public starter factions & {total_arts} starter-eligible martial arts")
     return result
+
+
+def extract_public_yunjin(factions_data: dict[str, list[dict]]) -> list[dict]:
+    """Build curated public_yunjin list ({name, sect, trait}) from 18 public Items + major public faction yunjin."""
+    items, item_by_faction = _load_public_item_yunjin()
+    out: list[dict] = []
+    seen: set[str] = set()
+    for it in items:
+        if it["name"] in SECRET_YUNJIN or "玄经" in it["name"] or it["name"] in seen:
+            continue
+        seen.add(it["name"])
+        out.append(it)
+
+    for prov in PROVINCES:
+        for fac in factions_data.get(prov, []):
+            fname = fac["name"]
+            if fname in item_by_faction or not fac.get("yunjin"):
+                continue
+            yname = fac["yunjin"]
+            if yname in seen or yname in SECRET_YUNJIN or "玄经" in yname:
+                continue
+            fp = FACTIONS_DIR / prov / f"势力详情_{fname}.txt"
+            trait = f"{fname}门内公开运劲法门，凝气行脉。"
+            if fp.is_file():
+                _, cand_trait = _extract_faction_yunjin_candidate(fp.read_text(encoding="utf-8"))
+                if cand_trait:
+                    trait = cand_trait
+            seen.add(yname)
+            out.append({"name": yname, "sect": fname, "trait": trait})
+
+    print(f"[DATA] Built curated public_yunjin pool: {len(out)} entries (0 secret 寒渊流毒劲, 0 玄经)")
+    return out
 
 
 def extract_public_chars() -> dict[str, dict]:
@@ -178,6 +288,27 @@ def extract_public_chars() -> dict[str, dict]:
             }
     print(f"[DATA] Harvested {len(out)} anti-spoiler public character index entries")
     return out
+
+
+def build_fengwuzhi_lite() -> dict | None:
+    """Build compact offline fallback payload for in-card 《流年风物志》 from data/fengwuzhi.json."""
+    fw_path = ROOT / "data" / "fengwuzhi.json"
+    if not fw_path.is_file():
+        return None
+    raw = json.loads(fw_path.read_text(encoding="utf-8"))
+    provinces = [
+        {k: p[k] for k in ("name", "capital", "macro", "poem", "neighbors", "x", "y") if k in p}
+        for p in raw.get("provinces", [])
+    ]
+    storylines = [
+        {k: s[k] for k in ("title", "province", "location", "threshold", "tag", "rumor", "public_cast") if k in s}
+        for s in raw.get("storylines", [])
+    ]
+    characters = [
+        {k: c[k] for k in ("name", "province", "faction", "realm", "gender", "age", "identity") if k in c}
+        for c in raw.get("characters", [])
+    ]
+    return {"provinces": provinces, "storylines": storylines, "characters": characters}
 
 
 def extract_rumor_pool(public_chars: dict[str, dict]) -> dict:
@@ -386,19 +517,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         return s
 
     sample_scene = render_sample(cards["scene"], [
-        "元狩二年四月初三 · 申时", "谷雨", "昼", "细雨微凉", "江南·姑苏·平江坊素月医庐", "素月看诊趣·第二幕"
-    ])
-    sample_story = render_sample(cards["story"], [
-        "<p>暮雨顺着乌瓦檐角连成细线，滴在青石阶上溅起淡淡水烟。医庐门帘挑开一角，药香混着微凉水汽漫进堂内。桌案后那位白发垂肩的女大夫并未抬头，只用银匙慢条斯理地刮着瓷碗里的青黛药膏。</p>"
-        "<blockquote>「伸手。脉象虚浮成这副模样还敢淋着雨赶路，江湖上的年轻人都觉着自己长了九条命不成？」</blockquote>"
-        "<p>你落座伸出右腕，三指冰凉搭上寸关尺，力道极轻却稳得不像寻常医女。窗外河埠传来摇橹咿呀声，远处街角茶棚里，几个挎刀汉子正压低嗓门议论钱塘衍圣书院近来的怪事。</p>"
-    ])
-    sample_prof = render_sample(cards["prof"], [
-        "绕指柔云剑（山传·剑）",
-        "拙 → 灵",
-        "伏牛山雨夜苦战之后连日拆招复盘，又在平江坊听雨默演三百余遍，手腕一沉，原先转折滞涩之处忽然圆转如流水。",
-        "冰清颐曾言：「剑势不在快，在收放由心，你这一步总算踏进门了。」",
-        "出招衔接再无半分僵滞，借力粘剑卸劲更稳，同境切磋可从容化开对方三成抢攻。"
+        "元狩二年四月初三 · 申时六刻", "谷雨", "昼", "细雨微凉", "江南·姑苏·平江坊素月医庐", "素月看诊趣·第二幕"
     ])
     sample_combat = render_sample(cards["combat"], [
         "襄州·伏牛山古道 · 暮色微雨",
@@ -408,9 +527,27 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "斜撤半步借青苔滑势避过当胸铁爪，长剑贴臂反撩其腕脉，逼退三尺抢出脱身空档",
         "己方气血 -14、真气 -18，左肩微擦伤；敌方右腕受划轻伤，暂未敢孤身深追"
     ])
+    sample_wuji = render_sample(cards["wuji"], [
+        "偶有所得",
+        "演武坪晨练《绕指柔云剑》转《真武两仪剑》真气滞涩时，得玄二掌教叶守阳真人当面点拨「先把自家门户守圆、气机留腕三分」之剑理关窍，腕底燥气归海，对两仪剑势有所触动。"
+    ])
+    sample_story = render_sample(cards["story"], [
+        "<p>暮雨顺着乌瓦檐角连成细线，滴在青石阶上溅起淡淡水烟。医庐门帘挑开一角，药香混着微凉水汽漫进堂内。桌案后那位白发垂肩的女大夫并未抬头，只用银匙慢条斯理地刮着瓷碗里的青黛药膏。</p>"
+        "<blockquote>「伸手。脉象虚浮成这副模样还敢淋着雨赶路，江湖上的年轻人都觉着自己长了九条命不成？」</blockquote>"
+        + sample_combat.strip()
+        + "<p>你落座伸出右腕，三指冰凉搭上寸关尺，力道极轻却稳得不像寻常医女。窗外河埠传来摇橹咿呀声，远处街角茶棚里，几个挎刀汉子正压低嗓门议论钱塘衍圣书院近来的怪事。</p>"
+        + sample_wuji.strip()
+    ])
+    sample_prof = render_sample(cards["prof"], [
+        "绕指柔云剑（山传·剑）",
+        "拙 → 灵",
+        "伏牛山雨夜苦战之后连日拆招复盘，又在平江坊听雨默演三百余遍，手腕一沉，原先转折滞涩之处忽然圆转如流水。",
+        "冰清颐曾言：「剑势不在快，在收放由心，你这一步总算踏进门了。」",
+        "出招衔接再无半分僵滞，借力粘剑卸劲更稳，同境切磋可从容化开对方三成抢攻。"
+    ])
     sample_bt = render_sample(cards["bt"], [
         "二生 → 三生（四脉初成）",
-        "伏牛山雨夜苦战脱身，回客栈借温水活血、静坐吐纳一整夜，两脉蓄满之真气终借长剑一缕「灵」意破关分化，四脉豁然贯通。",
+        "伏牛山雨夜苦战脱身，回客栈借温水活血、静坐吐纳一整夜，将雨中应变所得化入气息收放，两脉周流不乱，方引劲分化，四脉豁然贯通。",
         "窗外晓雾散尽，案头铁剑轻颤发出一声清越低鸣，檐角露珠坠地无声。",
         "正式踏入江湖正式弟子行列（四脉贯流），真气续航与回气速率大增。"
     ])
@@ -426,10 +563,6 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "芳闻",
         "江南·姑苏平江坊",
         "茶楼客旅闲谈间提及，素月医庐那位白发女大夫近几日傍晚常去云帆古渡收鲜药，手旁总提着一盏青竹药笼，有心人顺着河埠走上一遭或许能碰个正着。"
-    ])
-    sample_wuji = render_sample(cards["wuji"], [
-        "偶有所得",
-        "演武坪晨练《绕指柔云剑》转《真武两仪剑》真气滞涩时，得玄二掌教叶守阳真人当面点拨「先把自家门户守圆、气机留腕三分」之剑理关窍，腕底燥气归海，对两仪剑势有所触动。"
     ])
     sample_sealed = render_sample(cards["sealed"], [
         "戚南烛",
@@ -449,6 +582,15 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "元狩二年六月初八 · 江南姑苏",
         "今于太湖畔立匾开山，设听雪剑庐，以《绕指柔云剑》镇山。凡入门者须重信守诺、护弱不欺，每月初一演武考校，违规欺民者立逐山门。",
         "宗门规模：草创 ｜ 驻地：江南·姑苏 ｜ 宗主：戚南烛"
+    ])
+    sample_sect_affair = render_sample(cards["sect_affair"], [
+        "晋升",
+        "真武",
+        "晋升内门入室弟子令",
+        "外门弟子戚南烛于伏牛山护药除匪有功，又于秋坪考校演练两仪剑架沉稳无滞，经戒律堂与传功堂合议核验无误。",
+        "即日升入内门入室弟子，月俸增至八两，赐百炼青钢佩剑一柄，准入藏经阁二层请阅脉传剑谱。",
+        "宋玄度：「师弟这一步走得扎实，往后山门巡守的重担可要分你一肩了。」",
+        "元狩二年四月初九 · 襄州真武山紫霄宫"
     ])
     sample_livelihood = render_sample(cards["livelihood"], [
         "海客 · 熟手",
@@ -476,11 +618,11 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
     creator_srcdoc = creator_html.replace("&", "&amp;").replace('"', "&quot;")
 
     demo_state = {
-        "时序": {"年": 2, "月": 4, "日": 3, "时辰": "申", "节气": "谷雨", "出生月": 3},
+        "时序": {"年": 2, "月": 4, "日": 3, "时辰": "申", "刻": 6, "节气": "谷雨", "出生月": 3},
         "所在": {"州": "江南", "具体地点": "姑苏府·平江坊素月医庐", "环境": "细雨微凉", "归属势力": "移花游方医庐"},
         "主角": {
             "姓名": "沈清舟", "性别": "男", "年龄": 19, "生死": "存活", "势力": "真武",
-            "境界": {"境": 6, "名称": "六生", "阶段": "无", "主修招式": "绕指柔云剑"},
+            "境界": {"境": 6, "名称": "六生", "阶段": "稳固", "主修招式": "绕指柔云剑"},
             "气血": {"当前": 92, "上限": 100}, "真气": {"当前": 84, "上限": 100},
             "经脉": {"状态": "通畅", "受损处": []},
             "伤势": [{"名称": "左肩擦伤", "类别": "外伤", "严重度": "轻伤", "检定减益": 0, "已处理": True}],
@@ -503,11 +645,11 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
             "待报突破": [],
             "营生": {"镖师": "初入行", "游医": "初入行"},
             "破境": {
-                "下一目标": "七生·初入",
+                "下一目标": "六生·圆满",
                 "目标条件": [
-                    {"类型": "火候", "内容": "一门主修招式触及「意」作导引", "状态": "未完成"},
-                    {"类型": "试锋", "内容": "历经一场强敌实战斗法", "状态": "已完成"},
-                    {"类型": "契机", "内容": "习得七八生运劲法门凝束真气", "状态": "未完成"}
+                    {"类型": "火候", "内容": "补上贴身换位时三十二脉易滞的短处", "状态": "未完成"},
+                    {"类型": "试锋", "内容": "在对手打乱换步节奏时仍能发挥贴身劲力", "状态": "已完成"},
+                    {"类型": "契机", "内容": "把新解法融入自己的剑路，收势后尚有余力", "状态": "未完成"}
                 ],
                 "已完成里程碑": []
             }
@@ -521,7 +663,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
             "李雾月": {
                 "在场": True, "性别": "女", "年龄": 24, "身份": "素月医庐游方女医", "势力": "移花仙宫（暗）",
                 "位置": "江南·姑苏·平江坊", "生死": "存活",
-                "境界": {"境": 5, "阶段": "无", "武道真意": ""},
+                "境界": {"境": 5, "阶段": "稳固", "武道真意": ""},
                 "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 94, "上限": 100},
                 "运劲与玄经": {"名称": "明玉回风运劲法", "类别": "运劲", "领悟度": "意"},
                 "常用招式": {"名称": "落英拂袖掌", "流派": "拳脚", "传承": "脉传", "领悟度": "意"},
@@ -533,7 +675,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
             "冰清颐": {
                 "在场": False, "性别": "女", "年龄": 23, "身份": "玉真观大师姐", "势力": "玉真观",
                 "位置": "襄州·朝阳岭", "生死": "存活",
-                "境界": {"境": 5, "阶段": "无", "武道真意": ""},
+                "境界": {"境": 5, "阶段": "稳固", "武道真意": ""},
                 "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 100, "上限": 100},
                 "运劲与玄经": {"名称": "冰泉运劲法", "类别": "运劲", "领悟度": "灵"},
                 "常用招式": {"名称": "青萍软剑", "流派": "剑", "传承": "脉传", "领悟度": "意"},
@@ -671,6 +813,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
     {sample_story}
     {sample_festival}
     {sample_notice}
+    {sample_sect_affair}
     {sample_livelihood}
     {sample_bond}
     {sample_rumor}
@@ -703,12 +846,75 @@ def main() -> None:
 
     art_map = optimize_art()
     factions_data = extract_public_factions()
+    public_yunjin = extract_public_yunjin(factions_data)
     public_chars = extract_public_chars()
     rumor_pool = extract_rumor_pool(public_chars)
     realms_raw = json.loads((ROOT / "data" / "境界.json").read_text(encoding="utf-8"))
     road_raw = json.loads((ROOT / "data" / "十二州路网.json").read_text(encoding="utf-8"))
     portraits_path = ROOT / "data" / "人物立绘配置.json"
     portraits_cfg = json.loads(portraits_path.read_text(encoding="utf-8")) if portraits_path.exists() else {}
+    fw_lite = build_fengwuzhi_lite()
+    fw_lite_js = (
+        json.dumps(fw_lite, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        if fw_lite is not None
+        else "null"
+    )
+    if fw_lite is not None:
+        print(
+            f"[DATA] Built compact fw_lite fallback ({len(fw_lite_js.encode('utf-8')):,} bytes: "
+            f"{len(fw_lite['provinces'])} provinces, {len(fw_lite['storylines'])} storylines, {len(fw_lite['characters'])} characters)"
+        )
+    deduce_world: dict[str, dict] = {}
+    fw_full_path = ROOT / "data" / "fengwuzhi.json"
+    if fw_full_path.exists():
+        fw_full = json.loads(fw_full_path.read_text(encoding="utf-8"))
+        gated_story_titles = {
+            "万花洁癖劫", "锦官火锅局", "樊楼微服趣", "凌霄偷雪酿",
+            "秋坪会剑趣", "沧海焚舶_下", "龙首开面局", "冻蛟开匣", "毒蛊天心",
+        }
+        prov_map = {p.get("name", ""): p for p in fw_full.get("provinces", [])}
+        for pr in PROVINCES:
+            pinfo = prov_map.get(pr, {})
+            spots = [s.split("：", 1)[0].split(":", 1)[0].strip() for s in (pinfo.get("要地") or [])[:6] if s]
+            reg_str = "｜".join(x for x in [
+                f"首府：{pinfo.get('capital', '')}" if pinfo.get("capital") else "",
+                pinfo.get("short_desc", ""),
+                f"要地：{'、'.join(spots)}" if spots else "",
+            ] if x)
+            roster = []
+            for ch in fw_full.get("characters", []):
+                if ch.get("province") != pr:
+                    continue
+                ident = str(ch.get("identity", "") or "").strip()
+                if len(ident) > 46:
+                    ident = ident[:45] + "…"
+                roster.append({
+                    "n": ch.get("name", ""),
+                    "f": ch.get("faction", ""),
+                    "g": ch.get("gender", ""),
+                    "a": ch.get("age", ""),
+                    "r": str(ch.get("realm", "") or "").split("（")[0].strip(),
+                    "id": ident,
+                })
+            hooks = []
+            for st_item in fw_full.get("storylines", []):
+                if st_item.get("province") != pr:
+                    continue
+                t = st_item.get("title", "")
+                if t in gated_story_titles:
+                    continue
+                rm = str(st_item.get("rumor", "") or "").strip()
+                if len(rm) > 120:
+                    rm = rm[:119] + "…"
+                if t and rm:
+                    hooks.append({"t": t, "h": rm})
+            deduce_world[pr] = {"region": reg_str, "roster": roster, "hooks": hooks}
+        deduce_world_js = json.dumps(deduce_world, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        print(
+            f"[DATA] Built anti-spoiler deduce_world truth ({len(deduce_world_js.encode('utf-8')):,} bytes across {len(deduce_world)} provinces)"
+        )
+    else:
+        deduce_world_js = "{}"
     truth_bundle = {
         "realms": realms_raw.get("realms", []),
         "provinces": road_raw.get("provinces", {}),
@@ -718,9 +924,12 @@ def main() -> None:
     token_map = {
         **art_map,
         "__DATA_FACTIONS_JSON__": json.dumps(factions_data, ensure_ascii=False),
+        "__DATA_PUBLIC_YUNJIN_JSON__": json.dumps(public_yunjin, ensure_ascii=False),
+        "__DATA_DEDUCE_WORLD_JSON__": deduce_world_js,
         "__DATA_TRUTH_JSON__": json.dumps(truth_bundle, ensure_ascii=False),
         "__DATA_RUMOR_POOL_JSON__": json.dumps(rumor_pool, ensure_ascii=False),
         "__DATA_PORTRAITS_JSON__": json.dumps(portraits_cfg, ensure_ascii=False),
+        "/*__DJH_FW_LITE__*/null": fw_lite_js,
     }
 
     welcome_html = inject_tokens((FE_DIR / "welcome.html").read_text(encoding="utf-8"), token_map)
@@ -735,24 +944,30 @@ def main() -> None:
     world_sit_js = (ENGINE_DIR / "world_situation_engine.js").read_text(encoding="utf-8")
 
     def compact_card(raw: str) -> str:
-        # Collapse multi-line card HTML/CSS into one clean line so even if a model nests a card
-        # (such as <悟机契机>) inside <content>, CommonMark/marked.js can never prematurely close .dj-story-frame.
+        # Collapse multi-line card HTML/CSS into one clean line so cards can be safely nested
+        # inside <content> without CommonMark/marked.js prematurely closing .dj-story-frame.
         return re.sub(r"\s*\n+\s*", "", raw).strip()
+
+    def inline_card(raw: str) -> str:
+        # Wrap inline-embeddable story cards with blank lines so marked.js always treats them as
+        # standalone HTML blocks inside .dj-story-body while keeping surrounding story text as <p>.
+        return "\n\n" + compact_card(raw) + "\n\n"
 
     cards = {
         "scene": compact_card(inject_tokens((FE_DIR / "cards" / "scene_header.html").read_text(encoding="utf-8"), token_map)),
         "story": inject_tokens((FE_DIR / "cards" / "story_scroll.html").read_text(encoding="utf-8"), token_map),
-        "bt": compact_card(inject_tokens((FE_DIR / "cards" / "breakthrough_card.html").read_text(encoding="utf-8"), token_map)),
-        "prof": compact_card(inject_tokens((FE_DIR / "cards" / "proficiency_card.html").read_text(encoding="utf-8"), token_map)),
-        "combat": compact_card(inject_tokens((FE_DIR / "cards" / "combat_card.html").read_text(encoding="utf-8"), token_map)),
-        "gazette": compact_card(inject_tokens((FE_DIR / "cards" / "gazette_card.html").read_text(encoding="utf-8"), token_map)),
-        "rumor": compact_card(inject_tokens((FE_DIR / "cards" / "rumor_slip.html").read_text(encoding="utf-8"), token_map)),
-        "wuji": compact_card(inject_tokens((FE_DIR / "cards" / "wuji_epiphany.html").read_text(encoding="utf-8"), token_map)),
+        "bt": inline_card(inject_tokens((FE_DIR / "cards" / "breakthrough_card.html").read_text(encoding="utf-8"), token_map)),
+        "prof": inline_card(inject_tokens((FE_DIR / "cards" / "proficiency_card.html").read_text(encoding="utf-8"), token_map)),
+        "combat": inline_card(inject_tokens((FE_DIR / "cards" / "combat_card.html").read_text(encoding="utf-8"), token_map)),
+        "gazette": inline_card(inject_tokens((FE_DIR / "cards" / "gazette_card.html").read_text(encoding="utf-8"), token_map)),
+        "rumor": inline_card(inject_tokens((FE_DIR / "cards" / "rumor_slip.html").read_text(encoding="utf-8"), token_map)),
+        "wuji": inline_card(inject_tokens((FE_DIR / "cards" / "wuji_epiphany.html").read_text(encoding="utf-8"), token_map)),
         "sealed": compact_card(inject_tokens((FE_DIR / "cards" / "sealed_scroll.html").read_text(encoding="utf-8"), token_map)),
-        "festival": compact_card(inject_tokens((FE_DIR / "cards" / "festival_scroll.html").read_text(encoding="utf-8"), token_map)),
-        "notice": compact_card(inject_tokens((FE_DIR / "cards" / "notice_board.html").read_text(encoding="utf-8"), token_map)),
-        "livelihood": compact_card(inject_tokens((FE_DIR / "cards" / "livelihood_card.html").read_text(encoding="utf-8"), token_map)),
-        "bond": compact_card(inject_tokens((FE_DIR / "cards" / "bond_scroll.html").read_text(encoding="utf-8"), token_map)),
+        "festival": inline_card(inject_tokens((FE_DIR / "cards" / "festival_scroll.html").read_text(encoding="utf-8"), token_map)),
+        "notice": inline_card(inject_tokens((FE_DIR / "cards" / "notice_board.html").read_text(encoding="utf-8"), token_map)),
+        "sect_affair": inline_card(inject_tokens((FE_DIR / "cards" / "sect_affair_card.html").read_text(encoding="utf-8"), token_map)),
+        "livelihood": inline_card(inject_tokens((FE_DIR / "cards" / "livelihood_card.html").read_text(encoding="utf-8"), token_map)),
+        "bond": inline_card(inject_tokens((FE_DIR / "cards" / "bond_scroll.html").read_text(encoding="utf-8"), token_map)),
         "var_pend": compact_card(inject_tokens((FE_DIR / "cards" / "var_pending.html").read_text(encoding="utf-8"), token_map)),
         "var_done": compact_card(inject_tokens((FE_DIR / "cards" / "var_complete.html").read_text(encoding="utf-8"), token_map)),
     }
@@ -836,11 +1051,6 @@ def main() -> None:
             cards["wuji"],
         ),
         make_regex(
-            "[美化]刀剑遣流年正文宣纸卷",
-            r"/(?<!`)<content>\s*((?:(?!<content>)[\s\S])*?)\s*<\/content>(?!`)/gs",
-            cards["story"],
-        ),
-        make_regex(
             "[美化]岁时节庆盛景卷轴",
             r"/(?<!`)<festival_scene>\s*\[节庆名\|([^\]<>]+)\]\s*\[时地\|([^\]<>]+)\]\s*\[盛景白描\|([^\]<>]+)\]\s*\[风物注记\|([^\]<>]+)\]\s*<\/festival_scene>(?!`)/gs",
             cards["festival"],
@@ -851,6 +1061,11 @@ def main() -> None:
             cards["notice"],
         ),
         make_regex(
+            "[美化]门派事务令喻帖",
+            r"/(?<!`)<sect_affair_panel>\s*\[事务类别\|([^\]<>]+)\]\s*\[门派名号\|([^\]<>]+)\]\s*\[事务标题\|([^\]<>]+)\]\s*\[事务正文\|([^\]<>]+)\]\s*\[决议结果\|([^\]<>]+)\]\s*\[门中议论\|([^\]<>]+)\]\s*\[落款日期\|([^\]<>]+)\]\s*<\/sect_affair_panel>(?!`)/gs",
+            cards["sect_affair"],
+        ),
+        make_regex(
             "[美化]江湖营生雅艺牌",
             r"/(?<!`)<livelihood_card>\s*\[行当\|([^\]<>]+)\]\s*\[施展\|([^\]<>]+)\]\s*\[成色\|([^\]<>]+)\]\s*\[收获\|([^\]<>]+)\]\s*<\/livelihood_card>(?!`)/gs",
             cards["livelihood"],
@@ -859,6 +1074,11 @@ def main() -> None:
             "[美化]结义与情定红笺",
             r"/(?<!`)<bond_scroll>\s*\[契名\|([^\]<>]+)\]\s*\[人物\|([^\]<>]+)\]\s*\[契语\|([^\]<>]+)\]\s*\[信物与印记\|([^\]<>]+)\]\s*<\/bond_scroll>(?!`)/gs",
             cards["bond"],
+        ),
+        make_regex(
+            "[美化]刀剑遣流年正文宣纸卷",
+            r"/(?<!`)<content>\s*((?:(?!<content>)[\s\S])*?)\s*<\/content>(?!`)/gs",
+            cards["story"],
         ),
         make_regex(
             "[美化]岁录校验·流式中",
@@ -916,7 +1136,7 @@ def main() -> None:
         make_th_script("03 · 大景静态真理库", static_truth_js, info="零 Token 只读真理源：13 境、12 州 Dijkstra 路网、44 势力武学、126 明面人物与 28 岁时历"),
         make_th_script("04 · 时序与路网结算引擎", time_engine_js, info="自动解析时空页眉推进日历/节气/生辰/日程，跨州自动算最短路径与路费"),
         make_th_script("05 · 研武与悟机结算引擎", cult_engine_js, info="纯悟机 3/8/15/30 无锁破招、5 次保底悟机、自创武功与待报队列"),
-        make_th_script("06 · 十三境战力自动裁决引擎", combat_auto_js, info="浏览器原生十三境战力自动裁决注入，兼顾天才高领悟加值与差二/差三境壁"),
+        make_th_script("06 · 十三境真随机骰池与底盘快照", combat_auto_js, info="发送前注入真随机 d20 骰池；字段为 type / scope / rolls_d20 / hero_snapshot / present_actors"),
         make_th_script("07 · 双轨赌坊与营生行市引擎", econ_engine_js, info="主轨剧情无感赌局仲裁与营生行情风波锚定 + 副轨场景门控十二州货栈与委托榜"),
         make_th_script("08 · 不由己听风与快照守护", rumor_guard_js, info="四重门控空闲江湖听风（芳闻/恶闻/奇闻）+ 30楼快照防串档 + 上下文预算精简守护"),
         make_th_script("09 · 天下大势与三方暗流引擎", world_sit_js, info="零常驻Token驱动北疆战云、朝堂权衡与反全知加密暗涌，自动切变天下大势、触发大景邸报与分州边警物价"),

@@ -288,21 +288,19 @@
    */
   function parseNaturalBet(userText) {
     const txt = String(userText || '');
+    if (/(?:不想|不打算|没有|并未|未曾|绝不|不准备|假如|如果|倘若|要是|设想|梦见|回忆).{0,16}(?:押大|押小|买大|买小|押单|押双|押豹子|下注|落注|压大|压小|赌一把|比大小)/.test(txt)) return null;
     // Guard: NEVER re-roll or double-deduct a pre-settled casino receipt sent from HUD!
     if (/(?:【瓦市赌坊实算回执】|【瓦市赌坊·|【账房驳回】|勿重复扣|已由前端实扣|已由后台实算|开盅\s*\d-\d-\d)/.test(txt)) {
       return null;
     }
-    if (!hasPositiveMatch(txt, /(?:押大|押小|买大|买小|押单|押双|押豹子|下注|落注|压大|压小|赌一把|比大小)/g)) {
-      return null;
-    }
-    let kind = 'big';
-    if (/(?:押小|买小|压小)/.test(txt)) kind = 'small';
-    else if (/押单/.test(txt)) kind = 'odd';
-    else if (/押双/.test(txt)) kind = 'even';
-    else if (/(?:豹子|围骰)/.test(txt)) kind = 'triple';
-
-    // Strip trailing balance annotations like "余银 2 两" so remaining silver is never parsed as stake
-    const cleanTxt = txt.replace(/(?:余银|实余盘缠|囊中余|剩余)[：:\s]*[一二两三四五六七八九十半\d.\s两文银]+/g, '');
+    const amount = /(?:\d+(?:\.\d+)?|[一二两三四五六七八九十半])\s*两(?:银子?)?|\d+\s*文(?:钱)?/.source;
+    const choice = /[押买压](?:大|小|单|双|豹子)|下注|落注/.source;
+    const pattern = new RegExp(`^(?:(?:我|主角)\\s*)?(?:已|当即|当场)?\\s*(?:(${choice})\\s*(${amount})|(?:掏出|拍出|拿出|放下|押上|下)?\\s*(${amount})(?:拍在桌上|放在桌上)?[，,：:\\s]*(?:庄家[，,：:]\\s*)?(${choice}))[。！!\\s]*$`);
+    const match = pattern.exec(txt.trim());
+    if (!match) return null;
+    const side = match[1] || match[4];
+    const kind = ({ 小: 'small', 单: 'odd', 双: 'even', 子: 'triple' })[side.slice(-1)] || 'big';
+    const cleanTxt = match[2] || match[3];
     const cnMap = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '半': 0.5 };
     let stakeWen = 0;
     const mLiang = cleanTxt.match(/([一二两三四五六七八九十半\d]+(?:\.\d+)?)\s*两/);
@@ -373,26 +371,28 @@
         } else {
           const kName = { big: '押大', small: '押小', odd: '押单', even: '押双', triple: '押豹子' }[res.kind];
           lines.push(
-            `【瓦市赌坊·真随机无感裁决（银两已由后台实算落账，正文照此演出开盅，勿重复扣银）】下注 ${formatSilver(res.stakeWen)}（${kName}）｜开盅点数：${res.dice.join('-')}（总 ${res.sum} 点${res.isTriple ? '·豹子通杀' : ''}）｜结果：${res.win ? '赢取 +' + formatSilver(res.deltaWen) : '输去 -' + formatSilver(res.stakeWen)}｜实余盘缠：${formatSilver(res.afterWen)}。`
+            `【瓦市赌坊·已执行下注实算（银两已由后台实算落账；此回执仅记录已发生的下注，不要求额外补写下注或开盅过程，勿重复扣银）】下注 ${formatSilver(res.stakeWen)}（${kName}）｜开盅点数：${res.dice.join('-')}（总 ${res.sum} 点${res.isTriple ? '·豹子通杀' : ''}）｜结果：${res.win ? '赢取 +' + formatSilver(res.deltaWen) : '输去 -' + formatSilver(res.stakeWen)}｜实余盘缠：${formatSilver(res.afterWen)}。`
           );
         }
       }
     }
 
     // 2. Seamless livelihood & market grounding (honor explicit HUD job-board kind first; never hijack 游医/海客 via generic "揭榜"!)
-    const explicitJob = txt.match(/【揭榜承接营生】[\s\S]*?[（(](镖师|行商|缉盗|游医|文士|乐伶|猎户|海客)[）)]/);
+    const actionText = txt.replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|"[^"\n]*(?:"|$)/g, ' ')
+      .split(/[。！？!?；;\n]/).map(sentence => sentence.replace(/(?:我对[^，,：:]{1,12}(?:说|道|讲|提到)|我(?:告诉|告知)[^，,：:]{1,12}|说道|说[：:])[^\n]*/, '')).join('。');
+    const explicitJob = actionText.match(/【揭榜承接营生】[\s\S]*?[（(](镖师|行商|缉盗|游医|文士|乐伶|猎户|海客)[）)]/);
     const livMatch = explicitJob
       ? [explicitJob[1]]
       : [
-          ['游医', /(?:游医|坐堂|开方|诊金|行医|看诊|义诊|代诊|药铺|悬壶)/g],
-          ['海客', /(?:海客|出海|跑船|商船护航|近海商船|海货|福船)/g],
-          ['镖师', /(?:走镖|押镖|护镖|接镖|镖局|镖师)/g],
-          ['行商', /(?:行商|倒卖|倒货|采买特产|贩货|跑商)/g],
-          ['文士', /(?:文士|润笔|代书|抄书|讲学|策论)/g],
-          ['乐伶', /(?:乐伶|弹琴|献艺|卖艺|茶楼说书|抚琴|评弹)/g],
-          ['猎户', /(?:猎户|打猎|进山猎|剥皮卖肉|山货|采药)/g],
-          ['缉盗', /(?:缉盗|花红缉|抓贼领赏|捕盗|州府花红|通缉犯|悬赏缉)/g],
-        ].find(([, re]) => hasPositiveMatch(txt, re));
+          ['游医', /(?:我(?:为|替|给).{0,8}(?:看诊|诊治|开方|行针|义诊)|(?:看诊|诊治|行医|义诊)后(?:收|结)(?:取)?诊金)/g],
+          ['海客', /(?:我(?:已)?(?:出海|跑船|护航)|(?:出海|护航)后(?:交货|结算|领工钱))/g],
+          ['镖师', /(?:我(?:已)?(?:接下|接过|押送|护送|走镖|押镖|护镖)|(?:押镖|护镖)后(?:交镖|交割|领镖银))/g],
+          ['行商', /(?:我(?:已)?(?:买入|卖出|购入|售出|倒卖|贩运|运货)|(?:货物|货品)交割)/g],
+          ['文士', /(?:我(?:已)?(?:代书|抄书|讲学|写成|完成策论)|(?:文章|策论)交稿)/g],
+          ['乐伶', /(?:我(?:已)?(?:登台献艺|登台弹琴|说书|献艺|卖艺)|(?:演出|献艺)后(?:收|结)(?:取)?赏钱)/g],
+          ['猎户', /(?:我(?:已)?(?:猎得|打到|捕获|采得).{0,8}(?:猎物|药材|山货)|(?:猎物|山货)已(?:售出|交货))/g],
+          ['缉盗', /(?:我(?:已)?(?:擒获|抓获|缉拿|押送)通缉犯|(?:通缉犯|人犯)已(?:交官|验明|领赏))/g],
+        ].find(([, re]) => hasPositiveMatch(actionText, re));
 
     if (livMatch) {
       const [kind] = livMatch;
@@ -402,7 +402,7 @@
       lines.push(`【营生行情锚定】当前「${kind}」口碑为【${rank}】，单次合规收益上限区间：${formatSilver(lo)} 至 ${formatSilver(hi)}（严禁超出物价凭空暴富）。`);
       if (kind === '镖师' || kind === '行商' || kind === '海客') {
         const omen = pickRoadOmen(rng);
-        lines.push(`【暗骰路途风波签】${omen.tag}：${omen.desc}`);
+        lines.push(`【路途风波参考】${omen.tag}：${omen.desc}（仅为可选候选，不代表途中事件已发生；AI 不得据此强制启程、遭劫或开战。）`);
       }
       if (kind === '行商') {
         const q = getMarketQuotes(statData);
@@ -432,75 +432,142 @@
       if (typeof off === 'function') disposers.push(() => { try { off(evName, fn); } catch (_) {} });
     };
 
-    const readLatest = async () => {
+    const chatOpt = { type: 'chat' };
+    const readSlot = async (floorId) => {
       const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
-      if (mvu && typeof mvu.getMvuData === 'function') {
+      const messageOpt = { type: 'message', message_id: floorId };
+      const sources = Number.isInteger(floorId) && floorId >= 0 ? [
+        [mvu?.getMvuData?.bind(mvu), mvu?.replaceMvuData?.bind(mvu), messageOpt],
+        [gv, rv, messageOpt],
+      ] : [];
+      sources.push([gv, rv, chatOpt]);
+      for (const [get, replace, opt] of sources) {
+        if (typeof get !== 'function') continue;
         try {
-          const opt = { type: 'message', message_id: 'latest' };
-          const d = await mvu.getMvuData(opt);
-          if (d && d.stat_data) return { vars: d, save: () => (typeof mvu.replaceMvuData === 'function' ? mvu.replaceMvuData(d, opt) : Promise.resolve()) };
-        } catch (_) {}
-      }
-      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
-        try {
-          const v = await gv(opt);
-          if (v && v.stat_data) return { vars: v, save: () => (typeof rv === 'function' ? rv(v, opt) : Promise.resolve()) };
+          const read = () => get(opt);
+          const vars = await read();
+          if (vars?.stat_data) return { vars, read, save: typeof replace === 'function' ? next => replace(next, opt) : null };
         } catch (_) {}
       }
       return null;
     };
+    const latestRow = async () => {
+      const rows = typeof getMsgs === 'function' ? await getMsgs(-1) : [];
+      return Array.isArray(rows) ? rows[rows.length - 1] : null;
+    };
+    const rowText = row => String(row?.message || row?.mes || '').trim();
+    const rowKey = row => JSON.stringify([row?.message_id, row?.send_date ?? null, rowText(row)]);
+    const floorKey = row => JSON.stringify([rowKey(row), row?.swipe_id ?? 0]);
+    const findReceipt = (vars, key) => (Array.isArray(vars?.djqln_casino_receipts)
+      ? vars.djqln_casino_receipts.find(r => r?.key === key) : null)
+      || (vars?.djqln_casino_receipt?.key === key ? vars.djqln_casino_receipt : null);
 
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
     const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
-    subEvent(evBeforeGen, async () => {
+    let generationQueue = Promise.resolve();
+    let chatEpoch = 0;
+    let sentHud = null;
+    subEvent(resolveTavernEvent('CHAT_CHANGED', 'chat_changed'), () => { chatEpoch++; sentHud = null; });
+    const prepareGeneration = async (epoch, capturedRow) => {
       try {
+        const msg = await capturedRow;
+        const floor = floorKey(msg);
+        const stillCurrent = async () => epoch === chatEpoch && floorKey(await latestRow()) === floor && epoch === chatEpoch;
+        if (!await stillCurrent() || typeof inject !== 'function') return;
         if (typeof uninject === 'function') await uninject(['djqln_economy_fact', 'djqln_hud_action_receipt']);
-        const slot = await readLatest();
-        if (!slot || !slot.vars || !slot.vars.stat_data) return;
-        const vars = slot.vars;
-        let userText = '';
-        if (typeof getMsgs === 'function') {
-          const rows = await getMsgs(-1);
-          if (Array.isArray(rows) && rows.length) userText = String(rows[rows.length - 1]?.message || '');
-        }
-        const beforeSilver = Number((vars.stat_data.主角 && vars.stat_data.主角.银两) || 0);
-        const fact = buildPreTurnEconomyFact(vars.stat_data, userText);
-        if (Number((vars.stat_data.主角 && vars.stat_data.主角.银两) || 0) !== beforeSilver) {
-          await slot.save();
+        sentHud = null;
+        const slot = await readSlot(msg?.message_id);
+        const userText = msg && !msg.is_system && msg.is_user !== false && (!msg.role || msg.role === 'user') ? rowText(msg) : '';
+        const bet = parseNaturalBet(userText);
+        const key = bet && Number.isInteger(msg?.message_id) && msg.message_id >= 0 ? rowKey(msg) : null;
+        let fact = '';
+        if (slot && !bet) {
+          fact = buildPreTurnEconomyFact(slot.vars.stat_data, userText);
+        } else if (slot && key) {
+          const existing = findReceipt(slot.vars, key);
+          if (existing) {
+            fact = existing.fact;
+          } else if (slot.save && await stillCurrent()) {
+            try {
+              const next = JSON.parse(JSON.stringify(slot.vars));
+              const settled = buildPreTurnEconomyFact(next.stat_data, userText);
+              if (settled) {
+                const ledger = Array.isArray(next.djqln_casino_receipts) ? next.djqln_casino_receipts : [];
+                const legacy = next.djqln_casino_receipt;
+                if (legacy?.key && !ledger.some(r => r?.key === legacy.key)) ledger.push(legacy);
+                next.djqln_casino_receipts = [...ledger, { key, fact: settled }];
+                delete next.djqln_casino_receipt;
+                const result = await slot.save(next);
+                if (result !== false && epoch === chatEpoch) {
+                  const stored = await slot.read();
+                  if (findReceipt(stored, key)?.fact === settled && stored.stat_data?.主角?.银两 === next.stat_data.主角?.银两) fact = settled;
+                }
+              }
+            } catch (_) {}
+          }
         }
         const toInject = [];
+        let hudBatch = [];
         if (fact) {
           toInject.push({ id: 'djqln_economy_fact', position: 'in_chat', depth: 1, role: 'system', content: fact });
         }
         // 读取玩家在流年匣中完成的实算操作（采买/变卖/瓦市赌坊/开宗立派等），无感喂给本轮正文自然演绎
         try {
           const chatV = await gv({ type: 'chat' });
-          const pending = chatV && Array.isArray(chatV.djqln_hud_pending_actions) ? chatV.djqln_hud_pending_actions.filter(Boolean) : [];
-          if (pending.length) {
+          const pending = Array.isArray(chatV?.djqln_hud_pending_actions) ? chatV.djqln_hud_pending_actions : [];
+          hudBatch = pending.filter(x => typeof x === 'string' ? x : x?.id && x?.summary).slice(0, 5);
+          if (hudBatch.length && Number.isInteger(msg?.message_id)) {
             const receipt = [
               '<engine_hud_action_receipt>',
               '【流年匣实算回执】玩家在上一间隙已于流年匣亲手完成以下操作（对应银两与物件/宗门均已实账更新，严禁在 JSONPatch 中重复扣款），请在本轮正文中自然带过并承接旁人反应：',
-              ...pending.map((x) => `- ${x}`),
+              ...hudBatch.map(x => `- ${typeof x === 'string' ? x : x.summary}`),
               '</engine_hud_action_receipt>',
             ].join('\n');
             toInject.push({ id: 'djqln_hud_action_receipt', position: 'in_chat', depth: 1, role: 'system', content: receipt });
           }
         } catch (_) {}
-        if (toInject.length && typeof inject === 'function') {
-          await inject(toInject);
+        if (toInject.length && await stillCurrent()) {
+          const result = await inject(toInject);
+          if (result !== false && epoch === chatEpoch && toInject.some(x => x.id === 'djqln_hud_action_receipt')) {
+            sentHud = { epoch, floorId: msg.message_id, userTurn: Boolean(userText), batch: hudBatch };
+          }
         }
       } catch (e) {}
+    };
+    subEvent(evBeforeGen, (type, options, dryRun) => {
+      if (dryRun === true || options?.dryRun === true) return;
+      const epoch = chatEpoch;
+      const capturedRow = latestRow().then(row => row && { ...row }, () => null);
+      generationQueue = generationQueue.then(() => prepareGeneration(epoch, capturedRow));
+      return generationQueue;
     });
 
-    subEvent(evMsgRecv, async () => {
-      try {
-        if (typeof rv !== 'function') return;
-        const chatV = await gv({ type: 'chat' });
-        if (chatV && Array.isArray(chatV.djqln_hud_pending_actions) && chatV.djqln_hud_pending_actions.length) {
-          chatV.djqln_hud_pending_actions = [];
-          await rv(chatV, { type: 'chat' });
-        }
-      } catch (_) {}
+    subEvent(evMsgRecv, (messageId) => {
+      const epoch = chatEpoch;
+      const reply = latestRow().then(row => row && { ...row }, () => null);
+      generationQueue = generationQueue.then(async () => {
+        try {
+          const row = await reply;
+          const sent = sentHud;
+          if (!sent || sent.epoch !== epoch || epoch !== chatEpoch || typeof rv !== 'function') return;
+          if (!row || row.is_system || row.is_user === true || (row.role && row.role !== 'assistant')) return;
+          if (Number.isInteger(messageId) && messageId !== row.message_id) return;
+          if (row.message_id !== sent.floorId + 1 && (sent.userTurn || row.message_id !== sent.floorId)) return;
+          const chatV = await gv(chatOpt);
+          if (epoch !== chatEpoch || !Array.isArray(chatV?.djqln_hud_pending_actions)) return;
+          const remaining = [...chatV.djqln_hud_pending_actions];
+          for (const item of sent.batch) {
+            const index = remaining.findIndex(x => typeof item === 'string' ? x === item : x?.id === item.id);
+            if (index >= 0) remaining.splice(index, 1);
+          }
+          if (remaining.length !== chatV.djqln_hud_pending_actions.length) {
+            const result = await rv({ ...chatV, djqln_hud_pending_actions: remaining }, chatOpt);
+            if (result === false) return;
+          }
+          if (sentHud === sent) sentHud = null;
+        } catch (_) {}
+      });
+      return generationQueue;
     });
 
     const cleanup = () => {
