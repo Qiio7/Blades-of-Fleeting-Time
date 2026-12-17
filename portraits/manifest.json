@@ -535,6 +535,24 @@
       "focusY": 20,
       "caption": "汴京 · 慈云别庵戒律大师姐"
     },
+    "照影": {
+      "files": [
+        "zhaoy_01.webp",
+        "zhaoy_02.webp",
+        "zhaoy_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "杭州 · 西湖金雀画舫隔雨轩清音女客"
+    },
+    "王小桃": {
+      "files": [
+        "wangxt_01.webp",
+        "wangxt_02.webp",
+        "wangxt_03.webp"
+      ],
+      "focusY": 20,
+      "caption": "杭州 · 清河坊流动奇门小卦师"
+    },
     "白云裳": {
       "files": [
         "baiys_01.webp",
@@ -994,6 +1012,17 @@
       ],
       "focusY": 20,
       "caption": "九华 · 池州陆氏端方女剑修"
+    },
+    "陆离": {
+      "files": [
+        "lul_01.webp",
+        "lul_02.webp",
+        "lul_03.webp",
+        "lul_04.webp",
+        "lul_05.webp"
+      ],
+      "focusY": 20,
+      "caption": "九华 · 栖凤集游方女医"
     },
     "陆缨": {
       "files": [
