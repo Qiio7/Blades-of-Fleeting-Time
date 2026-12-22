@@ -42,9 +42,9 @@ const xjRule = card.data.character_book.entries.find(e => e.comment === '规则_
 assert.ok(xjRule, 'Missing 规则_玄经运劲推演与自创');
 assert.strictEqual(xjRule.constant, false, '规则_玄经运劲推演与自创 must be on-demand, not constant');
 assert.ok(Array.isArray(xjRule.keys) && xjRule.keys.includes('自创玄经') && !xjRule.keys.includes('玄经'), '规则_玄经运劲推演与自创 must use precision keywords without bare 玄经');
-assert.ok(card.data.character_book.entries.some(e => e.comment === '大景风云榜_潜龙榜'), 'Missing 大景风云榜_潜龙榜');
-assert.ok(card.data.character_book.entries.some(e => e.comment === '大景风云榜_名宿榜'), 'Missing 大景风云榜_名宿榜');
-assert.ok(card.data.character_book.entries.some(e => e.comment === '大景风云榜_玄门谱'), 'Missing 大景风云榜_玄门谱');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '流年鉴_虬榜'), 'Missing 流年鉴_虬榜');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '流年鉴_鸷榜'), 'Missing 流年鉴_鸷榜');
+assert.ok(card.data.character_book.entries.some(e => e.comment === '流年鉴_龑榜'), 'Missing 流年鉴_龑榜');
 assert.ok(card.data.character_book.entries.some(e => e.comment === '世界观_大景百年编年史'), 'Missing 世界观_大景百年编年史');
 assert.ok(card.data.character_book.entries.some(e => e.comment === '秘境_襄州潜龙古洞'), 'Missing 秘境_襄州潜龙古洞');
 assert.ok(card.data.character_book.entries.some(e => e.comment === '叶调度_人物与性情'), 'Missing 叶调度_人物与性情');

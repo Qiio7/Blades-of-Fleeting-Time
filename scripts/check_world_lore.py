@@ -162,7 +162,7 @@ def main() -> int:
         ("规则_随机人物与小势力生成.txt", "<规则_随机人物与小势力生成>"),
         ("规则_门派内部与师承.txt", "<规则_门派内部与师承>"),
         ("规则_谈婚论嫁与深层情谊.txt", "<规则_谈婚论嫁与深层情谊>"),
-        ("规则_江湖声望与风云榜.txt", "<规则_江湖声望与风云榜>"),
+        ("规则_江湖声望与流年鉴.txt", "<规则_江湖声望与流年鉴>"),
         ("规则_奇遇险地与天材地宝.txt", "<规则_奇遇险地与天材地宝>"),
         ("规则_NPC动态成长与传闻.txt", "<规则_NPC动态成长与传闻>"),
         ("规则_招式领悟与悟机.txt", "<规则_招式领悟与悟机>"),
@@ -539,7 +539,7 @@ def main() -> int:
     # 8. Atomic Schedules (21), Festivals (14), and Livelihoods (8)
     expected_schedules = [
         "日程_大景武举乡试.txt", "日程_汴京武成监秋闱会试.txt", "日程_大景文科春闱.txt",
-        "日程_大景风云榜放榜.txt", "日程_真武玉真开山招生.txt", "日程_移花仙宫花朝选徒.txt",
+        "日程_流年鉴放榜.txt", "日程_真武玉真开山招生.txt", "日程_移花仙宫花朝选徒.txt",
         "日程_丐帮端午聚贤收徒.txt", "日程_白帝阁重阳试剑招生.txt", "日程_唐门霜降外堂招匠.txt",
         "日程_书院春秋入院考.txt", "日程_门派年终大比.txt", "日程_金雀画舫孤坞大拍.txt",
         "日程_云滇端午百毒药市.txt", "日程_秦川暮霜雪市.txt",
@@ -597,11 +597,11 @@ def main() -> int:
             if term in text:
                 errors.append(f"Livelihoods/{fname} contains banned term: {term}")
 
-    # 8b. Rankings/*.txt (大景风云榜三榜) + bio age/realm cross-check
+    # 8b. Rankings/*.txt (流年鉴三榜) + bio age/realm cross-check
     expected_rankings = [
-        "大景风云榜_潜龙榜.txt",
-        "大景风云榜_名宿榜.txt",
-        "大景风云榜_玄门谱.txt",
+        "流年鉴_虬榜.txt",
+        "流年鉴_鸷榜.txt",
+        "流年鉴_龑榜.txt",
     ]
     bio_index: dict[str, tuple[str, str]] = {}
     for prov, names in expected_bios.items():
@@ -636,10 +636,10 @@ def main() -> int:
             if term in text:
                 errors.append(f"Rankings/{fname} contains banned term: {term}")
         for ln in text.splitlines():
-            m_row = re.match(r"^\s*-\s*(?:第[^:：]+[:：]\s*)?([^｜\s]+)｜(\d+)岁｜([^｜\s]+)｜", ln)
+            m_row = re.match(r"^\s*-\s*(?:第[^:：]+[:：]\s*)?([^｜]+?)\s*｜\s*(\d+)岁\s*｜\s*([^｜]+?)\s*｜", ln)
             if not m_row:
                 continue
-            r_name, r_age, r_realm = m_row.group(1), m_row.group(2), m_row.group(3)
+            r_name, r_age, r_realm = m_row.group(1).strip(), m_row.group(2).strip(), m_row.group(3).strip()
             bio_key = ranking_alias_to_bio.get(r_name, r_name)
             if bio_key not in bio_index:
                 errors.append(f"Rankings/{fname} lists unknown character: {r_name}")
@@ -714,7 +714,7 @@ def main() -> int:
     print(f"[PASS] 势力人名: {len(expected_rosters)} rosters verified.")
     print(f"[PASS] 势力详情: {faction_count} standard factions across {len(expected_factions)} provinces verified.")
     print(f"[PASS] 人物详情 & 人物性情: {bio_count} bios + {pers_count} 人物性情 files verified.")
-    print(f"[PASS] 大景风云榜: {rank_count} boards ({rank_rows_checked} roster rows cross-checked against bios).")
+    print(f"[PASS] 流年鉴三榜: {rank_count} boards ({rank_rows_checked} roster rows cross-checked against bios).")
     print(f"[PASS] 独立秘境: {realm_count} standalone secret realms verified.")
     print(f"[PASS] 奇珍玄经神兵运劲: {item_count} atomic item entries verified.")
     print(f"[PASS] 剧情线: {story_count} storyline entries verified (all single-active locked & settled).")

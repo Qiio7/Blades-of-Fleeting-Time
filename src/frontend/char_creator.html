@@ -1612,7 +1612,7 @@
     { id: 'sched_shuyuan_spring', m: 2, d: 1, dur: 5, span: '二月初', prov: '杭州·江南', name: '衍圣与四照书院春季入院考' },
     { id: 'sched_yihua', m: 2, d: 12, dur: 2, span: '二月十二花朝', prov: '东越', name: '移花仙宫花朝选徒' },
     { id: 'sched_wenke', m: 2, d: 15, dur: 5, everyYears: 3, baseYear: 2, span: '二月中旬（三年一届）', prov: '汴京', name: '大景文科春闱会试' },
-    { id: 'sched_fengyun_spring', m: 3, d: 1, dur: 2, span: '三月初一', prov: '十二州', name: '大景风云榜春季放榜' },
+    { id: 'sched_fengyun_spring', m: 3, d: 1, dur: 2, span: '三月初一', prov: '十二州', name: '《流年鉴》春季放榜' },
     { id: 'sched_zhenwu', m: 3, d: 3, dur: 3, span: '三月初三上巳', prov: '襄州', name: '真武与玉真观开山招生' },
     { id: 'sched_jinque_q2', m: 4, d: 1, dur: 2, span: '四月初一子夜', prov: '杭州', name: '金雀画舫孤坞大拍（夏）' },
     { id: 'sched_yundian_yaoshi', m: 5, d: 1, dur: 10, span: '五月初一至初十', prov: '云滇', name: '云滇端午百毒药市' },
@@ -1621,7 +1621,7 @@
     { id: 'sched_wuju_xiangshi', m: 7, d: 25, dur: 15, span: '七月下旬投帖·八月开考', prov: '十二州', name: '大景州武举乡试' },
     { id: 'sched_shuyuan_autumn', m: 8, d: 1, dur: 5, span: '八月初', prov: '杭州·江南', name: '衍圣与四照书院秋季入院考' },
     { id: 'sched_wuju_huishi', m: 8, d: 28, dur: 18, everyYears: 3, baseYear: 2, span: '八月底至九月中旬（三年一届）', prov: '汴京', name: '汴京武成监秋闱会试' },
-    { id: 'sched_fengyun_autumn', m: 9, d: 1, dur: 2, span: '九月初一', prov: '十二州', name: '大景风云榜秋季放榜' },
+    { id: 'sched_fengyun_autumn', m: 9, d: 1, dur: 2, span: '九月初一', prov: '十二州', name: '《流年鉴》秋季放榜' },
     { id: 'sched_baidi', m: 9, d: 9, dur: 2, span: '九月初九重阳', prov: '秦川', name: '白帝阁重阳试剑招生' },
     { id: 'sched_jinque_q4', m: 10, d: 1, dur: 2, span: '十月初一子夜', prov: '杭州', name: '金雀画舫孤坞大拍（冬）' },
     { id: 'sched_tangmen', m: 10, d: 20, dur: 8, span: '十月霜降前后', prov: '巴蜀', name: '蜀中唐门霜降外堂招匠' },
@@ -1872,14 +1872,14 @@
     st.fameMode = mode;
     if (hint) {
       hint.textContent = mode === 'hidden'
-        ? '隐姓藏拙，未入当期风云公榜，旁人视作寻常江湖客'
-        : '依年龄与境界并入当期《潜龙榜》或《名宿榜》，首幕同步称号';
+        ? '隐姓藏拙，未入当期《流年鉴》公榜，旁人视作寻常江湖客'
+        : '依年龄与境界并入当期《虬榜》（廿五及以下）、《鸷榜》（廿六以上七八生）或《龑榜》（玄门），首幕同步称号';
     }
     if (!bar) return;
     bar.innerHTML = '';
     [
-      { key: 'public', label: '已显锋名世', title: '开局已显锋名世，并入当期风云公榜对应梯次' },
-      { key: 'hidden', label: '藏拙匿迹', title: '平日隐姓藏拙，未入风云公榜，旁人仅视作寻常江湖客' }
+      { key: 'public', label: '已显锋名世', title: '开局已显锋名世，并入当期《流年鉴》对应梯次' },
+      { key: 'hidden', label: '藏拙匿迹', title: '平日隐姓藏拙，未入《流年鉴》公榜，旁人仅视作寻常江湖客' }
     ].forEach(opt => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -2642,8 +2642,8 @@
       : (p.weapon === '无' || p.weapon === '赤手空拳' ? '无（空手未佩兵刃）' : p.weapon);
     const fameLine = p.realm >= 5
       ? (p.fameMode === 'hidden'
-        ? '江湖扬名口径：藏拙匿迹（主角平日隐姓藏拙，未入当期风云公榜，旁人仅视作寻常江湖客）'
-        : '江湖扬名口径：已显锋名世（主角开局已显锋名世，请按其年龄与境界自然并入当期《潜龙榜》（4～7生且≤30岁）或《名宿榜》（7～8生）对应梯次，同门与茶楼识得其名号，并于首幕同步江湖称号）')
+        ? '江湖扬名口径：藏拙匿迹（主角平日隐姓藏拙，未入当期《流年鉴》公榜，旁人仅视作寻常江湖客）'
+        : '江湖扬名口径：已显锋名世（主角开局已显锋名世，请按其年龄与境界自然并入当期《流年鉴》之《虬榜》（廿五岁及以下）、《鸷榜》（廿六岁以上七～八生）或《龑榜》（踏玄门）对应梯次，同门与茶楼识得其名号，并于首幕同步江湖称号）')
       : '';
     const lines = [
       `【入世卷·落印启程】`,
@@ -2891,14 +2891,29 @@
           }
         } catch (_) {}
       }
-      // 2. 同步 message:latest 与 chat 作用域兜底
+      // 2. 同步 message:latest 与 chat 作用域兜底（无论 chat 是否已有 stat_data，均落盘先天命格锁与备份）
       if (typeof gv === 'function' && typeof rv === 'function') {
+        const pickedTraitsClean = (p.traits || [])
+          .map(x => String(x || '').trim())
+          .filter(x => x && x !== '$__META_EXTENSIBLE__$')
+          .slice(0, 12);
         for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
           try {
-            const vars = await gv(opt);
-            if (vars && vars.stat_data) {
+            const rawVars = await gv(opt);
+            const vars = (rawVars && typeof rawVars === 'object') ? rawVars : (opt.type === 'chat' ? {} : null);
+            if (!vars) continue;
+            let touched = false;
+            if (vars.stat_data) {
               applyToStatData(vars.stat_data);
-              if (opt.type === 'chat') vars.djqln_traits_locked = true;
+              touched = true;
+            }
+            if (opt.type === 'chat') {
+              vars.djqln_traits_locked = true;
+              vars.djqln_traits_skipped = pickedTraitsClean.length === 0;
+              vars.djqln_backfilled_traits = pickedTraitsClean.slice();
+              touched = true;
+            }
+            if (touched) {
               await rv(vars, opt);
               anyOk = true;
             }
@@ -3383,7 +3398,7 @@
         `世界观：大景朝${p.startDateLabel}，纯古风武侠江湖。`,
         `开场人称：${p.povLabel}`,
         `主角基础：性别=${p.gender}，年龄=${p.age}岁，生辰=${p.birthMonth}月，州府=${p.prov}（起手地：${p.loc}），归属势力=${p.faction}（${(fac && fac.desc) || ''}），修为=${p.realmName}（境${p.realm}），已习武学=${artStr}，营生=${p.livelihood}`,
-        p.realm >= 5 ? `江湖扬名口径：${p.fameMode === 'hidden' ? '藏拙匿迹（未入风云公榜，旁人仅视作寻常江湖客）' : '已显锋名世（按年龄境界入《潜龙榜》或《名宿榜》）'}` : '',
+        p.realm >= 5 ? `江湖扬名口径：${p.fameMode === 'hidden' ? '藏拙匿迹（未入《流年鉴》公榜，旁人仅视作寻常江湖客）' : '已显锋名世（按年龄境界入《虬榜》《鸷榜》或《龑榜》）'}` : '',
         p.yunjin ? `运劲法门=${p.yunjin}（${p.yunjinProf || '灵'}）` : '',
         p.zhenyi ? `已填武道真意=${p.zhenyi}` : '',
         p.name ? `已填姓名：${p.name}` : '',

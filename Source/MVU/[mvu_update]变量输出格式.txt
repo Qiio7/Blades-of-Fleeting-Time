@@ -17,7 +17,7 @@
       2. <combat_panel>: 确有实际交手、擂台比试、切磋过招或群战合围时输出（字段真源见《规则_战力与交锋》）；口角对峙不触发。
       3. <breakthrough_panel>: 主角成功跨越大境、或七生及以上推进小阶时输出（字段真源见《规则_境界与破境》）。
       4. <proficiency_panel>: /主角/待报突破 非空（存在 <engine_pending_proficiency>）且本轮已演出顿悟破招时输出（字段真源见《规则_招式领悟与悟机》）。
-      5. <jianghu_gazette>: 本轮阅读《大景邸报》/《江湖录》或触发天下大势播报时输出（字段真源见《规则_江湖声望与风云榜》）。
+      5. <jianghu_gazette>: 本轮阅读《大景邸报》/《江湖录》或触发天下大势播报时输出（字段真源见《规则_江湖声望与流年鉴》）。
       6. <rumor_slip>: <engine_rumor_fact> 仅为背景候选；仅在玩家主动追查该线索且正文已成立实际听闻时输出（字段真源见《规则_NPC动态成长与传闻》），不据此更新人物或剧情变量。
       7. 按需五笺（仅对应规则激活且戏肉到位时输出，字段真源见各《前端规范_*》）：<festival_scene>、<notice_board>、<sect_affair_panel>、<livelihood_card>、<bond_scroll>。
 

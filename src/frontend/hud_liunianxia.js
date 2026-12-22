@@ -56,7 +56,7 @@
     { m: 2, d: 15, span: '二月中旬', kind: '节庆', prov: '十二州', name: '花朝赏红', desc: '百花初绽枝头系红绸，东越万花溪与姑苏园林游赏最盛。' },
     { m: 2, d: 19, span: '二月十七至廿一', kind: '节庆', prov: '东越·杭州', name: '祭海神节', desc: '宁海大埠海神庙祈福请镇浪平安符，千帆祭浪、海市开箱与踏浪比试。' },
     { m: 2, d: 19, span: '二月十九', kind: '日程', prov: '东越', name: '祭海大典', desc: '闽海潮生帮与宁海市舶司共主开海大祭、踏浪抢红旗与远洋红货开标。' },
-    { m: 3, d: 1, span: '三月初一', kind: '日程', prov: '十二州', name: '大景风云榜春季放榜', desc: '司玄阁外司与两大书院合议重排潜龙、名宿、玄门三榜，传遍茶楼。' },
+    { m: 3, d: 1, span: '三月初一', kind: '日程', prov: '十二州', name: '《流年鉴》春季放榜', desc: '司玄阁外司与两大书院合议重排虬、鸷、龑三榜，传遍茶楼。' },
     { m: 3, d: 3, span: '三月初三上巳', kind: '日程', prov: '襄州', name: '真武与玉真观开山招生', desc: '登三千六百级紫霄阶、验骨辨脉、持木剑迎风立道心。' },
     { m: 3, d: 5, span: '三月初一至初七', kind: '节庆', prov: '十二州', name: '清明大节', desc: '寒食青团、细雨踏青扫墓、放纸鸢与品头茬明前春茶。' },
     { m: 3, d: 18, span: '三月十八至廿二', kind: '日程', prov: '江南·杭州', name: '春水诗剑会', desc: '四照与衍圣书院轮办，画舫青衿文席斗诗、水上浮台寒水试剑。' },
@@ -70,13 +70,13 @@
     { m: 6, d: 6, span: '六月初六至初九', kind: '日程', prov: '巴蜀·江南', name: '百工机巧会', desc: '唐门外堂与名匠坊联办，设铸兵试锋、机括暗器与辨药解毒三大斗巧场。' },
     { m: 7, d: 1, span: '七月初一子夜', kind: '日程', prov: '杭州', name: '金雀画舫孤坞大拍（秋）', desc: '盛夏暗拍会，各地豪商与江湖暗客云集西湖。' },
     { m: 7, d: 7, span: '七月初五至初九', kind: '节庆', prov: '十二州', name: '七夕乞巧', desc: '乞巧市集、湖畔曲会与屋脊观星，最宜知己吐露真心或定情。' },
-    { m: 7, d: 7, span: '七月初七至十二', kind: '日程', prov: '荆州', name: '少年潜龙会', desc: '聚贤围八角青石大擂，三十岁以下三至七生俊杰论武，直通秋季潜龙榜。' },
+    { m: 7, d: 7, span: '七月初七至十二', kind: '日程', prov: '荆州', name: '少年潜龙会', desc: '聚贤围八角青石大擂，廿五岁及以下青年俊杰论武，直通秋季《虬榜》。' },
     { m: 7, d: 15, span: '七月十三至十七', kind: '节庆', prov: '十二州', name: '中元大祭', desc: '百里河灯水陆道场，城郊偶开夜雾暗市淘宝，旧仇秘闻皆易现踪。' },
     { m: 7, d: 25, span: '七月下旬截止投帖', kind: '日程', prov: '十二州', name: '大景州武举乡试（八月开考）', desc: '年满十六、身家清白且二生以上武生与江湖散人皆可赴州武庠应试。' },
     { m: 8, d: 1, span: '八月初', kind: '日程', prov: '杭州·江南', name: '衍圣与四照书院秋季入院考', desc: '秋日开榜纳士，亦为武举与科举前清流聚议之期。' },
     { m: 8, d: 15, span: '八月十二至十八', kind: '节庆', prov: '十二州', name: '中秋佳节', desc: '钱塘看大潮、丹桂秋蟹桂花酿，最宜与故人知己瓦脊月下夜谈。' },
     { m: 8, d: 28, span: '八月底至九月中旬', kind: '日程', prov: '汴京', name: '汴京武成监秋闱会试', desc: '武举人与宗室边军青年同台角逐，沈掌院与岳总教习联袂主考。' },
-    { m: 9, d: 1, span: '九月初一', kind: '日程', prov: '十二州', name: '大景风云榜秋季放榜', desc: '秋日重排天下三榜，名动一州者可入潜龙榜或名宿榜。' },
+    { m: 9, d: 1, span: '九月初一', kind: '日程', prov: '十二州', name: '《流年鉴》秋季放榜', desc: '秋日重排《流年鉴》三榜，名动一州者可入《虬榜》《鸷榜》或《龑榜》。' },
     { m: 9, d: 9, span: '九月初七至十二', kind: '节庆', prov: '十二州', name: '重阳登高', desc: '登高佩茱萸、饮菊花酒，武林素爱重阳约战论剑敬老求指点。' },
     { m: 9, d: 9, span: '九月初九重阳', kind: '日程', prov: '秦川', name: '白帝阁重阳试剑招生', desc: '凌霄峰雪剑坪执木剑撑过执事三十招不折剑意，方许入白帝阁外门。' },
     { m: 9, d: 15, span: '九月十五至十九', kind: '日程', prov: '燕云·徐海', name: '边军秋猎', desc: '玄甲军与镇西军联合秋猎大阅，特许猎户镖师入义勇猎队搏良驹重赏。' },
@@ -294,29 +294,110 @@
     } catch (_) {}
   }
 
-  async function readChatTraitsLocked() {
+  function cleanTraitArr(arr) {
+    return Array.isArray(arr)
+      ? arr.map(x => String(x || '').trim()).filter(x => x && x !== '$__META_EXTENSIBLE__$').slice(0, 12)
+      : [];
+  }
+
+  async function readChatTraitState() {
     try {
       const { gv } = resolveVarApis();
       if (typeof gv === 'function') {
         const cv = await gv({ type: 'chat' });
-        if (cv && (cv.djqln_traits_locked === true || cv.djqln_traits_locked === false)) {
-          return cv.djqln_traits_locked;
+        if (cv && typeof cv === 'object') {
+          return {
+            locked: Boolean(cv.djqln_traits_locked),
+            skipped: Boolean(cv.djqln_traits_skipped),
+            traits: cleanTraitArr(cv.djqln_backfilled_traits),
+          };
         }
-        return false;
+        return { locked: false, skipped: false, traits: [] };
       }
     } catch (_) {}
-    return Boolean(hostWin.__DJQLN_PREVIEW_TRAITS_LOCKED__ || window.__DJQLN_PREVIEW_TRAITS_LOCKED__);
+    return {
+      locked: Boolean(hostWin.__DJQLN_PREVIEW_TRAITS_LOCKED__ || window.__DJQLN_PREVIEW_TRAITS_LOCKED__),
+      skipped: Boolean(hostWin.__DJQLN_PREVIEW_TRAITS_SKIPPED__ || window.__DJQLN_PREVIEW_TRAITS_SKIPPED__),
+      traits: cleanTraitArr(hostWin.__DJQLN_PREVIEW_BACKFILLED_TRAITS__ || window.__DJQLN_PREVIEW_BACKFILLED_TRAITS__),
+    };
   }
 
-  async function writeChatTraitsLocked(locked) {
-    try { hostWin.__DJQLN_PREVIEW_TRAITS_LOCKED__ = Boolean(locked); } catch (_) {}
-    try { window.__DJQLN_PREVIEW_TRAITS_LOCKED__ = Boolean(locked); } catch (_) {}
+  async function writeChatTraitState({ locked, skipped, traits }) {
+    const clean = cleanTraitArr(traits);
+    try {
+      hostWin.__DJQLN_PREVIEW_TRAITS_LOCKED__ = Boolean(locked);
+      hostWin.__DJQLN_PREVIEW_TRAITS_SKIPPED__ = Boolean(skipped);
+      hostWin.__DJQLN_PREVIEW_BACKFILLED_TRAITS__ = clean.slice();
+    } catch (_) {}
+    try {
+      window.__DJQLN_PREVIEW_TRAITS_LOCKED__ = Boolean(locked);
+      window.__DJQLN_PREVIEW_TRAITS_SKIPPED__ = Boolean(skipped);
+      window.__DJQLN_PREVIEW_BACKFILLED_TRAITS__ = clean.slice();
+    } catch (_) {}
     try {
       const { gv, rv } = resolveVarApis();
       if (typeof gv !== 'function' || typeof rv !== 'function') return;
       const cv = (await gv({ type: 'chat' })) || {};
       cv.djqln_traits_locked = Boolean(locked);
+      cv.djqln_traits_skipped = Boolean(skipped);
+      cv.djqln_backfilled_traits = clean;
+      if (cv.stat_data && cv.stat_data.主角 && clean.length) {
+        cv.stat_data.主角.先天特质 = clean.slice();
+      }
       await rv(cv, { type: 'chat' });
+    } catch (_) {}
+  }
+
+  function injectTraitsIntoArchiveText(content, names) {
+    const clean = cleanTraitArr(names);
+    if (!clean.length || !content) return content;
+    const traitLine = `先天命格: ${clean.join('、')}`;
+    const s = String(content);
+    if (/^先天(?:命格|特质)[:：].*$/m.test(s)) {
+      return s.replace(/^先天(?:命格|特质)[:：].*$/m, traitLine);
+    }
+    if (s.includes('</主角入世档案>')) {
+      return s.replace('</主角入世档案>', `${traitLine}\n</主角入世档案>`);
+    }
+    return `${s.replace(/\s+$/, '')}\n${traitLine}`;
+  }
+
+  async function appendTraitsToProtagonistArchive(names) {
+    const clean = cleanTraitArr(names);
+    if (!clean.length) return;
+    // 1) 同步更新聊天作用域兜底档案（若存在）
+    try {
+      const { gv, rv } = resolveVarApis();
+      if (typeof gv === 'function' && typeof rv === 'function') {
+        const cv = (await gv({ type: 'chat' })) || {};
+        if (cv.djqln_protagonist_archive && typeof cv.djqln_protagonist_archive.content === 'string') {
+          cv.djqln_protagonist_archive.content = injectTraitsIntoArchiveText(cv.djqln_protagonist_archive.content, clean);
+          await rv(cv, { type: 'chat' });
+        }
+      }
+    } catch (_) {}
+    // 2) 同步写入角色卡主世界书当前启用的《主角入世档案·XXX》条目（供正文与独立额外模型常驻核对）
+    try {
+      const th = hostWin.TavernHelper || window.TavernHelper || {};
+      const getWbNames = typeof getCharWorldbookNames === 'function' ? getCharWorldbookNames : (th.getCharWorldbookNames || hostWin.getCharWorldbookNames);
+      const updateWb = typeof updateWorldbookWith === 'function' ? updateWorldbookWith : (th.updateWorldbookWith || hostWin.updateWorldbookWith);
+      if (typeof getWbNames !== 'function' || typeof updateWb !== 'function') return;
+      const wbNames = await getWbNames('current');
+      const primary = wbNames && wbNames.primary;
+      if (!primary) return;
+      await updateWb(primary, (entries) => {
+        if (!Array.isArray(entries)) return entries;
+        const isArch = (e) => {
+          const nm = String((e && (e.name || e.comment)) || '').trim();
+          return nm === '主角入世档案' || nm.startsWith('主角入世档案·');
+        };
+        const target = entries.find(e => isArch(e) && e.enabled !== false && e.disable !== true)
+          || entries.find(isArch);
+        if (target && typeof target.content === 'string') {
+          target.content = injectTraitsIntoArchiveText(target.content, clean);
+        }
+        return entries;
+      });
     } catch (_) {}
   }
 
@@ -329,15 +410,38 @@
     return sd;
   }
 
+  let traitAutoHealBusy = false;
   async function readStatData() {
     const { mvu, gv } = resolveVarApis();
     const chatPause = await readChatPauseFlag();
-    const chatTraitLock = await readChatTraitsLocked();
+    const chatTraitState = await readChatTraitState();
     const syncTraitLock = (sd) => {
-      const arr = sd && sd.主角 && Array.isArray(sd.主角.先天特质)
-        ? sd.主角.先天特质.filter(x => x && x !== '$__META_EXTENSIBLE__$')
-        : [];
-      ui.traitsLocked = Boolean(chatTraitLock || arr.length > 0);
+      const arr = cleanTraitArr(sd && sd.主角 && sd.主角.先天特质);
+      if (!arr.length && chatTraitState.traits.length > 0 && sd && sd.主角) {
+        // 自愈回填：若重摇或额外模型意外清空楼层先天特质，立即从 chat 作用域持久备份恢复并异步回写
+        sd.主角.先天特质 = chatTraitState.traits.slice(0, 12);
+        if (!traitAutoHealBusy) {
+          traitAutoHealBusy = true;
+          mutateStat((s) => {
+            s.主角 = s.主角 || {};
+            if (!cleanTraitArr(s.主角.先天特质).length) {
+              s.主角.先天特质 = chatTraitState.traits.slice(0, 12);
+            }
+          }).catch(() => {}).finally(() => { traitAutoHealBusy = false; });
+        }
+        ui.traitsLocked = true;
+      } else if (arr.length > 0) {
+        ui.traitsLocked = true;
+        if (!chatTraitState.traits.length && !traitAutoHealBusy) {
+          traitAutoHealBusy = true;
+          writeChatTraitState({ locked: true, skipped: false, traits: arr }).catch(() => {}).finally(() => { traitAutoHealBusy = false; });
+        }
+      } else if (chatTraitState.skipped) {
+        ui.traitsLocked = true;
+      } else {
+        // 兼容老版曾锁死但特质已丢失的老档：楼层与备份均为空且未主动跳过时，自动解开一次补录入口
+        ui.traitsLocked = false;
+      }
       return applyPauseFlagToStat(sd, chatPause);
     };
     const floor = findLatestStatFloor();
@@ -7693,19 +7797,23 @@
       });
     });
     const finishBackfill = async (names) => {
+      const clean = cleanTraitArr(names);
       await mutateStat(s => {
         s.主角 = s.主角 || {};
-        s.主角.先天特质 = names.slice(0, 12);
+        s.主角.先天特质 = clean.slice(0, 12);
       });
-      await writeChatTraitsLocked(true);
+      await writeChatTraitState({ locked: true, skipped: clean.length === 0, traits: clean });
+      if (clean.length) {
+        await appendTraitsToProtagonistArchive(clean);
+      }
       ui.traitsLocked = true;
       ui.traitPickedIds = [];
       ui.traitLockedIds = [];
       ui.traitWarn = '';
       ui.traitCheat = false;
       ui.traitShowAll = false;
-      if (names.length) {
-        recordHudAction(`玩家在岁录完成了老档一次性补录先天命格：${names.join('、')}（已落账写入 /主角/先天特质，战斗/悟机/坊市数值由后台实算，此后无需再提示补录）。`);
+      if (clean.length) {
+        recordHudAction(`玩家在岁录完成了先天命格补录：${clean.join('、')}（已落账写入 /主角/先天特质 与《主角入世档案》，战斗/悟机/坊市数值由后台实算，严禁清空或改写）。`);
       }
       const b = $id('djhTraitBack');
       if (b) b.classList.remove('open');
@@ -8085,7 +8193,7 @@
         if (!ui.traitsLocked) {
           return `<div class="djh-row" style="margin:10px 0 14px;padding:10px 13px;border:1px solid var(--f-gold-l);border-radius:4px;background:var(--f-paper2);">
             <span class="djh-sched-main">
-              <strong>老存档补录 · 先天命格</strong>
+              <strong>补录 · 先天命格</strong>
               <span class="djh-sched-sub">本档尚未落定先天命格；可一次性掷签择选（7 点命格 + 瑕癖换点，最多 4 条），选定落印或跳过后此入口将永久消失。</span>
             </span>
             <button type="button" class="djh-btn on" id="djhOpenTraitBackfill" style="flex-shrink:0;">✦ 补录命格（仅此一次）</button>
@@ -12210,13 +12318,13 @@
       return `
         <div class="djh-fw-sec-head">
           <h3>榜谱岁时与秘境传闻</h3>
-          <span class="djh-fw-sec-note">风云三榜、八门营生、十四岁时节令与各地秘境传闻</span>
+          <span class="djh-fw-sec-note">流年鉴三榜、八门营生、十四岁时节令与各地秘境传闻</span>
         </div>
-        ${fwCloudHint('风云三榜、八门营生、十四节令与各地秘境传闻')}
+        ${fwCloudHint('流年鉴三榜、八门营生、十四节令与各地秘境传闻')}
       `;
     }
     const subs = [
-      ['rankings', `风云三榜 (${rankings.length})`],
+      ['rankings', `流年鉴三榜 (${rankings.length})`],
       ['livelihoods', `八门营生 (${livelihoods.length})`],
       ['festivals', `十四节令 (${festivals.length})`],
       ['secret_realms', `秘境传闻 (${realms.length})`]
@@ -12284,7 +12392,7 @@
     return `
       <div class="djh-fw-sec-head">
         <h3>榜谱岁时与秘境传闻</h3>
-        <span class="djh-fw-sec-note">风云三榜、八门营生、十四岁时节令与各地秘境传闻</span>
+        <span class="djh-fw-sec-note">流年鉴三榜、八门营生、十四岁时节令与各地秘境传闻</span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
         ${subs.map(([k, lbl]) => `<button type="button" class="djh-fw-chip ${fwState.almanacSub === k ? 'on' : ''}" data-fw-alm="${k}">${lbl}</button>`).join('')}

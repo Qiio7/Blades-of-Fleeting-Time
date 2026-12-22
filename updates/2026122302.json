@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122302,\"to\":2026122304,\"toVersion\":\"3.1.1\",\"sha256\":\"4e8bc85e6cc521d34bc935180f3ff55e493704deaf408f34a9e086bc552bd22a\",\"patchSize\":2062745,\"opCount\":35,\"notes\":\"v3.1.1 热修：修复世界书「变量列表_EJS压缩投影」中 src 未定义导致的 EJS 报错\",\"publishedAt\":\"2026-12-22T19:16:24.373Z\"}",
-  "signature": "eRUKUEl6MYg5OyZhxkcUMNsg92UOecKEqODS36dbNbMMWeiWKa7tvtEGJeUaimlAQD09uxVPZFvc6Lr+chil8w=="
+  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122302,\"to\":2026122305,\"toVersion\":\"3.1.1\",\"sha256\":\"e4eb625fb092b5c7d1cedde813d08805824aaae7a12d17dce479265fc9d22291\",\"patchSize\":4656087,\"opCount\":331,\"notes\":\"v3.1.1 热更：修复先天命格丢失（三路持久化+自愈防丢+凡胎素骨防误弹），三榜重制为《流年鉴》龑/鸷/虬三榜并全库校准人物修为与天下千玄门体量\",\"publishedAt\":\"2026-12-22T23:14:31.955Z\"}",
+  "signature": "CtMH0tL5lVPXRP+f0qNqgNy6twoX8RbYk7PKtpaYWPSk32vPcXPAYYkicIREuxZe776G5AKIMkNP5L0dsy9Pog=="
 }

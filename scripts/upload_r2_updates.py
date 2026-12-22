@@ -76,11 +76,19 @@ def list_existing_objects(session: requests.Session) -> dict[str, int]:
     return existing
 
 
+def is_immutable_patch(fp: Path) -> bool:
+    """Only `from-to.json` differential patch files are immutable; `latest.json` and `{build}.json` manifests change on every release."""
+    return "-" in fp.stem
+
+
 def upload_one(token: str, fp: Path, object_key: str) -> tuple[bool, str]:
     url = f"{API_BASE}/objects/{quote(object_key, safe='/')}"
     payload = fp.read_bytes()
-    is_latest = fp.name == "latest.json"
-    cache_control = "no-cache, no-store, must-revalidate, max-age=0" if is_latest else "public, max-age=31536000, immutable"
+    cache_control = (
+        "public, max-age=31536000, immutable"
+        if is_immutable_patch(fp)
+        else "no-cache, no-store, must-revalidate, max-age=0"
+    )
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json; charset=utf-8",
@@ -138,7 +146,7 @@ def main() -> int:
     skipped = 0
     for fp in ordered:
         key = f"{KEY_PREFIX}/{fp.name}"
-        if not args.force and fp.name != "latest.json" and existing.get(key) == fp.stat().st_size:
+        if not args.force and is_immutable_patch(fp) and existing.get(key) == fp.stat().st_size:
             skipped += 1
             continue
         queue.append((fp, key))

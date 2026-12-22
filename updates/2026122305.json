@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122305,\"to\":2026122305,\"toVersion\":\"3.1.1\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.1.1 热更：修复先天命格丢失（三路持久化+自愈防丢+凡胎素骨防误弹），三榜重制为《流年鉴》龑/鸷/虬三榜并全库校准人物修为与天下千玄门体量\",\"publishedAt\":\"2026-12-22T23:14:31.955Z\"}",
+  "signature": "Ug70ZsomgIExW8/c5L2SEJURmZEG4m3L/6t8b8iikJkBI9U/DuKQH16HUEMIzKR/tW9+vqu7I/sugFYcJOTNwg=="
+}

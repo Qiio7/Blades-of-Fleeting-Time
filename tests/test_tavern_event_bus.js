@@ -12,7 +12,7 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v1.1.0_Hotfix1.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.1.1.json');
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();
@@ -151,7 +151,7 @@ async function main() {
   await emit('generation_after_commands');
   const combatDice = injected.get('djqln_combat_dice') || '';
   assert.ok(combatDice.includes('<engine_combat_dice>'), 'True-RNG dice pool must be injected for an explicit combat action');
-  assert.ok(combatDice.includes('赵铁手（四生·稳固 气血72/90）'), 'Dice pool must serialize object HP');
+  assert.ok(combatDice.includes('赵铁手（四生·稳固 气血72/90｜有效战力'), 'Dice pool must serialize object HP and v3.1 combat power');
   assert.strictEqual(combatDice.includes('敌方：'), false, 'Dice pool must never assign a foe');
 
   chatMessages.push({ message_id: 5, message: '我拍出二两银子押大！' });
@@ -292,6 +292,7 @@ async function testSlowMvuRaceAndSwipeSafety(card) {
     MESSAGE_DELETED: 'message_deleted',
   });
 
+  let chatVars = {};
   const sandbox = {
     console, setTimeout, clearTimeout, tavern_events, Mvu,
     eventOn(ev, fn) {
@@ -302,8 +303,14 @@ async function testSlowMvuRaceAndSwipeSafety(card) {
       const arr = listeners.get(ev);
       if (arr) listeners.set(ev, arr.filter(x => x !== fn));
     },
-    async getVariables() { return JSON.parse(JSON.stringify(mvuLatest)); },
-    async replaceVariables(next) { mvuLatest = JSON.parse(JSON.stringify(next)); },
+    async getVariables(opt) {
+      if (opt && opt.type === 'chat') return JSON.parse(JSON.stringify(chatVars));
+      return JSON.parse(JSON.stringify(mvuLatest));
+    },
+    async replaceVariables(next, opt) {
+      if (opt && opt.type === 'chat') { chatVars = JSON.parse(JSON.stringify(next)); return; }
+      mvuLatest = JSON.parse(JSON.stringify(next));
+    },
     async getChatMessages(range) {
       if (range === -1) return chatMessages.length ? [chatMessages[chatMessages.length - 1]] : [];
       return chatMessages.slice();
@@ -391,6 +398,16 @@ async function testSlowMvuRaceAndSwipeSafety(card) {
   mvuLatest.stat_data.主角.真气.当前 = 80;
   await emit('message_swiped');
   assert.strictEqual(mvuLatest.stat_data.主角.真气.当前, 80, 'MESSAGE_SWIPED must never clobber native MVU per-swipe stat_data');
+
+  // Innate trait auto-backup + auto-heal across extra-model/swipe wipe
+  mvuLatest.stat_data.主角.先天特质 = ['天生剑骨', '白玉京'];
+  await emit('generation_after_commands');
+  assert.deepStrictEqual(chatVars.djqln_backfilled_traits, ['天生剑骨', '白玉京'], 'evBeforeGen must back up floor traits into chat vars');
+  assert.strictEqual(chatVars.djqln_traits_skipped, false, 'picked traits must not mark skipped');
+  // Simulate extra-model accidentally wiping floor traits to []
+  mvuLatest.stat_data.主角.先天特质 = [];
+  await emit('generation_after_commands');
+  assert.deepStrictEqual(mvuLatest.stat_data.主角.先天特质, ['天生剑骨', '白玉京'], 'evBeforeGen must auto-heal wiped floor traits from chat backup');
 }
 
 main().catch(err => {

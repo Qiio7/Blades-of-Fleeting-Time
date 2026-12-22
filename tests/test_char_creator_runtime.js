@@ -637,8 +637,25 @@ function createHarness() {
   assert.strictEqual(hero6.境界.运劲与玄经, '');
   assert.strictEqual(hero6.境界.武道真意, '');
   assert.strictEqual(hero6.破境.下一目标, '七生·初入');
+  assert.deepStrictEqual(hero6.先天特质, [], '凡胎素骨 launch must keep stat_data.主角.先天特质 = []');
+  assert.strictEqual(h6.getChatVars().djqln_traits_locked, true, '凡胎素骨 launch must lock backfill');
+  assert.strictEqual(h6.getChatVars().djqln_traits_skipped, true, '凡胎素骨 launch must set djqln_traits_skipped = true so HUD hides backfill banner');
+  assert.deepStrictEqual(h6.getChatVars().djqln_backfilled_traits, [], '凡胎素骨 launch must keep djqln_backfilled_traits = []');
   const goals6Text = hero6.破境.目标条件.map(g => g.内容).join(' ');
   assert.ok(goals6Text.includes('运劲') && goals6Text.includes('武道真意'), `6·圆满 goals must reference 运劲 & 武道真意, got: ${goals6Text}`);
+
+  // 8. Verify launching WITH picked trait writes non-skipped chat backup too
+  const hTr = createHarness();
+  const traitCards = hTr.byId.get('traitPoolGrid').children;
+  assert.ok(traitCards.length > 0, 'Expected trait cards in #traitPoolGrid');
+  await traitCards[0].click();
+  hTr.byId.get('fName').value = '沈知行';
+  await hTr.byId.get('btnLaunch').click();
+  const trCv = hTr.getChatVars();
+  assert.strictEqual(trCv.djqln_traits_locked, true, 'Picked-trait launch must lock backfill');
+  assert.strictEqual(trCv.djqln_traits_skipped, false, 'Picked-trait launch must set djqln_traits_skipped = false');
+  assert.ok(Array.isArray(trCv.djqln_backfilled_traits) && trCv.djqln_backfilled_traits.length === 1, 'Picked-trait launch must mirror traits into chat backup');
+  assert.deepStrictEqual(trCv.stat_data.主角.先天特质, trCv.djqln_backfilled_traits, 'Floor traits must match chat backup');
 
   // Test 江湖散人 custom yunjin at Lv.8
   const btnSanxiu = findChildBtns(h6.byId.get('facGrid')).find(b => b.innerHTML.includes('江湖散人'));

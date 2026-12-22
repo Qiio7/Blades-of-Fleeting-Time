@@ -473,6 +473,25 @@
           if (cv && (cv.djqln_pause_auto_plot === true || cv.djqln_pause_auto_plot === false)) {
             chatPauseAutoPlot = cv.djqln_pause_auto_plot;
           }
+          // 防先天命格因重摇或额外模型误删而丢失：楼层为空而 chat 备份有值时自动回填；楼层有值而备份为空时自动补备
+          const backedTraits = cv && Array.isArray(cv.djqln_backfilled_traits)
+            ? cv.djqln_backfilled_traits.map((x) => String(x || '').trim()).filter((x) => x && x !== '$__META_EXTENSIBLE__$').slice(0, 12)
+            : [];
+          if (vars.stat_data && vars.stat_data.主角) {
+            const curTraits = Array.isArray(vars.stat_data.主角.先天特质)
+              ? vars.stat_data.主角.先天特质.filter((x) => x && x !== '$__META_EXTENSIBLE__$')
+              : [];
+            if (backedTraits.length && !curTraits.length) {
+              vars.stat_data.主角.先天特质 = backedTraits.slice();
+              await slot.save();
+            } else if (curTraits.length && !backedTraits.length && typeof rv === 'function') {
+              const nextCv = (cv && typeof cv === 'object') ? cv : {};
+              nextCv.djqln_traits_locked = true;
+              nextCv.djqln_traits_skipped = false;
+              nextCv.djqln_backfilled_traits = curTraits.slice();
+              await rv(nextCv, { type: 'chat' });
+            }
+          }
         } catch (_) {}
         const fact = buildPreTurnRumorFact(vars.stat_data, { leanMode, chatPauseAutoPlot });
         if (fact && typeof inject === 'function') {
