@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122302,\"to\":2026122302,\"toVersion\":\"3.1.1\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.1.1 热更：新增秦川雍州崔氏/崔廷砚/肃王妃崔徽音与运劲《寒圭》及肃王线三处联动钩子；全库势力层级去个人化、补齐32势力71人名录；功法/神兵/奇珍/异兽全面去死数脱敏并扩写质感\",\"publishedAt\":\"2026-12-22T18:24:07.614Z\"}",
-  "signature": "90PEVRnNq6F/1xJVyq1fSi3dZUO3a2zzcykMIf9zfFckKHtjOldhSPOdMa7Qp4jUNhhajdOV4Rm5TtXmxiqZrA=="
+  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122302,\"to\":2026122303,\"toVersion\":\"3.1.1\",\"sha256\":\"c09c36875bd116117070ba241d59e7614df5e63bf4f52711fcac44e01a7f3ed0\",\"patchSize\":2028881,\"opCount\":33,\"notes\":\"v3.1.1（修订）：肃王妃正式定名「崔佩玖」，含雍州崔氏/崔廷砚/运劲《寒圭》、肃王线联动钩子及全库脱敏扩写\",\"publishedAt\":\"2026-12-22T18:59:56.831Z\"}",
+  "signature": "mvT5MANiTCaVtwJXSSX/cbqIxvnWQ/exqZj/uhSfQkaqpAn5GL5IrsrovgEwJ1XoWK18RQuwekpD7olkjM8xJA=="
 }

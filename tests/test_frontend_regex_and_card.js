@@ -22,7 +22,7 @@ assert.strictEqual(card.data.character_version, VERSION);
 assert.strictEqual(card.data.first_mes, '</djqln_welcome>');
 assert.ok(Array.isArray(card.data.character_book.entries));
 assert.strictEqual(card.data.character_book.entries.length, 791);
-for (const expectedNew of ['人物详情_崔徽音', '人物性情_崔徽音', '人物详情_崔廷砚', '势力详情_雍州崔氏', '运劲详考_寒圭']) {
+for (const expectedNew of ['人物详情_崔佩玖', '人物性情_崔佩玖', '人物详情_崔廷砚', '势力详情_雍州崔氏', '运劲详考_寒圭']) {
   assert.ok(card.data.character_book.entries.some(e => e.comment === expectedNew), `Missing new v3.1.1 entry: ${expectedNew}`);
 }
 const fallbackCot = card.data.character_book.entries.find(e => e.comment === '规则_后台思维链与自检准则');
