@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122302,\"to\":2026122303,\"toVersion\":\"3.1.1\",\"sha256\":\"c09c36875bd116117070ba241d59e7614df5e63bf4f52711fcac44e01a7f3ed0\",\"patchSize\":2028881,\"opCount\":33,\"notes\":\"v3.1.1（修订）：肃王妃正式定名「崔佩玖」，含雍州崔氏/崔廷砚/运劲《寒圭》、肃王线联动钩子及全库脱敏扩写\",\"publishedAt\":\"2026-12-22T18:59:56.831Z\"}",
-  "signature": "mvT5MANiTCaVtwJXSSX/cbqIxvnWQ/exqZj/uhSfQkaqpAn5GL5IrsrovgEwJ1XoWK18RQuwekpD7olkjM8xJA=="
+  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122302,\"to\":2026122304,\"toVersion\":\"3.1.1\",\"sha256\":\"4e8bc85e6cc521d34bc935180f3ff55e493704deaf408f34a9e086bc552bd22a\",\"patchSize\":2062745,\"opCount\":35,\"notes\":\"v3.1.1 热修：修复世界书「变量列表_EJS压缩投影」中 src 未定义导致的 EJS 报错\",\"publishedAt\":\"2026-12-22T19:16:24.373Z\"}",
+  "signature": "eRUKUEl6MYg5OyZhxkcUMNsg92UOecKEqODS36dbNbMMWeiWKa7tvtEGJeUaimlAQD09uxVPZFvc6Lr+chil8w=="
 }

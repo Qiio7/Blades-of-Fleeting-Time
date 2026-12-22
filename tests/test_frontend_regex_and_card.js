@@ -352,6 +352,94 @@ assert.ok(wbByComment['规则_战力与交锋'] && (wbByComment['规则_战力�
 assert.ok(wbByComment['传世神兵_太白'].includes('岑清昼随身执掌') && wbByComment['传世神兵_太白'].includes('阁主莫寒江') && !wbByComment['传世神兵_太白'].includes('莫寒江背负'), 'Tai Bai must belong to Cen Qingzhou; Mo Hanjiang uses Frost Sky sword');
 assert.ok(wbByComment['人物详情_岑清昼'].includes('背负霜白长剑《太白》') && wbByComment['人物详情_莫寒江'].includes('兵刃: 古剑《霜天》'), 'Character dossiers must agree with Tai Bai ownership');
 
+// 4.5 Compile & execute ALL EJS worldbook entries against realistic stat_data (catches any ReferenceError like `src is not defined`!)
+(function verifyAllWorldbookEjs() {
+  function compileEjsToAsyncFn(tpl) {
+    // Minimal faithful EJS compiler matching ST-Prompt-Template (<%_ / <% / <%- / <%=)
+    let code = 'let __out = "";\n';
+    const re = /<%([_\-=]?)([\s\S]*?)([_\-]?)%>/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(tpl)) !== null) {
+      if (m.index > last) code += `__out += ${JSON.stringify(tpl.slice(last, m.index))};\n`;
+      const tag = m[1];
+      const body = m[2];
+      if (tag === '-' || tag === '=') {
+        code += `__out += String((${body.trim()}) ?? "");\n`;
+      } else {
+        code += body + '\n';
+      }
+      last = re.lastIndex;
+    }
+    if (last < tpl.length) code += `__out += ${JSON.stringify(tpl.slice(last))};\n`;
+    code += 'return __out;\n';
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    return new AsyncFunction('getvar', 'getChatMessages', 'activewi', 'getwi', 'lastUserMessage', code);
+  }
+
+  const mockStatData = {
+    时序: { 年: 2, 月: 3, 日: 5, 时辰: '辰', 刻: 2, 节气: '惊蛰', 出生月: 3 },
+    所在: { 州: '襄州', 具体地点: '真武山·紫霄殿', 环境: '晨雾微凉', 归属势力: '真武' },
+    主角: {
+      姓名: '戚南烛', 性别: '男', 年龄: 18, 出身: '真武内门弟子',
+      先天特质: ['天生剑骨', '龙精虎猛'],
+      势力: '真武', 职阶: '真武内门入室弟子', 银两: 12000,
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 90, 上限: 100 },
+      境界: { 境: 5, 阶段: '稳固', 武道真意: '', 运劲与玄经: '', 主修招式: '真武两仪剑' },
+      破境: { 下一目标: '五生·圆满', 目标条件: [], 已完成里程碑: [] },
+      武学: { 运劲与玄经: {}, 招式: { 真武两仪剑: { 流派: '剑', 传承: '脉传', 领悟度: '灵', 耗气: 10 } }, 身法: {}, 秘艺: {} },
+      悟机: { 当前: 2, 保底计数: 1 },
+      经脉: { 状态: '通畅', 受损处: [] },
+    },
+    行囊: { 玉真观记名信物: { 名称: '玉真观记名信物', 类别: '信物', 品阶: '精良', 数量: 1, 效用: '雕有梅枝云纹的温润木牌，持此牌可入玉真观外山客舍、借阅道藏药典' } },
+    人物: {
+      冰清颐: { 在场: true, 身份: '玉真观大师姐', 势力: '玉真观', 生死: '存活', 好感: 65, 情谊: '知己', 境界: { 境: 5, 阶段: '稳固' } },
+      宋玄度: { 在场: false, 身份: '真武巡山执事', 势力: '真武', 生死: '存活', 好感: 45, 情谊: '无', 境界: { 境: 5, 阶段: '稳固' } },
+    },
+    江湖: { 天下大势: '承平暗涌', 剧情线: { 当前: '', 已完成: [], 结局记录: {}, 节点状态: {} }, 日程: [] },
+  };
+  const getvar = (pathStr, opts) => {
+    const def = opts && Object.prototype.hasOwnProperty.call(opts, 'defaults') ? opts.defaults : undefined;
+    if (pathStr === 'stat_data') return mockStatData;
+    if (pathStr === 'djqln_protagonist_archive') return null;
+    if (pathStr.startsWith('stat_data.')) {
+      let cur = mockStatData;
+      for (const seg of pathStr.slice('stat_data.'.length).split('.')) {
+        if (cur && typeof cur === 'object' && seg in cur) cur = cur[seg];
+        else return def;
+      }
+      return cur;
+    }
+    return def;
+  };
+  const getChatMessages = async () => [{ message: '我去问问冰清颐今日天气如何' }];
+  const activewi = () => {};
+  const getwi = () => '';
+
+  const ejsEntries = card.data.character_book.entries.filter(e => String(e.content || '').includes('<%'));
+  assert.ok(ejsEntries.length > 150, `Expected >150 EJS entries, got ${ejsEntries.length}`);
+  const pending = [];
+  for (const e of ejsEntries) {
+    const body = String(e.content || '').replace(/^@@[^\n]*\n/, '');
+    const fn = compileEjsToAsyncFn(body);
+    pending.push(
+      fn(getvar, getChatMessages, activewi, getwi, '我去问问冰清颐今日天气如何').then((out) => {
+        if (e.comment === '变量列表_EJS压缩投影') {
+          assert.ok(out.includes('<status_current_variable>'), 'EJS projection must render <status_current_variable>');
+          assert.ok(out.includes('<hero_traits>') && out.includes('天生剑骨') && out.includes('龙精虎猛'), 'EJS projection must render <hero_traits> for selected traits');
+          assert.ok(out.includes('<offstage_npc_cards>') && out.includes('宋玄度'), 'EJS projection must render offstage NPC summary');
+        }
+      }).catch((err) => {
+        throw new Error(`EJS execution failed in [${e.comment}]: ${err.message}`);
+      })
+    );
+  }
+  // Synchronously block via Promise verification at module exit (Node exits non-zero on unhandledRejection)
+  Promise.all(pending).then(() => {
+    console.log(`[PASS] Executed ${ejsEntries.length} EJS worldbook entries cleanly with ZERO ReferenceError/SyntaxError!`);
+  });
+})();
+
 // 5. Validate Exclusive Preset
 const idMap = Object.fromEntries(preset.prompts.map(p => [p.identifier, p]));
 const orderMap = Object.fromEntries(preset.prompt_order[preset.prompt_order.length - 1].order.map(o => [o.identifier, o.enabled]));

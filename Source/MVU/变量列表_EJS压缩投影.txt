@@ -159,7 +159,7 @@ _%>
 
   // 8. 按需拼出主角已拥有先天特质的极简叙事钩子（未选特质则 0 字输出，绝不常驻整表）
   const _traitBriefMap = __TRAIT_AI_MAP_JSON__;
-  const _rawHeroTraits = (src && src.主角 && Array.isArray(src.主角.先天特质)) ? src.主角.先天特质 : [];
+  const _rawHeroTraits = (raw && raw.主角 && Array.isArray(raw.主角.先天特质)) ? raw.主角.先天特质 : [];
   const _traitLines = [];
   for (const _tn of _rawHeroTraits) {
     if (!_tn || _tn === '$__META_EXTENSIBLE__$') continue;
