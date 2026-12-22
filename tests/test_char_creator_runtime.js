@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const cardPath = path.join(ROOT, 'build', '刀剑遣流年_v3.0.0.json');
+const cardPath = path.join(ROOT, 'build', '刀剑遣流年_v3.1.0.json');
 const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
 const creatorRule = card.data.extensions.regex_scripts.find(
@@ -84,13 +84,30 @@ class MockEl {
       }
     };
     walk(this);
-    if (!out.length && (sel === '.cr-art-main' || sel === '.cr-prof-btn')) {
+    if (!out.length && (sel === '.cr-art-main' || sel === '.cr-prof-btn' || sel === '[data-arch-load]' || sel === '[data-arch-del]')) {
       if (sel === '.cr-prof-btn' && this._innerHTML && this._innerHTML.includes('data-p=')) {
         for (const m of this._innerHTML.matchAll(/data-p="([^"]+)"/g)) {
           const fake = new MockEl('button', '', { className: 'cr-prof-btn', dataset: { p: m[1] } });
           this.children.push(fake);
           out.push(fake);
         }
+        return out;
+      }
+      if (sel === '[data-arch-load]' || sel === '[data-arch-del]') {
+        const attrName = sel === '[data-arch-load]' ? 'data-arch-load' : 'data-arch-del';
+        const dataKey = sel === '[data-arch-load]' ? 'archLoad' : 'archDel';
+        const re = new RegExp(attrName + '="([^"]+)"', 'g');
+        const scan = (node) => {
+          if (node._innerHTML && node._innerHTML.includes(attrName + '=')) {
+            for (const m of node._innerHTML.matchAll(re)) {
+              const fake = new MockEl('button', '', { dataset: { [dataKey]: m[1] } });
+              node.children.push(fake);
+              out.push(fake);
+            }
+          }
+          for (const ch of node.children) scan(ch);
+        };
+        scan(this);
         return out;
       }
       // Synthesize child node when innerHTML populated dynamic rows
@@ -176,7 +193,7 @@ function createHarness() {
   reg('textarea', 'fScene', { value: '' });
 
   // Tabs & sections
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= 5; i++) {
     reg('button', '', { className: 'cr-tab', dataset: { step: String(i) } });
     reg('section', '', { className: 'cr-sec', dataset: { sec: String(i) } });
   }
@@ -214,9 +231,26 @@ function createHarness() {
   reg('div', 'archIoBox');
   reg('textarea', 'archIoText');
   reg('button', 'btnArchExport');
+  reg('button', 'btnArchDownload');
   reg('button', 'btnArchImport');
+  reg('button', 'btnArchUpload');
+  reg('input', 'archFileInput');
   reg('span', 'archIoMsg');
   reg('span', 'officialFoldBadge');
+
+  // Step 3: Innate Traits elements
+  reg('div', 'traitPoolGrid');
+  reg('span', 'traitRemainPts');
+  reg('span', 'traitBudgetPts');
+  reg('span', 'traitSlotStat');
+  reg('span', 'traitPityStat');
+  reg('div', 'traitPickedBar');
+  reg('div', 'traitWarn');
+  reg('span', 'traitPtsBadge');
+  reg('button', 'btnRerollTraits');
+  reg('button', 'btnClearTraits');
+  reg('button', 'btnToggleAllTraits');
+  reg('button', 'btnCloseTraitCheat');
 
   const eventsLog = [];
   const storage = new Map();
@@ -386,7 +420,18 @@ function createHarness() {
   await h.byId.get('btnDeduceLocalTop').click();
   assert.ok(h.byId.get('fScene').value.includes('元狩二年三月初一'), 'Local deduce should populate #fScene');
 
-  // 4.5 Verify 10-slot Opening Archive Save + Dual Storage (localStorage + global Tavern variable) + Export
+  // 4.5 Verify 10-slot Opening Archive Save + Innate Traits persistence + Dual Storage + Import/Export
+  // Ensure #archIoBox is positioned BEFORE #archSlotList so clicking 导入/导出 reveals it immediately above the fold
+  assert.ok(
+    creatorRule.replaceString.indexOf('id="archIoBox"') < creatorRule.replaceString.indexOf('id="archSlotList"'),
+    '#archIoBox must be placed above #archSlotList so clicking 导入/导出 is immediately visible'
+  );
+  // Pick an innate trait before saving
+  const firstTraitCard = h.byId.get('traitPoolGrid').children[0];
+  assert.ok(firstTraitCard, 'Step 3 #traitPoolGrid must render initial trait cards');
+  await firstTraitCard.click();
+  assert.ok(h.byId.get('traitPickedBar').innerHTML.includes('已定命格'), 'Clicking a trait card should select it');
+
   await h.byId.get('btnOpenArchive').click();
   assert.strictEqual(h.byId.get('archBack').classList.contains('open'), true, 'Archive modal should open');
   assert.strictEqual(h.byId.get('archSlotList').children.length, 10, 'Archive modal must render 10 slots');
@@ -394,9 +439,49 @@ function createHarness() {
   assert.ok(h.storage.has('djqln_creator_saves_v1'), 'Archive must persist to localStorage');
   assert.ok(h.getGlobalVars().djqln_creator_saves_v1, 'Archive must persist to SillyTavern global variable');
   assert.strictEqual(h.getGlobalVars().djqln_creator_saves_v1.slots.filter(Boolean).length, 1, 'Slot 1 should be saved');
-  assert.strictEqual(h.getGlobalVars().djqln_creator_saves_v1.slots[0].data.name, '戚南烛', 'Saved slot must preserve player name');
+  const savedSlot0 = h.getGlobalVars().djqln_creator_saves_v1.slots[0];
+  assert.strictEqual(savedSlot0.data.name, '戚南烛', 'Saved slot must preserve player name');
+  assert.ok(Array.isArray(savedSlot0.data.traitPickedIds) && savedSlot0.data.traitPickedIds.length === 1, 'Saved slot must persist innate traitPickedIds');
+  assert.ok(Array.isArray(savedSlot0.data.traitPickedNames) && savedSlot0.data.traitPickedNames.length === 1, 'Saved slot must persist innate traitPickedNames');
+  assert.ok(h.byId.get('archSlotList').children[0].innerHTML.includes('命格：'), 'Saved slot summary must display innate traits');
+
+  // Toggle IO box open, export JSON, verify feedback & content
+  await h.byId.get('btnToggleArchIo').click();
+  assert.strictEqual(h.byId.get('archIoBox').classList.contains('open'), true, 'Clicking btnToggleArchIo must open #archIoBox');
+  assert.strictEqual(h.byId.get('btnToggleArchIo').textContent, '收起导入导出', 'Toggle button text must update when opened');
   await h.byId.get('btnArchExport').click();
-  assert.ok(h.byId.get('archIoText').value.includes('戚南烛'), 'JSON export should include saved slot');
+  const exportedJson = h.byId.get('archIoText').value;
+  assert.ok(exportedJson.includes('戚南烛') && exportedJson.includes(savedSlot0.data.traitPickedIds[0]), 'JSON export must include saved slot and innate traits');
+  assert.ok(h.byId.get('archIoMsg').textContent.includes('有效档位'), 'Export must show clear status message');
+
+  // Clear innate traits, then load Slot 1 back and verify innate traits are restored!
+  await h.byId.get('btnClearTraits').click();
+  assert.strictEqual(h.byId.get('traitPickedBar').innerHTML.includes('已定命格'), false, 'Clear button must clear selected traits');
+  const loadSlot0Btn = h.byId.get('archSlotList').querySelectorAll('[data-arch-load]')[0];
+  assert.ok(loadSlot0Btn, 'Slot 1 must render load button');
+  await loadSlot0Btn.click();
+  assert.ok(h.byId.get('traitPickedBar').innerHTML.includes(savedSlot0.data.traitPickedNames[0]), 'Loading slot must restore innate traits to UI');
+
+  // Import exported JSON into a brand new creator harness and verify slots + traits import cleanly
+  const hImp = createHarness();
+  await hImp.byId.get('btnOpenArchive').click();
+  await hImp.byId.get('btnToggleArchIo').click();
+  hImp.byId.get('archIoText').value = '{bad json';
+  await hImp.byId.get('btnArchImport').click();
+  assert.strictEqual(hImp.byId.get('archIoMsg').classList.contains('err'), true, 'Invalid JSON import must flag error state');
+  hImp.byId.get('archIoText').value = exportedJson;
+  await hImp.byId.get('btnArchImport').click();
+  assert.strictEqual(hImp.byId.get('archIoMsg').classList.contains('err'), false, 'Valid JSON import must succeed without error state');
+  assert.deepStrictEqual(
+    hImp.getGlobalVars().djqln_creator_saves_v1.slots[0].data.traitPickedIds,
+    savedSlot0.data.traitPickedIds,
+    'Imported archive must preserve innate traitPickedIds'
+  );
+  // Also test importing a single-slot snapshot directly
+  hImp.byId.get('archIoText').value = JSON.stringify({ name: '燕孤鸿', prov: '江南', faction: '长生剑派', traitPickedIds: savedSlot0.data.traitPickedIds });
+  await hImp.byId.get('btnArchImport').click();
+  assert.strictEqual(hImp.getGlobalVars().djqln_creator_saves_v1.slots[1].data.name, '燕孤鸿', 'Single-slot snapshot import must land in next empty slot');
+
   await h.byId.get('btnCloseArchive').click();
 
   // 5. Verify btnLaunch executes cleanly with ZERO ReferenceError, writes Chat WB, rewrites floor 0 safely BEFORE slash, then schedules affected refresh

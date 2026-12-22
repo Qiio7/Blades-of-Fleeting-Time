@@ -1004,6 +1004,22 @@ def main() -> int:
     mvu_dir = SOURCE / "MVU"
     add("[initvar]变量初始化", (mvu_dir / "[initvar]变量初始化.txt").read_text(encoding="utf-8"), constant=True, disable=True, order=199, keys=[])
     varlist_code = (mvu_dir / "变量列表_EJS压缩投影.txt").read_text(encoding="utf-8")
+    traits_path = ROOT / "data" / "先天特质.json"
+    trait_ai_map: dict[str, str] = {}
+    if traits_path.exists():
+        t_cfg = json.loads(traits_path.read_text(encoding="utf-8"))
+        for t in t_cfg.get("traits", []):
+            nm = str(t.get("name") or "").strip()
+            br = str(t.get("aiBrief") or "").strip()
+            if nm and br:
+                trait_ai_map[nm] = br
+            alt = str(t.get("altName") or "").strip()
+            if alt and br:
+                trait_ai_map[alt] = br
+    varlist_code = varlist_code.replace(
+        "__TRAIT_AI_MAP_JSON__",
+        json.dumps(trait_ai_map, ensure_ascii=False, separators=(",", ":")),
+    )
     js_var = extract_ejs_code(varlist_code)
     with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
         tf.write(js_var)

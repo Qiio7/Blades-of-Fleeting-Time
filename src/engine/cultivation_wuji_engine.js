@@ -33,6 +33,51 @@
   });
   const PITY_LIMIT = 5;
 
+  function getTruth() {
+    if (rootScope.DJQLN_TRUTH) return rootScope.DJQLN_TRUTH;
+    try {
+      if (rootScope.parent && rootScope.parent.DJQLN_TRUTH) return rootScope.parent.DJQLN_TRUTH;
+    } catch (e) {}
+    if (typeof require === 'function') {
+      try { return require('./static_truth'); } catch (e) {}
+    }
+    return null;
+  }
+
+  function resolveWujiTraitMod(hero, reason) {
+    let bonus = 0;
+    let pityCap = null;
+    let pityDelta = 0;
+    const truth = getTruth();
+    const list = truth && typeof truth.resolveHeroTraits === 'function' ? truth.resolveHeroTraits(hero) : [];
+    const rTxt = String(reason || '');
+    const mainArt = String((hero && hero.境界 && hero.境界.主修招式) || '');
+    for (const t of list) {
+      const fx = t.fx || {};
+      if (typeof fx.wujiPityCap === 'number') {
+        pityCap = pityCap === null ? fx.wujiPityCap : Math.min(pityCap, fx.wujiPityCap);
+      }
+      if (typeof fx.wujiPityDelta === 'number') {
+        pityDelta += fx.wujiPityDelta;
+      }
+      if (fx.wujiBonus) {
+        if (!fx.wpnStyle) {
+          bonus += Number(fx.wujiBonus);
+        } else {
+          const checkTxt = rTxt + ' ' + mainArt;
+          const ok = (fx.wpnStyle === '剑' && /剑/.test(checkTxt))
+            || (fx.wpnStyle === '刀' && /刀/.test(checkTxt))
+            || (fx.wpnStyle === '枪棍' && /枪|棍|戟|杖/.test(checkTxt))
+            || (fx.wpnStyle === '拳脚' && /拳|掌|指|腿|爪/.test(checkTxt))
+            || (fx.wpnStyle === '奇门' && /奇门|暗器|针|镖|笛|琴|扇|匕/.test(checkTxt))
+            || (fx.wpnStyle === '毒蛊' && /毒|蛊|药|瘴/.test(checkTxt));
+          if (ok) bonus += Number(fx.wujiBonus);
+        }
+      }
+    }
+    return { bonus, pityCap, pityDelta };
+  }
+
   function getRealmWujiProfile(realmIdx) {
     const r = Math.max(0, Math.min(12, Number(realmIdx) || 0));
     if (r >= 9) {
@@ -110,10 +155,13 @@
     const w = statData.主角.悟机;
     const realmIdx = Number((statData.主角.境界 && statData.主角.境界.境) || 0);
     const prof = getRealmWujiProfile(realmIdx);
+    const tMod = resolveWujiTraitMod(statData.主角, reason);
+    let effPityLimit = Math.max(2, prof.pityLimit + (tMod.pityDelta || 0));
+    if (tMod.pityCap !== null) effPityLimit = Math.min(effPityLimit, tMod.pityCap);
     const baseChance = OPP_CHANCE[kind] || 0.25;
-    const chance = Math.min(prof.maxChance, Number((baseChance + prof.bonus).toFixed(4)));
+    const chance = Math.min(prof.maxChance, Number((baseChance + prof.bonus + tMod.bonus).toFixed(4)));
     const pity = Math.max(0, Number(w.保底计数) || 0);
-    const guaranteed = pity >= prof.pityLimit;
+    const guaranteed = pity >= effPityLimit;
     const roll = Number(rng());
     const hit = guaranteed || (roll < chance);
 
@@ -134,12 +182,12 @@
         reason,
         chance,
         realmTier: prof.label,
-        pityLimit: prof.pityLimit,
+        pityLimit: effPityLimit,
         wujiTotal: w.当前,
         pity: 0,
       };
     }
-    w.保底计数 = Math.min(prof.pityLimit, pity + 1);
+    w.保底计数 = Math.min(effPityLimit, pity + 1);
     return {
       granted: false,
       amount: 0,
@@ -148,7 +196,7 @@
       reason,
       chance,
       realmTier: prof.label,
-      pityLimit: prof.pityLimit,
+      pityLimit: effPityLimit,
       wujiTotal: Number(w.当前) || 0,
       pity: w.保底计数,
     };

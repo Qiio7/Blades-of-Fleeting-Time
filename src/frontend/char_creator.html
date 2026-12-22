@@ -216,8 +216,8 @@
 
   /* Step Navigation Bar (Exact 岁录 gallery tab bar with vermilion dot) */
   .cr-nav {
-    display: flex; align-items: center; gap: 28px;
-    padding: 0 40px; overflow-x: auto;
+    display: flex; align-items: center; gap: 22px;
+    padding: 0 36px; overflow-x: auto;
     border-top: 1px solid var(--c-line);
     border-bottom: 1px solid var(--c-line);
     background: var(--c-paper);
@@ -660,12 +660,20 @@
   .cr-slot-btn.pri { border-color: var(--c-cel); color: var(--c-cel); background: var(--c-cel-bg); }
   .cr-slot-btn.pri:hover { background: var(--c-cel); color: #faf6ee; }
   .cr-slot-btn.del:hover { border-color: var(--c-red); color: var(--c-red); }
-  .cr-arch-io { display: none; padding: 12px 40px 18px; border-top: 1px solid var(--c-line); }
-  .cr-arch-io.open { display: block; }
-  .cr-arch-io textarea {
-    width: 100%; min-height: 76px; padding: 8px 10px; font-family: monospace; font-size: 11.5px;
-    border: 1px solid var(--c-line); background: transparent; color: var(--c-ink);
+  .cr-arch-io {
+    display: none; padding: 14px 40px 16px;
+    border-bottom: 1px solid var(--c-gold-line);
+    background: var(--c-cel-bg);
   }
+  .cr-arch-io.open { display: block; animation: crIn .18s ease; }
+  .cr-arch-io textarea {
+    width: 100%; min-height: 86px; padding: 8px 10px; font-family: monospace; font-size: 11.5px;
+    border: 1px solid var(--c-line); background: var(--c-paper); color: var(--c-ink);
+    box-sizing: border-box; resize: vertical;
+  }
+  .cr-arch-io-acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  .cr-arch-io-msg { font-size: 11.5px; color: var(--c-cel); line-height: 1.5; }
+  .cr-arch-io-msg.err { color: var(--c-red); }
 
   @media (max-width: 700px) {
     .cr-head { min-height: 152px; padding: 22px 20px 20px; flex-direction: column; align-items: flex-start; }
@@ -684,6 +692,135 @@
     .cr-slot-idx { width: 34px; height: 34px; font-size: 13px; }
     .cr-slot-acts { grid-column: 1 / -1; justify-content: flex-start; }
   }
+
+  /* ── 先天命格 · 四色鎏金 + 残墨瑕疵抽签台 ── */
+  @keyframes crTraitShimmer {
+    0% { transform: translateX(-140%) skewX(-22deg); }
+    100% { transform: translateX(260%) skewX(-22deg); }
+  }
+  .cr-trait-stage {
+    margin-top: 18px; padding: 16px 18px 18px; border-radius: 6px;
+    border: 1px solid var(--c-line); background: var(--c-surface);
+  }
+  .cr-trait-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px;
+    border-bottom: 1px dashed var(--c-line);
+  }
+  .cr-trait-meters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--c-soft); }
+  .cr-trait-pts {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 3px;
+    border: 1px solid var(--c-gold); background: rgba(173,138,75,.10); color: var(--c-ink); font-weight: 600;
+  }
+  .cr-trait-pts b { font-size: 15px; color: var(--c-red); font-variant-numeric: tabular-nums; }
+  .cr-trait-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cr-trait-picked {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+    min-height: 28px; font-size: 12px; color: var(--c-mute);
+  }
+  .cr-trait-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 3px;
+    font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--c-line);
+    transition: transform .15s, opacity .15s;
+  }
+  .cr-trait-chip:hover { transform: translateY(-1px); opacity: .88; }
+  .cr-trait-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  }
+  @media (max-width: 820px) { .cr-trait-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 540px) { .cr-trait-grid { grid-template-columns: 1fr; } }
+  .cr-tcard {
+    position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 7px;
+    padding: 13px 14px 12px; border-radius: 6px; text-align: left; cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    border: 1px solid var(--c-line); background: var(--c-paper); color: var(--c-ink);
+  }
+  .cr-tcard:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20,24,28,.12); }
+  .cr-tcard.sel { box-shadow: 0 0 0 2px var(--c-gold), 0 10px 24px rgba(173,138,75,.22); }
+  .cr-tcard.is-red {
+    border: 1.5px solid #c28e3c;
+    background: linear-gradient(145deg, #fff6f0 0%, #f8e5d8 54%, #efd1be 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,244,218,.68), 0 6px 18px rgba(162,48,38,.12);
+  }
+  .cr-tcard.is-red::after {
+    content: ""; position: absolute; inset: 0; width: 42%; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,232,174,.42), transparent);
+    animation: crTraitShimmer 4.6s ease-in-out infinite;
+  }
+  .cr-tcard.is-gold {
+    border: 1.3px solid #c49642;
+    background: linear-gradient(145deg, #fffdf4 0%, #f7ebd0 58%, #eedab1 100%);
+  }
+  .cr-tcard.is-purple {
+    border: 1.2px solid #8f6ca2;
+    background: linear-gradient(145deg, #fbf8fe 0%, #f0e8f7 60%, #e6d9f1 100%);
+  }
+  .cr-tcard.is-blue {
+    border: 1.2px solid #4c7f8a;
+    background: linear-gradient(145deg, #f4fbfc 0%, #e5f2f4 60%, #d8e9ec 100%);
+  }
+  .cr-tcard.is-flaw {
+    border: 1.2px dashed rgba(78,72,64,.52);
+    background: linear-gradient(145deg, #f4f1ea 0%, #e8e3d8 100%);
+  }
+  [data-theme="dark"] .cr-tcard.is-red {
+    border-color: rgba(226,188,114,.72);
+    background: linear-gradient(145deg, #2d1516 0%, #1f1012 58%, #160c0e 100%);
+    box-shadow: inset 0 0 0 1px rgba(226,188,114,.20), 0 8px 22px rgba(0,0,0,.42);
+  }
+  [data-theme="dark"] .cr-tcard.is-red::after {
+    background: linear-gradient(90deg, transparent, rgba(235,198,125,.18), transparent);
+  }
+  [data-theme="dark"] .cr-tcard.is-gold {
+    border-color: rgba(214,179,108,.56);
+    background: linear-gradient(145deg, #251e12 0%, #1a150d 62%, #13100b 100%);
+  }
+  [data-theme="dark"] .cr-tcard.is-purple {
+    border-color: rgba(176,144,198,.46);
+    background: linear-gradient(145deg, #201828 0%, #17121e 62%, #120e17 100%);
+  }
+  [data-theme="dark"] .cr-tcard.is-blue {
+    border-color: rgba(132,178,186,.44);
+    background: linear-gradient(145deg, #132025 0%, #0f181c 62%, #0c1316 100%);
+  }
+  [data-theme="dark"] .cr-tcard.is-flaw {
+    border-color: rgba(168,162,152,.36);
+    background: linear-gradient(145deg, #1b1b1d 0%, #131315 100%);
+  }
+  .cr-tcard-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; position: relative; z-index: 2; }
+  .cr-tcard-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+  .cr-tcard-seal {
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border-radius: 3px; font-size: 11.5px; font-weight: 700; flex-shrink: 0;
+  }
+  .is-red .cr-tcard-seal { background: linear-gradient(135deg, #9d241f, #c43f30); color: #fdecba; border: 1px solid #e5c070; }
+  .is-gold .cr-tcard-seal { background: linear-gradient(135deg, #9c7228, #c49742); color: #fff8e6; border: 1px solid rgba(255,245,215,.5); }
+  .is-purple .cr-tcard-seal { background: linear-gradient(135deg, #644579, #845e9c); color: #faf4ff; }
+  .is-blue .cr-tcard-seal { background: linear-gradient(135deg, #2e5d66, #437b86); color: #f0fafb; }
+  .is-flaw .cr-tcard-seal { background: #3b3834; color: #dcd6ca; border: 1px solid rgba(220,214,202,.32); }
+  .cr-tcard-name { font-size: 14.5px; font-weight: 700; letter-spacing: .08em; color: var(--c-ink); }
+  .is-red .cr-tcard-name { color: #8c201b; }
+  [data-theme="dark"] .is-red .cr-tcard-name { color: #f1ce8b; }
+  [data-theme="dark"] .is-gold .cr-tcard-name { color: #e2c58a; }
+  [data-theme="dark"] .is-purple .cr-tcard-name { color: #d3b8e4; }
+  [data-theme="dark"] .is-blue .cr-tcard-name { color: #a7d1d7; }
+  .cr-tcard-meta { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .cr-tcard-cost {
+    font-size: 11px; font-weight: 700; padding: 1.5px 6px; border-radius: 3px;
+    border: 1px solid var(--c-line); color: var(--c-soft); background: rgba(255,255,255,.45);
+  }
+  .is-flaw .cr-tcard-cost { color: #2b6859; border-color: rgba(43,104,89,.42); background: rgba(43,104,89,.08); }
+  [data-theme="dark"] .cr-tcard-cost { background: rgba(0,0,0,.30); color: #cfc7b8; }
+  [data-theme="dark"] .is-flaw .cr-tcard-cost { color: #95cbbd; border-color: rgba(149,203,189,.42); }
+  .cr-tcard-lock {
+    appearance: none; cursor: pointer; padding: 1.5px 6px; border-radius: 3px; font-size: 10.5px;
+    border: 1px solid var(--c-line); background: transparent; color: var(--c-mute);
+  }
+  .cr-tcard-lock.on { border-color: var(--c-gold); color: var(--c-gold); background: rgba(173,138,75,.14); font-weight: 700; }
+  .cr-tcard-mech { position: relative; z-index: 2; font-size: 12px; line-height: 1.62; color: var(--c-ink); font-weight: 600; }
+  .cr-tcard-lore { position: relative; z-index: 2; font-size: 11.5px; line-height: 1.58; color: var(--c-soft); opacity: .9; }
+  .cr-tcard-foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--c-mute); margin-top: auto; padding-top: 4px; border-top: 1px dashed rgba(173,138,75,.22); }
+  .cr-trait-warn { font-size: 12px; color: var(--c-red); margin-top: 8px; min-height: 18px; }
 </style>
 </head>
 <body>
@@ -738,27 +875,31 @@
           <button class="cr-slot-btn" id="btnCloseArchive" type="button">关闭</button>
         </div>
       </div>
-      <div class="cr-arch-bar" id="archDraftBar" style="display:none;"></div>
-      <div class="cr-arch-body" id="archSlotList"></div>
       <div class="cr-arch-io" id="archIoBox">
-        <div style="font-size:12px;color:var(--c-soft);margin-bottom:6px;">
-          可复制下方文本备份全部 10 个开局档位，或粘贴他人/旧设备的备份文本一键导入：
+        <div style="font-size:12px;color:var(--c-soft);margin-bottom:6px;line-height:1.6;">
+          可导出全部 10 个开局档位（含先天命格与自动草稿）留存，或粘贴备份 JSON / 选择备份文件一键导入：
         </div>
-        <textarea id="archIoText" placeholder="点击「生成备份文本」导出，或粘贴 JSON 文本后点「导入覆盖」"></textarea>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-          <button class="cr-slot-btn pri" id="btnArchExport" type="button">生成备份文本并复制</button>
+        <textarea id="archIoText" placeholder="点击「生成备份并复制」导出，或粘贴 JSON 文本后点「导入粘贴的档案」"></textarea>
+        <div class="cr-arch-io-acts">
+          <button class="cr-slot-btn pri" id="btnArchExport" type="button">生成备份并复制</button>
+          <button class="cr-slot-btn" id="btnArchDownload" type="button">下载 .json 文件</button>
           <button class="cr-slot-btn" id="btnArchImport" type="button">导入粘贴的档案</button>
-          <span id="archIoMsg" style="font-size:11.5px;color:var(--c-cel);align-self:center;"></span>
+          <button class="cr-slot-btn" id="btnArchUpload" type="button">从 .json 文件导入</button>
+          <input type="file" id="archFileInput" accept=".json,application/json,text/plain" style="display:none;">
+          <span class="cr-arch-io-msg" id="archIoMsg"></span>
         </div>
       </div>
+      <div class="cr-arch-bar" id="archDraftBar" style="display:none;"></div>
+      <div class="cr-arch-body" id="archSlotList"></div>
     </div>
   </div>
 
   <nav class="cr-nav" id="crNav">
     <button class="cr-tab active" data-step="1" type="button">壹 · 择道与人称</button>
-    <button class="cr-tab" data-step="2" type="button">贰 · 名姓与州府势力</button>
-    <button class="cr-tab" data-step="3" type="button">叁 · 修为与武学</button>
-    <button class="cr-tab" data-step="4" type="button">肆 · 开场与落印</button>
+    <button class="cr-tab" data-step="2" type="button">贰 · 名姓与势力</button>
+    <button class="cr-tab" data-step="3" type="button">叁 · 先天命格</button>
+    <button class="cr-tab" data-step="4" type="button">肆 · 修为与武学</button>
+    <button class="cr-tab" data-step="5" type="button">伍 · 开场与落印</button>
   </nav>
 
   <div class="cr-body">
@@ -808,7 +949,7 @@
           <div class="cr-guide-item"><b>武道十三境与经脉树</b>一至八生遵循满溢分生，每境脉数翻倍；小阶不设琐碎打卡任务，三破四、五破六、六破七与八叩玄四大破境大关方设破关硬坎，大机缘特许连破但须压实新枝虚浮。</div>
           <div class="cr-guide-item"><b>招式五重领悟度与悟机</b>拙 / 灵 / 意 / 心 / 道，五重悟境依悟性而定，低境奇才亦可凭悟性以精克拙。在流年匣可耗悟机落印破招、自创武学，高境更可逆推自创运劲法门与开山证就独门《玄经》。</div>
           <div class="cr-guide-item"><b>单线互斥与真实生死</b>同时仅激活一条手写剧情线，岁录可随时暂搁或开关自动起线；亡者永不现世复活；所有银两均以「文」实算（1两=1000文）。</div>
-          <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v3.0.0.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣 / 岁录风物志）。</div>
+          <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v3.1.0.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣 / 岁录风物志）。</div>
         </div>
       </details>
     </section>
@@ -906,8 +1047,31 @@
       </div>
     </section>
 
-    <!-- Step 3: Realm + Faction Arts + Comprehension + Gear -->
+    <!-- Step 3: Standalone Innate Traits Gacha -->
     <section class="cr-sec" data-sec="3">
+      <h2 class="cr-h" style="margin-top:4px;">先天命格 · 掷签问命 <span class="cr-sub">初始 7 点命格（红4·金3·紫2·蓝1），最多选 4 条（至多 1 条瑕癖换点），可锁签重掷；不选则凡胎素骨开局</span></h2>
+      <div class="cr-trait-stage" id="traitStage" style="margin-top:8px;">
+        <div class="cr-trait-top">
+          <div class="cr-trait-meters">
+            <span class="cr-trait-pts" id="traitPtsBadge" style="user-select:none;">余点 <b id="traitRemainPts">7</b> / <span id="traitBudgetPts">7</span></span>
+            <span id="traitSlotStat">已择 0 / 4 签</span>
+            <span id="traitPityStat" style="color:var(--c-mute);">第 1 签 · 每 5 签保底现朱金绝品</span>
+          </div>
+          <div class="cr-trait-acts">
+            <button class="cr-deduce-btn" id="btnToggleAllTraits" type="button" style="display:none;">✦ 全池暗库</button>
+            <button class="cr-clear-btn" id="btnCloseTraitCheat" type="button" style="display:none;">关闭暗敕</button>
+            <button class="cr-deduce-btn" id="btnRerollTraits" type="button">✦ 重掷命签</button>
+            <button class="cr-clear-btn" id="btnClearTraits" type="button">清空重择</button>
+          </div>
+        </div>
+        <div class="cr-trait-picked" id="traitPickedBar"></div>
+        <div class="cr-trait-grid" id="traitPoolGrid"></div>
+        <div class="cr-trait-warn" id="traitWarn"></div>
+      </div>
+    </section>
+
+    <!-- Step 4: Realm + Faction Arts + Comprehension + Gear -->
+    <section class="cr-sec" data-sec="4">
       <h2 class="cr-h">起手修为</h2>
       <div class="cr-realm-bar" id="realmBar"></div>
       <div class="cr-pill-row" id="realmStageBar" style="margin-top:10px;margin-bottom:4px;"></div>
@@ -983,8 +1147,8 @@
       </div>
     </section>
 
-    <!-- Step 4: Opening Scenario + TianDao summary + Launch -->
-    <section class="cr-sec" data-sec="4">
+    <!-- Step 5: Opening Scenario + TianDao summary + Launch -->
+    <section class="cr-sec" data-sec="5">
       <div class="cr-deduce-bar" id="deduceEngineBar">
         <span id="deduceEngineNote"><span class="cr-chop" style="margin-right:10px;">天道推演</span></span>
         <div class="cr-deduce-bar-acts">
@@ -1094,6 +1258,7 @@
       }
       const WORLD_FACTIONS = __DATA_FACTIONS_JSON__;
       const PUBLIC_YUNJIN = __DATA_PUBLIC_YUNJIN_JSON__;
+      const TRAITS_CFG = __DATA_TRAITS_JSON__;
       const DEDUCE_WORLD = __DATA_DEDUCE_WORLD_JSON__;
   const PROVINCES = ['襄州','汴京','江南','杭州','东越','九华','荆州','巴蜀','云滇','秦川','燕云','徐海'];
   const PROV_STARTER_LOC = {
@@ -1548,6 +1713,13 @@
     yunjinCustomized: false,
     pickedArts: {}, // name -> { art, prof: '拙'|'灵'|'意' }
     livelihood: '暂不涉足',
+    traitPool: [],
+    traitPickedIds: [],
+    traitLockedIds: [],
+    traitRolls: 0,
+    traitWarn: '',
+    traitCheat: false,
+    traitShowAll: false,
     deducing: false
   };
 
@@ -1949,6 +2121,230 @@
     });
   }
 
+  function getTraitListAll() {
+    return (TRAITS_CFG && Array.isArray(TRAITS_CFG.traits)) ? TRAITS_CFG.traits : [];
+  }
+  function getTraitRules() {
+    return Object.assign({ basePoints: 7, maxTotal: 4, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 }, (TRAITS_CFG && TRAITS_CFG.rules) || {});
+  }
+  function getTraitTierMeta(tier) {
+    const def = { red: { short: '绝品', seal: '绝', order: 0 }, gold: { short: '上品', seal: '上', order: 1 }, purple: { short: '中品', seal: '中', order: 2 }, blue: { short: '良品', seal: '良', order: 3 }, flaw: { short: '瑕癖', seal: '瑕', order: 4 } };
+    return (TRAITS_CFG && TRAITS_CFG.tiers && TRAITS_CFG.tiers[tier]) || def[tier] || def.blue;
+  }
+  function getTraitDisplayName(t) {
+    if (!t) return '';
+    const gEl = document.getElementById('fGender');
+    const gender = gEl ? gEl.value : '男';
+    if (gender === '女' && t.altName) return t.altName;
+    return t.name;
+  }
+  function calcTraitBudget(ids) {
+    const all = getTraitListAll();
+    const byId = Object.fromEntries(all.map(x => [x.id, x]));
+    const rules = getTraitRules();
+    let budget = Number(rules.basePoints) || 7;
+    let spent = 0;
+    let flaws = 0;
+    const objs = [];
+    (ids || []).forEach(id => {
+      const t = byId[id];
+      if (!t) return;
+      objs.push(t);
+      if (t.cost < 0) { budget += Math.abs(t.cost); flaws++; }
+      else spent += Number(t.cost) || 0;
+    });
+    return { budget, spent, remain: budget - spent, flaws, count: objs.length, objs, rules };
+  }
+  function rollTraitPool(isInit) {
+    const all = getTraitListAll();
+    if (!all.length) return;
+    const rules = getTraitRules();
+    const byId = Object.fromEntries(all.map(x => [x.id, x]));
+    st.traitRolls = (st.traitRolls || 0) + 1;
+    st.traitWarn = '';
+    const keepIds = [];
+    const seen = new Set();
+    // Preserve locked cards and currently picked cards so user never loses selections on reroll
+    [...st.traitLockedIds, ...st.traitPickedIds].forEach(id => {
+      if (byId[id] && !seen.has(id) && keepIds.length < (rules.drawCount || 6)) {
+        seen.add(id);
+        keepIds.push(id);
+      }
+    });
+    const out = keepIds.map(id => byId[id]);
+    const hasFlawInOut = out.filter(x => x.tier === 'flaw').length;
+    const targetFlaws = Math.max(hasFlawInOut, Math.min(2, (rules.drawCount || 6) - out.length >= 2 ? 2 : 1));
+    const pickOne = (pool) => {
+      const avail = pool.filter(x => !seen.has(x.id));
+      if (!avail.length) return null;
+      const chosen = avail[Math.floor(Math.random() * avail.length)];
+      seen.add(chosen.id);
+      return chosen;
+    };
+    const flawsPool = all.filter(x => x.tier === 'flaw');
+    while (out.filter(x => x.tier === 'flaw').length < targetFlaws && out.length < (rules.drawCount || 6)) {
+      const f = pickOne(flawsPool);
+      if (!f) break;
+      out.push(f);
+    }
+    const wantPityRed = !isInit && rules.pityRedEvery > 0 && (st.traitRolls % rules.pityRedEvery === 0) && !out.some(x => x.tier === 'red');
+    if (wantPityRed && out.length < (rules.drawCount || 6)) {
+      const r = pickOne(all.filter(x => x.tier === 'red'));
+      if (r) out.push(r);
+    }
+    const posTiers = [
+      ['red', 0.11], ['gold', 0.24], ['purple', 0.35], ['blue', 0.30]
+    ];
+    while (out.length < (rules.drawCount || 6)) {
+      const rnd = Math.random();
+      let acc = 0, pickTier = 'blue';
+      for (const [tk, w] of posTiers) { acc += w; if (rnd <= acc) { pickTier = tk; break; } }
+      let cand = pickOne(all.filter(x => x.tier === pickTier));
+      if (!cand) cand = pickOne(all.filter(x => x.tier !== 'flaw'));
+      if (!cand) cand = pickOne(all);
+      if (!cand) break;
+      out.push(cand);
+    }
+    out.sort((a, b) => (getTraitTierMeta(a.tier).order - getTraitTierMeta(b.tier).order));
+    st.traitPool = out;
+    renderTraitStage();
+  }
+  function toggleTraitPick(id) {
+    const all = getTraitListAll();
+    const t = all.find(x => x.id === id);
+    if (!t) return;
+    st.traitWarn = '';
+    const idx = st.traitPickedIds.indexOf(id);
+    if (idx >= 0) {
+      const nextIds = st.traitPickedIds.filter(x => x !== id);
+      if (!st.traitCheat) {
+        const calc = calcTraitBudget(nextIds);
+        if (calc.remain < 0) {
+          st.traitWarn = `需先卸下部分高阶特质（当前差 ${Math.abs(calc.remain)} 点），方可卸除瑕癖「${getTraitDisplayName(t)}」。`;
+          renderTraitStage();
+          return;
+        }
+      }
+      st.traitPickedIds = nextIds;
+    } else {
+      if (!st.traitCheat) {
+        const cur = calcTraitBudget(st.traitPickedIds);
+        if (cur.count >= cur.rules.maxTotal) {
+          st.traitWarn = `最多佩戴 ${cur.rules.maxTotal} 条先天命格，请先点卸一条后再择新签。`;
+          renderTraitStage();
+          return;
+        }
+        if (t.tier === 'flaw' && cur.flaws >= cur.rules.maxFlaws) {
+          st.traitWarn = `先天瑕癖至多承受 ${cur.rules.maxFlaws} 条，不可叠加多条瑕癖刷点。`;
+          renderTraitStage();
+          return;
+        }
+        if (t.cost > 0 && cur.remain < t.cost) {
+          st.traitWarn = `命格余点不足（需 ${t.cost} 点，当前仅余 ${cur.remain} 点）；可先择 1 条「残墨瑕癖」换取额外点数。`;
+          renderTraitStage();
+          return;
+        }
+      }
+      st.traitPickedIds = st.traitPickedIds.concat(id);
+    }
+    renderTraitStage();
+    updatePreview();
+    scheduleDraftSave();
+  }
+  function renderTraitStage() {
+    const grid = document.getElementById('traitPoolGrid');
+    if (!grid) return;
+    const calc = calcTraitBudget(st.traitPickedIds);
+    const remEl = document.getElementById('traitRemainPts');
+    const budEl = document.getElementById('traitBudgetPts');
+    const slEl = document.getElementById('traitSlotStat');
+    const ptEl = document.getElementById('traitPityStat');
+    const pkBar = document.getElementById('traitPickedBar');
+    const wnEl = document.getElementById('traitWarn');
+    const allBtn = document.getElementById('btnToggleAllTraits');
+    const clsCheatBtn = document.getElementById('btnCloseTraitCheat');
+    if (allBtn) {
+      allBtn.style.display = st.traitCheat ? '' : 'none';
+      allBtn.textContent = st.traitShowAll ? '切回六签抽卡' : '✦ 全池暗库';
+    }
+    if (clsCheatBtn) clsCheatBtn.style.display = st.traitCheat ? '' : 'none';
+    if (remEl) remEl.textContent = st.traitCheat ? '∞' : String(calc.remain);
+    if (budEl) budEl.textContent = st.traitCheat ? '∞' : String(calc.budget);
+    if (slEl) slEl.textContent = st.traitCheat
+      ? `已择 ${calc.count} 签（天道暗敕 · 无上限）`
+      : `已择 ${calc.count} / ${calc.rules.maxTotal} 签（瑕癖 ${calc.flaws}/${calc.rules.maxFlaws}）`;
+    if (ptEl) {
+      if (st.traitCheat) {
+        ptEl.textContent = '「天道暗敕 · 命格解禁」无限命格点，可自由切换全池直选';
+      } else {
+        const every = calc.rules.pityRedEvery || 5;
+        const toNext = every - (st.traitRolls % every);
+        ptEl.textContent = st.traitRolls > 0 && st.traitRolls % every === 0
+          ? `第 ${st.traitRolls} 签 · 本签已触朱金绝品保底`
+          : `第 ${st.traitRolls} 签 · 再掷 ${toNext} 签必现朱金绝品`;
+      }
+    }
+    if (pkBar) {
+      if (!calc.objs.length) {
+        pkBar.innerHTML = '<span>当前未择命格：可直接以「凡胎素骨」开局，或在下方点击命签落选。</span>';
+      } else {
+        pkBar.innerHTML = '<span>已定命格：</span>' + calc.objs.map(t => {
+          const tm = getTraitTierMeta(t.tier);
+          const costLbl = t.cost < 0 ? `+${Math.abs(t.cost)}点` : `-${t.cost}点`;
+          return `<button type="button" class="cr-trait-chip is-${t.tier}" data-unpick-trait="${t.id}"><span>[${tm.seal}] ${getTraitDisplayName(t)}</span><small>${costLbl} ×</small></button>`;
+        }).join('');
+        pkBar.querySelectorAll('[data-unpick-trait]').forEach(b => {
+          b.addEventListener('click', () => toggleTraitPick(b.dataset.unpickTrait));
+        });
+      }
+    }
+    if (wnEl) wnEl.textContent = st.traitWarn || '';
+    grid.innerHTML = '';
+    const renderList = (st.traitCheat && st.traitShowAll)
+      ? getTraitListAll().slice().sort((a, b) => getTraitTierMeta(a.tier).order - getTraitTierMeta(b.tier).order)
+      : (st.traitPool || []);
+    renderList.forEach(t => {
+      const tm = getTraitTierMeta(t.tier);
+      const isSel = st.traitPickedIds.includes(t.id);
+      const isLock = st.traitLockedIds.includes(t.id);
+      const card = document.createElement('div');
+      card.className = `cr-tcard is-${t.tier}${isSel ? ' sel' : ''}`;
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('title', t.mech || '');
+      const costStr = t.cost < 0 ? `返 +${Math.abs(t.cost)} 点` : `耗 ${t.cost} 点`;
+      card.innerHTML = `
+        <div class="cr-tcard-head">
+          <span class="cr-tcard-title">
+            <span class="cr-tcard-seal">${tm.seal}</span>
+            <span class="cr-tcard-name">${getTraitDisplayName(t)}</span>
+          </span>
+          <span class="cr-tcard-meta">
+            <span class="cr-tcard-cost">${costStr}</span>
+            <button type="button" class="cr-tcard-lock${isLock ? ' on' : ''}" data-lock-trait="${t.id}" title="锁定此签，重掷时不刷新">${isLock ? '已锁' : '锁签'}</button>
+          </span>
+        </div>
+        <div class="cr-tcard-lore">${t.lore}</div>
+        <div class="cr-tcard-foot"><span>${tm.short} · ${t.cat}</span><span>${isSel ? '✦ 已择入命格' : '点此择选'}</span></div>
+      `;
+      card.addEventListener('click', (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest('[data-lock-trait]')) return;
+        toggleTraitPick(t.id);
+      });
+      const lkBtn = card.querySelector('[data-lock-trait]');
+      if (lkBtn) {
+        lkBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (st.traitLockedIds.includes(t.id)) st.traitLockedIds = st.traitLockedIds.filter(x => x !== t.id);
+          else if (st.traitLockedIds.length < 3) st.traitLockedIds = st.traitLockedIds.concat(t.id);
+          renderTraitStage();
+          scheduleDraftSave();
+        });
+      }
+      grid.appendChild(card);
+    });
+  }
+
   function renderProvs() {
     const g = document.getElementById('provGrid');
     g.innerHTML = '';
@@ -2202,6 +2598,7 @@
     const openProv = st.customProv || st.prov;
     const smInfo = getStartMonthInfo(st.startMonth);
     const fameMode = st.realm >= 5 ? (st.fameMode === 'hidden' ? 'hidden' : 'public') : 'unlisted';
+    const pickedTraits = calcTraitBudget(st.traitPickedIds).objs.map(t => getTraitDisplayName(t));
     return {
       pov: st.pov,
       povLabel: (POV_META[st.pov] && POV_META[st.pov].label) || POV_META.second.label,
@@ -2219,6 +2616,7 @@
       realmName: formatRealmLabel(st.realm, st.realmStage),
       fameMode,
       yunjin, yunjinProf, zhenyi,
+      traits: pickedTraits,
       silver, weapon, livelihood: st.livelihood, arts,
       look, scene, aiFields
     };
@@ -2255,6 +2653,7 @@
       `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}｜身份：${p.role || '【天道推演：拟定并写入 /主角/职阶】'}`,
       `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}${yjStr}${zyStr}`,
       ...(fameLine ? [fameLine] : []),
+      ...(p.traits && p.traits.length ? [`先天命格：${p.traits.join('、')}（已落账写入 /主角/先天特质，数值由后台引擎实算，正文与人际自然体现）`] : []),
       `盘缠与器物：${silverStr}｜兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜营生：' + p.livelihood + '（初入行）' : ''}`,
       `形貌气度：${p.look || '【天道推演：依身世气度自然描摹】'}`,
       `背景来历与关系：${p.bg || '【天道推演：依所选州府与势力自然拟定来历并写入 /主角/出身】'}`,
@@ -2277,7 +2676,7 @@
   }
 
   function setStep(n) {
-    st.step = Math.max(1, Math.min(4, n));
+    st.step = Math.max(1, Math.min(5, n));
     document.querySelectorAll('.cr-tab').forEach(t => {
       const s = Number(t.dataset.step);
       t.classList.toggle('active', s === st.step);
@@ -2289,12 +2688,12 @@
     document.getElementById('btnPrev').style.visibility = st.step === 1 ? 'hidden' : 'visible';
     const footDed = document.getElementById('btnDeduceFoot');
     if (footDed) {
-      footDed.style.display = st.step >= 2 ? 'inline-block' : 'none';
-      footDed.textContent = st.step === 2 ? '推演本卷留白' : (st.step === 3 ? '推演盘缠兵刃' : '一键推演全部留白');
+      footDed.style.display = (st.step === 2 || st.step === 4 || st.step === 5) ? 'inline-block' : 'none';
+      footDed.textContent = st.step === 2 ? '推演本卷留白' : (st.step === 4 ? '推演盘缠兵刃' : '一键推演全部留白');
     }
-    document.getElementById('btnNext').style.display = st.step === 4 ? 'none' : 'inline-block';
-    document.getElementById('btnLaunch').style.display = st.step === 4 ? 'inline-flex' : 'none';
-    if (st.step === 4) updatePreview();
+    document.getElementById('btnNext').style.display = st.step === 5 ? 'none' : 'inline-block';
+    document.getElementById('btnLaunch').style.display = st.step === 5 ? 'inline-flex' : 'none';
+    if (st.step === 5) updatePreview();
   }
 
   async function syncMvu(p) {
@@ -2346,7 +2745,20 @@
         sd.主角.势力 = p.faction;
         sd.主角.职阶 = p.role || '';
         sd.主角.出身 = p.bg ? p.bg.slice(0, 800) : (p.faction === '江湖散人' ? '江湖散人' : p.faction + '弟子');
-        if (p.silver != null) sd.主角.银两 = p.silver;
+        const traitObjs = calcTraitBudget(st.traitPickedIds).objs;
+        sd.主角.先天特质 = (p.traits || []).slice(0, 12);
+        let initSilver = p.silver != null ? p.silver : (Number(sd.主角.银两) || 0);
+        traitObjs.forEach(t => {
+          const fx = t.fx || {};
+          if (fx.startSilverWen) initSilver += Number(fx.startSilverWen);
+        });
+        traitObjs.forEach(t => {
+          const fx = t.fx || {};
+          if (typeof fx.capStartSilverWen === 'number') initSilver = Math.min(initSilver, fx.capStartSilverWen);
+        });
+        if (p.silver != null || traitObjs.some(t => t.fx && (t.fx.startSilverWen || typeof t.fx.capStartSilverWen === 'number'))) {
+          sd.主角.银两 = Math.max(0, Math.round(initSilver));
+        }
         const mainArt = pickMainCombatArt(p.arts);
         const yjName = p.realm >= 6 && p.yunjin ? String(p.yunjin).trim() : '';
         const zyName = p.realm >= 7 && p.zhenyi ? String(p.zhenyi).trim() : '';
@@ -2486,6 +2898,7 @@
             const vars = await gv(opt);
             if (vars && vars.stat_data) {
               applyToStatData(vars.stat_data);
+              if (opt.type === 'chat') vars.djqln_traits_locked = true;
               await rv(vars, opt);
               anyOk = true;
             }
@@ -2521,7 +2934,7 @@
     const ban = document.getElementById('importBanner');
     if (ban) ban.style.display = 'none';
     const foldBadge = document.getElementById('officialFoldBadge');
-    if (foldBadge) foldBadge.textContent = '点击展开浏览 · 套用后第 2～4 卷仍可任意修改';
+    if (foldBadge) foldBadge.textContent = '点击展开浏览 · 套用后第 2～5 卷仍可任意修改';
     renderOfficial();
     renderRealms();
     renderArts();
@@ -3123,7 +3536,7 @@
   const btnDeduceFoot = document.getElementById('btnDeduceFoot');
   if (btnDeduceFoot) {
     btnDeduceFoot.addEventListener('click', () => {
-      const scope = st.step === 2 ? 'step2' : (st.step === 3 ? 'step3' : 'all');
+      const scope = st.step === 2 ? 'step2' : (st.step === 4 ? 'step3' : 'all');
       const missing = getMissingFieldsForBatch(scope);
       return runDeduce(missing, { triggerBtn: btnDeduceFoot });
     });
@@ -3532,6 +3945,7 @@
     Object.entries(st.pickedArts || {}).forEach(([k, v]) => {
       if (v && v.art) picked[k] = { art: Object.assign({}, v.art), prof: v.prof || '拙' };
     });
+    const pickedTraitObjs = calcTraitBudget(st.traitPickedIds).objs;
     return {
       pov: st.pov,
       prov: st.prov,
@@ -3552,6 +3966,10 @@
       customProv: st.customProv,
       customLoc: st.customLoc,
       customLocFaction: st.customLocFaction,
+      traitPickedIds: (st.traitPickedIds || []).slice(),
+      traitLockedIds: (st.traitLockedIds || []).slice(),
+      traitPickedNames: pickedTraitObjs.map(t => getTraitDisplayName(t)),
+      traitCheat: Boolean(st.traitCheat),
       name: (document.getElementById('fName') && document.getElementById('fName').value) || '',
       alias: (document.getElementById('fAlias') && document.getElementById('fAlias').value) || '',
       gender: (document.getElementById('fGender') && document.getElementById('fGender').value) || '男',
@@ -3607,6 +4025,77 @@
     setVal('fZhenyi', snap.zhenyi || '');
     setVal('fScene', snap.scene || '');
 
+    // 还原先天命格（兼容按 ID 还原与按名称兜底还原，并将已选命格并入当前签池立即可见）
+    const allTraits = getTraitListAll();
+    const traitById = Object.fromEntries(allTraits.map(t => [t.id, t]));
+    const traitByName = {};
+    allTraits.forEach(t => {
+      if (t.name) traitByName[t.name] = t;
+      if (t.femaleName) traitByName[t.femaleName] = t;
+      traitByName[getTraitDisplayName(t)] = t;
+    });
+    const restoredPicked = [];
+    const seenPicked = new Set();
+    if (Array.isArray(snap.traitPickedIds)) {
+      snap.traitPickedIds.forEach(id => {
+        if (traitById[id] && !seenPicked.has(id)) {
+          seenPicked.add(id);
+          restoredPicked.push(id);
+        }
+      });
+    }
+    if (!restoredPicked.length && Array.isArray(snap.traitPickedNames)) {
+      snap.traitPickedNames.forEach(nm => {
+        const hit = traitByName[String(nm || '').trim()];
+        if (hit && !seenPicked.has(hit.id)) {
+          seenPicked.add(hit.id);
+          restoredPicked.push(hit.id);
+        }
+      });
+    }
+    const restoredLocked = [];
+    const seenLocked = new Set();
+    if (Array.isArray(snap.traitLockedIds)) {
+      snap.traitLockedIds.forEach(id => {
+        if (traitById[id] && !seenLocked.has(id)) {
+          seenLocked.add(id);
+          restoredLocked.push(id);
+        }
+      });
+    }
+    st.traitCheat = Boolean(snap.traitCheat);
+    st.traitShowAll = false;
+    st.traitWarn = '';
+    st.traitPickedIds = restoredPicked;
+    st.traitLockedIds = restoredLocked;
+    if (allTraits.length) {
+      const rules = getTraitRules();
+      const targetCount = Math.max(Number(rules.drawCount) || 6, restoredPicked.length);
+      const nextPool = [];
+      const poolSeen = new Set();
+      [...restoredPicked, ...restoredLocked].forEach(id => {
+        if (traitById[id] && !poolSeen.has(id)) {
+          poolSeen.add(id);
+          nextPool.push(traitById[id]);
+        }
+      });
+      (st.traitPool || []).forEach(t => {
+        if (t && traitById[t.id] && !poolSeen.has(t.id) && nextPool.length < targetCount) {
+          poolSeen.add(t.id);
+          nextPool.push(traitById[t.id]);
+        }
+      });
+      for (const t of allTraits) {
+        if (nextPool.length >= targetCount) break;
+        if (!poolSeen.has(t.id)) {
+          poolSeen.add(t.id);
+          nextPool.push(t);
+        }
+      }
+      nextPool.sort((a, b) => (getTraitTierMeta(a.tier).order - getTraitTierMeta(b.tier).order));
+      st.traitPool = nextPool;
+    }
+
     document.querySelectorAll('.cr-pov-btn').forEach(b => b.classList.toggle('sel', b.dataset.pov === st.pov));
     renderOfficial();
     renderProvs();
@@ -3615,6 +4104,7 @@
     renderRealms();
     renderArts();
     renderSilverAndLiv();
+    renderTraitStage();
     updatePreview();
   }
 
@@ -3700,7 +4190,13 @@
     const smTag = smInfo.m !== 3 ? ` · ${smInfo.name}开局` : '';
     const arts = Object.keys(data.pickedArts || {}).slice(0, 3).join('、');
     const yj = Number(data.realm) >= 6 && data.yunjin ? ` · ${data.yunjin}` : '';
-    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rLabel}${smTag}${yj}${arts ? ' ｜ ' + arts : ''}`;
+    const traitNames = Array.isArray(data.traitPickedIds) && data.traitPickedIds.length
+      ? calcTraitBudget(data.traitPickedIds).objs.map(t => getTraitDisplayName(t))
+      : (Array.isArray(data.traitPickedNames) ? data.traitPickedNames : []);
+    const trTag = traitNames.length
+      ? ` ｜ 命格：${traitNames.slice(0, 4).join('、')}${traitNames.length > 4 ? '…' : ''}`
+      : '';
+    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rLabel}${smTag}${yj}${trTag}${arts ? ' ｜ ' + arts : ''}`;
   }
 
   function saveToArchSlot(idx, customTitle) {
@@ -3771,7 +4267,7 @@
           <div class="cr-slot-idx">${SLOT_CN[i]}</div>
           <div class="cr-slot-main">
             <div class="cr-slot-title" style="color:var(--c-mute);font-weight:400;">卷${SLOT_CN[i]} · 空卷待录</div>
-            <div class="cr-slot-sub" style="color:var(--c-mute);">可将当前第 1～4 卷所有身世、武学与开场白完整存录于此</div>
+            <div class="cr-slot-sub" style="color:var(--c-mute);">可将当前第 1～5 卷所有身世、先天命格、武学与开场白完整存录于此</div>
           </div>
           <div class="cr-slot-acts">
             <button type="button" class="cr-slot-btn pri" data-arch-save="${i}">存入此卷</button>
@@ -3789,7 +4285,7 @@
       restoreCreatorForm(s.data);
       document.getElementById('archBack').classList.remove('open');
       setStep(2);
-      showStatus(`✦ 已载入「卷${SLOT_CN[idx]} · ${s.title}」全部开局设定，可直接在第 2～4 卷修改或落印封卷。`, false);
+      showStatus(`✦ 已载入「卷${SLOT_CN[idx]} · ${s.title}」全部开局设定（含先天命格），可直接在第 2～5 卷修改或落印封卷。`, false);
     }));
     listEl.querySelectorAll('[data-arch-save]').forEach(b => b.addEventListener('click', () => {
       saveToArchSlot(Number(b.dataset.archSave));
@@ -3839,41 +4335,239 @@
     const targetIdx = emptyIdx >= 0 ? emptyIdx : 0;
     saveToArchSlot(targetIdx);
   });
+  function setArchIoStatus(text, isErr) {
+    const msg = document.getElementById('archIoMsg');
+    if (!msg) return;
+    msg.textContent = text || '';
+    msg.classList.toggle('err', Boolean(isErr));
+  }
+
+  function buildArchExportJson() {
+    const payload = { t: Date.now(), slots: archStore.slots };
+    if (archStore.draft && archStore.draft.data) payload.draft = archStore.draft;
+    return JSON.stringify(payload, null, 2);
+  }
+
+  async function copyTextWithFallback(text, textareaEl) {
+    let copied = false;
+    if (textareaEl) {
+      try {
+        textareaEl.value = text;
+        if (typeof textareaEl.focus === 'function') textareaEl.focus();
+        if (typeof textareaEl.select === 'function') textareaEl.select();
+        if (typeof textareaEl.setSelectionRange === 'function') textareaEl.setSelectionRange(0, text.length);
+      } catch (_) {}
+    }
+    try {
+      if (typeof document.execCommand === 'function') {
+        copied = Boolean(document.execCommand('copy'));
+      }
+    } catch (_) {}
+    if (!copied && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch (_) {}
+    }
+    return copied;
+  }
+
+  function importArchJsonText(rawText) {
+    const cleaned = String(rawText || '').replace(/^\uFEFF/, '').trim();
+    if (!cleaned) {
+      setArchIoStatus('请先粘贴备份 JSON 文本，或点击「从 .json 文件导入」。', true);
+      return false;
+    }
+    try {
+      const obj = JSON.parse(cleaned);
+      if (!obj || typeof obj !== 'object') throw new Error('格式不符');
+      // 1) 标准十卷完整备份：{ t, slots, draft? }
+      if (Array.isArray(obj.slots)) {
+        const parsed = normalizeArchStore(obj);
+        if (!parsed) throw new Error('格式不符');
+        archStore.slots = parsed.slots;
+        if (parsed.draft && (!archStore.draft || (Number(parsed.draft.at) || 0) >= (Number(archStore.draft.at) || 0))) {
+          archStore.draft = parsed.draft;
+        }
+        persistArchStore();
+        renderArchiveModal();
+        const cnt = archStore.slots.filter(Boolean).length;
+        setArchIoStatus(`✓ 导入成功：已载入 ${cnt} 个有效档位${parsed.draft ? '（含自动草稿）' : ''}。`, false);
+        return true;
+      }
+      // 2) 单卷档案对象：{ title, data: { ... } } 或直接粘贴单条表单快照：{ prov, faction, name, ... }
+      const singleData = obj.data && typeof obj.data === 'object'
+        ? obj.data
+        : ((obj.prov || obj.faction || obj.name || obj.scene || Array.isArray(obj.traitPickedIds)) ? obj : null);
+      if (singleData) {
+        const emptyIdx = archStore.slots.findIndex(x => !x);
+        const targetIdx = emptyIdx >= 0 ? emptyIdx : 0;
+        const defaultTitle = (singleData.name && String(singleData.name).trim())
+          ? `${String(singleData.name).trim()} · ${singleData.faction || '江湖散人'}`
+          : `${singleData.customProv || singleData.prov || '大景'} · ${singleData.faction || '江湖散人'}`;
+        archStore.slots[targetIdx] = {
+          title: (obj.title && String(obj.title).trim()) || defaultTitle,
+          savedAt: Number(obj.savedAt) || Date.now(),
+          data: singleData
+        };
+        persistArchStore();
+        renderArchiveModal();
+        setArchIoStatus(`✓ 已识别为单卷档案，自动存入「卷${SLOT_CN[targetIdx]} · ${archStore.slots[targetIdx].title}」。`, false);
+        return true;
+      }
+      throw new Error('未识别到有效档案字段');
+    } catch (_) {
+      setArchIoStatus('JSON 格式有误或缺少档案字段，未覆盖现有档案。', true);
+      return false;
+    }
+  }
+
   const btnToggleIo = document.getElementById('btnToggleArchIo');
   if (btnToggleIo) btnToggleIo.addEventListener('click', () => {
     const box = document.getElementById('archIoBox');
-    if (box) box.classList.toggle('open');
+    if (!box) return;
+    const isOpen = box.classList.toggle('open');
+    btnToggleIo.classList.toggle('pri', isOpen);
+    btnToggleIo.textContent = isOpen ? '收起导入导出' : '导入 / 导出';
+    if (isOpen) {
+      const txt = document.getElementById('archIoText');
+      if (txt && typeof txt.focus === 'function') {
+        try { txt.focus(); } catch (_) {}
+      }
+    }
   });
   const btnArchExp = document.getElementById('btnArchExport');
-  if (btnArchExp) btnArchExp.addEventListener('click', () => {
+  if (btnArchExp) btnArchExp.addEventListener('click', async () => {
     const txt = document.getElementById('archIoText');
-    const msg = document.getElementById('archIoMsg');
-    const jsonStr = JSON.stringify({ t: Date.now(), slots: archStore.slots }, null, 2);
+    const jsonStr = buildArchExportJson();
     if (txt) txt.value = jsonStr;
-    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(jsonStr); } catch (_) {}
-    if (msg) msg.textContent = '已生成 10 卷档案备份 JSON（可直接复制留存）';
+    const cnt = archStore.slots.filter(Boolean).length;
+    const copied = await copyTextWithFallback(jsonStr, txt);
+    if (copied) {
+      setArchIoStatus(`✓ 已生成并复制到剪贴板（共 ${cnt} 个有效档位${archStore.draft ? ' + 自动草稿' : ''}）。`, false);
+    } else {
+      setArchIoStatus(`✓ 已生成备份文本并全选（共 ${cnt} 个有效档位），请手动复制或点「下载 .json 文件」。`, false);
+    }
+  });
+  const btnArchDl = document.getElementById('btnArchDownload');
+  if (btnArchDl) btnArchDl.addEventListener('click', () => {
+    const txt = document.getElementById('archIoText');
+    const jsonStr = buildArchExportJson();
+    if (txt) txt.value = jsonStr;
+    try {
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      a.download = `刀剑遣流年_开局档案_${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 1500);
+      setArchIoStatus(`✓ 已触发下载备份文件（共 ${archStore.slots.filter(Boolean).length} 个有效档位）。`, false);
+    } catch (_) {
+      setArchIoStatus('当前环境拦截了文件下载，请点击「生成备份并复制」或全选上方文本保存。', true);
+    }
   });
   const btnArchImp = document.getElementById('btnArchImport');
   if (btnArchImp) btnArchImp.addEventListener('click', () => {
     const txt = document.getElementById('archIoText');
-    const msg = document.getElementById('archIoMsg');
-    try {
-      const parsed = normalizeArchStore(JSON.parse((txt && txt.value) || ''));
-      if (!parsed) throw new Error('格式不符');
-      archStore.slots = parsed.slots;
-      persistArchStore();
-      renderArchiveModal();
-      if (msg) msg.textContent = `导入成功（共 ${archStore.slots.filter(Boolean).length} 个有效档位）`;
-    } catch (_) {
-      if (msg) msg.textContent = 'JSON 格式有误，未覆盖现有档案';
-    }
+    importArchJsonText((txt && txt.value) || '');
   });
+  const btnArchUp = document.getElementById('btnArchUpload');
+  const archFileInp = document.getElementById('archFileInput');
+  if (btnArchUp && archFileInp) {
+    btnArchUp.addEventListener('click', () => {
+      try { archFileInp.value = ''; } catch (_) {}
+      archFileInp.click();
+    });
+    archFileInp.addEventListener('change', () => {
+      const f = archFileInp.files && archFileInp.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = String(reader.result || '');
+        const txt = document.getElementById('archIoText');
+        if (txt) txt.value = content;
+        importArchJsonText(content);
+      };
+      reader.onerror = () => setArchIoStatus('读取文件失败，请改用复制粘贴导入。', true);
+      reader.readAsText(f, 'utf-8');
+    });
+  }
 
   // 任何字段变动时轻防抖写入自动草稿，防止误刷新丢失长段开场白
   ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene', 'fZhenyi'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', scheduleDraftSave);
   });
+
+  const rerollTrBtn = document.getElementById('btnRerollTraits');
+  if (rerollTrBtn) rerollTrBtn.addEventListener('click', () => { st.traitShowAll = false; rollTraitPool(false); });
+  const clearTrBtn = document.getElementById('btnClearTraits');
+  if (clearTrBtn) clearTrBtn.addEventListener('click', () => {
+    st.traitPickedIds = [];
+    st.traitLockedIds = [];
+    st.traitWarn = '';
+    renderTraitStage();
+    updatePreview();
+    scheduleDraftSave();
+  });
+  const toggleAllTrBtn = document.getElementById('btnToggleAllTraits');
+  if (toggleAllTrBtn) toggleAllTrBtn.addEventListener('click', () => {
+    if (!st.traitCheat) return;
+    st.traitShowAll = !st.traitShowAll;
+    renderTraitStage();
+  });
+  const closeCheatTrBtn = document.getElementById('btnCloseTraitCheat');
+  if (closeCheatTrBtn) closeCheatTrBtn.addEventListener('click', () => {
+    st.traitCheat = false;
+    st.traitShowAll = false;
+    st.traitWarn = '';
+    renderTraitStage();
+  });
+  const toggleAuthorTraitCheat = () => {
+    st.traitCheat = !st.traitCheat;
+    st.traitShowAll = st.traitCheat;
+    st.traitWarn = st.traitCheat ? '✦ 天道暗敕已启：无限命格点、不限条数与瑕癖上限，已展开全池暗库。' : '';
+    renderTraitStage();
+    updatePreview();
+  };
+  (() => {
+    const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+    let kPos = 0;
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+      const k = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === KONAMI[kPos]) {
+        kPos++;
+        if (kPos === KONAMI.length) {
+          kPos = 0;
+          toggleAuthorTraitCheat();
+        }
+      } else {
+        kPos = k === KONAMI[0] ? 1 : 0;
+      }
+    });
+    const ptsBadge = document.getElementById('traitPtsBadge');
+    if (ptsBadge) {
+      let taps = [];
+      ptsBadge.addEventListener('click', () => {
+        const now = Date.now();
+        taps = taps.filter(ts => now - ts < 3000);
+        taps.push(now);
+        if (taps.length >= 7) {
+          taps = [];
+          toggleAuthorTraitCheat();
+        }
+      });
+    }
+  })();
+  const gSelTr = document.getElementById('fGender');
+  if (gSelTr) gSelTr.addEventListener('change', () => { renderTraitStage(); updatePreview(); });
 
   try {
     renderOfficial();
@@ -3883,6 +4577,7 @@
     renderRealms();
     renderArts();
     renderSilverAndLiv();
+    rollTraitPool(true);
     refreshDeduceEngineBanner();
     updatePreview();
     setStep(1);

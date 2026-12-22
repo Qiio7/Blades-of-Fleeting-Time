@@ -156,10 +156,27 @@ _%>
     delete view.交锋.上次裁决摘要;
     delete view.交锋.上次检定;
   }
+
+  // 8. 按需拼出主角已拥有先天特质的极简叙事钩子（未选特质则 0 字输出，绝不常驻整表）
+  const _traitBriefMap = __TRAIT_AI_MAP_JSON__;
+  const _rawHeroTraits = (src && src.主角 && Array.isArray(src.主角.先天特质)) ? src.主角.先天特质 : [];
+  const _traitLines = [];
+  for (const _tn of _rawHeroTraits) {
+    if (!_tn || _tn === '$__META_EXTENSIBLE__$') continue;
+    const _k = String(_tn).trim();
+    if (_traitBriefMap[_k]) _traitLines.push('- ' + _traitBriefMap[_k]);
+    else if (_k) _traitLines.push('- ' + _k + '：开局先天特质，于叙事与人际互动中自然体现。');
+  }
 _%>
 <status_current_variable>
 <%- JSON.stringify(view) %>
 </status_current_variable>
+<%_ if (_traitLines.length) { _%>
+<hero_traits>
+主角先天命格（仅含本档已定命格；凡涉及战力/悟机/坊市/养护之数值修正均已由后台引擎实算，正文与人际自然体现其气质与破局口子，勿生硬报词条名或重复加值）：
+<%- _traitLines.join('\n') %>
+</hero_traits>
+<%_ } _%>
 <%_ if (offstageLines.length) { _%>
 <offstage_npc_cards>
 不在场与已死人物简表（共 <%= offstageLines.length %> 人；完整对象仍在真实存档中，返场只需 replace /人物/{姓名}/在场 为 true，严禁重新 add 覆盖）:

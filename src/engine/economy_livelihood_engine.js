@@ -283,11 +283,36 @@
     return { cat, grade };
   }
 
+  function getHeroEconTraitMod(statData) {
+    let shopDiscount = 1.0;
+    let beastCareDiscount = 1.0;
+    let livelihoodPayMult = 1.0;
+    const truth = getTruth();
+    const list = truth && typeof truth.resolveHeroTraits === 'function'
+      ? truth.resolveHeroTraits(statData && statData.主角)
+      : [];
+    for (const t of list) {
+      const fx = t.fx || {};
+      if (typeof fx.shopDiscount === 'number' && fx.shopDiscount > 0 && fx.shopDiscount < shopDiscount) {
+        shopDiscount = fx.shopDiscount;
+      }
+      if (typeof fx.beastCareDiscount === 'number' && fx.beastCareDiscount > 0 && fx.beastCareDiscount < beastCareDiscount) {
+        beastCareDiscount = fx.beastCareDiscount;
+      }
+      if (typeof fx.livelihoodPayMult === 'number' && fx.livelihoodPayMult > livelihoodPayMult) {
+        livelihoodPayMult = fx.livelihoodPayMult;
+      }
+    }
+    return { shopDiscount, beastCareDiscount, livelihoodPayMult };
+  }
+
   function buyMarketItem(statData, itemName, unitWen, qty = 1, desc = '') {
     const gate = checkSceneGate(statData, 'market');
     if (!gate.ok) return { ok: false, reason: gate.reason };
     const n = Math.max(1, Math.min(20, Math.floor(Number(qty) || 1)));
-    const cost = Math.max(1, Math.floor(Number(unitWen) || 0)) * n;
+    const tMod = getHeroEconTraitMod(statData);
+    const effUnit = Math.max(1, Math.round(Math.max(1, Math.floor(Number(unitWen) || 0)) * tMod.shopDiscount));
+    const cost = effUnit * n;
     const have = Number((statData.主角 && statData.主角.银两) || 0);
     if (have < cost) return { ok: false, reason: `囊中仅余 ${formatSilver(have)}，不足支付 ${formatSilver(cost)}` };
 
@@ -362,14 +387,21 @@
     return { ok: true, mountName: mt.name, netCostWen: netCost, tradeInWen: tradeIn, remainWen: statData.主角.银两 };
   }
 
-  function getCareCosts(mount) {
-    if (!mount || typeof mount !== 'object') return { feed: 500, feast: 2000, heal: 2000, armor: 35000 };
+  function getCareCosts(mount, statData) {
+    const disc = statData ? getHeroEconTraitMod(statData).beastCareDiscount : 1.0;
+    const scale = (c) => ({
+      feed: Math.max(100, Math.round(c.feed * disc)),
+      feast: Math.max(200, Math.round(c.feast * disc)),
+      heal: Math.max(200, Math.round(c.heal * disc)),
+      armor: c.armor,
+    });
+    if (!mount || typeof mount !== 'object') return scale({ feed: 500, feast: 2000, heal: 2000, armor: 35000 });
     if (mount.类别 === '异兽' || mount.品阶 === '山海异兽') {
-      return { feed: 15000, feast: 28000, heal: 35000, armor: 85000 };
+      return scale({ feed: 15000, feast: 28000, heal: 35000, armor: 85000 });
     }
-    if (mount.品阶 === '名驹') return { feed: 3000, feast: 8000, heal: 12000, armor: 48000 };
-    if (mount.品阶 === '骏马') return { feed: 1500, feast: 4500, heal: 6000, armor: 36000 };
-    return { feed: 500, feast: 1800, heal: 3000, armor: 24000 };
+    if (mount.品阶 === '名驹') return scale({ feed: 3000, feast: 8000, heal: 12000, armor: 48000 });
+    if (mount.品阶 === '骏马') return scale({ feed: 1500, feast: 4500, heal: 6000, armor: 36000 });
+    return scale({ feed: 500, feast: 1800, heal: 3000, armor: 24000 });
   }
 
   function careMountOrBeast(statData, actionType) {
@@ -380,7 +412,7 @@
     if (!mt || typeof mt !== 'object' || !mt.名称) {
       return { ok: false, reason: '尚未购置良驹或结缘伴兽' };
     }
-    const costs = getCareCosts(mt);
+    const costs = getCareCosts(mt, statData);
     const have = Number((statData.主角 && statData.主角.银两) || 0);
     if (actionType === 'feed' || actionType === 'feast') {
       const cost = actionType === 'feast' ? costs.feast : costs.feed;
@@ -552,10 +584,15 @@
     const livs = (statData && statData.主角 && statData.主角.营生) || {};
     const nbs = Object.keys((truth && truth.PROVINCES && truth.PROVINCES[curProv] && truth.PROVINCES[curProv].neighbors) || {});
     const targetProv = nbs[0] || '汴京';
+    const tMod = getHeroEconTraitMod(statData);
     const payOf = (kind) => {
       const rank = livs[kind] || '初入行';
-      const [lo, hi] = (LIVELIHOOD_PAY[kind] && LIVELIHOOD_PAY[kind][rank]) || [1500, 4000];
-      return { rank, lo, hi };
+      const [rawLo, rawHi] = (LIVELIHOOD_PAY[kind] && LIVELIHOOD_PAY[kind][rank]) || [1500, 4000];
+      return {
+        rank,
+        lo: Math.round(rawLo * tMod.livelihoodPayMult),
+        hi: Math.round(rawHi * tMod.livelihoodPayMult),
+      };
     };
 
     const jobs = [

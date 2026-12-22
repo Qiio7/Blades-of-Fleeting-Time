@@ -17,8 +17,8 @@ import copy
 import json
 from pathlib import Path
 
-PRESET_VERSION = "3.0.0"
-FILE_VERSION = "3.0.0"
+PRESET_VERSION = "3.1.0"
+FILE_VERSION = "3.1.0"
 ROOT = Path(__file__).resolve().parent.parent
 BASE_PRESET = ROOT / "261130.json"
 PRESET_SRC_DIR = ROOT / "Source" / "Preset"
@@ -98,7 +98,9 @@ V21_CHANGELOG_ENTRY = (
     "  · 同步《刀剑遣流年_v2.7.0.json》：入世档案迁入角色卡世界书彻底兼容记忆插件、NPC 运劲/招式升级多槽位字典、852 幅新丹青上 Cloudflare R2 + 119 位 280×280 抗锯齿半胸像、宋韵剧场对白卡（八大宋画国色 + 方案 A 续言对齐）与双页签极简阅读设置。\n"
     "- 2026-12-22（v3.0.0 · 十二州江湖大成版）：\n"
     "  · 思维链深度去重精简（1,368 字，零格式复读、零破境条文抄写）、预设两段原创脚本统一升级至 v3.0.0、卡内备用思维链默认关闭；\n"
-    "  · 同步《刀剑遣流年_v3.0.0.json》786 条世界书：全库 480+ 门玄经/运劲/招式雅化重构（玄经运劲写意、招式长短错落）与 2 字绿灯防误触保护、十全《山海异兽录》（螭吻黑猫等四兽日常微相 + 全异兽灵犀传念）、21 份日程与动态榜单回响、流年匣宋版书刻重构（研武星轨排布、赏画底舱去折行、坊市暗市/良驹异兽养护与发话前一键撤回）。"
+    "  · 同步《刀剑遣流年_v3.0.0.json》786 条世界书：全库 480+ 门玄经/运劲/招式雅化重构（玄经运劲写意、招式长短错落）与 2 字绿灯防误触保护、十全《山海异兽录》（螭吻黑猫等四兽日常微相 + 全异兽灵犀传念）、21 份日程与动态榜单回响、流年匣宋版书刻重构（研武星轨排布、赏画底舱去折行、坊市暗市/良驹异兽养护与发话前一键撤回）。\n"
+    "- 2026-12-22（v3.1.0 · 先天命格 + 十三境战力重制 + 暖墨流年匣视觉定版）：\n"
+    "  · 同步《刀剑遣流年_v3.1.0.json》：十三境非线性战力公式全面重制、独立「演武」一级页签（单挑对决 + 多人群战合围与场地衰减）、46 条四色「先天命格」7 点掷签系统与老档一次性补录、暖玄黑暗色卡片精调、流年匣五页鎏金降噪与竖排宋版秘籍预览卡、MVU 变量极限瘦身与 <offstage_npc_cards> 独立投影。"
 )
 
 DJQLN_STYLES = [
@@ -591,7 +593,7 @@ def main() -> None:
             script_id="djqln-ctx-engine-v21",
             name="🪶 绘梨衣·卷前漫谈与备忘遮屏",
             content=script_ctx_engine_code,
-            info="绘绘遣流年 v3.0.0 原创：卷前漫谈 3K/6K 固定缓存垫底（《水母、旧卡带与雨天窗玻璃》）、近 6 楼全文+远楼备忘接力、400 急救遮屏过关（只改 API 发送副本，不删本地原文）。",
+            info="绘绘遣流年 v3.1.0 原创：卷前漫谈 3K/6K 固定缓存垫底（《水母、旧卡带与雨天窗玻璃》）、近 6 楼全文+远楼备忘接力、400 急救遮屏过关（只改 API 发送副本，不删本地原文）。",
             enabled=True,
         )
     )
@@ -600,7 +602,7 @@ def main() -> None:
             script_id="djqln-delivery-autocont-v21",
             name="📜 绘梨衣·断墨续笔与交稿匣",
             content=script_delivery_code,
-            info="绘绘遣流年 v3.0.0 原创：缺标签自动续写（断墨续笔，每楼最多 2 次）+ SillyTavern 原生 registerFunctionTool 交稿匣工具通道防截断（erii_submit_manuscript，默认关闭按需开启）。",
+            info="绘绘遣流年 v3.1.0 原创：缺标签自动续写（断墨续笔，每楼最多 2 次）+ SillyTavern 原生 registerFunctionTool 交稿匣工具通道防截断（erii_submit_manuscript，默认关闭按需开启）。",
             enabled=True,
         )
     )

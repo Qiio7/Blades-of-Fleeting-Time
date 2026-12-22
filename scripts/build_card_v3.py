@@ -26,8 +26,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "3.0.0"
-FILE_VERSION = "3.0.0"
+APP_VERSION = "3.1.0"
+FILE_VERSION = "3.1.0"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -542,9 +542,9 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
     ])
     sample_combat = render_sample(cards["combat"], [
         "汴京·慈宁宫偏阁廊下 · 烛影微动",
-        "沈清舟｜六生（稳固）｜青钢剑·绕指柔剑（意）",
-        "戚梦洲｜玄一（稳固）｜素鞘长剑《静渊》·静渊秋水剑（心）",
-        "敌高三境，气势宛如秋水压檐；永宁长公主未拔剑出鞘，仅以剑鞘试探来人根骨与心性",
+        "沈清舟｜六生（稳固）｜百炼青钢剑·《绕指柔剑》（意）兼《涉泥行》（灵）｜伴兽乘黄守侧未入内阁",
+        "戚梦洲｜玄一（稳固）｜《紫微垣》（意）｜素鞘名器《静渊》·《静渊秋水剑》（心）未出鞘，以鞘代剑压腕试锋",
+        "敌高三境兼玄气压制，气势宛如秋水压檐；永宁长公主未拔剑出鞘，仅以剑鞘三寸劲试探来人根骨与心性",
         "斜撤半步以《绕指柔剑》化开剑鞘点腕三寸之劲，旋身借廊柱卸力抢回半尺身位",
         "己方气血 -8、真气 -14，腕脉微震；戚梦洲收鞘颔首，未再逼近"
     ])
@@ -666,7 +666,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
             "境界": {"境": 6, "名称": "六生", "阶段": "稳固", "主修招式": "绕指柔剑"},
             "气血": {"当前": 92, "上限": 100}, "真气": {"当前": 84, "上限": 100},
             "经脉": {"状态": "通畅", "受损处": []},
-            "伤势": [{"名称": "左肩擦伤", "类别": "外伤", "严重度": "轻伤", "检定减益": 0, "已处理": True}],
+            "伤势": [{"名称": "左肩擦伤", "类别": "外伤", "严重度": "轻伤", "已处理": True}],
             "银两": 350000,
             "手持兵刃": {"名称": "青钢长剑", "品阶": "精良"},
             "护具衣物": {"名称": "洗白青布袍", "品阶": "寻常"},
@@ -819,11 +819,11 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
     transition: background .25s ease, color .25s ease;
   }}
   html[data-dj-tone="warm"] body {{ background: #e2d2ae; color: #261d12; }}
-  html[data-dj-tone="night"] body {{ background: #0a0f14; color: #e9e2d4; }}
+  html[data-dj-tone="night"] body {{ background: #11100f; color: #ece5d8; }}
   .pv-top {{
     max-width: 860px; margin: 0 auto 22px;
     padding: 16px 22px; border-radius: 8px;
-    background: var(--dj-card-bg, #f7f3e8); border: 1px solid var(--dj-card-line, rgba(184,148,79,.4));
+    background: var(--dj-card-bg, #f7f3e8); border: 1px solid var(--dj-card-bd, var(--dj-card-line, rgba(184,148,79,.4)));
     box-shadow: 0 10px 28px rgba(16,24,30,.08);
     color: var(--dj-card-ink, #1a242b);
   }}
@@ -850,6 +850,8 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
       <button type="button" onclick="__pvSetMount('beast')" style="padding:4px 10px;border:1px solid #2f5e62;background:#2f5e62;color:#f6f2e8;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">山海异兽 · 乘黄</button>
       <button type="button" onclick="__pvSetMount('horse')" style="padding:4px 10px;border:1px solid rgba(184,148,79,.55);background:#f6f2e8;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">良驹 · 塞外名驹（疲惫态）</button>
       <button type="button" onclick="__pvSetMount('none')" style="padding:4px 10px;border:1px solid rgba(184,148,79,.55);background:#f6f2e8;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">无坐骑（空态）</button>
+      <span style="font-size:12px;color:#747f84;margin-left:8px;">先天命格补录测试：</span>
+      <button type="button" onclick="__pvResetTraitBackfill()" style="padding:4px 10px;border:1px solid #a5342e;background:#fff6f0;color:#8c201b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">重置老档补录入口</button>
     </div>
   </div>
 
@@ -904,6 +906,12 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
       }}
       window.dispatchEvent(new CustomEvent('djqln:preview-refresh'));
     }};
+    window.__pvResetTraitBackfill = function() {{
+      var st = window.__DJQLN_DEMO_STATE__;
+      if (st && st.主角) st.主角.先天特质 = [];
+      window.__DJQLN_PREVIEW_TRAITS_LOCKED__ = false;
+      window.dispatchEvent(new CustomEvent('djqln:preview-refresh'));
+    }};
   </script>
   {safe_engines_html}
   <script>
@@ -927,8 +935,14 @@ def main() -> None:
     rumor_pool = extract_rumor_pool(public_chars)
     realms_raw = json.loads((ROOT / "data" / "境界.json").read_text(encoding="utf-8"))
     road_raw = json.loads((ROOT / "data" / "十二州路网.json").read_text(encoding="utf-8"))
+    traits_path = ROOT / "data" / "先天特质.json"
+    traits_raw = json.loads(traits_path.read_text(encoding="utf-8")) if traits_path.exists() else {"rules": {}, "tiers": {}, "traits": []}
     portraits_path = ROOT / "data" / "人物立绘配置.json"
     portraits_cfg = json.loads(portraits_path.read_text(encoding="utf-8")) if portraits_path.exists() else {}
+    live_upd_path = ROOT / "data" / "live_update_config.json"
+    live_upd_cfg = json.loads(live_upd_path.read_text(encoding="utf-8")) if live_upd_path.exists() else {}
+    live_upd_cfg["version"] = APP_VERSION
+    live_upd_cfg["hudScriptId"] = stable_id("th:10 · 流年匣宋韵状态栏")
     fw_lite = build_fengwuzhi_lite()
     fw_lite_js = (
         json.dumps(fw_lite, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -994,6 +1008,9 @@ def main() -> None:
     truth_bundle = {
         "realms": realms_raw.get("realms", []),
         "provinces": road_raw.get("provinces", {}),
+        "traits": traits_raw.get("traits", []),
+        "traitRules": traits_raw.get("rules", {}),
+        "traitTiers": traits_raw.get("tiers", {}),
         "factions": factions_data,
         "publicChars": public_chars,
     }
@@ -1001,10 +1018,12 @@ def main() -> None:
         **art_map,
         "__DATA_FACTIONS_JSON__": json.dumps(factions_data, ensure_ascii=False),
         "__DATA_PUBLIC_YUNJIN_JSON__": json.dumps(public_yunjin, ensure_ascii=False),
+        "__DATA_TRAITS_JSON__": json.dumps(traits_raw, ensure_ascii=False),
         "__DATA_DEDUCE_WORLD_JSON__": deduce_world_js,
         "__DATA_TRUTH_JSON__": json.dumps(truth_bundle, ensure_ascii=False),
         "__DATA_RUMOR_POOL_JSON__": json.dumps(rumor_pool, ensure_ascii=False),
         "__DATA_PORTRAITS_JSON__": json.dumps(portraits_cfg, ensure_ascii=False),
+        "__DATA_LIVE_UPDATE_JSON__": json.dumps(live_upd_cfg, ensure_ascii=False, separators=(",", ":")),
         "/*__DJH_FW_LITE__*/null": fw_lite_js,
     }
 

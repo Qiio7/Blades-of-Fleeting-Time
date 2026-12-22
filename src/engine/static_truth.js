@@ -80,14 +80,21 @@
       const root = path.resolve(__dirname, '..', '..');
       const realmsRaw = JSON.parse(fs.readFileSync(path.join(root, 'data', '境界.json'), 'utf8'));
       const roadRaw = JSON.parse(fs.readFileSync(path.join(root, 'data', '十二州路网.json'), 'utf8'));
+      let traitsRaw = { rules: {}, tiers: {}, traits: [] };
+      try {
+        traitsRaw = JSON.parse(fs.readFileSync(path.join(root, 'data', '先天特质.json'), 'utf8'));
+      } catch (_) {}
       return {
         realms: realmsRaw.realms || [],
         provinces: roadRaw.provinces || {},
+        traits: traitsRaw.traits || [],
+        traitRules: traitsRaw.rules || { basePoints: 3, maxTotal: 3, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 },
+        traitTiers: traitsRaw.tiers || {},
         factions: {},
         publicChars: {},
       };
     }
-    return { realms: [], provinces: {}, factions: {}, publicChars: {} };
+    return { realms: [], provinces: {}, traits: [], traitRules: { basePoints: 3, maxTotal: 3, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 }, traitTiers: {}, factions: {}, publicChars: {} };
   }
 
   const DATA = loadTruthData();
@@ -174,8 +181,39 @@
     return d < 16 ? pair[0] : pair[1];
   }
 
+  const TRAITS = Array.isArray(DATA.traits) ? DATA.traits : [];
+  const TRAIT_RULES = DATA.traitRules || { basePoints: 3, maxTotal: 3, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 };
+  const TRAIT_TIERS = DATA.traitTiers || {};
+  const TRAIT_BY_NAME = {};
+  TRAITS.forEach(t => {
+    if (!t || !t.name) return;
+    TRAIT_BY_NAME[t.name] = t;
+    if (t.altName) TRAIT_BY_NAME[t.altName] = t;
+    if (t.id) TRAIT_BY_NAME[t.id] = t;
+  });
+
+  function getTraitByName(name) {
+    const k = String(name || '').trim();
+    return (k && TRAIT_BY_NAME[k]) || null;
+  }
+
+  function resolveHeroTraits(hero) {
+    const raw = hero && Array.isArray(hero.先天特质) ? hero.先天特质 : [];
+    const out = [];
+    const seen = new Set();
+    for (const item of raw) {
+      if (!item || item === '$__META_EXTENSIBLE__$') continue;
+      const t = getTraitByName(item);
+      if (t && !seen.has(t.id)) {
+        seen.add(t.id);
+        out.push({ ...t, displayName: String(item).trim() });
+      }
+    }
+    return out;
+  }
+
   const API = Object.freeze({
-    VERSION: '0.9.0',
+    VERSION: '1.0.0',
     SHICHEN,
     SOLAR_TERMS,
     ALMANAC,
@@ -184,9 +222,14 @@
     PROVINCES: DATA.provinces || {},
     FACTIONS: DATA.factions || {},
     PUBLIC_CHARS: DATA.publicChars || {},
+    TRAITS,
+    TRAIT_RULES,
+    TRAIT_TIERS,
     findShortestRoute,
     getRealmInfo,
     getSolarTerm,
+    getTraitByName,
+    resolveHeroTraits,
   });
 
   if (typeof module !== 'undefined' && module.exports) {

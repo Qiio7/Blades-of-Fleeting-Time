@@ -102,25 +102,86 @@
     return Math.round(base * mult);
   }
 
-  function sumInjuryPenaltyPct(injuries) {
+  function sumInjuryPenaltyPct(injuries, traitFx) {
     if (!Array.isArray(injuries)) return 0;
     const raw = injuries.reduce((acc, inj) => {
       if (!inj || typeof inj !== 'object') return acc;
       const isPoison = inj.类别 === '毒蛊' || /毒/.test(String(inj.名称 || ''));
+      if (isPoison && traitFx && traitFx.poisonImmune) return acc;
       const sev = inj.严重度 || inj.轻重 || inj.程度 || (isPoison ? '毒蛊' : '轻伤');
-      const base = { '轻伤': 0.08, '中伤': 0.18, '重伤': 0.32, '暗疾': 0.12, '毒蛊': 0.15 }[sev]
+      let base = { '轻伤': 0.08, '中伤': 0.18, '重伤': 0.32, '暗疾': 0.12, '毒蛊': 0.15 }[sev]
         ?? (isPoison ? 0.15 : 0.08);
-      return acc + (inj.已处理 ? base * 0.5 : base);
+      if (!isPoison && traitFx && traitFx.injuryPenaltyMult < 1) base *= traitFx.injuryPenaltyMult;
+      if (inj.已处理) base *= (traitFx && traitFx.treatedInjuryMult < 1 ? 0.5 * traitFx.treatedInjuryMult : 0.5);
+      return acc + base;
     }, 0);
     return Math.min(0.55, raw);
   }
 
-  function getMeridianPenaltyPct(actor) {
+  function resolveTraitFx(actor) {
+    const out = {
+      names: [],
+      styleBoosts: [],
+      allPowerPct: 0,
+      higherFoeBonusPct: 0,
+      escapeRollBonus: 0,
+      poisonImmune: false,
+      qiLowThreshold: 15,
+      meridianPenaltyMult: 1,
+      injuryPenaltyMult: 1,
+      treatedInjuryMult: 1,
+      lowHpThreshold: 0,
+      lowHpBonusPct: 0,
+      beastAssistMult: 1,
+      suppressionRelief: 0,
+      coldWeatherPenaltyPct: 0,
+    };
+    const truth = getTruth();
+    const list = truth && typeof truth.resolveHeroTraits === 'function' ? truth.resolveHeroTraits(actor) : [];
+    for (const t of list) {
+      out.names.push(t.displayName || t.name);
+      const fx = t.fx || {};
+      if (fx.wpnStyle) out.styleBoosts.push({ style: fx.wpnStyle, skillPct: Number(fx.styleSkillPct) || 0, powerPct: Number(fx.stylePowerPct) || 0, name: t.name });
+      if (fx.allPowerPct) out.allPowerPct += Number(fx.allPowerPct);
+      if (fx.higherFoeBonusPct) out.higherFoeBonusPct += Number(fx.higherFoeBonusPct);
+      if (fx.escapeRollBonus) out.escapeRollBonus += Number(fx.escapeRollBonus);
+      if (fx.poisonImmune) out.poisonImmune = true;
+      if (typeof fx.qiLowThreshold === 'number') out.qiLowThreshold = Math.min(out.qiLowThreshold, fx.qiLowThreshold);
+      if (typeof fx.meridianPenaltyMult === 'number') out.meridianPenaltyMult = Math.min(out.meridianPenaltyMult, fx.meridianPenaltyMult);
+      if (typeof fx.injuryPenaltyMult === 'number') out.injuryPenaltyMult = Math.min(out.injuryPenaltyMult, fx.injuryPenaltyMult);
+      if (typeof fx.treatedInjuryMult === 'number') out.treatedInjuryMult = Math.min(out.treatedInjuryMult, fx.treatedInjuryMult);
+      if (fx.lowHpBonusPct) {
+        out.lowHpThreshold = Math.max(out.lowHpThreshold, Number(fx.lowHpThreshold) || 45);
+        out.lowHpBonusPct += Number(fx.lowHpBonusPct);
+      }
+      if (fx.beastAssistMult) out.beastAssistMult = Math.max(out.beastAssistMult, Number(fx.beastAssistMult));
+      if (fx.suppressionRelief) out.suppressionRelief += Number(fx.suppressionRelief);
+      if (fx.coldWeatherPenaltyPct) out.coldWeatherPenaltyPct += Number(fx.coldWeatherPenaltyPct);
+    }
+    return out;
+  }
+
+  function matchWeaponStyle(styleKey, actor, skill) {
+    const skStyle = String((skill && (skill.流派 || skill.类别 || '')) || '');
+    const wCat = String((actor && actor.手持兵刃 && (actor.手持兵刃.类别 || actor.手持兵刃.名称 || '')) || '');
+    const sName = String((skill && (skill.name || skill.名称 || '')) || '');
+    if (styleKey === '剑') return /剑/.test(skStyle) || /剑/.test(wCat) || /剑/.test(sName);
+    if (styleKey === '刀') return /刀/.test(skStyle) || /刀/.test(wCat) || /刀/.test(sName);
+    if (styleKey === '枪棍') return /枪|棍|戟|杖/.test(skStyle) || /枪|棍|戟|杖/.test(wCat) || /枪|棍|戟|杖/.test(sName);
+    if (styleKey === '拳脚') return /拳|掌|指|腿|爪|擒/.test(skStyle) || /拳|掌|指|腿|爪/.test(sName) || /空手|拳套/.test(wCat);
+    if (styleKey === '奇门') return /奇门|暗器|针|镖|鞭|笛|琴|扇|匕/.test(skStyle + wCat + sName);
+    if (styleKey === '毒蛊') return /毒|蛊|药|瘴|瘟|煞/.test(skStyle + wCat + sName);
+    return false;
+  }
+
+  function getMeridianPenaltyPct(actor, traitFx) {
     const st = String((actor && actor.经脉 && actor.经脉.状态) || '通畅');
-    if (st.includes('寸断')) return 0.85;
-    if (st.includes('受损')) return 0.25;
-    if (st.includes('虚浮') || st.includes('岔脉')) return 0.12;
-    return 0;
+    let p = 0;
+    if (st.includes('寸断')) p = 0.85;
+    else if (st.includes('受损')) p = 0.25;
+    else if (st.includes('虚浮') || st.includes('岔脉')) p = 0.12;
+    if (p > 0 && p < 0.8 && traitFx && traitFx.meridianPenaltyMult < 1) p *= traitFx.meridianPenaltyMult;
+    return p;
   }
 
   function resolveCoreMethod(actor, realm) {
@@ -289,12 +350,23 @@
     const stageMult = realm >= 1 ? (STAGE_MULT[stage] || 1.0) : 1.0;
     const realmPower = Math.round(base * stageMult);
 
+    const traitFx = resolveTraitFx(actor);
+    const traitNotes = [];
     const core = resolveCoreMethod(actor, realm);
     const lin = (skill && (skill.传承 || skill.阶位)) || '馆传';
     const prof = (skill && skill.领悟度) || '拙';
-    const qiLow = Boolean(actor && actor.真气 && typeof actor.真气.当前 === 'number' && actor.真气.当前 < 15);
+    const qiLow = Boolean(actor && actor.真气 && typeof actor.真气.当前 === 'number' && actor.真气.当前 < traitFx.qiLowThreshold);
     let skillMod = scoreSkill(lin, prof);
     if (qiLow && (LINEAGE_ORDER[lin] || 1) >= 3) skillMod = 0;
+    let traitPowerMult = 1.0 + (traitFx.allPowerPct || 0);
+    if (traitFx.allPowerPct > 0) traitNotes.push(`先天风骨+${Math.round(traitFx.allPowerPct * 100)}%`);
+    for (const sb of traitFx.styleBoosts) {
+      if (matchWeaponStyle(sb.style, actor, skill)) {
+        if (sb.skillPct > 0 && skillMod > 0) skillMod = Math.round(skillMod * (1 + sb.skillPct));
+        if (sb.powerPct > 0) traitPowerMult += sb.powerPct;
+        traitNotes.push(`${sb.name}`);
+      }
+    }
     const subMod = resolveSecondarySkillBonus(actor, (skill && (skill.name || skill.名称)) || '');
 
     const intentRank = Math.max(
@@ -307,14 +379,27 @@
     const wpnMod = resolveWeaponBonus(actor);
     const armMod = resolveArmorBonus(actor);
     const beast = resolveBeastAssist(actor);
+    const beastBonus = beast.bonus > 0 && traitFx.beastAssistMult > 1
+      ? Math.round(beast.bonus * traitFx.beastAssistMult)
+      : beast.bonus;
+    if (beast.bonus > 0 && traitFx.beastAssistMult > 1) traitNotes.push('山海灵犀');
 
-    const rawPower = Math.round((realmPower + core.bonus + skillMod + subMod) * intentMult) + wpnMod + armMod + beast.bonus;
+    const rawPower = Math.round((realmPower + core.bonus + skillMod + subMod) * intentMult) + wpnMod + armMod + beastBonus;
 
-    const injPct = sumInjuryPenaltyPct(actor && actor.伤势);
-    const merPct = getMeridianPenaltyPct(actor);
+    const injPct = sumInjuryPenaltyPct(actor && actor.伤势, traitFx);
+    const merPct = getMeridianPenaltyPct(actor, traitFx);
     const qiPct = qiLow ? 0.28 : 0;
-    const totalPenPct = Math.min(0.75, injPct + merPct + qiPct);
-    const total = Math.max(1, Math.round(rawPower * (1 - totalPenPct)));
+    let extraPenPct = 0;
+    if (traitFx.coldWeatherPenaltyPct > 0 && qiLow) {
+      extraPenPct += traitFx.coldWeatherPenaltyPct;
+      traitNotes.push('寒脉旧疾-5%');
+    }
+    if (traitFx.lowHpBonusPct > 0 && actor && actor.气血 && typeof actor.气血.当前 === 'number' && actor.气血.当前 < traitFx.lowHpThreshold) {
+      traitPowerMult += traitFx.lowHpBonusPct;
+      traitNotes.push(`绝境反扑+${Math.round(traitFx.lowHpBonusPct * 100)}%`);
+    }
+    const totalPenPct = Math.min(0.75, injPct + merPct + qiPct + extraPenPct);
+    const total = Math.max(1, Math.round(rawPower * traitPowerMult * (1 - totalPenPct)));
 
     return {
       realm,
@@ -331,11 +416,13 @@
       intentMult: Number(intentMult.toFixed(2)),
       wpnMod,
       armMod,
-      beastBonus: beast.bonus,
+      beastBonus,
       beastLabel: beast.label,
       rawPower,
       penaltyPct: Number(totalPenPct.toFixed(2)),
       penalties: Math.round(totalPenPct * 100),
+      traitFx,
+      traitNotes,
       total,
     };
   }
@@ -366,7 +453,13 @@
 
     const suppA = computeSuppression(a.realm, b.realm);
     const suppB = computeSuppression(b.realm, a.realm);
-    const effA = Math.max(1, Math.round(a.total * suppA.mult));
+    const suppMultA = suppA.mult < 1 && a.traitFx && a.traitFx.suppressionRelief > 0
+      ? Math.min(0.95, suppA.mult + a.traitFx.suppressionRelief)
+      : suppA.mult;
+    const higherFoeMultA = (diff === -1 || diff === -2) && a.traitFx && a.traitFx.higherFoeBonusPct > 0
+      ? (1 + a.traitFx.higherFoeBonusPct)
+      : 1.0;
+    const effA = Math.max(1, Math.round(a.total * suppMultA * higherFoeMultA));
     const effB = Math.max(1, Math.round(b.total * suppB.mult));
 
     const rollA = d20Fn();
@@ -383,7 +476,8 @@
     let foeDmg = 0;
 
     if ((diff <= -3 || (b.realm >= 12 && a.realm < 12)) && wall === '差三境天堑') {
-      const geniusEscape = ['意', '心', '道'].includes(a.prof) && rollA >= 14;
+      const escBonus = (a.traitFx && a.traitFx.escapeRollBonus) || 0;
+      const geniusEscape = ['意', '心', '道'].includes(a.prof) && (rollA + escBonus) >= 14;
       if (action === '脱身' || geniusEscape) {
         outcome = geniusEscape
           ? `【天堑险象·招意寻隙】境差悬殊本无胜算，但凭「${a.prof}」境招意洞悉一丝空档，拼着真气激荡狼狈脱身`

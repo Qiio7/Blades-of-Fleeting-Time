@@ -5,10 +5,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.0.0';
-const FILE_VERSION = '3.0.0';
-const PRESET_VERSION = '3.0.0';
-const PRESET_FILE_VERSION = '3.0.0';
+const VERSION = '3.1.0';
+const FILE_VERSION = '3.1.0';
+const PRESET_VERSION = '3.1.0';
+const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
 const presetPath = path.join(ROOT, 'build', `绘绘遣流年_v${PRESET_FILE_VERSION}.json`);
 
@@ -320,7 +320,7 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
     assert.ok(s.content.includes('cyclePortraitVariant') && s.content.includes('randomizeAllPortraits') && s.content.includes('data-cg-cycle'), 'HUD must support multi-portrait random & click-to-cycle interaction');
     assert.ok(s.content.includes('positionFanDock') && s.content.includes('bindFanDrag') && s.content.includes('djqln_fan_pos_v1') && !s.content.includes('top: 50%; transform: translateY(-50%)'), 'HUD fan dock must use visualViewport pixel lock and Orb-identical free drag');
     assert.ok(s.content.includes('Qiio7') && s.content.includes('Blades-of-Fleeting-Time'), 'HUD must embed Qiio7/Blades-of-Fleeting-Time default portrait repo');
-    assert.ok(s.content.includes('data-tab="beasts"') && s.content.includes('data-buy-mount') && s.content.includes('data-beast-care') && s.content.includes('data-bag-use') && s.content.includes('data-fw-tab="beasts"') && s.content.includes('data-psub="blackmarket"') && s.content.includes('data-psub="spar"') && s.content.includes('djhSparLoadHero') && s.content.includes('djhSparPickNpc'), 'HUD must include 驭兽 tab, 3-tier market/blackmarket, mount care, bag actions, 风物志 beast tab, and v3.1 spar simulator');
+    assert.ok(s.content.includes('data-tab="beasts"') && s.content.includes('data-tab="spar"') && s.content.includes('data-spar-mode="group"') && s.content.includes('data-buy-mount') && s.content.includes('data-beast-care') && s.content.includes('data-bag-use') && s.content.includes('data-fw-tab="beasts"') && s.content.includes('data-psub="blackmarket"') && s.content.includes('djhSparLoadHero') && s.content.includes('djhSparPickNpc'), 'HUD must include 驭兽 tab, standalone 演武 tab (duel+group), 3-tier market/blackmarket, mount care, bag actions, and 风物志 beast tab');
     assert.strictEqual(s.content.includes('__DATA_PORTRAITS_JSON__'), false, 'HUD must have __DATA_PORTRAITS_JSON__ token resolved');
   }
 }

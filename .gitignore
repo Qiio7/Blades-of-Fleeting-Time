@@ -7,8 +7,11 @@
 /Source/Portraits/
 /Source/Portraits_Temp/
 
-# 本地 NovelAI API 密钥与私有环境配置，严禁提交到版本库
+# 本地 NovelAI / R2 API 密钥、在线更新签名私钥与历史整卡快照，严禁提交到版本库
 .env.nai
+.env.r2
+/keys/
+/releases/
 
 __pycache__/
 *.pyc

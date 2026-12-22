@@ -763,7 +763,7 @@ function createStatDataSchema(z = getZod()) {
       性别: z.preprocess((v) => (v === '女性' || v === '女' ? '女' : '男'), z.enum(['男', '女'])),
       年龄: z.preprocess((v) => coerceInt(v, 16, 10, 200), z.number().int().min(10)).default(16),
       出身: z.string().default(''),
-      先天特质: z.preprocess(stripMetaArr, z.array(z.string())).transform((arr) => arr.slice(0, 2)).default([]),
+      先天特质: z.preprocess(stripMetaArr, z.array(z.string())).transform((arr) => arr.slice(0, 12)).default([]),
       势力: z.string().default('江湖散人'),
       职阶: z.string().default(''),
       营生: z.preprocess(coerceLivelihoodMap, z.record(z.string(), z.enum(['初入行', '熟手', '名家']))).default({}),
