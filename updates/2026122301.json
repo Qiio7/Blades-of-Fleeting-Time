@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122301,\"to\":2026122301,\"toVersion\":\"3.1.0\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.1.0 首发 Live 底座（支持后续一键在线差分更新，保留原聊天与主角入世档案）\",\"publishedAt\":\"2026-12-22T16:43:55.029Z\"}",
-  "signature": "8JnTtTa7GEKlLFLO0wFNpyJm1f1DhjpR713HcuMmltwRLkzuxUoTlPPtiVGle2Y0sF/8sR06YcWxa/+Gctd7QA=="
+  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122301,\"to\":2026122302,\"toVersion\":\"3.1.1\",\"sha256\":\"865961a3702618bda9dc3995a77282627e435af3ed30238ce119ae9913f7ac25\",\"patchSize\":4926659,\"opCount\":1469,\"notes\":\"v3.1.1 热更：新增秦川雍州崔氏/崔廷砚/肃王妃崔徽音与运劲《寒圭》及肃王线三处联动钩子；全库势力层级去个人化、补齐32势力71人名录；功法/神兵/奇珍/异兽全面去死数脱敏并扩写质感\",\"publishedAt\":\"2026-12-22T18:24:07.614Z\"}",
+  "signature": "U7KI0qTbdGvQX6qWqxt46JRHwhkhpGTTmbzR1bKfzO0LsGcftCXBKRpCGUbltNvVbfOPlvP8hS1Qfn+DER7rMQ=="
 }

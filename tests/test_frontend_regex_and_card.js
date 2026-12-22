@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.1.0';
-const FILE_VERSION = '3.1.0';
+const VERSION = '3.1.1';
+const FILE_VERSION = '3.1.1';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -21,7 +21,10 @@ assert.strictEqual(card.spec_version, '3.0');
 assert.strictEqual(card.data.character_version, VERSION);
 assert.strictEqual(card.data.first_mes, '</djqln_welcome>');
 assert.ok(Array.isArray(card.data.character_book.entries));
-assert.strictEqual(card.data.character_book.entries.length, 786);
+assert.strictEqual(card.data.character_book.entries.length, 791);
+for (const expectedNew of ['人物详情_崔徽音', '人物性情_崔徽音', '人物详情_崔廷砚', '势力详情_雍州崔氏', '运劲详考_寒圭']) {
+  assert.ok(card.data.character_book.entries.some(e => e.comment === expectedNew), `Missing new v3.1.1 entry: ${expectedNew}`);
+}
 const fallbackCot = card.data.character_book.entries.find(e => e.comment === '规则_后台思维链与自检准则');
 assert.ok(fallbackCot && fallbackCot.constant === true && fallbackCot.enabled === false, 'Card fallback CoT must default to disabled (Daliang pattern)');
 for (const bName of ['螭吻', '驺吾', '驳', '旋龟', '夫诸', '天狗', '钦原', '毕方', '狰', '乘黄']) {
@@ -55,7 +58,7 @@ for (const d of dispatchers) {
   assert.strictEqual(d.enabled, false, `${d.comment} must be disabled so only @@generate_before runs`);
 }
 const personas = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('人物性情_'));
-assert.strictEqual(personas.length, 133, 'Expected 133 人物性情 entries');
+assert.strictEqual(personas.length, 134, 'Expected 134 人物性情 entries');
 for (const p of personas) {
   assert.strictEqual((p.keys || []).length, 0, `${p.comment} must have empty native keys (dispatcher-only)`);
 }
@@ -346,7 +349,7 @@ const withAnalysisSample = '<UpdateVariable>\n<Analysis>\n- 变动测试\n</Anal
 const withAnalysisOut = withAnalysisSample.replace(vuDoneRe, vuDoneRxObj.replaceString);
 assert.ok(withAnalysisOut.includes('dj-vu-done') && withAnalysisOut.includes('变动测试') && !withAnalysisOut.includes('<JSONPatch>'), 'var_done regex must preserve <Analysis> when present');
 assert.ok(wbByComment['规则_战力与交锋'] && (wbByComment['规则_战力与交锋'].includes('十三境战力境基表') || wbByComment['规则_战力与交锋'].includes('十三境战力底盘表')) && wbByComment['规则_战力与交锋'].includes('五_群战_结阵合围与军阵推演流程'), 'Combat rules must include 13-realm table and group battle procedure');
-assert.ok(wbByComment['传世神兵_太白'].includes('现由岑清昼随身执掌') && wbByComment['传世神兵_太白'].includes('阁主莫寒江') && !wbByComment['传世神兵_太白'].includes('莫寒江背负'), 'Tai Bai must belong to Cen Qingzhou; Mo Hanjiang uses Frost Sky sword');
+assert.ok(wbByComment['传世神兵_太白'].includes('岑清昼随身执掌') && wbByComment['传世神兵_太白'].includes('阁主莫寒江') && !wbByComment['传世神兵_太白'].includes('莫寒江背负'), 'Tai Bai must belong to Cen Qingzhou; Mo Hanjiang uses Frost Sky sword');
 assert.ok(wbByComment['人物详情_岑清昼'].includes('背负霜白长剑《太白》') && wbByComment['人物详情_莫寒江'].includes('兵刃: 古剑《霜天》'), 'Character dossiers must agree with Tai Bai ownership');
 
 // 5. Validate Exclusive Preset
