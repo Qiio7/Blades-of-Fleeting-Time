@@ -1,10 +1,12 @@
 /**
- * 《刀剑遣流年》Engine 06 · 十三境真随机骰池与战力底盘快照引擎（Combat Dice & Snapshot）
+ * 《刀剑遣流年》Engine 06 · 十三境真随机骰池与战力实算快照引擎（Combat Dice & Power Snapshot v3.1）
  * 浏览器 TavernHelper & Node.js 双兼容（零 fs 依赖，直接读取 Engine 03 大景静态真理库）。
  * 职责：
- *  1. 保留十三境战力公式（computeCombatPower / resolveExchange）供单元测试与内部基准复用。
- *  2. 仅在用户输入明确真实交锋动作时注入轻量化、纯中立的 <engine_combat_dice>（真随机 d20 骰池
- *     + 主角底盘快照 + 在场存活人物境界速查）；不裁决交锋、不指定参战双方、胜负或伤害。
+ *  1. 1:1 同步《规则_战力与交锋》v3.1 非线性十三境境基、三层功法（招式 < 运劲 < 玄经）、
+ *     悟境乘区、兵刃护具、山海伴兽与百分比伤势/岔脉/气竭/跨阶压制。
+ *  2. 仅在用户输入明确真实交锋动作时注入纯本地计算的 <engine_combat_dice>（零额外 API）：
+ *     提供真随机 d20 骰池 + 主角有效战力拆解 + 在场存活人物有效战力与相对 Δ% 快照；
+ *     绝不代替 AI 指定参战对手、胜负或强制扣血。
  */
 (function (rootScope) {
   'use strict';
@@ -18,23 +20,58 @@
     return null;
   }
 
-  const STAGE_BONUS = { '无': 0, '初入': 0, '稳固': 1, '圆满': 2 };
-  const PROF_BONUS = {
-    '馆传': { '拙': 0, '灵': 1, '意': 3, '心': 5, '道': 7 },
-    '山传': { '拙': 1, '灵': 2, '意': 4, '心': 6, '道': 8 },
-    '脉传': { '拙': 2, '灵': 4, '意': 6, '心': 8, '道': 10 },
-    '朝传': { '拙': 2, '灵': 4, '意': 6, '心': 8, '道': 10 },
-    '蕴意': { '拙': 3, '灵': 5, '意': 8, '心': 10, '道': 12 },
-    '心传': { '拙': 4, '灵': 6, '意': 9, '心': 12, '道': 15 },
-  };
-  const WEAPON_BONUS = { '寻常': 0, '精良': 1, '名器': 3, '神兵': 5 };
+  const FALLBACK_REALM_BASES = [10, 20, 32, 48, 72, 105, 155, 250, 350, 600, 850, 1150, 2000];
+  const STAGE_MULT = { '无': 1.0, '初入': 1.0, '稳固': 1.08, '圆满': 1.16 };
+  const PROF_MULT = { '拙': 0.25, '灵': 0.55, '意': 1.0, '心': 1.45, '道': 2.0 };
+  const PROF_RANK = { '拙': 0, '灵': 1, '意': 2, '心': 3, '道': 4 };
+  const INTENT_MULT = { 0: 1.0, 1: 1.0, 2: 1.08, 3: 1.16, 4: 1.25 };
+
+  const LINEAGE_ORDER = { '馆传': 1, '山传': 2, '脉传': 3, '朝传': 3, '蕴意': 4, '心传': 5 };
+  const LINEAGE_BASE = { '馆传': 16, '山传': 28, '脉传': 44, '朝传': 44, '蕴意': 64, '心传': 84 };
+  const YUNJIN_BASE = 110;
+  const XUANJING_BASE = 240;
+
+  const PROF_BONUS = Object.fromEntries(
+    Object.entries(LINEAGE_BASE).map(([lin, base]) => [
+      lin,
+      Object.fromEntries(Object.entries(PROF_MULT).map(([p, m]) => [p, Math.round(base * m)])),
+    ])
+  );
+  const WEAPON_BONUS = { '寻常': 0, '精良': 12, '名器': 32, '神兵': 68 };
+  const ARMOR_BONUS = { '寻常': 0, '精良': 8, '名器': 22, '神兵': 48 };
   const QI_COST = { '馆传': 3, '山传': 7, '脉传': 13, '朝传': 13, '蕴意': 22, '心传': 32 };
 
   function realmLabel(realm) {
     const r = Math.max(0, Number(realm) || 0);
     const truth = getTruth();
     const spec = truth && typeof truth.getRealmInfo === 'function' ? truth.getRealmInfo(r) : null;
-    return (spec && spec.name) || (r === 0 ? '凡人' : `${r}境`);
+    return (spec && spec.name) || (r === 0 ? '未开脉' : `${r}境`);
+  }
+
+  function getRealmBase(realm) {
+    const r = Math.max(0, Number(realm) || 0);
+    const truth = getTruth();
+    const spec = truth && typeof truth.getRealmInfo === 'function' ? truth.getRealmInfo(r) : null;
+    if (spec && typeof spec.combat_base === 'number') return spec.combat_base;
+    if (r < FALLBACK_REALM_BASES.length) return FALLBACK_REALM_BASES[r];
+    return 2000 + (r - 12) * 500;
+  }
+
+  function getTierLayer(realm) {
+    const r = Number(realm) || 0;
+    if (r >= 12) return 3;
+    if (r >= 9) return 2;
+    if (r >= 7) return 1;
+    return 0;
+  }
+
+  function computeSuppression(lowRealm, highRealm) {
+    const lowL = getTierLayer(lowRealm);
+    const highL = getTierLayer(highRealm);
+    if (highL <= lowL) return { mult: 1.0, label: '' };
+    if (highL === 3) return { mult: 0.65, label: '大道威压-35%' };
+    if (highL === 2) return { mult: 0.80, label: '玄气压制-20%' };
+    return { mult: 0.88, label: '离体压制-12%' };
   }
 
   function resolveTavernEvent(key, fallbackLower) {
@@ -59,14 +96,132 @@
     return Math.floor(Math.random() * 20) + 1;
   }
 
-  function sumInjuryPenalty(injuries) {
+  function scoreSkill(lin, prof) {
+    const base = LINEAGE_BASE[lin] || LINEAGE_BASE['馆传'];
+    const mult = PROF_MULT[prof] ?? PROF_MULT['拙'];
+    return Math.round(base * mult);
+  }
+
+  function sumInjuryPenaltyPct(injuries) {
     if (!Array.isArray(injuries)) return 0;
-    return injuries.reduce((acc, inj) => {
+    const raw = injuries.reduce((acc, inj) => {
       if (!inj || typeof inj !== 'object') return acc;
-      if (typeof inj.检定减益 === 'number') return acc + Math.abs(inj.检定减益);
-      const base = { '轻伤': 1, '中伤': 2, '重伤': 4, '暗疾': 2 }[inj.严重度] || 0;
-      return acc + (inj.已处理 ? Math.ceil(base / 2) : base);
+      const isPoison = inj.类别 === '毒蛊' || /毒/.test(String(inj.名称 || ''));
+      const sev = inj.严重度 || inj.轻重 || inj.程度 || (isPoison ? '毒蛊' : '轻伤');
+      const base = { '轻伤': 0.08, '中伤': 0.18, '重伤': 0.32, '暗疾': 0.12, '毒蛊': 0.15 }[sev]
+        ?? (isPoison ? 0.15 : 0.08);
+      return acc + (inj.已处理 ? base * 0.5 : base);
     }, 0);
+    return Math.min(0.55, raw);
+  }
+
+  function getMeridianPenaltyPct(actor) {
+    const st = String((actor && actor.经脉 && actor.经脉.状态) || '通畅');
+    if (st.includes('寸断')) return 0.85;
+    if (st.includes('受损')) return 0.25;
+    if (st.includes('虚浮') || st.includes('岔脉')) return 0.12;
+    return 0;
+  }
+
+  function resolveCoreMethod(actor, realm) {
+    if (realm < 7) return { bonus: 0, kind: '无', name: '', prof: '拙', profRank: 0 };
+    const evalEntry = (name, entry) => {
+      if (!entry || typeof entry !== 'object' || entry.类别 === '无') return null;
+      const prof = entry.领悟度 || '拙';
+      const mult = PROF_MULT[prof] ?? PROF_MULT['拙'];
+      const isXuan = entry.类别 === '玄经';
+      const base = (realm >= 9 && isXuan) ? XUANJING_BASE : YUNJIN_BASE;
+      return {
+        bonus: Math.round(base * mult),
+        kind: (realm >= 9 && isXuan) ? '玄经' : '运劲',
+        name: String(name || entry.名称 || ''),
+        prof,
+        profRank: PROF_RANK[prof] ?? 0,
+      };
+    };
+
+    let best = null;
+    const pick = (c) => { if (c && (!best || c.bonus > best.bonus)) best = c; };
+
+    const raw = actor && actor.运劲与玄经;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '类别', '领悟度', '特质', '$meta'].includes(k))) {
+        if (raw.名称.trim() && raw.名称.trim() !== '无') pick(evalEntry(raw.名称, raw));
+      } else {
+        for (const [k, v] of Object.entries(raw)) {
+          if (k === '$meta' || k === '$__META_EXTENSIBLE__$' || !k || k === '无') continue;
+          pick(evalEntry(k, v));
+        }
+      }
+    }
+
+    const heroMap = actor && actor.武学 && actor.武学.运劲与玄经;
+    if (heroMap && typeof heroMap === 'object') {
+      if (actor.境界 && actor.境界.运劲与玄经 && heroMap[actor.境界.运劲与玄经]) {
+        pick(evalEntry(actor.境界.运劲与玄经, heroMap[actor.境界.运劲与玄经]));
+      }
+      for (const [k, v] of Object.entries(heroMap)) {
+        if (k === '$meta' || k === '$__META_EXTENSIBLE__$') continue;
+        pick(evalEntry(k, v));
+      }
+    }
+    return best || { bonus: 0, kind: '无', name: '', prof: '拙', profRank: 0 };
+  }
+
+  function resolveSecondarySkillBonus(actor, primaryName) {
+    const scores = [];
+    const scan = (dict) => {
+      if (!dict || typeof dict !== 'object' || Array.isArray(dict)) return;
+      for (const [k, v] of Object.entries(dict)) {
+        if (k === '$meta' || k === '$__META_EXTENSIBLE__$' || !v || typeof v !== 'object') continue;
+        if (primaryName && k === primaryName) continue;
+        scores.push(scoreSkill(v.传承 || v.阶位 || '馆传', v.领悟度 || '拙'));
+      }
+    };
+    if (actor && actor.武学) {
+      scan(actor.武学.招式);
+      scan(actor.武学.身法);
+      scan(actor.武学.秘艺);
+    }
+    if (actor && actor.常用招式 && typeof actor.常用招式 === 'object' && typeof actor.常用招式.名称 !== 'string') {
+      scan(actor.常用招式);
+    }
+    if (!scores.length) return 0;
+    scores.sort((a, b) => b - a);
+    return Math.round(scores[0] * 0.35);
+  }
+
+  function resolveWeaponBonus(actor) {
+    const w = actor && actor.手持兵刃;
+    if (!w || typeof w !== 'object') return 0;
+    return WEAPON_BONUS[w.品阶] || 0;
+  }
+
+  function resolveArmorBonus(actor) {
+    const a = actor && actor.护具衣物;
+    if (!a || typeof a !== 'object') return 0;
+    return ARMOR_BONUS[a.品阶] || 0;
+  }
+
+  function resolveBeastAssist(actor) {
+    const m = actor && actor.坐骑与伴兽;
+    if (!m || typeof m !== 'object' || !m.名称) return { bonus: 0, label: '' };
+    const kind = String(m.类型 || m.类别 || '');
+    const realmEq = Number(m.折合境 ?? m.战力折合境 ?? 0);
+    if (!kind.includes('异兽') && realmEq < 4) return { bonus: 0, label: '' };
+    const cond = String(m.体况 || '充盈');
+    if (cond.includes('重伤') || cond.includes('昏迷') || cond.includes('死亡')) return { bonus: 0, label: '' };
+    const bond = Number(m.亲近 ?? m.亲近度 ?? 60);
+    if (bond < 40) return { bonus: 0, label: '' };
+    let base = 35;
+    if (realmEq >= 11) base = 200;
+    else if (realmEq === 10) base = 160;
+    else if (realmEq === 9) base = 135;
+    else if (realmEq === 8) base = 105;
+    else if (realmEq === 7) base = 75;
+    else if (realmEq === 6) base = 55;
+    const bonus = cond.includes('疲惫') ? Math.round(base * 0.5) : base;
+    return { bonus, label: `${m.名称}+${bonus}` };
   }
 
   function pickBestHeroSkill(hero, userText) {
@@ -79,12 +234,10 @@
     const mainArt = hero && hero.境界 && hero.境界.主修招式;
     for (const p of pools) {
       for (const [name, obj] of Object.entries(p)) {
-        if (name === '$meta' || !obj || typeof obj !== 'object') continue;
+        if (name === '$meta' || name === '$__META_EXTENSIBLE__$' || !obj || typeof obj !== 'object') continue;
         if (txt && txt.includes(name)) return { name, ...obj };
         if (mainArt && name === mainArt) return { name, ...obj };
-        const lin = obj.传承 || obj.阶位 || '馆传';
-        const prof = obj.领悟度 || '拙';
-        const sc = (PROF_BONUS[lin] && PROF_BONUS[lin][prof]) ?? 0;
+        const sc = scoreSkill(obj.传承 || obj.阶位 || '馆传', obj.领悟度 || '拙');
         if (!chosen || sc > bestScore) {
           bestScore = sc;
           chosen = { name, ...obj };
@@ -94,43 +247,102 @@
     return chosen || { name: '基础拳脚', 传承: '馆传', 领悟度: '拙' };
   }
 
-  function computeCombatPower(actor, skill) {
-    const truth = getTruth();
-    const realm = Math.max(0, Number((actor.境界 && actor.境界.境) ?? actor.surfaceRealm ?? 1));
-    const stage = (actor.境界 && actor.境界.阶段) || '无';
-    const rSpec = truth ? truth.getRealmInfo(realm) : { name: `${realm}境`, combat_base: realm * 3 };
-    const base = Number(rSpec.combat_base) || 0;
-    const stageMod = realm >= 1 ? (STAGE_BONUS[stage] || 0) : 0;
+  function pickBestNpcSkill(foe, userText) {
+    const r = Number((foe && foe.境界 && foe.境界.境) || 1);
+    const fallback = {
+      name: '本门常用招',
+      传承: r >= 9 ? '蕴意' : (r >= 6 ? '脉传' : '山传'),
+      领悟度: r >= 10 ? '心' : (r >= 7 ? '意' : '灵'),
+    };
+    const raw = foe && foe.常用招式;
+    if (!raw) return fallback;
+    if (typeof raw === 'string') {
+      const s = raw.trim();
+      return (s && s !== '无') ? { ...fallback, name: s } : fallback;
+    }
+    if (typeof raw === 'object' && !Array.isArray(raw)) {
+      if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '流派', '传承', '阶位', '领悟度', '耗气', '路数', '$meta'].includes(k))) {
+        const nm = raw.名称.trim();
+        return (nm && nm !== '无') ? { ...raw, name: nm } : fallback;
+      }
+      const txt = String(userText || '');
+      let chosen = null;
+      let bestScore = -1;
+      for (const [name, obj] of Object.entries(raw)) {
+        if (name === '$meta' || name === '$__META_EXTENSIBLE__$' || !obj || typeof obj !== 'object') continue;
+        if (txt && txt.includes(name)) return { name, ...obj };
+        const sc = scoreSkill(obj.传承 || obj.阶位 || '馆传', obj.领悟度 || '拙');
+        if (!chosen || sc > bestScore) {
+          bestScore = sc;
+          chosen = { name, ...obj };
+        }
+      }
+      if (chosen) return chosen;
+    }
+    return fallback;
+  }
 
+  function computeCombatPower(actor, skill) {
+    const realm = Math.max(0, Number((actor && actor.境界 && actor.境界.境) ?? (actor && actor.surfaceRealm) ?? 1));
+    const stage = realm >= 1 ? ((actor && actor.境界 && actor.境界.阶段) || '初入') : '无';
+    const base = getRealmBase(realm);
+    const stageMult = realm >= 1 ? (STAGE_MULT[stage] || 1.0) : 1.0;
+    const realmPower = Math.round(base * stageMult);
+
+    const core = resolveCoreMethod(actor, realm);
     const lin = (skill && (skill.传承 || skill.阶位)) || '馆传';
     const prof = (skill && skill.领悟度) || '拙';
-    const skillMod = (PROF_BONUS[lin] && PROF_BONUS[lin][prof]) ?? 1;
+    const qiLow = Boolean(actor && actor.真气 && typeof actor.真气.当前 === 'number' && actor.真气.当前 < 15);
+    let skillMod = scoreSkill(lin, prof);
+    if (qiLow && (LINEAGE_ORDER[lin] || 1) >= 3) skillMod = 0;
+    const subMod = resolveSecondarySkillBonus(actor, (skill && (skill.name || skill.名称)) || '');
 
-    const wpnGrade = actor.手持兵刃 && typeof actor.手持兵刃 === 'object' ? actor.手持兵刃.品阶 : '寻常';
-    const wpnMod = WEAPON_BONUS[wpnGrade] || 0;
+    const intentRank = Math.max(
+      PROF_RANK[prof] ?? 0,
+      core.profRank,
+      (actor && actor.境界 && actor.境界.武道真意) ? 2 : 0,
+    );
+    const intentMult = (INTENT_MULT[intentRank] || 1.0) + (skill && skill.配套同源 ? 0.04 : 0);
 
-    const injPen = sumInjuryPenalty(actor.伤势);
-    const chaMai = (actor.经脉 && actor.经脉.状态 === '虚浮岔脉') ? 2 : 0;
-    const qiLow = (actor.真气 && typeof actor.真气.当前 === 'number' && actor.真气.当前 < 15) ? 4 : 0;
+    const wpnMod = resolveWeaponBonus(actor);
+    const armMod = resolveArmorBonus(actor);
+    const beast = resolveBeastAssist(actor);
 
-    const total = base + stageMod + skillMod + wpnMod - injPen - chaMai - qiLow;
+    const rawPower = Math.round((realmPower + core.bonus + skillMod + subMod) * intentMult) + wpnMod + armMod + beast.bonus;
+
+    const injPct = sumInjuryPenaltyPct(actor && actor.伤势);
+    const merPct = getMeridianPenaltyPct(actor);
+    const qiPct = qiLow ? 0.28 : 0;
+    const totalPenPct = Math.min(0.75, injPct + merPct + qiPct);
+    const total = Math.max(1, Math.round(rawPower * (1 - totalPenPct)));
+
     return {
       realm,
-      realmName: rSpec.name || `${realm}境`,
+      realmName: realmLabel(realm),
       stage,
       prof,
       lineage: lin,
+      realmPower,
+      coreKind: core.kind,
+      coreName: core.name,
+      coreBonus: core.bonus,
       skillMod,
+      subMod,
+      intentMult: Number(intentMult.toFixed(2)),
+      wpnMod,
+      armMod,
+      beastBonus: beast.bonus,
+      beastLabel: beast.label,
+      rawPower,
+      penaltyPct: Number(totalPenPct.toFixed(2)),
+      penalties: Math.round(totalPenPct * 100),
       total,
-      penalties: injPen + chaMai + qiLow,
     };
   }
 
   function resolveExchange(hero, foe, { userText = '', action = '交锋', d20Fn = defaultD20, isAmbush = false } = {}) {
     const heroSkill = pickBestHeroSkill(hero, userText);
-    const foeSkill = (foe && foe.常用招式 && foe.常用招式.名称)
-      ? foe.常用招式
-      : { name: '本门常用招', 传承: (foe && foe.境界 && foe.境界.境 >= 6) ? '脉传' : '山传', 领悟度: (foe && foe.境界 && foe.境界.境 >= 7) ? '意' : '灵' };
+    const foeSkill = pickBestNpcSkill(foe, userText);
 
     const a = computeCombatPower(hero, heroSkill);
     const b = computeCombatPower(foe, foeSkill);
@@ -138,9 +350,9 @@
 
     let wall = '无';
     let wallNote = '无';
-    if (diff <= -3) {
-      wall = isAmbush ? '破壁奇袭' : '差三境天堑';
-      wallNote = wall;
+    if (diff <= -3 || (b.realm >= 12 && a.realm < 12)) {
+      wall = isAmbush && diff > -3 ? '破壁奇袭' : '差三境天堑';
+      wallNote = (b.realm >= 12 && a.realm < 12 && diff > -3) ? '天楼大道壁垒' : wall;
     } else if (diff === -2) {
       wall = isAmbush ? '破壁奇袭' : '差二境压制';
       wallNote = wall;
@@ -152,66 +364,80 @@
       wallNote = '差二境压制（己方占优）';
     }
 
+    const suppA = computeSuppression(a.realm, b.realm);
+    const suppB = computeSuppression(b.realm, a.realm);
+    const effA = Math.max(1, Math.round(a.total * suppA.mult));
+    const effB = Math.max(1, Math.round(b.total * suppB.mult));
+
     const rollA = d20Fn();
     const rollB = d20Fn();
-    const scoreA = a.total + rollA + (isAmbush ? 4 : 0);
-    const scoreB = b.total + rollB + (diff === -2 ? 3 : 0);
-    const margin = scoreA - scoreB;
+    const liveA = effA * (1 + (rollA - 10.5) * 0.01 + (isAmbush ? 0.10 : 0));
+    const liveB = effB * (1 + (rollB - 10.5) * 0.01);
+    const deltaPct = Number((((liveA - liveB) / Math.max(1, liveB)) * 100).toFixed(1));
+    const margin = Math.round(liveA - liveB);
 
-    const qiSpent = QI_COST[a.lineage] || 5;
-    let outcome = '平分秋色，互有攻守';
+    const qiSpent = (a.realm >= 9 && (LINEAGE_ORDER[a.lineage] || 1) <= 3) ? 0 : (QI_COST[a.lineage] || 5);
+    let outcome = '势均力敌，互有攻守';
     let resultEnum = '命中';
     let heroDmg = 0;
     let foeDmg = 0;
 
-    if (diff <= -3 && wall === '差三境天堑') {
-      // 天才甚高领悟度（意/心/道）可寻得一线生机脱身，但绝不可硬拼击杀
+    if ((diff <= -3 || (b.realm >= 12 && a.realm < 12)) && wall === '差三境天堑') {
       const geniusEscape = ['意', '心', '道'].includes(a.prof) && rollA >= 14;
       if (action === '脱身' || geniusEscape) {
         outcome = geniusEscape
-          ? `【天堑险象·招意寻隙】境差三境以上本无胜算，但凭「${a.prof}」境招意洞悉一丝空档，拼着真气激荡狼狈脱身`
+          ? `【天堑险象·招意寻隙】境差悬殊本无胜算，但凭「${a.prof}」境招意洞悉一丝空档，拼着真气激荡狼狈脱身`
           : '【天堑脱身】借地形与全力步法勉强挣出战圈，气血翻涌受震';
         resultEnum = '脱身成功';
         heroDmg = 18;
       } else {
-        outcome = '【差三境天堑·正面绝险】真气境界相差悬殊，正面一合即被雄浑劲气震退重创，切忌死斗';
+        outcome = '【绝对天堑·正面绝险】战力与境界相隔天堑，正面一合即被雄浑劲气震退重创，切忌死斗';
         resultEnum = '绝杀被封';
-        heroDmg = 34;
+        heroDmg = 38;
         foeDmg = ['意', '心', '道'].includes(a.prof) ? 4 : 0;
       }
-    } else if (diff >= 3) {
-      outcome = '【高境碾压】己方境界高出三境以上，敌手难挡三合即溃';
+    } else if (diff >= 3 || deltaPct >= 55) {
+      outcome = '【降维碾压】己方战力大幅压制，敌手难挡数合即溃';
       resultEnum = '重创';
-      foeDmg = 45;
+      foeDmg = 44;
       heroDmg = 0;
-    } else if (margin >= 8) {
-      outcome = '【大占上风·重创敌手】招意老辣压制对方破绽，一招建功';
+    } else if (deltaPct >= 36) {
+      outcome = '【大占上风·重创敌手】功法与劲势全面压制对方破绽，一招建功';
       resultEnum = '重创';
-      foeDmg = 28;
+      foeDmg = 32;
       heroDmg = 3;
-    } else if (margin >= 2) {
+    } else if (deltaPct >= 19) {
+      outcome = '【稳占上风·步步紧逼】内劲招意稳压一头，逼退对手见血';
+      resultEnum = '命中';
+      foeDmg = 22;
+      heroDmg = 5;
+    } else if (deltaPct >= 6) {
       outcome = '【略占先手·命中逼退】拆招稳健抢得先机，划伤逼退对手';
       resultEnum = '命中';
       foeDmg = 16;
-      heroDmg = 6;
-    } else if (margin >= -2) {
+      heroDmg = 7;
+    } else if (deltaPct >= -5) {
       outcome = '【势均力敌·互有消耗】双方见招拆招各不相让，衣袂受损微耗气血';
       resultEnum = '命中';
       foeDmg = 10;
       heroDmg = 10;
-    } else if (margin >= -7) {
-      outcome = '【稍落胡尘·受创退却】对方气势与力道略胜一筹，格挡震麻虎口负轻伤';
+    } else if (deltaPct >= -18) {
+      outcome = '【略处下风·受创退却】对方气势与力道略胜一筹，格挡震麻虎口负轻伤';
       resultEnum = '受创退却';
-      foeDmg = 5;
-      heroDmg = 18;
-    } else {
-      outcome = '【正面落败·遭创受挫】破绽被对方抓住，挨了一记实招急须稳阵或脱身';
+      foeDmg = 6;
+      heroDmg = 17;
+    } else if (deltaPct >= -35) {
+      outcome = '【明显劣势·遭创受挫】破绽被对方抓住，挨了一记实招急须稳阵或脱身';
       resultEnum = '失败';
-      foeDmg = 2;
-      heroDmg = 28;
+      foeDmg = 4;
+      heroDmg = 24;
+    } else {
+      outcome = '【正面落败·重创危局】劲势悬殊硬接不住，遭重手轰退必须另谋生路';
+      resultEnum = '失败';
+      foeDmg = 0;
+      heroDmg = 34;
     }
 
-    // 规则铁律（规则_战力与交锋）：差二境压制下，无破壁奇袭且无高阶招意（意/心/道）时，低境一方常规对招难破护体真气，对方伤害归零
     if (diff === -2 && !isAmbush && !['意', '心', '道'].includes(a.prof)) {
       foeDmg = 0;
       if (resultEnum === '命中' || resultEnum === '重创') resultEnum = '受创退却';
@@ -223,10 +449,13 @@
       heroName: (hero && hero.姓名) || '主角',
       foeName: (foe && foe.姓名) || '对手',
       heroSkill: `${heroSkill.name}（${a.lineage}·${a.prof}）`,
-      foeSkill: `${foeSkill.name || '常用招式'}（${b.lineage}·${b.prof}）`,
-      heroSummary: `${a.realmName}${a.stage !== '无' ? '·' + a.stage : ''}（战力底盘 ${a.total}）`,
-      foeSummary: `${b.realmName}${b.stage !== '无' ? '·' + b.stage : ''}（战力底盘 ${b.total}）`,
+      foeSkill: `${foeSkill.name || foeSkill.名称 || '常用招式'}（${b.lineage}·${b.prof}）`,
+      heroSummary: `${a.realmName}${a.stage !== '无' ? '·' + a.stage : ''}（有效战力 ${effA}）`,
+      foeSummary: `${b.realmName}${b.stage !== '无' ? '·' + b.stage : ''}（有效战力 ${effB}）`,
+      heroEffective: effA,
+      foeEffective: effB,
       realmDiff: diff,
+      deltaPct,
       wall,
       wallNote,
       resultEnum,
@@ -259,6 +488,11 @@
     });
   }
 
+  function fmtDicePct(val) {
+    const pct = (val - 10.5);
+    return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+  }
+
   function buildPreTurnCombatFact(statData, userText, d20Fn) {
     if (!statData || typeof statData !== 'object' || !hasExplicitCombatAction(userText)) return '';
     const roll = typeof d20Fn === 'function' ? d20Fn : defaultD20;
@@ -272,9 +506,10 @@
     const heroR = Number((hero.境界 && hero.境界.境) || 0);
     const heroStage = (hero.境界 && hero.境界.阶段) || (heroR >= 1 ? '初入' : '无');
     const heroSummary = heroStage && heroStage !== '无' ? `${realmLabel(heroR)}（${heroStage}）` : realmLabel(heroR);
-    const mainSkill = pickBestHeroSkill(hero);
+    const mainSkill = pickBestHeroSkill(hero, userText);
     const mainLineage = mainSkill.传承 || mainSkill.阶位 || '馆传';
     const mainProf = mainSkill.领悟度 || '拙';
+    const heroPow = computeCombatPower(hero, mainSkill);
     const hpCur = Number(hero.气血 && hero.气血.当前 != null ? hero.气血.当前 : 100);
     const hpMax = Number(hero.气血 && hero.气血.上限 != null ? hero.气血.上限 : 100);
     const qiCur = Number(hero.真气 && hero.真气.当前 != null ? hero.真气.当前 : 100);
@@ -285,6 +520,10 @@
       ? injList.map(x => `${x.名称 || '伤势'}(${x.严重度 || '轻伤'}${x.已处理 ? '·已包扎' : ''})`).join('、')
       : '无';
 
+    const coreText = heroPow.coreBonus > 0 ? ` | ${heroPow.coreKind}${heroPow.coreName ? '·' + heroPow.coreName : ''}+${heroPow.coreBonus}` : '';
+    const beastText = heroPow.beastLabel ? ` | 伴兽 ${heroPow.beastLabel}` : '';
+    const penText = heroPow.penalties > 0 ? `（折减-${heroPow.penalties}%）` : '';
+
     const npcs = statData.人物 || {};
     const presentNpcSpecs = [];
     for (const [name, obj] of Object.entries(npcs)) {
@@ -293,6 +532,14 @@
       const nr = Number((obj.境界 && obj.境界.境) || 0);
       const ns = (obj.境界 && obj.境界.阶段) || (nr >= 1 ? '稳固' : '无');
       const nLbl = ns && ns !== '无' ? `${realmLabel(nr)}·${ns}` : realmLabel(nr);
+      const nSkill = pickBestNpcSkill(obj, userText);
+      const nPow = computeCombatPower(obj, nSkill);
+      const suppH = computeSuppression(heroR, nr);
+      const suppN = computeSuppression(nr, heroR);
+      const hEff = Math.max(1, Math.round(heroPow.total * suppH.mult));
+      const nEff = Math.max(1, Math.round(nPow.total * suppN.mult));
+      const dPct = (((hEff - nEff) / Math.max(1, nEff)) * 100).toFixed(0);
+      const suppNote = suppH.label ? `·主角受${suppH.label}` : (suppN.label ? `·对方受${suppN.label}` : '');
       let nHp = '';
       if (obj.气血 != null) {
         if (typeof obj.气血 === 'object') {
@@ -303,15 +550,15 @@
           nHp = ` 气血${obj.气血}`;
         }
       }
-      presentNpcSpecs.push(`${name}（${nLbl}${nHp}）`);
+      presentNpcSpecs.push(`${name}（${nLbl}${nHp}｜有效战力${nPow.total}｜主角相对Δ${Number(dPct) >= 0 ? '+' : ''}${dPct}%${suppNote}）`);
     }
 
     const lines = [
       '<engine_combat_dice>',
       'type: pre_turn_dice_pool',
       'scope: actual_combat_or_sparring_only',
-      `rolls_d20: ① ${r1a} vs ${r1b} | ② ${r2a} vs ${r2b} | ③ ${r3a} vs ${r3b}（攻方 vs 守方）`,
-      `hero_snapshot: ${heroName} | ${heroSummary} | 主修 ${mainSkill.name}（${mainLineage}·${mainProf}） | 气血 ${hpCur}/${hpMax} | 真气 ${qiCur}/${qiMax} | 经脉 ${meridian} | 伤势 ${injText}`,
+      `rolls_d20: ① ${r1a} vs ${r1b} | ② ${r2a} vs ${r2b} | ③ ${r3a} vs ${r3b}（攻方 vs 守方；临场浮动参考 ① ${fmtDicePct(r1a)}/${fmtDicePct(r1b)}）`,
+      `hero_snapshot: ${heroName} | ${heroSummary} | 有效战力 ${heroPow.total}${penText}（基准${heroPow.rawPower}·乘区×${heroPow.intentMult}） | 主修 ${mainSkill.name}（${mainLineage}·${mainProf}）${coreText}${beastText} | 气血 ${hpCur}/${hpMax} | 真气 ${qiCur}/${qiMax} | 经脉 ${meridian} | 伤势 ${injText}`,
     ];
     if (presentNpcSpecs.length) {
       lines.push(`present_actors: ${presentNpcSpecs.join('、')}`);
@@ -354,6 +601,12 @@
     };
 
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
+    const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
+    subEvent(evChatChanged, async () => {
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
+      } catch (_) {}
+    });
     subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
@@ -387,8 +640,14 @@
   }
 
   const API = Object.freeze({
-    VERSION: '0.9.0',
+    VERSION: '3.1.0',
+    STAGE_MULT,
+    PROF_MULT,
+    LINEAGE_BASE,
+    YUNJIN_BASE,
+    XUANJING_BASE,
     PROF_BONUS,
+    computeSuppression,
     computeCombatPower,
     resolveExchange,
     detectCombatAndTarget,

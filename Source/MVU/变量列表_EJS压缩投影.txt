@@ -1,21 +1,23 @@
 <%_
 {
-  // 若本局聊天世界书未能写入（如旧版酒馆未开聊天世界书接口），由此无缝兜底常驻投影主角入世档案；若已成功写入聊天世界书则此处零输出不重复占 Token
+  // 若宿主未开放角色卡世界书写入接口，由此静默兜底投影主角入世档案；已写入角色卡世界书时本段零字节输出，不进入模型提示词
   const _arch = getvar('djqln_protagonist_archive', { defaults: null });
-  if (_arch && typeof _arch === 'object' && !_arch.writtenToChatWb && _arch.content) {
+  const _archInWb = Boolean(_arch && typeof _arch === 'object' && (_arch.writtenToCharWb || _arch.writtenToChatWb));
+  if (_arch && typeof _arch === 'object' && !_archInWb && _arch.content) {
 _%>
 <%- _arch.content %>
 <%_
   }
 }
 _%>
-<status_current_variable>
 <%_
 {
   const raw = getvar('stat_data', { defaults: {} }) || {};
   const view = JSON.parse(JSON.stringify(raw));
+  const _arch = getvar('djqln_protagonist_archive', { defaults: null });
+  const _hasArchText = Boolean(_arch && typeof _arch === 'object' && (_arch.writtenToCharWb || _arch.writtenToChatWb || _arch.content));
 
-  // 读取最近一轮用户输入，用于判断是否明确要求查看/诊治某离场人物
+  // 读取最近一轮用户输入，用于判断是否明确要求查看/诊治某离场人物或检视行囊/恩怨明细
   let userText = '';
   try {
     if (typeof getChatMessages === 'function') {
@@ -27,13 +29,26 @@ _%>
     }
   } catch (e) {}
 
-  const inspectVerb = /(?:查看|查询|检视|打听|诊治|回忆|面板|档案|检查|看看)/;
-  const needInspect = (name, npc) => {
+  const inspectVerb = /(?:查看|查询|检视|打听|诊治|回忆|面板|档案|检查|看看|翻看|翻找|拿出|取出|出示)/;
+  const bagInspect = /(?:行囊|包袱|包裹|身上带|有什么东西|盘点|翻找)/.test(userText);
+  const needInspectNpc = (name, npc) => {
     if (!inspectVerb.test(userText)) return false;
     if (name && userText.includes(name)) return true;
     const identity = npc && typeof npc.身份 === 'string' ? npc.身份.trim() : '';
     if (identity && identity.length >= 2 && userText.includes(identity)) return true;
     return false;
+  };
+  const clip = (s, maxLen) => {
+    const t = String(s || '').trim();
+    return t.length > maxLen ? (t.slice(0, maxLen - 1) + '…') : t;
+  };
+  const fmtRealm = (r) => {
+    if (!r || typeof r !== 'object') return '无';
+    const idx = Number(r.境 || 0);
+    const names = ['未开脉','一生','二生','三生','四生','五生','六生','七生','八生','玄一','玄二','玄三','天楼'];
+    const base = names[idx] || (idx + '境');
+    const st = r.阶段 && r.阶段 !== '无' ? r.阶段 : '';
+    return st ? (base + st) : base;
   };
 
   // 1. 清理 $meta 占位符与历史冗余键
@@ -50,47 +65,106 @@ _%>
     for (const k of Object.keys(obj)) stripMeta(obj[k]);
   };
   stripMeta(view);
-  if (view.牵挂与恩怨 && typeof view.牵挂与恩怨 === 'object') {
-    delete view.牵挂与恩怨.场景物什;
-  }
 
-  // 2. 人物压缩投影：强制已死者不可在场；离场且未点名查档者压缩为 9 字段简表省 Token
+  // 2. 人物分离投影（效仿龙族）：主 JSON 仅保留在场与点名查档人物；全部离场/已死人物拆入极简 <offstage_npc_cards>
+  const offstageLines = [];
   if (view.人物 && typeof view.人物 === 'object') {
     for (const [name, npc] of Object.entries(view.人物)) {
       if (!npc || typeof npc !== 'object') continue;
       if (npc.生死 === '已死') npc.在场 = false;
-      if ((npc.在场 === false || npc.生死 === '已死') && !needInspect(name, npc)) {
-        view.人物[name] = {
-          在场: false,
-          身份: npc.身份 || '',
-          势力: npc.势力 || '',
-          位置: npc.位置 || '',
-          生死: npc.生死 || '存活',
-          境界: npc.境界 || { 境: 0, 阶段: '无' },
-          客观关系: npc.客观关系 || '陌路',
-          好感: typeof npc.好感 === 'number' ? npc.好感 : 0,
-          情谊: npc.情谊 || '无',
-        };
+      if ((npc.在场 === false || npc.生死 === '已死') && !needInspectNpc(name, npc)) {
+        const sect = npc.势力 && npc.势力 !== '无' ? npc.势力 : (clip(npc.身份 || '散人', 10));
+        const loc = clip(npc.位置 || '行踪未明', 14);
+        const rel = clip(npc.客观关系 || '陌路', 10);
+        const fav = typeof npc.好感 === 'number' ? (npc.好感 > 0 ? '+' + npc.好感 : String(npc.好感)) : '0';
+        const bond = npc.情谊 && npc.情谊 !== '无' ? ('·' + npc.情谊) : '';
+        const life = npc.生死 === '已死' ? '｜已死' : '';
+        offstageLines.push(`${name}｜${sect}｜${fmtRealm(npc.境界)}｜${loc}｜${rel}｜好感${fav}${bond}${life}`);
+        delete view.人物[name];
+      } else if (npc.随身物 && typeof npc.随身物 === 'object' && !bagInspect) {
+        for (const [ik, iv] of Object.entries(npc.随身物)) {
+          if (iv && typeof iv === 'object' && typeof iv.效用 === 'string' && iv.效用.length > 24 && !(ik && userText.includes(ik))) {
+            iv.效用 = clip(iv.效用, 24);
+          }
+        }
       }
     }
   }
 
-  // 3. 非交锋态精简交锋对象（保留是否交锋标识，避免旧战报重复占上下文）
+  // 3. 江湖剧情线与日程瘦身：隐藏已完结节点状态与 4 个后台内部冷却字段；日程仅留近期/进行中
+  if (view.江湖 && typeof view.江湖 === 'object') {
+    const plot = view.江湖.剧情线;
+    if (plot && typeof plot === 'object') {
+      delete plot.空闲计数;
+      delete plot.上次结线日;
+      delete plot.已计冷却线;
+      delete plot.已触发;
+      const curName = String(plot.当前 || '').trim();
+      if (plot.节点状态 && typeof plot.节点状态 === 'object') {
+        if (curName && plot.节点状态[curName] && typeof plot.节点状态[curName] === 'object') {
+          plot.节点状态 = { [curName]: { 当前幕: plot.节点状态[curName].当前幕 || '第一幕' } };
+        } else {
+          delete plot.节点状态;
+        }
+      }
+      if (Array.isArray(plot.已完成) && !plot.已完成.length) delete plot.已完成;
+      if (plot.结局记录 && !Object.keys(plot.结局记录).length) delete plot.结局记录;
+    }
+    if (Array.isArray(view.江湖.日程)) {
+      const slimSched = view.江湖.日程
+        .filter((s) => s && typeof s === 'object' && (s.状态 === '进行中' || (Number.isFinite(Number(s.距今天数)) && Number(s.距今天数) <= 60)))
+        .slice(0, 3)
+        .map((s) => ({ 名称: s.名称, 州: s.州, 距今天数: s.距今天数, 状态: s.状态 }));
+      if (slimSched.length) view.江湖.日程 = slimSched;
+      else delete view.江湖.日程;
+    }
+  }
+
+  // 4. 非交锋态精简交锋对象
   if (view.交锋 && view.交锋.是否交锋 === false) {
     view.交锋 = { 是否交锋: false };
   }
 
-  // 4. 清理空营生/空伤势/未建宗门/空待报展示噪声（真实存档仍保留原结构）
-  if (view.主角) {
+  // 5. 精简主角冗余展示（入世档案已常驻世界书时省略重复出身；清理空容器噪声）
+  if (view.主角 && typeof view.主角 === 'object') {
+    if (_hasArchText || String(view.主角.出身 || '').length > 40) delete view.主角.出身;
+    if (Array.isArray(view.主角.先天特质) && !view.主角.先天特质.length) delete view.主角.先天特质;
     if (view.主角.营生 && !Object.keys(view.主角.营生).length) delete view.主角.营生;
     if (Array.isArray(view.主角.伤势) && !view.主角.伤势.length) delete view.主角.伤势;
     if (Array.isArray(view.主角.待报突破) && !view.主角.待报突破.length) delete view.主角.待报突破;
     if (!view.主角.自建宗门) delete view.主角.自建宗门;
+    if (!view.主角.坐骑与伴兽) delete view.主角.坐骑与伴兽;
+    if (view.主角.破境) delete view.主角.破境.已完成里程碑;
+  }
+
+  // 6. 行囊精简投影（非查包/非点名该物回合裁短冗长旧效用，真实存档全文不变）
+  if (view.行囊 && typeof view.行囊 === 'object') {
+    for (const [iname, item] of Object.entries(view.行囊)) {
+      if (!item || typeof item !== 'object') continue;
+      if (!bagInspect && !(iname && userText.includes(iname))) {
+        if (typeof item.效用 === 'string' && item.效用.length > 24) {
+          item.效用 = clip(item.效用, 24);
+        }
+      }
+    }
+    if (!Object.keys(view.行囊).length) delete view.行囊;
+  }
+
+  // 7. 彻底剔除旧存档残留的伪记忆字段
+  delete view.牵挂与恩怨;
+  if (view.交锋 && typeof view.交锋 === 'object') {
+    delete view.交锋.上次裁决摘要;
+    delete view.交锋.上次检定;
   }
 _%>
+<status_current_variable>
 <%- JSON.stringify(view) %>
-<%_ } _%>
 </status_current_variable>
-本段为当前只读状态投影：在场人物展示完整档案；离场与已死人物默认压缩为简表，仅在玩家明确要求查档或诊治时展开。被省略的武学、兵刃、随身物、伤势、心声及旧交锋记录均完整保留在真实存档中。
-更新变量时必须遵守《变量更新规则》与《变量输出格式》：只针对本轮确有变化的叶子路径输出 RFC 6902 增量补丁，严禁以简表或父对象覆盖完整节点、删除省略字段或重报已结算事件。
-/主角/悟机 由后台研武引擎维护；流年匣已实扣之银两、行囊与破招结果见本轮引擎回执，不重复增扣；确有实际交手时由 AI 定双方并取用本轮 <engine_combat_dice> 真随机骰池结算。
+<%_ if (offstageLines.length) { _%>
+<offstage_npc_cards>
+不在场与已死人物简表（共 <%= offstageLines.length %> 人；完整对象仍在真实存档中，返场只需 replace /人物/{姓名}/在场 为 true，严禁重新 add 覆盖）:
+<%- offstageLines.join('\n') %>
+</offstage_npc_cards>
+<%_ } _%>
+<%_ } _%>
+本段为只读状态投影：完整存档仍保留全部离场人物档案、行囊原文及已完结节点。更新变量须遵循《变量更新规则》：只对本轮确有变化的叶子路径输出 RFC 6902 补丁，严禁以简表或父对象覆盖完整节点；/主角/悟机 永久只读，流年匣与赌坊已落账变动不重复增扣。

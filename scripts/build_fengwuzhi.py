@@ -325,15 +325,18 @@ def parse_portrait_cfg() -> dict[str, Any]:
         if k in ("李空厌", "公子阙"):
             continue
         entry = dict(v)
+        # Public Fengwuzhi strictly strips NSFW filenames
+        entry.pop("nsfwFiles", None)
         cap = str(entry.get("caption", ""))
         if k == "阴重华" or "蛰龙会" in cap:
-            entry["caption"] = "云滇 · 神秘散人"
+            entry["caption"] = "云滇 · 孤行神秘散人"
         elif k == "苏绛雪" or "阴灵" in cap:
             entry["caption"] = "江南 · 红枫荒渡雾夜素衣女"
         else:
             entry["caption"] = scrub_text(cap)
         clean_chars[k] = entry
     return {
+        "r2BaseUrl": raw.get("r2BaseUrl", ""),
         "githubOwner": raw.get("githubOwner", "Qiio7"),
         "githubRepo": raw.get("githubRepo", "Blades-of-Fleeting-Time"),
         "branch": raw.get("branch", "main"),
@@ -357,11 +360,15 @@ def clean_character_skills(raw_skills: str, name: str) -> list[str]:
             continue
         if name == "戚梦洲" and ("龟息" in it or "藏兵" in it):
             continue
-        if name == "江照野" and "青城太清玄经" in it:
-            out.append("《青城太清玄经》（残参）")
+        if name == "江照野" and "青城太清" in it:
+            out.append("《青城太清》（残参）")
             continue
         if name == "李雾月" and "五毒" in it:
-            out.append("《寒渊流毒劲》（运劲·意）")
+            out.append("《牵机》（运劲·意）")
+            continue
+        if name == "陆离":
+            if "金针" in it:
+                out.append("《渡魂金针》（医道针术）")
             continue
         cleaned = re.sub(r"（[^）]*(?:蛰龙会|残经|摘戒|平日只使|邪法|魔教|沈知白|五毒)[^）]*）", "", it)
         cleaned = scrub_text(cleaned)
@@ -377,6 +384,8 @@ def clean_character_appearance(raw_app: str, name: str) -> str:
         s = re.sub(r"[，,；;]\s*(?:唯)?摘戒[^。]*。", "。", s)
     elif name == "戚梦洲":
         return "二十九岁，身量在女子中极高挑，肩平腰窄、骨架劲韧。深眉骨直鼻，黑眸修长，肤色冷白，常着素白暗纹常服、簪素玉，冷肃沉静，自带镇场气度。"
+    elif name == "陆离":
+        return "二十七岁，身量纤瘦单薄，穿宽大素白广袖麻纱长裙，腕间缠一串沉香佛珠，走动时带苦药香与冷梅气。肤色冷白，眉眼纤柔下垂、眼尾带一点湿红，垂眸轻声慢语，看似温婉病弱。"
     return scrub_text(s)
 
 
@@ -394,13 +403,15 @@ PAST_OVERRIDES: dict[str, str] = {
     "钱九爷": "早年混迹太湖与钱塘水路市井，二十余年前发迹后在西湖深水孤坞造起三层朱漆大画舫“金雀”，集丝竹、叶子骰局与暗拍于一体，往来东南黑白两道，深居简出、极少亲自露面。",
     "温如晦": "承继余杭温氏丝茶祖业，将桑园绸庄扩至钱塘古埠大货栈，执东南半壁丝茶海贸牛耳。灾荒年常开棚施粥、逢节向衍圣书院捐献孤本，在杭城官商两界甚具声望。",
     "段尺": "早年系太湖渔盗出身，廿四岁入云帆水帮并升至二把头，熟知太湖水路与船务。十年前叛出帮门并涉惊雷堡旧案，与帮主范沧波反目后逃匿太湖深处芦荡自立水匪一脉至今。",
-    "陆沉渊": "池州陆氏嫡长子，自幼习《陆氏青阳剑》并随父辈操持茶盐账务。廿八岁接掌家业后稳坐九华茶盐首富之位，平日重金捐修石佛禅寺、言辞谦和，卅九岁破入七生列《名宿榜》，城府深沉。",
+    "陆沉渊": "池州陆氏嫡长子，自幼习《青阳剑》并随父辈操持茶盐账务。廿八岁接掌家业后稳坐九华茶盐首富之位，平日重金捐修石佛禅寺、言辞谦和，卅九岁破入七生列《名宿榜》，城府深沉。",
     "赵克明": "早年凭中等武举资历入仕，在沿海卫所历练数年后调任东越宁海市舶司正五品提举，执掌海港稽查与税课事务，深谙沿海商路规矩。",
     "高德海": "早年净身入内侍省，自低阶洒扫内侍一路升至御前随堂太监，侍奉宫廷二十余载谨小慎微。两年前元狩改元后凭旧恩升任内侍省掌印大珰，总管皇庄盐铁私库，深居大内极少涉足江湖。",
     "严恪": "出身关中寒微吏员，早年考中武举后投身司玄阁，自基层缉事与外放分司一路升迁，七年前调入京畿署内办案，凭雷厉手段升任司玄阁左提督并名列《玄门谱》。",
     "李持盈": "河洛李氏当代嫡女，靖远国舅李承宗亲妹。二十四年前十八岁入宫为景武宗继后，居慈宁宫。两年前先帝崩逝后协同朝臣稳住京畿大局，拥立元狩天子戚晏登基，自此居慈宁宫礼佛参政。",
     "静姝": "姑苏虞氏嫡长女，先帝晚年虞贵人，两年前先帝崩逝后礼送西郊慈云别庵带发清修，平日极少出庵，深居简出。",
     "裴枯": "原系江南偏门毒医一脉弟子，因私炼毒功被师门逐出吴地，约十余年前沿大江溯汉水逃入襄州深山废庄匿迹炼毒，极少在均州城内露面。",
+    "陆离": "生于江南没落杏林世家，自幼体弱多病，常在祖宅研读医方、辨识百草。近十载离乡游方，久居九华栖凤集与青阳村一带行医赠药，平日深居简出、鲜少谈及旧年家事。",
+    "照影": "两年前流落杭州的北地孤女，熟稔古玩字画鉴真与旧京清音琵琶。初登金雀画舫时因当场识破一匣仿造官窑玉杯而获钱九爷留用，自此居于尾楼「隔雨轩」隔帘抚琴煮茶，偶替三层暗拍掌眼辨伪，从不向客旅提及来历。",
 }
 
 PAST_FORBIDDEN_CLAUSE_RE = re.compile(
@@ -430,6 +441,8 @@ def clean_character_past(raw_past: str, name: str) -> str:
         s = re.sub(r"近两载他暗中雇樊口镇无旗乌篷船[^。]*。", "近两载仍随百草大药行操持玉华集分号货务。", s)
     elif name == "方济":
         s = s.replace("严禁", "明令禁止")
+    elif name == "尤奴儿":
+        s = re.sub(r"[；;]\s*近年她执掌药市外销[^。]*。", "。", s)
 
     # Strip any parenthetical mentioning anti-spoiler or secret-identity markers
     s = re.sub(
@@ -540,6 +553,12 @@ def parse_characters(portrait_cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 faction = "无（江南志怪异闻）"
                 identity = "姑苏十里红枫荒渡雾夜偶现的素衣绣女（坊间百年志怪传闻）"
                 realm = "未明（传闻难测）"
+            elif name == "陆离":
+                realm = "未开脉（体弱）"
+                identity = "九华栖凤集与青阳村一带游方病弱女医（常免费施针赠药，乡人多称陆大夫）"
+                weapon = "银针药囊（寻常医具）"
+            elif name == "照影":
+                identity = "杭州西湖金雀画舫尾楼「隔雨轩」清音女客兼三层暗拍隔帘鉴宝暗眼"
             elif name == "幽月楼" or faction == "幽月楼":
                 identity = scrub_text(identity)
 
@@ -589,7 +608,33 @@ def classify_story_tag(title: str, prov: str, rumor: str) -> str:
     return "江湖奇案"
 
 
-def extract_clean_threshold(active_raw: str) -> str:
+STORY_THRESHOLD_LABELS = {
+    "无头驼铃驿": "零至五生专属",
+    "玉华血药劫": "一生及以上", "陈仓雪镖劫": "一生及以上", "聚贤楚风会": "一生及以上",
+    "雨夜空戏楼": "一生及以上", "红轿冥婚夜": "一生及以上", "金雀错牌": "一生及以上",
+    "素月看诊趣": "一生及以上（轻趣）",
+    "秋坪会剑趣": "一生及以上（需先经玉华血药劫）",
+    "万花洁癖劫": "一生及以上（需先经东越大案）",
+    "锦官火锅局": "一生及以上（需先经巴蜀大案）",
+    "樊楼微服趣": "一生及以上（需先经京城大案）",
+    "凌霄偷雪酿": "一生及以上（需先经白帝大案）",
+    "潜龙清修辩": "四生及以上", "孤剑折沙": "四生及以上", "鬼啸断粮案": "四生及以上",
+    "巴丘夜航录": "四生及以上", "盘虬茶马劫": "四生及以上", "沧海焚舶_上": "四生及以上",
+    "潮生沉珠录": "四生及以上", "烟柳叠翠劫": "四生及以上", "惊雷残图": "四生及以上",
+    "断魄夜账": "四生及以上", "武成秋闱大比": "四生及以上", "青螺净污局": "四生及以上",
+    "断丝画眉": "四生及以上", "凌霄问梅": "四生及以上",
+    "百花琴劫": "六生及以上", "绝壁僧楼案": "六生及以上", "瘴海花影录": "六生及以上",
+    "天门千机试": "六生及以上", "沧海焚舶_下": "六生及以上（需先通上卷）",
+    "毒蛊天心": "六生及以上", "冻蛟开匣": "六生及以上", "御街弹藩录": "六生及以上",
+    "慈宁丹案": "六生及以上", "残剑问天": "六生及以上", "嵊溪残碑": "六生及以上",
+    "赤草狼烟": "七生及以上", "瀚海焚香劫": "七生及以上",
+    "龙首开面局": "七生及以上（需先通两桩大案）",
+}
+
+
+def extract_clean_threshold(active_raw: str, title: str = "") -> str:
+    if title in STORY_THRESHOLD_LABELS:
+        return STORY_THRESHOLD_LABELS[title]
     # Check 推荐境界 or 触发门槛 first (NOT 前置条件 unless safe)
     m = re.search(r"^(?:\s*)(?:触发门槛|推荐境界)[:：]\s*(.+)$", active_raw, re.M)
     if m:
@@ -639,7 +684,7 @@ def parse_storylines(public_char_names: list[str]) -> list[dict[str, Any]]:
             rumor_clean = scrub_text(rumor_clean)
 
             location = scrub_text(loc_m.group(1).strip()) if loc_m else infer_location_from_rumor(prov, rumor_clean, title)
-            threshold = extract_clean_threshold(active_raw)
+            threshold = extract_clean_threshold(active_raw, title)
             tag = classify_story_tag(title, prov, rumor_clean)
 
             # Match public cast ONLY against (location + threshold + rumor_clean) - NEVER active plot/truth!
@@ -668,7 +713,6 @@ def parse_rankings() -> list[dict[str, Any]]:
         ("大景风云榜_玄门谱.txt", "玄门谱", "当世公开显锋之踏玄宗师"),
         ("大景风云榜_名宿榜.txt", "名宿榜", "十二州声名卓著之一线宿老"),
         ("大景风云榜_潜龙榜.txt", "潜龙榜", "三十岁以下四至七生青年俊杰"),
-        ("大景江湖凶名录_十大恶人.txt", "十大恶人", "司玄阁暨按察使司联合海捕重犯"),
     ]
     out: list[dict[str, Any]] = []
     for fname, label, subtitle in order:
@@ -899,6 +943,11 @@ def sanitize_overview_text(fname: str, raw: str) -> str:
 
 
 def parse_overview() -> list[dict[str, Any]]:
+    reader_path = DATA_DIR / "fengwuzhi_overview_reader.json"
+    if reader_path.is_file():
+        data = json.loads(reader_path.read_text(encoding="utf-8"))
+        if isinstance(data, list) and data:
+            return data
     out: list[dict[str, Any]] = []
     for fname, title, badge in OVERVIEW_META:
         p = (SOURCE / fname) if "/" in fname else (SOURCE / "Overview" / fname)
@@ -949,6 +998,7 @@ def build_payload() -> dict[str, Any]:
         "secret_realms": secret_realms,
         "overview": overview,
         "portraitCfg": {
+            "r2BaseUrl": portrait_cfg["r2BaseUrl"],
             "githubOwner": portrait_cfg["githubOwner"],
             "githubRepo": portrait_cfg["githubRepo"],
             "branch": portrait_cfg["branch"],
@@ -1130,13 +1180,13 @@ html[data-tone="night"] .fw-hero-bg.light {{ opacity: 0; }}
 html[data-tone="night"] .fw-hero-bg.dark {{ opacity: .86; }}
 .fw-hero-veil {{
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(245,241,232,.25) 0%, rgba(245,241,232,.56) 55%, var(--f-paper) 100%);
+  background: linear-gradient(180deg, rgba(245,241,232,.22) 0%, rgba(245,241,232,.56) 56%, var(--f-paper) 100%);
 }}
 html[data-tone="warm"] .fw-hero-veil {{
-  background: linear-gradient(180deg, rgba(239,229,211,.25) 0%, rgba(239,229,211,.56) 55%, var(--f-paper) 100%);
+  background: linear-gradient(180deg, rgba(239,229,211,.24) 0%, rgba(239,229,211,.58) 56%, var(--f-paper) 100%);
 }}
 html[data-tone="night"] .fw-hero-veil {{
-  background: linear-gradient(180deg, rgba(20,19,17,.22) 0%, rgba(20,19,17,.58) 58%, var(--f-paper) 100%);
+  background: linear-gradient(180deg, rgba(16,18,21,.22) 0%, rgba(16,18,21,.56) 58%, var(--f-paper) 100%);
 }}
 .fw-hero-content {{
   position: relative; z-index: 2; max-width: 960px; width: 100%; padding: 34px 20px 26px;
@@ -1553,12 +1603,17 @@ html[data-tone="night"] .fw-dip-blood {{ color: #eb736b; }}
 
   function buildPortraitUrls(file) {{
     const cfg = DATA.portraitCfg || {{}};
+    const r2 = String(cfg.r2BaseUrl || '').trim().replace(/\\/+$/, '');
     const owner = encodeURIComponent(cfg.githubOwner || 'Qiio7');
     const repo = encodeURIComponent(cfg.githubRepo || 'Blades-of-Fleeting-Time');
     const branch = encodeURIComponent(cfg.branch || 'main');
     const bp = encodeURIComponent(cfg.basePath || 'portraits');
     const safeFile = String(file || '').replace(/^\\/+/, '').split('/').map(seg => encodeURIComponent(seg)).join('/');
     const localUrl = `portraits/${{safeFile}}`;
+    const r2Urls = [];
+    if (r2) {{
+      r2Urls.push(bp && !r2.endsWith('/' + bp) ? `${{r2}}/${{bp}}/${{safeFile}}` : `${{r2}}/${{safeFile}}`);
+    }}
     const mirrors = (cfg.mirrors || [
       'https://fastly.jsdelivr.net/gh/{{owner}}/{{repo}}@{{branch}}/{{basePath}}/{{file}}',
       'https://testingcf.jsdelivr.net/gh/{{owner}}/{{repo}}@{{branch}}/{{basePath}}/{{file}}',
@@ -1571,14 +1626,26 @@ html[data-tone="night"] .fw-dip-blood {{ color: #eb736b; }}
       .replace(/\\{{basePath\\}}/g, bp)
       .replace(/\\{{file\\}}/g, safeFile)
     );
-    return [localUrl, ...mirrors];
+    return [localUrl, ...r2Urls, ...mirrors];
   }}
 
-  function getCharPortraitSpec(ch) {{
+  function getCharPortraitSpec(ch, slot) {{
     if (!ch || !ch.portraits || !Array.isArray(ch.portraits.files) || !ch.portraits.files.length) return null;
     const files = ch.portraits.files;
-    let idx = state.variantIdx.get(ch.name) || 0;
-    if (idx < 0 || idx >= files.length) idx = 0;
+    const slots = (ch.portraits.slots && typeof ch.portraits.slots === 'object') ? ch.portraits.slots : null;
+    let idx = 0;
+    if (slot === 'scene') {{
+      idx = (slots && Number.isInteger(slots.scene) && slots.scene >= 0 && slots.scene < files.length) ? slots.scene : (files.length - 1);
+    }} else if (slot === 'closeup') {{
+      idx = (slots && Number.isInteger(slots.closeup) && slots.closeup >= 0 && slots.closeup < files.length) ? slots.closeup : Math.min(3, files.length - 1);
+    }} else {{
+      const saved = state.variantIdx.get(ch.name);
+      if (Number.isInteger(saved) && saved >= 0 && saved < files.length) {{
+        idx = saved;
+      }} else {{
+        idx = (slots && Number.isInteger(slots.card) && slots.card >= 0 && slots.card < files.length) ? slots.card : 0;
+      }}
+    }}
     const focusY = Number.isFinite(Number(ch.portraits.focusY)) ? Number(ch.portraits.focusY) : 20;
     return {{
       urls: buildPortraitUrls(files[idx]),
@@ -1867,7 +1934,7 @@ html[data-tone="night"] .fw-dip-blood {{ color: #eb736b; }}
     }});
 
     const cardsHtml = list.length ? list.map(ch => {{
-      const spec = getCharPortraitSpec(ch);
+      const spec = getCharPortraitSpec(ch, 'scene');
       const artHtml = spec
         ? `${{portraitImgTag(spec, ch.name, '')}}${{spec.total > 1 ? `<span class="fw-char-cg-cnt">${{spec.total}}幅丹青</span>` : ''}}`
         : makeSealHtml(ch.name);
@@ -1976,10 +2043,10 @@ html[data-tone="night"] .fw-dip-blood {{ color: #eb736b; }}
   function renderAlmanacTab() {{
     const q = state.q.trim();
     const subs = [
-      ['rankings', `四大榜单 (${{DATA.rankings.length}})`],
+      ['rankings', `风云三榜 (${{DATA.rankings.length}})`],
       ['livelihoods', `八门营生 (${{DATA.livelihoods.length}})`],
       ['festivals', `十四节令 (${{DATA.festivals.length}})`],
-      ['secret_realms', `八处秘境传闻 (${{DATA.secret_realms.length}})`]
+      ['secret_realms', `秘境传闻 (${{DATA.secret_realms.length}})`]
     ];
     let bodyHtml = '';
     if (state.almanacSub === 'rankings') {{
@@ -2052,7 +2119,7 @@ html[data-tone="night"] .fw-dip-blood {{ color: #eb736b; }}
     return `
       <div class="fw-sec-head">
         <h2 class="fw-sec-title">榜谱岁时与秘境传闻</h2>
-        <span class="fw-sec-note">风云三榜、十大海捕恶人、八门营生、十四岁时节令及八处秘境民间传闻</span>
+        <span class="fw-sec-note">风云三榜、八门营生、十四岁时节令及各地秘境民间传闻</span>
       </div>
       <div class="fw-subtabs">
         ${{subs.map(([k, lbl]) => `<button type="button" class="fw-chip-btn ${{state.almanacSub === k ? 'on' : ''}}" data-alm-sub="${{k}}">${{lbl}}</button>`).join('')}}
@@ -2068,8 +2135,8 @@ html[data-tone="night"] .fw-dip-blood {{ color: #eb736b; }}
     if (!current) return `<div class="fw-empty">未找到符合条件的大景通识卷目。</div>`;
     return `
       <div class="fw-sec-head">
-        <h2 class="fw-sec-title">大景通识百卷</h2>
-        <span class="fw-sec-note">武道十三境、百年简史、官制武庠、世情物价与皇室公开谱系</span>
+        <h2 class="fw-sec-title">江湖通识百卷</h2>
+        <span class="fw-sec-note">写给初入大景的江湖人：武道十三境、玄经自创、兵器名录、百年简史与世情物价</span>
       </div>
       <div class="fw-overview-layout">
         <aside class="fw-ov-nav">
@@ -2085,6 +2152,7 @@ html[data-tone="night"] .fw-dip-blood {{ color: #eb736b; }}
             <h2 style="margin:0;font-size:22px;letter-spacing:0.16em;">${{esc(current.title)}}</h2>
             <span class="fw-badge gold">${{esc(current.badge)}}</span>
           </div>
+          ${{current.lead ? `<p style="margin:10px 0 16px;padding:10px 14px;border-left:2.5px solid var(--f-gold);background:rgba(166,124,82,0.06);font-size:13.5px;line-height:1.85;color:var(--f-soft);">${{esc(current.lead)}}</p>` : ''}}
           ${{current.sections.map(sec => `
             <div class="fw-ov-sec">
               <h3>${{esc(sec.title)}}</h3>

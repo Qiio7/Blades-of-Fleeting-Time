@@ -40,8 +40,6 @@
     下一目标: 一生·稳固
     目标条件:
       - $__META_EXTENSIBLE__$
-    已完成里程碑:
-      - $__META_EXTENSIBLE__$
   武学:
     运劲与玄经:
       $meta:
@@ -62,6 +60,7 @@
     - $__META_EXTENSIBLE__$
   手持兵刃: null
   护具衣物: null
+  坐骑与伴兽: null
   经脉:
     状态: 通畅
     受损处:
@@ -85,8 +84,6 @@
   态势: 正常对招
   参战方:
     - $__META_EXTENSIBLE__$
-  上次裁决摘要: ""
-  上次检定: null
 人物:
   $meta:
     extensible: true
@@ -109,6 +106,9 @@
     当前: ""
     暂停自动接入: false
     空闲计数: 0
+    上次结线日: -999
+    已计冷却线:
+      - $__META_EXTENSIBLE__$
     已触发:
       - $__META_EXTENSIBLE__$
     已完成:
@@ -119,9 +119,3 @@
     节点状态:
       $meta:
         extensible: true
-牵挂与恩怨:
-  当前牵挂:
-    - $__META_EXTENSIBLE__$
-  恩怨:
-    $meta:
-      extensible: true

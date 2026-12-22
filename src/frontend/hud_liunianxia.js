@@ -5,6 +5,7 @@
   const SEAL_IMG = '__ART_SEAL_EMBLEM__';
   const MAP_IMG = '__ART_MAP_DAJING__';
   const SECT_IMG = '__ART_SECT_FOUNDING__';
+  const TREND_IMG = '__ART_STORY_TREND__';
   const BLADE_DOCK_IMG = '__ART_BLADE_DOCK__';
   const BLADE_COMBAT_IMG = '__ART_BLADE_COMBAT__';
   const FORGE_DARK_IMG = '__ART_FORGE_DARK__';
@@ -91,9 +92,9 @@
 
   const MONTH_CN = ['', '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
   const REALM_INFO = [
-    ['未开脉', 0], ['一生', 2], ['二生', 4], ['三生', 6], ['四生', 9],
-    ['五生', 12], ['六生', 16], ['七生', 21], ['八生', 26],
-    ['玄一', 33], ['玄二', 41], ['玄三', 50], ['天楼', 62]
+    ['未开脉', 10], ['一生', 20], ['二生', 32], ['三生', 48], ['四生', 72],
+    ['五生', 105], ['六生', 155], ['七生', 250], ['八生', 350],
+    ['玄一', 600], ['玄二', 850], ['玄三', 1150], ['天楼', 2000]
   ];
   const PROF_ORDER = ['拙', '灵', '意', '心', '道'];
   const PROF_NEXT_REQ = {
@@ -246,66 +247,145 @@
     };
   }
 
+  function findLatestStatFloor() {
+    try {
+      const st = hostWin.SillyTavern || window.SillyTavern;
+      const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+      const chat = ctx && Array.isArray(ctx.chat) ? ctx.chat : null;
+      if (!chat || !chat.length) return null;
+      for (let i = chat.length - 1; i >= 0; i--) {
+        const m = chat[i];
+        if (!m || m.is_system) continue;
+        const sw = m.swipe_id != null ? m.swipe_id : 0;
+        const v = m.variables && m.variables[sw];
+        if (v && v.stat_data && typeof v.stat_data === 'object') {
+          return { id: i, swipe: sw, msg: m, ctx };
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function readChatPauseFlag() {
+    try {
+      const { gv } = resolveVarApis();
+      if (typeof gv !== 'function') return null;
+      const cv = await gv({ type: 'chat' });
+      if (cv && (cv.djqln_pause_auto_plot === true || cv.djqln_pause_auto_plot === false)) {
+        return cv.djqln_pause_auto_plot;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function writeChatPauseFlag(paused) {
+    try {
+      const { gv, rv } = resolveVarApis();
+      if (typeof gv !== 'function' || typeof rv !== 'function') return;
+      const cv = (await gv({ type: 'chat' })) || {};
+      cv.djqln_pause_auto_plot = Boolean(paused);
+      if (cv.stat_data && typeof cv.stat_data === 'object') {
+        cv.stat_data.江湖 = cv.stat_data.江湖 || {};
+        cv.stat_data.江湖.剧情线 = cv.stat_data.江湖.剧情线 || {};
+        cv.stat_data.江湖.剧情线.暂停自动接入 = Boolean(paused);
+      }
+      await rv(cv, { type: 'chat' });
+    } catch (_) {}
+  }
+
+  function applyPauseFlagToStat(sd, chatPause) {
+    if (sd && typeof sd === 'object' && (chatPause === true || chatPause === false)) {
+      sd.江湖 = sd.江湖 || {};
+      sd.江湖.剧情线 = sd.江湖.剧情线 || { 当前: '', 暂停自动接入: false, 空闲计数: 0, 上次结线日: -999, 已计冷却线: [], 已触发: [], 已完成: [], 结局记录: {}, 节点状态: {} };
+      sd.江湖.剧情线.暂停自动接入 = chatPause;
+    }
+    return sd;
+  }
+
   async function readStatData() {
     const { mvu, gv } = resolveVarApis();
-    // 1. 首选 MVU 最新楼层变量（对齐龙卡：MVU 每次随 AI 楼层落账到 message:latest）
+    const chatPause = await readChatPauseFlag();
+    const floor = findLatestStatFloor();
+    const msgOpts = floor
+      ? [{ type: 'message', message_id: floor.id }, { type: 'message', message_id: 'latest' }, { type: 'message' }]
+      : [{ type: 'message', message_id: 'latest' }, { type: 'message' }];
+    // 1. 首选精准定位到的最新有效 MVU 楼层变量（跳过末尾纯用户消息或系统消息）
     if (mvu && typeof mvu.getMvuData === 'function') {
-      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'message' }]) {
+      for (const opt of msgOpts) {
         try {
           const data = await mvu.getMvuData(opt);
-          if (data && data.stat_data) return data.stat_data;
+          if (data && data.stat_data) return applyPauseFlagToStat(data.stat_data, chatPause);
         } catch (_) {}
       }
     }
-    // 2. 其次用 TavernHelper 读取最新楼层变量，再兜底 chat 作用域
+    // 2. 其次用 TavernHelper 读取最新有效楼层变量，再兜底 chat 作用域
     if (typeof gv === 'function') {
-      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'message' }, { type: 'chat' }]) {
+      for (const opt of [...msgOpts, { type: 'chat' }]) {
         try {
           const v = await gv(opt);
-          if (v && v.stat_data) return v.stat_data;
+          if (v && v.stat_data) return applyPauseFlagToStat(v.stat_data, chatPause);
         } catch (_) {}
       }
     }
-    return hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__ || {
+    return applyPauseFlagToStat(hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__ || {
       时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰', 刻: 1, 节气: '清明', 出生月: 3 },
       所在: { 州: '襄州', 具体地点: '襄阳府·玉华集', 环境: '晨雾微凉' },
       主角: {
         姓名: '未录名姓', 性别: '男', 年龄: 18, 生死: '存活', 势力: '真武',
         境界: { 境: 1, 阶段: '无' }, 气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
         经脉: { 状态: '通畅', 受损处: [] }, 伤势: [], 银两: 2500, 营生: {},
-        武学: { 招式: { '起手十式剑': { 流派: '剑', 传承: '馆传', 领悟度: '拙' } }, 运劲与玄经: {}, 身法: {}, 秘艺: {} },
+        武学: { 招式: { '十路剑': { 流派: '剑', 传承: '馆传', 领悟度: '拙' } }, 运劲与玄经: {}, 身法: {}, 秘艺: {} },
         悟机: { 当前: 3, 保底计数: 0 },
         待报突破: [],
-        破境: { 下一目标: '二生', 目标条件: [], 已完成里程碑: [] }
+        破境: { 下一目标: '二生', 目标条件: [] }
       },
       行囊: {}, 人物: {},
-      江湖: { 天下大势: '承平暗涌', 日程: [], 剧情线: { 当前: '', 已触发: [], 已完成: [], 结局记录: {} } },
-      牵挂与恩怨: { 当前牵挂: [], 恩怨: {} }
-    };
+      江湖: { 天下大势: '承平暗涌', 日程: [], 剧情线: { 当前: '', 暂停自动接入: false, 空闲计数: 0, 上次结线日: -999, 已计冷却线: [], 已触发: [], 已完成: [], 结局记录: {} } }
+    }, chatPause);
+  }
+
+  async function mirrorStatToChat(updatedStat, gv, rv) {
+    if (!updatedStat || typeof gv !== 'function' || typeof rv !== 'function') return;
+    try {
+      const cv = (await gv({ type: 'chat' })) || {};
+      cv.stat_data = JSON.parse(JSON.stringify(updatedStat));
+      if (updatedStat.江湖 && updatedStat.江湖.剧情线 && typeof updatedStat.江湖.剧情线.暂停自动接入 === 'boolean') {
+        cv.djqln_pause_auto_plot = updatedStat.江湖.剧情线.暂停自动接入;
+      }
+      await rv(cv, { type: 'chat' });
+    } catch (_) {}
   }
 
   async function mutateStat(mutator) {
     const { mvu, gv, rv } = resolveVarApis();
-    // 1. 优先读写 MVU 最新楼层变量（研武 / 立派 / 坊市实扣立即反映在当前楼层与下次提示词）
+    const floor = findLatestStatFloor();
+    const targetMsgOpt = floor ? { type: 'message', message_id: floor.id } : { type: 'message', message_id: 'latest' };
+    // 1. 优先读写精准锚定的最新有效 MVU 楼层，并同步双写到 chat 作用域（防 getvar 回退读旧值与重摇丢状态）
     if (mvu && typeof mvu.getMvuData === 'function' && typeof mvu.replaceMvuData === 'function') {
-      try {
-        const opt = { type: 'message', message_id: 'latest' };
-        const data = await mvu.getMvuData(opt);
-        if (data && data.stat_data) {
-          const res = mutator(data.stat_data);
-          await mvu.replaceMvuData(data, opt);
-          return res;
-        }
-      } catch (_) {}
+      for (const opt of (floor ? [targetMsgOpt, { type: 'message', message_id: 'latest' }] : [targetMsgOpt])) {
+        try {
+          const data = await mvu.getMvuData(opt);
+          if (data && data.stat_data) {
+            const res = mutator(data.stat_data);
+            await mvu.replaceMvuData(data, opt);
+            await mirrorStatToChat(data.stat_data, gv, rv);
+            return res;
+          }
+        } catch (_) {}
+      }
     }
-    // 2. 其次走 TavernHelper message:latest -> chat 作用域
+    // 2. 其次走 TavernHelper 精准楼层 -> message:latest -> chat 作用域，并补齐双写
     if (typeof gv === 'function' && typeof rv === 'function') {
-      for (const opt of [{ type: 'message', message_id: 'latest' }, { type: 'chat' }]) {
+      const tryOpts = floor
+        ? [targetMsgOpt, { type: 'message', message_id: 'latest' }, { type: 'chat' }]
+        : [{ type: 'message', message_id: 'latest' }, { type: 'chat' }];
+      for (const opt of tryOpts) {
         try {
           const v = await gv(opt);
           if (v && v.stat_data) {
             const res = mutator(v.stat_data);
             await rv(v, opt);
+            if (opt.type !== 'chat') await mirrorStatToChat(v.stat_data, gv, rv);
             return res;
           }
         } catch (_) {}
@@ -318,17 +398,43 @@
 
   async function recordHudAction(summary) {
     const clean = String(summary || '').trim();
-    if (!clean) return;
+    if (!clean) return '';
     try {
       const { gv, rv } = resolveVarApis();
-      if (typeof gv !== 'function' || typeof rv !== 'function') return;
+      if (typeof gv !== 'function' || typeof rv !== 'function') return '';
       const v = (await gv({ type: 'chat' })) || {};
       const arr = Array.isArray(v.djqln_hud_pending_actions) ? v.djqln_hud_pending_actions.filter(Boolean) : [];
       const id = hostWin.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       arr.push({ id, summary: clean });
       v.djqln_hud_pending_actions = arr;
       await rv(v, { type: 'chat' });
+      return id;
+    } catch (_) { return ''; }
+  }
+
+  async function removeHudAction(actionId) {
+    if (!actionId) return;
+    try {
+      const { gv, rv } = resolveVarApis();
+      if (typeof gv !== 'function' || typeof rv !== 'function') return;
+      const v = (await gv({ type: 'chat' })) || {};
+      if (!Array.isArray(v.djqln_hud_pending_actions)) return;
+      const next = v.djqln_hud_pending_actions.filter(x => !(x && typeof x === 'object' && x.id === actionId));
+      if (next.length !== v.djqln_hud_pending_actions.length) {
+        v.djqln_hud_pending_actions = next;
+        await rv(v, { type: 'chat' });
+      }
     } catch (_) {}
+  }
+
+  function getCurrentChatLen() {
+    try {
+      const ctx = hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function' ? hostWin.SillyTavern.getContext() : null;
+      if (ctx && Array.isArray(ctx.chat)) return ctx.chat.length;
+    } catch (_) {}
+    try {
+      return hostDoc.querySelectorAll('#chat .mes').length;
+    } catch (_) { return 0; }
   }
 
   function sendToChat(text, trigger) {
@@ -371,14 +477,27 @@
       color-scheme: light;
       color-scheme: only light;
       forced-color-adjust: none;
+      text-shadow: none !important;
+      font-weight: 400 !important;
+      font-style: normal !important;
+      -webkit-text-stroke: 0 transparent !important;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    button, input, select { font-family: inherit; }
+    button, input, select { font-family: inherit; text-shadow: inherit; }
     #djqln-hud-root, #djqln-dock-root {
-      /* 素宣 · 次世代（高定冷玉宣纸：底条/悬浮匣/八角栏全原生亮宣风，显式锁 only light 防手机浏览器深色反色） */
+      /* 素宣 · 次世代（高定冷玉宣纸：底条/悬浮匣/八角栏全原生亮宣风，显式锁 only light + 阻断宿主继承阴影与强加粗） */
       color-scheme: light;
       color-scheme: only light;
       forced-color-adjust: none;
+      text-shadow: none;
+      font-weight: 400;
+      font-style: normal;
+      font-variant: normal;
+      letter-spacing: normal;
+      word-spacing: normal;
+      text-transform: none;
+      text-indent: 0;
+      -webkit-text-stroke: 0 transparent;
       --f-paper: #f7f4ec; --f-paper2: #efeadf; --f-panel: rgba(249,246,239,.96);
       --f-spine: #10161b; --f-spine2: #0a0f13;
       --f-ink: #162026; --f-soft: #38464e; --f-mute: #5d6a70;
@@ -717,6 +836,10 @@
       position: relative; flex: 1; min-height: 520px; display: flex; flex-direction: column;
       justify-content: space-between; background: transparent; border: none; padding: 2px 0 4px;
     }
+    .djh-folio-flow {
+      position: relative; display: flex; flex-direction: column; gap: 14px;
+      background: transparent; border: none; padding: 2px 0 10px;
+    }
     .djh-star-bar {
       position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 8px 14px; padding-bottom: 10px;
@@ -795,12 +918,11 @@
     .djh-seal-action-txt strong { font-size: 13px; letter-spacing: .16em; }
     .djh-seal-action-txt span { font-size: 10.5px; letter-spacing: .08em; color: var(--f-gold); }
     .djh-craft-panel {
-      position: relative; z-index: 6; margin-top: 12px; padding: 14px 18px;
-      border: 1px solid var(--f-hair); border-radius: 3px;
-      background: rgba(248,245,238,.88); backdrop-filter: blur(10px);
+      position: relative; z-index: 6; margin-top: 4px; padding: 4px 2px;
+      border: none; border-radius: 0; background: transparent; backdrop-filter: none;
     }
-    #djqln-hud-root[data-tone="warm"] .djh-craft-panel { background: rgba(243,231,204,.90); }
-    #djqln-hud-root[data-theme="dark"] .djh-craft-panel { background: rgba(13,18,24,.90); }
+    #djqln-hud-root[data-tone="warm"] .djh-craft-panel,
+    #djqln-hud-root[data-theme="dark"] .djh-craft-panel { background: transparent; }
     #djqln-hud-root.is-compact .djh-star-meta { position: static; margin-bottom: 6px; }
     #djqln-hud-root.is-compact .djh-star-svg { height: 220px; }
     #djqln-hud-root.is-compact .djh-star-card { width: 100%; }
@@ -843,10 +965,74 @@
       color: var(--f-cel); border: 1px solid currentColor; border-radius: 2px; vertical-align: 1px;
     }
     .djh-note-bar.red > strong:first-child { color: var(--f-red); }
+    .djh-bio-bar .djh-bio-text { white-space: pre-line; }
+    .djh-bio-bar.is-open .djh-bio-text { animation: djhBioReveal .22s ease; }
+    .djh-bio-toggle {
+      display: inline-block; margin-left: 8px; padding: 1px 8px; line-height: 1.5;
+      font-family: var(--f-serif); font-size: 11px; letter-spacing: .16em; text-indent: .16em;
+      color: var(--f-cel); background: transparent; border: 1px solid var(--f-line); border-radius: 2px;
+      cursor: pointer; vertical-align: 1px; transition: border-color .16s, background .16s, color .16s;
+    }
+    .djh-bio-toggle:hover { border-color: var(--f-cel); background: rgba(74, 108, 106, .08); }
+    @keyframes djhBioReveal {
+      from { opacity: .45; }
+      to { opacity: 1; }
+    }
 
-    /* Almanac */
-    .djh-filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
-    .djh-month-block { margin-bottom: 18px; }
+    /* Almanac (现代十二月切签条 + 3列倒计时微笺，默认直达当月免长滚动) */
+    .djh-cal-up-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .djh-cal-up-card {
+      position: relative; padding: 10px 12px; border-radius: 3px;
+      border: 1px solid var(--f-hair); border-left: 2.5px solid var(--f-gold);
+      background: var(--f-panel); display: flex; flex-direction: column; gap: 3px;
+      cursor: pointer; transition: border-color .16s, transform .16s; text-align: left; font-family: inherit;
+    }
+    .djh-cal-up-card:hover { border-color: var(--f-gold); transform: translateY(-1px); }
+    .djh-cal-up-card.today { border-left-color: var(--f-red); background: var(--f-red-bg); }
+    .djh-cal-up-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--f-mute); }
+    .djh-cal-up-days { font-weight: 600; color: var(--f-cel); letter-spacing: .06em; }
+    .djh-cal-up-card.today .djh-cal-up-days { color: var(--f-red); }
+    .djh-cal-up-name { font-size: 13.5px; font-weight: 600; color: var(--f-ink); letter-spacing: .08em; }
+    .djh-cal-up-sub { font-size: 11px; color: var(--f-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .djh-cal-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .djh-filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 0; }
+    .djh-cal-nav-acts { display: inline-flex; align-items: center; gap: 5px; }
+    .djh-month-rail {
+      display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px;
+      padding: 6px; border: 1px solid var(--f-line); border-radius: 3px;
+      background: var(--f-paper2); margin-bottom: 14px;
+    }
+    .djh-m-pill {
+      position: relative; appearance: none; cursor: pointer; padding: 6px 2px; border-radius: 2px;
+      border: 1px solid transparent; background: transparent; color: var(--f-soft);
+      font-family: var(--f-serif); font-size: 12px; letter-spacing: .04em;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      transition: all .15s;
+    }
+    .djh-m-pill:hover { color: var(--f-ink); background: rgba(173,138,75,.10); }
+    .djh-m-pill.on {
+      border-color: var(--f-gold); background: var(--f-panel); color: var(--f-ink); font-weight: 600;
+      box-shadow: 0 2px 8px rgba(16,24,30,.08);
+    }
+    .djh-m-pill.cur::after {
+      content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--f-red); box-shadow: 0 0 5px var(--f-red);
+    }
+    .djh-m-cnt { font-size: 9.5px; color: var(--f-mute); line-height: 1; font-variant-numeric: tabular-nums; }
+    .djh-m-pill.on .djh-m-cnt { color: var(--f-cel); }
+    .djh-m-pill.empty { opacity: .45; }
+    #djqln-hud-root.is-compact .djh-cal-up-grid { grid-template-columns: minmax(0, 1fr); }
+    #djqln-hud-root.is-compact .djh-month-rail { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    @media (max-width: 640px) {
+      .djh-cal-up-grid { grid-template-columns: minmax(0, 1fr); }
+      .djh-month-rail { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    }
+    .djh-month-block { margin-bottom: 16px; }
     .djh-month-head {
       display: flex; align-items: baseline; justify-content: space-between;
       padding: 6px 0; border-bottom: 1px solid var(--f-gold-l); margin-bottom: 6px;
@@ -915,51 +1101,237 @@
     /* Mobile-friendly Reading Settings Modal (Shadow DOM, pixel-locked via visualViewport) */
     .djh-rd-back {
       position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10,16,22,.56);
-      backdrop-filter: blur(4px); z-index: 2147483005; display: none;
+      backdrop-filter: blur(5px); z-index: 2147483005; display: none;
       align-items: center; justify-content: center; padding: 14px; pointer-events: auto; overflow: hidden;
     }
     .djh-rd-back.open { display: flex; }
     .djh-rd-sheet {
-      width: 460px; max-width: 100%; max-height: 88%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      width: 448px; max-width: 100%; max-height: 88%; overflow-y: auto; -webkit-overflow-scrolling: touch;
       background: var(--f-paper); border: 1px solid var(--f-gold-l);
-      border-radius: 10px !important; padding: 20px 22px 22px;
-      box-shadow: 0 24px 64px rgba(6,12,18,.5); color: var(--f-ink); flex-shrink: 0;
+      border-radius: 10px !important; padding: 18px 20px 20px;
+      box-shadow: 0 24px 64px rgba(6,12,18,.52); color: var(--f-ink); flex-shrink: 0;
     }
     .djh-rd-head {
       display: flex; align-items: center; justify-content: space-between;
-      padding-bottom: 12px; border-bottom: 1px solid var(--f-line); margin-bottom: 14px;
+      margin-bottom: 12px;
     }
-    .djh-rd-head h3 { margin: 0; font-size: 16px; letter-spacing: .18em; font-weight: 600; }
+    .djh-rd-head h3 { margin: 0; font-size: 15.5px; letter-spacing: .2em; font-weight: 600; }
+    .djh-rd-tabs {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+      padding: 3px; border-radius: 7px; background: var(--f-paper2);
+      border: 1px solid var(--f-line); margin-bottom: 14px;
+    }
+    .djh-rd-tab {
+      appearance: none; cursor: pointer; padding: 7px 10px; border-radius: 5px; border: none;
+      background: transparent; color: var(--f-soft); font-family: var(--f-serif);
+      font-size: 12.5px; letter-spacing: .16em; font-weight: 500; transition: all .16s;
+    }
+    .djh-rd-tab.on {
+      background: var(--f-paper); color: var(--f-ink); font-weight: 600;
+      box-shadow: 0 2px 8px rgba(12,20,26,.12); border: 1px solid var(--f-gold-l);
+    }
     .djh-rd-preview {
-      padding: 13px 15px; border-radius: 6px; border: 1px solid var(--f-gold-l);
-      margin-bottom: 16px; text-indent: 2em; transition: all .18s;
+      padding: 11px 14px; border-radius: 6px; border: 1px solid var(--f-gold-l);
+      margin-bottom: 14px; text-indent: 2em; transition: all .18s;
     }
     .djh-rd-sec { margin-bottom: 14px; }
-    .djh-rd-lbl { font-size: 11.5px; color: var(--f-mute); letter-spacing: .16em; margin-bottom: 8px; display: flex; justify-content: space-between; }
-    .djh-rd-fonts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
-    .djh-rd-fbtn {
-      appearance: none; cursor: pointer; padding: 10px 12px; border-radius: 5px; text-align: left;
-      border: 1px solid var(--f-line); background: var(--f-paper2); color: var(--f-ink);
-      display: flex; flex-direction: column; gap: 2px; transition: all .16s;
+    .djh-rd-sec:last-child { margin-bottom: 0; }
+    .djh-rd-lbl {
+      font-size: 11px; color: var(--f-mute); letter-spacing: .18em; margin-bottom: 7px;
+      display: flex; justify-content: space-between; align-items: center;
     }
-    .djh-rd-fbtn b { font-size: 14px; font-weight: 600; }
-    .djh-rd-fbtn span { font-size: 10.5px; color: var(--f-mute); font-family: var(--f-serif); }
+    .djh-rd-tones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .djh-rd-tone {
+      appearance: none; cursor: pointer; padding: 9px 10px; border-radius: 6px;
+      border: 1px solid var(--f-line); background: var(--f-paper2); color: var(--f-ink);
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      font-family: var(--f-serif); font-size: 12.5px; letter-spacing: .1em; transition: all .16s;
+    }
+    .djh-rd-tone .sw {
+      width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid rgba(150,120,70,.55); box-shadow: inset 0 1px 2px rgba(0,0,0,.12);
+    }
+    .djh-rd-tone.on { border-color: var(--f-cel); background: var(--f-cel-bg); color: var(--f-cel); font-weight: 600; }
+    .djh-rd-fonts-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 7px; }
+    .djh-rd-fonts-bot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .djh-rd-fbtn {
+      appearance: none; cursor: pointer; padding: 8px 10px; border-radius: 6px; text-align: left;
+      border: 1px solid var(--f-line); background: var(--f-paper2); color: var(--f-ink);
+      display: flex; flex-direction: column; gap: 2px; transition: all .15s;
+    }
+    .djh-rd-fbtn.compact { text-align: center; align-items: center; padding: 8px 6px; }
+    .djh-rd-fbtn b { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+    .djh-rd-fbtn span { font-size: 10px; color: var(--f-mute); font-family: var(--f-serif); }
     .djh-rd-fbtn.on { border-color: var(--f-cel); background: var(--f-cel); color: #faf6ec; }
     .djh-rd-fbtn.on span { color: rgba(250,246,236,.82); }
-    .djh-rd-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .djh-rd-pill {
-      appearance: none; cursor: pointer; flex: 1; min-width: 64px; min-height: 38px;
-      padding: 7px 10px; border-radius: 5px; border: 1px solid var(--f-line);
-      background: var(--f-paper2); color: var(--f-ink); font-family: var(--f-serif);
-      font-size: 13px; letter-spacing: .08em; transition: all .15s;
+    .djh-rd-split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
+    .djh-rd-stepper {
+      display: grid; grid-template-columns: 36px 1fr 36px; align-items: center;
+      border: 1px solid var(--f-line); border-radius: 6px; background: var(--f-paper2); overflow: hidden; height: 36px;
     }
-    .djh-rd-pill.on { background: var(--f-cel); border-color: var(--f-cel); color: #faf6ec; font-weight: 600; }
+    .djh-rd-stepper button {
+      appearance: none; cursor: pointer; border: none; background: transparent; color: var(--f-ink);
+      font-size: 15px; font-weight: 600; height: 100%; transition: background .14s;
+    }
+    .djh-rd-stepper button:hover { background: var(--f-cel-bg); color: var(--f-cel); }
+    .djh-rd-stepper span { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--f-cel); letter-spacing: .04em; }
+    .djh-rd-seg {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
+      padding: 3px; border-radius: 6px; border: 1px solid var(--f-line); background: var(--f-paper2); height: 36px;
+    }
+    .djh-rd-seg button {
+      appearance: none; cursor: pointer; border: none; border-radius: 4px; background: transparent;
+      color: var(--f-soft); font-family: var(--f-serif); font-size: 12px; letter-spacing: .06em;
+      padding: 0 6px; transition: all .15s; white-space: nowrap;
+    }
+    .djh-rd-seg button.on { background: var(--f-cel); color: #faf6ec; font-weight: 600; }
+    .djh-rd-list {
+      border: 1px solid var(--f-line); border-radius: 8px; background: var(--f-paper2); overflow: hidden;
+    }
+    .djh-rd-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 13px; border-bottom: 1px solid var(--f-line);
+    }
+    .djh-rd-item:last-child { border-bottom: none; }
+    .djh-rd-item-meta { min-width: 0; flex: 1; }
+    .djh-rd-item-title { font-size: 13px; font-weight: 600; color: var(--f-ink); letter-spacing: .06em; line-height: 1.3; }
+    .djh-rd-item-sub { font-size: 11px; color: var(--f-mute); margin-top: 2px; line-height: 1.45; }
+    .djh-rd-switch {
+      appearance: none; cursor: pointer; position: relative; flex-shrink: 0;
+      width: 42px; height: 24px; border-radius: 999px; border: 1px solid var(--f-line);
+      background: rgba(120,130,136,.28); padding: 0; transition: all .18s ease;
+    }
+    .djh-rd-switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+      border-radius: 50%; background: #fffdf8; box-shadow: 0 1px 4px rgba(0,0,0,.24);
+      transition: transform .18s ease;
+    }
+    .djh-rd-switch.on { background: var(--f-cel); border-color: var(--f-cel); }
+    .djh-rd-switch.on::after { transform: translateX(18px); }
+    .djh-rd-switch.red.on { background: var(--f-red); border-color: var(--f-red); }
+    .djh-rd-confirm {
+      appearance: none; cursor: pointer; flex-shrink: 0;
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--f-red);
+      background: var(--f-red); color: #fffdf8; font-family: var(--f-serif);
+      font-size: 11.5px; letter-spacing: .06em; white-space: nowrap;
+    }
+    .djh-rd-tools {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px;
+    }
+    .djh-rd-tool {
+      appearance: none; cursor: pointer; padding: 9px 10px; border-radius: 6px;
+      border: 1px solid var(--f-line); background: var(--f-paper2); color: var(--f-ink);
+      font-family: var(--f-serif); font-size: 12px; letter-spacing: .08em; transition: all .15s;
+    }
+    .djh-rd-tool:hover { border-color: var(--f-gold); color: var(--f-cel); }
+    .djh-rd-tool.red { border-color: var(--f-red); background: var(--f-red); color: #fffdf8; }
+    .djh-rd-note { font-size: 11px; color: var(--f-mute); margin-top: 8px; line-height: 1.5; text-align: center; }
+    .djh-rd-ava-card {
+      margin-bottom: 12px; padding: 11px 12px; border-radius: 7px;
+      border: 1px solid var(--f-line); background: var(--f-paper2);
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .djh-rd-ava-row { display: flex; align-items: center; gap: 11px; }
+    .djh-rd-ava-thumb {
+      width: 46px; height: 46px; flex-shrink: 0; border-radius: 6px; padding: 2px;
+      border: 1px solid var(--f-gold-l); background: var(--f-paper);
+      display: grid; place-items: center; overflow: hidden; box-sizing: border-box;
+    }
+    .djh-rd-ava-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; }
+    .djh-rd-ava-thumb b { font-family: "ZCOOL XiaoWei", var(--f-serif); font-size: 20px; color: var(--f-cel); }
+    .djh-rd-ava-info { flex: 1; min-width: 0; }
+    .djh-rd-ava-info strong { display: block; font-size: 13px; color: var(--f-ink); letter-spacing: .06em; }
+    .djh-rd-ava-info span { display: block; font-size: 11px; color: var(--f-mute); margin-top: 2px; line-height: 1.4; }
+    .djh-rd-ava-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--f-line); }
+    .djh-rd-ava-chip {
+      appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px 3px 4px; border-radius: 999px; border: 1px solid var(--f-line);
+      background: var(--f-paper); color: var(--f-ink); font-family: var(--f-serif); font-size: 11.5px;
+      transition: border-color .15s, color .15s;
+    }
+    .djh-rd-ava-chip:hover { border-color: var(--f-gold); color: var(--f-cel); }
+    .djh-rd-ava-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: block; }
+    .djh-rd-ava-chip.add { padding: 3px 9px; border-style: dashed; color: var(--f-soft); }
+    /* ── 自定义头像弹窗（素宣 / 暖笺 / 玄墨 全适配，层级高于阅读设置与丹青窗）── */
+    .djh-ava-back {
+      position: fixed; inset: 0; z-index: 2147483010;
+      background: rgba(12,18,24,.52); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; box-sizing: border-box; pointer-events: auto;
+    }
+    .djh-ava-back.open { display: flex; }
+    .djh-ava-sheet {
+      width: min(440px, calc(100% - 8px)); max-height: 88vh; overflow-y: auto;
+      background: var(--f-paper); color: var(--f-ink);
+      border: 1px solid var(--f-gold-l); border-radius: 8px;
+      box-shadow: 0 24px 60px rgba(8,14,18,.34);
+      padding: 18px 20px 18px; box-sizing: border-box;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .djh-ava-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--f-line);
+    }
+    .djh-ava-head h3 { margin: 0; font-size: 15.5px; letter-spacing: .16em; color: var(--f-ink); }
+    .djh-ava-hero {
+      display: flex; align-items: center; gap: 16px;
+      padding: 12px 14px; border-radius: 7px; border: 1px solid var(--f-line); background: var(--f-paper2);
+    }
+    .djh-ava-prev {
+      width: 96px; height: 96px; flex-shrink: 0; border-radius: 8px; padding: 3px;
+      border: 1px solid var(--f-gold); background: var(--f-paper); box-sizing: border-box;
+      display: grid; place-items: center; overflow: hidden;
+      box-shadow: 0 6px 16px rgba(15,24,30,.12);
+    }
+    .djh-ava-prev img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; display: block; }
+    .djh-ava-prev-glyph {
+      width: 100%; height: 100%; border-radius: 5px; display: grid; place-items: center;
+      border: 1px dashed var(--f-gold-l); font-family: "ZCOOL XiaoWei", var(--f-serif);
+      font-size: 36px; font-weight: 700; color: var(--f-cel);
+    }
+    .djh-ava-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .djh-ava-meta strong { font-size: 16px; letter-spacing: .12em; color: var(--f-ink); }
+    .djh-ava-badge {
+      display: inline-flex; align-self: flex-start; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--f-gold-l); font-size: 11px; color: var(--f-cel); letter-spacing: .06em;
+    }
+    .djh-ava-meta p { margin: 0; font-size: 11.5px; color: var(--f-mute); line-height: 1.55; }
+    .djh-ava-sec { display: flex; flex-direction: column; gap: 7px; }
+    .djh-ava-sec label { font-size: 11.5px; letter-spacing: .12em; color: var(--f-soft); font-weight: 600; }
+    .djh-ava-upload-btn {
+      appearance: none; cursor: pointer; width: 100%; padding: 12px 14px; border-radius: 6px;
+      border: 1.5px dashed var(--f-gold); background: var(--f-paper2); color: var(--f-ink);
+      font-family: var(--f-serif); font-size: 13px; letter-spacing: .08em;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; transition: all .16s;
+    }
+    .djh-ava-upload-btn:hover { border-color: var(--f-cel); background: rgba(42,91,96,.06); color: var(--f-cel); }
+    .djh-ava-upload-btn span { font-size: 11px; color: var(--f-mute); letter-spacing: .03em; }
+    .djh-ava-row { display: flex; gap: 8px; align-items: stretch; }
+    .djh-ava-inp {
+      flex: 1; min-width: 0; padding: 8px 10px; border-radius: 5px;
+      border: 1px solid var(--f-line); background: var(--f-paper2); color: var(--f-ink);
+      font-family: var(--f-serif); font-size: 12.5px; outline: none; box-sizing: border-box;
+    }
+    .djh-ava-inp:focus { border-color: var(--f-gold); }
+    .djh-ava-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding-top: 10px; border-top: 1px solid var(--f-line);
+    }
+    .djh-ava-msg { font-size: 11.5px; color: var(--f-cel); line-height: 1.5; min-height: 17px; }
+    .djh-ava-msg.err { color: var(--f-red); }
+    #djqln-hud-root.is-narrow .djh-ava-back { align-items: flex-end; padding: 0; }
+    #djqln-hud-root.is-narrow .djh-ava-sheet { border-radius: 14px 14px 0 0 !important; padding: 16px 15px calc(22px + env(safe-area-inset-bottom, 0px)); border-left: none; border-right: none; border-bottom: none; }
+    @media (max-width: 640px) {
+      .djh-ava-back { align-items: flex-end; padding: 0; }
+      .djh-ava-sheet { border-radius: 14px 14px 0 0 !important; padding: 16px 15px calc(22px + env(safe-area-inset-bottom, 0px)); }
+    }
     #djqln-hud-root.is-narrow .djh-rd-back { align-items: flex-end; padding: 0; }
-    #djqln-hud-root.is-narrow .djh-rd-sheet { border-radius: 14px 14px 0 0 !important; padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px)); border-left: none; border-right: none; border-bottom: none; }
+    #djqln-hud-root.is-narrow .djh-rd-sheet { border-radius: 14px 14px 0 0 !important; padding: 16px 15px calc(22px + env(safe-area-inset-bottom, 0px)); border-left: none; border-right: none; border-bottom: none; }
     #djqln-hud-root.is-narrow .djh-npc-meta-grid { grid-template-columns: 1fr; }
     @media (max-width: 640px) {
       .djh-rd-back { align-items: flex-end; padding: 0; }
-      .djh-rd-sheet { border-radius: 14px 14px 0 0 !important; padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+      .djh-rd-sheet { border-radius: 14px 14px 0 0 !important; padding: 16px 15px calc(22px + env(safe-area-inset-bottom, 0px)); }
+      .djh-rd-split { grid-template-columns: 1fr; }
       .djh-npc-meta-grid { grid-template-columns: 1fr; }
     }
 
@@ -1038,151 +1410,209 @@
     }
     .djh-pin-bdg { font-size: 10px; letter-spacing: .08em; color: var(--f-red); font-weight: 600; }
 
-    /* ── 独立创招页（三途分仪：立招 / 束劲 / 证经 · 三主题全适配）── */
+    /* ── 独立创招页（对标岁录宋版书刻极简风：克制单一青瓷主色 + 细金线 + 无红黄色块堆砌）── */
     .djh-craft-pillars {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 18px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+      margin: 0 0 14px; border-top: 1px solid var(--f-line); border-bottom: 1px solid var(--f-line);
     }
     .djh-pillar-btn {
       position: relative; appearance: none; cursor: pointer; text-align: left;
-      padding: 13px 15px 12px; border-radius: 3px; border: 1px solid var(--f-line);
-      background: rgba(248,245,238,.52); backdrop-filter: blur(8px);
-      color: var(--f-ink); font-family: var(--f-serif);
-      display: flex; align-items: flex-start; gap: 12px; transition: all .2s ease; overflow: hidden;
+      padding: 12px 14px 11px; border: none; border-right: 1px solid var(--f-line); border-radius: 0;
+      background: transparent; color: var(--f-ink); font-family: var(--f-serif);
+      display: flex; align-items: center; gap: 11px; transition: background .18s ease;
     }
-    #djqln-hud-root[data-tone="warm"] .djh-pillar-btn { background: rgba(243,231,204,.58); }
-    #djqln-hud-root[data-theme="dark"] .djh-pillar-btn { background: rgba(14,19,25,.64); border-color: rgba(214,182,118,.18); }
+    .djh-pillar-btn:last-child { border-right: none; }
     .djh-pillar-btn::after {
-      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; opacity: 0; transition: opacity .2s;
-      background: linear-gradient(90deg, transparent, var(--f-gold), transparent);
+      content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; opacity: 0; transition: opacity .18s;
+      background: var(--f-cel);
     }
-    .djh-pillar-btn:hover { border-color: var(--f-gold-l); transform: translateY(-1px); }
-    .djh-pillar-btn.on { border-color: var(--f-gold); background: rgba(214,182,118,.14); box-shadow: 0 8px 24px rgba(16,24,30,.08); }
-    #djqln-hud-root[data-theme="dark"] .djh-pillar-btn.on { background: linear-gradient(150deg, rgba(214,182,118,.18) 0%, rgba(14,19,25,.88) 100%); box-shadow: 0 10px 28px rgba(0,0,0,.42); }
+    .djh-pillar-btn:hover { background: rgba(47,94,98,.04); }
+    .djh-pillar-btn.on { background: rgba(47,94,98,.06); }
+    #djqln-hud-root[data-theme="dark"] .djh-pillar-btn.on { background: rgba(114,180,182,.09); }
     .djh-pillar-btn.on::after { opacity: 1; }
-    .djh-pillar-btn.yj.on { border-color: var(--f-cel); }
-    .djh-pillar-btn.yj.on::after { background: linear-gradient(90deg, transparent, var(--f-cel), transparent); }
-    .djh-pillar-btn.xj.on { border-color: var(--f-red); }
-    .djh-pillar-btn.xj.on::after { background: linear-gradient(90deg, transparent, var(--f-red), var(--f-gold), transparent); }
     .djh-pillar-seal {
-      flex-shrink: 0; width: 34px; height: 34px; border-radius: 2px;
-      border: 1px solid var(--f-gold-l); color: var(--f-gold);
-      display: grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: .04em;
-      background: rgba(214,182,118,.08);
+      flex-shrink: 0; width: 30px; height: 30px; border-radius: 2px;
+      border: 1px solid var(--f-line); color: var(--f-mute);
+      display: grid; place-items: center; font-size: 12px; font-weight: 600; letter-spacing: .04em;
+      background: transparent; transition: all .18s;
     }
-    .djh-pillar-btn.yj .djh-pillar-seal { border-color: var(--f-cel); color: var(--f-cel); background: rgba(42,91,96,.08); }
-    .djh-pillar-btn.xj .djh-pillar-seal { border-color: var(--f-red); color: var(--f-red); background: var(--f-red-bg); }
-    .djh-pillar-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-    .djh-pillar-copy strong { font-size: 14px; letter-spacing: .16em; color: var(--f-ink); }
-    .djh-pillar-copy span { font-size: 11px; color: var(--f-soft); line-height: 1.5; }
-    .djh-pillar-copy em { font-style: normal; font-size: 11px; color: var(--f-red); font-weight: 600; letter-spacing: .06em; }
-    .djh-pillar-btn.yj .djh-pillar-copy em { color: var(--f-cel); }
+    .djh-pillar-btn.on .djh-pillar-seal { border-color: var(--f-cel); color: var(--f-cel); background: rgba(47,94,98,.08); }
+    .djh-pillar-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .djh-pillar-copy strong { font-size: 13.5px; letter-spacing: .16em; color: var(--f-ink); font-weight: 600; }
+    .djh-pillar-copy span { font-size: 11px; color: var(--f-mute); line-height: 1.45; }
+    .djh-pillar-copy em { font-style: normal; font-size: 11px; color: var(--f-cel); font-weight: 500; letter-spacing: .06em; }
 
-    .djh-craft-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .djh-craft-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
     .djh-tier-card {
-      position: relative; appearance: none; cursor: pointer; text-align: left; padding: 12px 14px; border-radius: 3px;
-      border: 1px solid var(--f-line); background: rgba(248,245,238,.52); backdrop-filter: blur(6px);
-      color: var(--f-ink); font-family: var(--f-serif); display: flex; flex-direction: column; gap: 4px; transition: all .18s;
+      position: relative; appearance: none; cursor: pointer; text-align: left; padding: 10px 13px; border-radius: 2px;
+      border: 1px solid var(--f-line); background: transparent;
+      color: var(--f-ink); font-family: var(--f-serif); display: flex; flex-direction: column; gap: 3px; transition: all .16s;
     }
-    #djqln-hud-root[data-tone="warm"] .djh-tier-card { background: rgba(243,231,204,.55); }
-    #djqln-hud-root[data-theme="dark"] .djh-tier-card { background: rgba(14,19,25,.62); }
-    .djh-tier-card:hover { border-color: var(--f-gold-l); transform: translateY(-1px); }
-    .djh-tier-card.on { border-color: var(--f-gold); background: rgba(214,182,118,.15); box-shadow: 0 6px 18px rgba(184,148,79,.16); }
-    .djh-tier-card strong { font-size: 14.5px; letter-spacing: .18em; display: flex; align-items: center; justify-content: space-between; }
-    .djh-tier-card span { font-size: 11px; color: var(--f-soft); letter-spacing: .06em; }
-    .djh-tier-card em { font-style: normal; font-size: 11.5px; color: var(--f-red); font-weight: 600; margin-top: 2px; }
+    .djh-tier-card:hover { border-color: var(--f-hair); background: rgba(47,94,98,.03); }
+    .djh-tier-card.on { border-color: var(--f-cel); background: rgba(47,94,98,.07); }
+    #djqln-hud-root[data-theme="dark"] .djh-tier-card.on { background: rgba(114,180,182,.10); }
+    .djh-tier-card strong { font-size: 14px; letter-spacing: .16em; display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+    .djh-tier-card span { font-size: 11px; color: var(--f-mute); letter-spacing: .04em; }
+    .djh-tier-card em { font-style: normal; font-size: 11px; color: var(--f-soft); font-weight: 500; margin-top: 1px; }
+    .djh-tier-card.on em { color: var(--f-cel); font-weight: 600; }
 
-    .djh-craft-split { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(240px, .88fr); gap: 16px; align-items: stretch; }
+    .djh-craft-split { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(240px, .88fr); gap: 22px; align-items: start; }
     .djh-gate-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 12px;
     }
     .djh-gate-pill {
-      display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 3px;
-      border: 1px solid var(--f-line); background: rgba(248,245,238,.48); font-size: 11.5px; color: var(--f-soft); line-height: 1.45;
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 2px;
+      border: 1px solid var(--f-line); background: transparent; font-size: 11.5px; color: var(--f-soft); line-height: 1.45;
     }
-    #djqln-hud-root[data-tone="warm"] .djh-gate-pill { background: rgba(243,231,204,.54); }
-    #djqln-hud-root[data-theme="dark"] .djh-gate-pill { background: rgba(14,19,25,.62); }
-    .djh-gate-pill.ok { border-color: var(--f-cel); color: var(--f-ink); background: rgba(42,91,96,.09); }
-    #djqln-hud-root[data-theme="dark"] .djh-gate-pill.ok { background: rgba(123,194,196,.12); }
+    .djh-gate-pill.ok { border-color: var(--f-cel); color: var(--f-ink); background: rgba(47,94,98,.06); }
+    #djqln-hud-root[data-theme="dark"] .djh-gate-pill.ok { background: rgba(114,180,182,.10); }
     .djh-gate-mark {
-      flex-shrink: 0; width: 16px; height: 16px; border-radius: 2px; display: grid; place-items: center;
+      flex-shrink: 0; width: 15px; height: 15px; border-radius: 2px; display: grid; place-items: center;
       font-size: 10px; font-weight: 700; border: 1px solid var(--f-line); color: var(--f-mute);
     }
     .djh-gate-pill.ok .djh-gate-mark { border-color: var(--f-cel); background: var(--f-cel); color: #faf6ec; }
 
     .djh-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .djh-chip {
-      appearance: none; cursor: pointer; padding: 4px 10px; border-radius: 2px;
+      appearance: none; cursor: pointer; padding: 4px 11px; border-radius: 2px;
       border: 1px solid var(--f-line); background: transparent; color: var(--f-soft);
       font-family: var(--f-serif); font-size: 12px; letter-spacing: .1em; transition: all .15s;
     }
-    .djh-chip:hover { border-color: var(--f-gold-l); color: var(--f-ink); }
-    .djh-chip.on { border-color: var(--f-gold); background: rgba(214,182,118,.18); color: var(--f-ink); font-weight: 600; }
-    .djh-chip.cel.on { border-color: var(--f-cel); background: rgba(42,91,96,.15); color: var(--f-cel); }
-    .djh-chip.red.on { border-color: var(--f-red); background: var(--f-red-bg); color: var(--f-red); }
-    #djqln-hud-root[data-theme="dark"] .djh-chip.on { color: #f6e1b2; }
-    #djqln-hud-root[data-theme="dark"] .djh-chip.cel.on { color: #8ad3d5; }
+    .djh-chip:hover { border-color: var(--f-cel); color: var(--f-ink); }
+    .djh-chip.on, .djh-chip.cel.on { border-color: var(--f-cel); background: rgba(47,94,98,.11); color: var(--f-cel); font-weight: 600; }
+    .djh-chip.red.on { border-color: var(--f-red); background: var(--f-red-bg); color: var(--f-red); font-weight: 600; }
+    #djqln-hud-root[data-theme="dark"] .djh-chip.on,
+    #djqln-hud-root[data-theme="dark"] .djh-chip.cel.on { color: #8ad3d5; background: rgba(114,180,182,.15); }
 
     .djh-draft-scroll {
-      position: relative; padding: 18px 18px 16px; border-radius: 3px;
-      border: 1px solid var(--f-hair); background: rgba(248,245,238,.78); backdrop-filter: blur(10px);
+      position: relative; padding: 16px 18px 14px; border-radius: 2px;
+      border: 1px solid var(--f-line); border-top: 2px solid var(--f-cel);
+      background: rgba(248,245,238,.45);
       display: flex; flex-direction: column; justify-content: space-between; gap: 12px; overflow: hidden;
     }
-    #djqln-hud-root[data-tone="warm"] .djh-draft-scroll { background: rgba(242,229,200,.82); }
-    #djqln-hud-root[data-theme="dark"] .djh-draft-scroll { background: rgba(12,17,23,.82); border-color: rgba(214,182,118,.26); }
-    .djh-draft-scroll::before {
-      content: ""; position: absolute; inset: 5px; border: 1px solid var(--f-line); pointer-events: none; opacity: .55;
-    }
-    .djh-draft-scroll.yj { border-color: rgba(42,91,96,.42); }
-    #djqln-hud-root[data-theme="dark"] .djh-draft-scroll.yj { border-color: rgba(123,194,196,.36); }
-    .djh-draft-scroll.xj { border-color: rgba(186,62,56,.46); box-shadow: inset 0 0 36px rgba(186,62,56,.06); }
-    .djh-draft-top { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .djh-draft-title { font-size: 19px; font-weight: 600; letter-spacing: .2em; color: var(--f-ink); line-height: 1.35; }
+    #djqln-hud-root[data-tone="warm"] .djh-draft-scroll { background: rgba(242,229,200,.48); }
+    #djqln-hud-root[data-theme="dark"] .djh-draft-scroll { background: rgba(12,17,23,.52); border-color: rgba(214,182,118,.20); border-top-color: var(--f-cel); }
+    .djh-draft-scroll.xj { border-top-color: var(--f-red); }
+    .djh-draft-top { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--f-line); }
+    .djh-draft-title { font-size: 18px; font-weight: 600; letter-spacing: .18em; color: var(--f-ink); line-height: 1.35; }
     .djh-draft-sub { font-size: 11.5px; color: var(--f-cel); letter-spacing: .12em; margin-top: 3px; }
-    .djh-draft-body { position: relative; z-index: 1; font-size: 12px; color: var(--f-soft); line-height: 1.8; display: flex; flex-direction: column; gap: 8px; }
-    .djh-draft-kv { padding: 7px 10px; border-left: 2px solid var(--f-gold-l); background: rgba(214,182,118,.06); }
-    .djh-draft-kv.red { border-left-color: var(--f-red); background: var(--f-red-bg); }
-    .djh-draft-kv.cel { border-left-color: var(--f-cel); background: rgba(42,91,96,.07); }
-    .djh-draft-kv b { display: block; font-size: 10.5px; letter-spacing: .16em; color: var(--f-mute); margin-bottom: 2px; font-weight: 600; }
-    .djh-emblem-svg { width: 100%; height: 86px; display: block; opacity: .92; }
+    .djh-draft-body { position: relative; z-index: 1; font-size: 12.5px; color: var(--f-soft); line-height: 1.75; display: flex; flex-direction: column; gap: 0; }
+    .djh-draft-kv { padding: 9px 0; border-bottom: 1px solid var(--f-line); background: transparent; border-left: none; }
+    .djh-draft-kv:last-child { border-bottom: none; }
+    .djh-draft-kv.red b { color: var(--f-red); }
+    .djh-draft-kv.cel b { color: var(--f-cel); }
+    .djh-draft-kv b { display: block; font-size: 11px; letter-spacing: .16em; color: var(--f-mute); margin-bottom: 3px; font-weight: 600; }
+    .djh-emblem-svg { width: 100%; height: 76px; display: block; opacity: .88; }
     .djh-xj-flaw-box {
-      padding: 11px 12px; border: 1px dashed rgba(186,62,56,.52); border-radius: 3px;
-      background: var(--f-red-bg); margin-top: 10px;
+      padding: 10px 0 4px; border-top: 1px dashed rgba(165,52,46,.38); border-radius: 0;
+      background: transparent; margin-top: 10px;
     }
 
-    /* ── 开宗立派 · 悬匾山门与堂口图谱 ── */
+    /* ── 开宗立派 · 3A 三主题原生宋韵山门横幅（左字右景、零挡图磨砂盒，右半全幅清透露画）── */
     .djh-plaque-stage {
-      position: relative; border-radius: 4px; overflow: hidden; min-height: 146px;
-      border: 1px solid var(--f-hair); margin-bottom: 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 22px; flex-wrap: wrap;
-      background: linear-gradient(135deg, rgba(24,34,40,.92) 0%, rgba(16,22,27,.86) 100%);
+      position: relative; border-radius: 3px; overflow: hidden; min-height: 168px;
+      border: 1px solid var(--f-hair); margin-bottom: 16px; isolation: isolate;
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px;
+      padding: 20px 26px; background: var(--f-paper); color: var(--f-ink);
+    }
+    .djh-plaque-stage::before {
+      content: ""; position: absolute; inset: 5px; border: 1px solid var(--f-line); pointer-events: none; z-index: 3; opacity: .55;
     }
     .djh-plaque-stage > img {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .48; pointer-events: none;
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 52%;
+      opacity: .96; pointer-events: none; z-index: 0;
+      transition: opacity .25s ease, filter .25s ease;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-plaque-stage > img {
+      filter: sepia(.18) saturate(.94) brightness(.98); opacity: .94;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-plaque-stage > img {
+      opacity: .82; filter: brightness(.76) contrast(1.06);
     }
     .djh-plaque-stage::after {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(90deg, rgba(12,17,22,.82) 0%, rgba(12,17,22,.46) 58%, rgba(12,17,22,.78) 100%);
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: linear-gradient(96deg, rgba(247,244,236,.90) 0%, rgba(247,244,236,.68) 24%, rgba(247,244,236,.08) 44%, rgba(247,244,236,0) 62%);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-plaque-stage::after {
+      background: linear-gradient(96deg, rgba(243,231,204,.90) 0%, rgba(243,231,204,.68) 24%, rgba(243,231,204,.08) 44%, rgba(243,231,204,0) 62%);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-plaque-stage::after {
+      background: linear-gradient(96deg, rgba(11,16,21,.88) 0%, rgba(11,16,21,.62) 26%, rgba(11,16,21,.12) 48%, rgba(11,16,21,0) 66%);
     }
     .djh-plaque-board {
-      position: relative; z-index: 2; padding: 12px 24px 11px; border-radius: 2px;
-      border: 1.5px solid rgba(214,182,118,.78);
-      background: linear-gradient(180deg, rgba(24,18,15,.92) 0%, rgba(14,11,10,.96) 100%);
-      box-shadow: inset 0 0 0 3px rgba(24,18,15,.9), inset 0 0 0 4px rgba(214,182,118,.34), 0 10px 28px rgba(0,0,0,.45);
-      display: flex; align-items: center; gap: 14px;
+      position: relative; z-index: 4; padding: 2px 0 2px 15px;
+      border-left: 2px solid var(--f-gold);
+      background: transparent; box-shadow: none;
+      display: flex; align-items: center; gap: 12px;
     }
     .djh-plaque-name {
       font-family: "ZCOOL XiaoWei","LXGW WenKai Screen","STKaiti","KaiTi","Noto Serif SC",serif;
-      font-size: 24px; font-weight: 600; letter-spacing: .28em; color: #f6dfaa;
-      text-shadow: 0 2px 10px rgba(214,182,118,.28);
+      font-size: 28px; font-weight: 600; letter-spacing: .26em; color: var(--f-ink);
+      line-height: 1.2; text-shadow: 0 1px 12px rgba(247,244,236,.95);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-plaque-name { text-shadow: 0 1px 12px rgba(243,231,204,.95); }
+    #djqln-hud-root[data-theme="dark"] .djh-plaque-name {
+      color: #f6dfaa; text-shadow: 0 2px 14px rgba(0,0,0,.85);
     }
     .djh-plaque-seal {
-      width: 24px; height: 24px; border: 1px solid #d45850; color: #e86c64; border-radius: 2px;
+      width: 26px; height: 26px; border: 1.2px solid var(--f-red); color: var(--f-red); border-radius: 2px;
       display: grid; place-items: center; font-size: 10px; font-weight: 700; line-height: 1;
-      background: rgba(169,50,44,.22); flex-shrink: 0;
+      background: var(--f-panel); flex-shrink: 0;
     }
-    .djh-plaque-meta { position: relative; z-index: 2; color: #e8dec9; max-width: 420px; }
-    .djh-plaque-meta p { margin: 0; font-size: 12px; line-height: 1.75; color: rgba(232,222,201,.84); letter-spacing: .06em; }
-    .djh-plaque-meta b { color: #f5dfb0; font-weight: 600; }
+    .djh-plaque-meta {
+      position: relative; z-index: 4; color: var(--f-soft); max-width: 48%;
+      padding: 0 0 0 17px; background: transparent; border: none;
+    }
+    .djh-plaque-meta p { margin: 0; font-size: 12px; line-height: 1.75; color: var(--f-soft); letter-spacing: .06em; text-shadow: 0 1px 8px rgba(247,244,236,.92); }
+    #djqln-hud-root[data-tone="warm"] .djh-plaque-meta p { text-shadow: 0 1px 8px rgba(243,231,204,.92); }
+    .djh-plaque-meta b { color: var(--f-ink); font-weight: 600; }
+    #djqln-hud-root[data-theme="dark"] .djh-plaque-meta p { color: rgba(232,222,201,.90); text-shadow: 0 1px 8px rgba(0,0,0,.85); }
+    #djqln-hud-root[data-theme="dark"] .djh-plaque-meta b { color: #f5dfb0; }
+
+    /* ── 岁录 · 剧情岁时顶部「天下大势」宋韵边塞横幅（清透露图，三主题全适配）── */
+    .djh-trend-hero {
+      position: relative; border-radius: 3px; overflow: hidden; min-height: 128px;
+      border: 1px solid var(--f-hair); margin-bottom: 16px; isolation: isolate;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 16px 22px 15px; background: var(--f-paper); color: var(--f-ink);
+    }
+    .djh-trend-hero > img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 68%;
+      opacity: .95; pointer-events: none; z-index: 0;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-trend-hero > img {
+      filter: sepia(.18) saturate(.94) brightness(.98); opacity: .93;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-trend-hero > img {
+      opacity: .76; filter: brightness(.74) contrast(1.08);
+    }
+    .djh-trend-hero::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: linear-gradient(95deg, rgba(247,244,236,.90) 0%, rgba(247,244,236,.68) 26%, rgba(247,244,236,.10) 48%, rgba(247,244,236,0) 68%);
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-trend-hero::after {
+      background: linear-gradient(95deg, rgba(243,231,204,.90) 0%, rgba(243,231,204,.68) 26%, rgba(243,231,204,.10) 48%, rgba(243,231,204,0) 68%);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-trend-hero::after {
+      background: linear-gradient(95deg, rgba(11,16,21,.88) 0%, rgba(11,16,21,.64) 28%, rgba(11,16,21,.16) 52%, rgba(11,16,21,.04) 74%);
+    }
+    .djh-trend-copy { position: relative; z-index: 3; display: flex; flex-direction: column; gap: 4px; }
+    .djh-trend-copy h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: .2em; color: var(--f-ink); text-shadow: 0 1px 10px rgba(247,244,236,.95); }
+    .djh-trend-copy span { font-size: 12px; color: var(--f-soft); letter-spacing: .1em; text-shadow: 0 1px 8px rgba(247,244,236,.92); }
+    #djqln-hud-root[data-tone="warm"] .djh-trend-copy h2,
+    #djqln-hud-root[data-tone="warm"] .djh-trend-copy span { text-shadow: 0 1px 10px rgba(243,231,204,.95); }
+    #djqln-hud-root[data-theme="dark"] .djh-trend-copy h2,
+    #djqln-hud-root[data-theme="dark"] .djh-trend-copy span { text-shadow: 0 1px 10px rgba(0,0,0,.85); }
+    .djh-trend-badge {
+      position: relative; z-index: 3; padding: 3px 11px; border-radius: 2px;
+      border: 1px solid var(--f-red); background: var(--f-panel); backdrop-filter: blur(5px);
+      font-size: 12px; letter-spacing: .14em; color: var(--f-red); font-weight: 600;
+    }
+    #djqln-hud-root.is-compact .djh-plaque-stage { padding: 14px 16px; min-height: 132px; gap: 8px; }
+    #djqln-hud-root.is-compact .djh-plaque-meta { max-width: 100%; padding-left: 12px; }
+    #djqln-hud-root.is-compact .djh-plaque-name { font-size: 22px; letter-spacing: .18em; }
+    #djqln-hud-root.is-compact .djh-trend-hero { padding: 12px 14px; min-height: 98px; }
+    #djqln-hud-root.is-compact .djh-trend-copy h2 { font-size: 17px; letter-spacing: .12em; }
 
     .djh-cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
     .djh-cmd-card {
@@ -1236,6 +1666,48 @@
     #djqln-hud-root[data-tone="warm"] .djh-goods-card { background: rgba(243,231,204,.60); }
     #djqln-hud-root[data-theme="dark"] .djh-goods-card { background: rgba(14,19,25,.66); }
     .djh-goods-card.owned { border-color: var(--f-cel); }
+    .djh-beast-calli {
+      position: relative; flex: none; display: flex; align-items: center; justify-content: center;
+      overflow: visible; background: transparent; border: none;
+    }
+    .djh-beast-calli-svg {
+      position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px);
+      pointer-events: none; opacity: .88;
+    }
+    .djh-beast-calli-ch {
+      position: relative; z-index: 1;
+      font-family: "Liu Jian Mao Cao", "Long Cang", "Zhi Mang Xing", "STXingkai", "华文行楷", "FZShuTi", "方正舒体", "Ma Shan Zheng", cursive;
+      font-weight: 400; line-height: .95; color: var(--f-red);
+      transform: rotate(-8deg) skewX(-9deg) scale(1.06, 1.12);
+      text-shadow: 0 3px 10px rgba(165,52,46,.22), 1px 1px 0 rgba(26,36,43,.10);
+      user-select: none; letter-spacing: 0;
+    }
+    .djh-beast-calli.sm { width: 56px; height: 56px; }
+    .djh-beast-calli.sm .djh-beast-calli-ch { font-size: 40px; }
+    .djh-beast-calli.lg { width: 108px; height: 108px; }
+    .djh-beast-calli.lg .djh-beast-calli-ch { font-size: 76px; }
+    .djh-beast-layout { display: grid; grid-template-columns: 196px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 680px) { .djh-beast-layout { grid-template-columns: 1fr; } }
+    .djh-beast-list { display: flex; flex-direction: column; gap: 6px; }
+    @media (max-width: 680px) { .djh-beast-list { flex-direction: row; flex-wrap: wrap; } }
+    .djh-beast-item {
+      display: flex; align-items: center; gap: 9px; padding: 7px 10px; text-align: left;
+      border: 1px solid var(--f-line); border-radius: 4px; background: var(--f-paper2);
+      color: var(--f-ink); cursor: pointer; transition: all .15s;
+    }
+    .djh-beast-item:hover { border-color: var(--f-cel); }
+    .djh-beast-item.on { border-color: var(--f-red); background: rgba(165,52,46,.07); }
+    .djh-beast-item-ch {
+      font-family: "Liu Jian Mao Cao", "Long Cang", "Zhi Mang Xing", "STXingkai", "华文行楷", "FZShuTi", "方正舒体", "Ma Shan Zheng", cursive;
+      font-size: 27px; line-height: 1; color: var(--f-red); width: 28px; text-align: center;
+      transform: rotate(-7deg) skewX(-8deg); flex: none;
+    }
+    .djh-beast-showcase {
+      padding: 20px 22px; border: 1px solid var(--f-line); border-top: 2px solid var(--f-cel); border-radius: 2px;
+      background: rgba(248,245,238,.46); display: flex; flex-direction: column; gap: 14px;
+    }
+    #djqln-hud-root[data-tone="warm"] .djh-beast-showcase { background: rgba(242,229,200,.48); }
+    #djqln-hud-root[data-theme="dark"] .djh-beast-showcase { background: rgba(12,17,23,.52); border-color: rgba(214,182,118,.20); border-top-color: var(--f-cel); }
     .djh-goods-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .djh-goods-head strong { font-size: 13.5px; letter-spacing: .1em; color: var(--f-ink); }
     .djh-goods-price { font-size: 12.5px; font-weight: 600; color: var(--f-gold); font-variant-numeric: tabular-nums; }
@@ -1251,16 +1723,39 @@
     #djqln-hud-root[data-tone="warm"] .djh-casino-tray { background: rgba(243,231,204,.72); }
     #djqln-hud-root[data-theme="dark"] .djh-casino-tray { background: rgba(13,18,24,.78); border-color: rgba(214,182,118,.24); }
     .djh-spar-meter {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
-      padding: 12px 14px; border-radius: 3px; border: 1px solid var(--f-line); background: rgba(214,182,118,.06);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+      padding: 14px 16px; border-radius: 3px; border: 1px solid var(--f-line); background: rgba(214,182,118,.07);
     }
-    .djh-spar-side { display: flex; flex-direction: column; gap: 4px; }
-    .djh-spar-side.right { text-align: right; }
-    .djh-spar-side b { font-size: 15px; letter-spacing: .12em; color: var(--f-ink); }
-    .djh-spar-side span { font-size: 11px; color: var(--f-soft); }
+    .djh-spar-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .djh-spar-side.right { text-align: right; align-items: flex-end; }
+    .djh-spar-side b { font-size: 15px; letter-spacing: .1em; color: var(--f-ink); }
+    .djh-spar-side .djh-spar-pwr { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--f-cel); line-height: 1.15; }
+    .djh-spar-side.right .djh-spar-pwr { color: var(--f-red); }
+    .djh-spar-side span { font-size: 11px; color: var(--f-soft); line-height: 1.45; }
     .djh-spar-vs {
-      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--f-gold-l);
-      display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--f-gold);
+      display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+    }
+    .djh-spar-delta {
+      min-width: 72px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--f-gold-l);
+      font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--f-gold);
+      background: var(--f-paper2);
+    }
+    .djh-spar-delta.cel { border-color: var(--f-cel); color: var(--f-cel); }
+    .djh-spar-delta.red { border-color: var(--f-red); color: var(--f-red); }
+    .djh-spar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .djh-spar-box {
+      padding: 12px 14px; border-radius: 3px; border: 1px solid var(--f-line);
+      background: rgba(248,245,238,.48); display: flex; flex-direction: column; gap: 9px;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-spar-box { background: rgba(14,19,25,.58); }
+    .djh-spar-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .djh-spar-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--f-soft); cursor: pointer; user-select: none; }
+    .djh-spar-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    #djqln-hud-root.is-compact .djh-spar-grid { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 720px) {
+      .djh-spar-grid { grid-template-columns: minmax(0, 1fr); }
+      .djh-spar-meter { grid-template-columns: 1fr; text-align: left; }
+      .djh-spar-side.right { text-align: left; align-items: flex-start; }
     }
 
     #djqln-hud-root.is-compact .djh-craft-pillars,
@@ -1292,9 +1787,12 @@
     }
     .djh-die.red { color: #a5342e; }
     .djh-input, .djh-select {
-      padding: 6px 10px; border: none; border-bottom: 1px solid var(--f-line);
-      background: var(--f-paper2); color: var(--f-ink); font-family: var(--f-serif); font-size: 12.5px; outline: none;
+      padding: 7px 2px; border: none; border-bottom: 1px solid var(--f-hair); border-radius: 0;
+      background: transparent; color: var(--f-ink); font-family: var(--f-serif); font-size: 13px; outline: none;
+      transition: border-color .16s;
     }
+    .djh-input:focus, .djh-select:focus { border-bottom-color: var(--f-cel); }
+    .djh-select option { background: var(--f-paper); color: var(--f-ink); }
 
     #djqln-hud-root.is-compact .djh-back { padding: 0; align-items: stretch; justify-content: stretch; }
     #djqln-hud-root.is-compact .djh-folio {
@@ -1307,7 +1805,7 @@
     }
     #djqln-hud-root.is-compact .djh-sp-top { display: none; }
     #djqln-hud-root.is-compact .djh-nav {
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
       padding: 0; gap: 2px; overflow: visible;
     }
     #djqln-hud-root.is-compact .djh-nav-btn {
@@ -1597,7 +2095,7 @@
     }
     #djqln-hud-root.is-compact .djh-sp-top { display: none; }
     #djqln-hud-root.is-compact .djh-nav {
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
       padding: 0; gap: 2px; overflow: visible;
     }
     #djqln-hud-root.is-compact .djh-nav-btn {
@@ -1709,12 +2207,13 @@
     }
     .djh-fan-dock.has-items { display: flex; }
     .djh-fan-dock.folded { padding: 2px; gap: 0; }
-    .djh-fan-dock.folded .djh-fan-list { display: none; }
-    .djh-fan-list { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .djh-fan-dock.folded .djh-fan-list,
+    .djh-fan-dock.folded .djh-fan-cord { display: none; }
+    .djh-fan-list { display: flex; flex-direction: column; align-items: center; gap: 10px; }
     .djh-fan-btn {
       appearance: none; background: transparent; border: none; padding: 0; margin: 0;
-      cursor: pointer; display: flex; align-items: center; gap: 5px;
-      color: #f0e8d8; font-family: var(--f-serif); transition: transform .2s ease;
+      cursor: pointer; display: flex; align-items: center; gap: 4px;
+      color: var(--f-orb-ink); font-family: var(--f-serif); transition: transform .2s ease;
     }
     .djh-fan-btn:hover { transform: translateX(-3px); }
     .djh-fan-frame { position: relative; display: flex; flex-direction: column; align-items: center; }
@@ -1740,23 +2239,73 @@
     }
     .djh-fan-name {
       writing-mode: vertical-rl; text-orientation: upright;
-      font-size: 11px; font-weight: 600; letter-spacing: .16em; line-height: 1.1;
-      padding: 4px 3px; border-radius: 2px;
-      background: var(--f-fan-tag-bg); color: var(--f-fan-tag-ink);
-      border: 1px solid var(--f-fan-tag-bd); backdrop-filter: blur(6px);
-      max-height: 62px; overflow: hidden; transition: background .25s, color .25s, border-color .25s;
+      font-family: "ZCOOL XiaoWei","LXGW WenKai Screen","STKaiti","Noto Serif SC",serif;
+      font-size: 12px; font-weight: 600; letter-spacing: .16em; line-height: 1.05;
+      padding: 2px 1px; border: none; background: transparent;
+      color: #1c262c;
+      text-shadow: 0 0 7px rgba(247,244,236,.96), 0 0 14px rgba(247,244,236,.88), 0 1px 2px rgba(247,244,236,.95);
+      max-height: 66px; overflow: hidden; transition: color .2s ease;
     }
-    .djh-fan-fold {
-      appearance: none; cursor: pointer; min-width: 34px; height: 24px; padding: 0 8px; border-radius: 3px;
-      border: 1px solid var(--f-fan-tag-bd); background: var(--f-fan-tag-bg); backdrop-filter: blur(8px);
-      color: var(--f-fan-tag-ink); font-size: 10.5px; letter-spacing: .1em; font-family: var(--f-serif);
-      display: inline-flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 12px rgba(10,16,22,.18); transition: all .2s;
+    #djqln-hud-root[data-tone="warm"] .djh-fan-name {
+      color: #2b2013;
+      text-shadow: 0 0 7px rgba(243,231,204,.96), 0 0 14px rgba(243,231,204,.88), 0 1px 2px rgba(243,231,204,.95);
     }
-    .djh-fan-fold:hover { border-color: var(--f-gold); color: var(--f-red); }
+    #djqln-hud-root[data-theme="dark"] .djh-fan-name {
+      color: #eee4d2;
+      text-shadow: 0 0 8px rgba(8,12,16,.96), 0 0 16px rgba(8,12,16,.88), 0 1px 2px rgba(0,0,0,.95);
+    }
+    .djh-fan-btn:hover .djh-fan-name { color: var(--f-cel); }
+    #djqln-hud-root[data-theme="dark"] .djh-fan-btn:hover .djh-fan-name { color: #f2d89c; }
+    /* 与「流年」菱形玉印同源的极细金线 ∧ 菱形玉扣 */
+    .djh-fan-clasp-wrap {
+      display: flex; flex-direction: column; align-items: center; margin-top: -6px;
+    }
+    .djh-fan-dock.folded .djh-fan-clasp-wrap { margin-top: 0; }
+    .djh-fan-cord {
+      display: block; width: 1px; height: 9px; pointer-events: none;
+      background: linear-gradient(180deg, rgba(184,148,79,.72), rgba(184,148,79,.28));
+    }
+    .djh-fan-clasp {
+      appearance: none; cursor: pointer; position: relative; padding: 0; margin: 0;
+      width: 28px; height: 28px; border: none; background: transparent;
+      display: grid; place-items: center; color: var(--f-orb-ink);
+      transition: transform .2s ease, width .2s ease, height .2s ease;
+    }
+    .djh-fan-dock.folded .djh-fan-clasp { width: 36px; height: 36px; }
+    .djh-fan-clasp-d {
+      position: absolute; inset: 4px; transform: rotate(45deg);
+      border: 1px solid var(--f-gold); background: var(--f-orb-bg);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 5px 16px rgba(8,14,20,.22), inset 0 0 0 1px rgba(255,255,255,.10);
+      transition: border-color .2s, box-shadow .2s, background .25s;
+    }
+    .djh-fan-clasp-in {
+      position: absolute; inset: 7.5px; transform: rotate(45deg);
+      border: 1px solid var(--f-gold-l); pointer-events: none; opacity: .72;
+    }
+    .djh-fan-dock.folded .djh-fan-clasp-in { inset: 8.5px; }
+    .djh-fan-clasp:hover .djh-fan-clasp-d {
+      border-color: var(--f-gold-hi);
+      box-shadow: 0 6px 18px rgba(8,14,20,.30), 0 0 12px var(--f-gold-l);
+    }
+    .djh-fan-clasp-ico {
+      position: relative; z-index: 2; width: 11px; height: 11px; display: block;
+      transition: transform .22s ease; pointer-events: none;
+    }
+    .djh-fan-dock.folded .djh-fan-clasp-ico { width: 12px; height: 12px; transform: rotate(180deg); }
+    .djh-fan-clasp-cnt {
+      display: none; position: absolute; top: 1px; right: 1px; z-index: 3;
+      min-width: 14px; height: 14px; padding: 0 3px; border-radius: 99px; box-sizing: border-box;
+      background: var(--f-red); color: #fbf5e8; border: 1px solid rgba(250,245,235,.75);
+      font-family: var(--f-serif); font-size: 9px; font-weight: 700; line-height: 12px; text-align: center;
+      box-shadow: 0 2px 6px rgba(165,46,42,.45); pointer-events: none;
+    }
+    .djh-fan-dock.folded .djh-fan-clasp-cnt { display: block; }
     #djqln-hud-root.is-compact .djh-fan-oct-outer { width: 44px; height: 44px; }
     #djqln-hud-root.is-compact .djh-fan-tassel { height: 13px; }
-    #djqln-hud-root.is-compact .djh-fan-name { font-size: 10px; padding: 3px 2px; }
+    #djqln-hud-root.is-compact .djh-fan-name { font-size: 11px; }
+    #djqln-hud-root.is-compact .djh-fan-clasp { width: 25px; height: 25px; }
+    #djqln-hud-root.is-compact .djh-fan-dock.folded .djh-fan-clasp { width: 32px; height: 32px; }
 
     /* ── 3A 人物志：八角小像、2×2朱砂方印、纵轴时间线与「四向羽化+环境微光」立绘融合 ── */
     .djh-npc-head-row { display: flex; align-items: flex-start; gap: 12px; }
@@ -2032,32 +2581,70 @@
         linear-gradient(180deg, transparent 0%, #000 6%, #000 86%, transparent 100%);
       mask-composite: intersect;
     }
-    .djh-cg-art-hint {
-      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4;
-      padding: 3px 12px; border-radius: 2px; pointer-events: none;
-      background: var(--f-panel); border: 1px solid var(--f-gold-l);
-      color: var(--f-soft); font-size: 11px; letter-spacing: .1em; white-space: nowrap;
-      backdrop-filter: blur(6px);
+    .djh-cg-art-top {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      z-index: 4; pointer-events: none;
     }
-    .djh-cg-art-tools {
-      position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; z-index: 4;
+    .djh-cg-art-top > * { pointer-events: auto; }
+    .djh-cg-art-dock {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4;
+      display: inline-flex; align-items: center; gap: 2px; flex-wrap: nowrap;
+      padding: 3px 6px; border-radius: 3px;
+      background: var(--f-panel); border: 1px solid var(--f-gold-l);
+      box-shadow: 0 6px 18px rgba(14,20,26,.14); backdrop-filter: blur(8px);
+      white-space: nowrap; max-width: calc(100% - 20px);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-art-dock {
+      background: rgba(11,16,21,.76); border-color: rgba(214,182,118,.34);
+    }
+    .djh-cg-dock-btn {
+      appearance: none; border: none; background: transparent; cursor: pointer;
+      padding: 3px 7px; border-radius: 2px; color: var(--f-ink);
+      font-family: var(--f-serif); font-size: 11.5px; letter-spacing: .08em;
+      line-height: 1.25; white-space: nowrap; flex-shrink: 0; transition: all .15s;
+    }
+    .djh-cg-dock-btn:hover { background: rgba(169,138,79,.14); color: var(--f-cel); }
+    .djh-cg-dock-btn.nav { padding: 2px 7px; font-size: 14px; font-weight: 600; letter-spacing: 0; }
+    .djh-cg-dock-btn.on { color: var(--f-gold); font-weight: 600; }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-dock-btn { color: #f3e6cc; }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-dock-btn:hover { background: rgba(214,182,118,.16); color: #fff; }
+    .djh-cg-dock-num {
+      padding: 0 5px; font-size: 11px; color: var(--f-soft); letter-spacing: .06em;
+      font-variant-numeric: tabular-nums; white-space: nowrap; user-select: none;
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-dock-num { color: rgba(214,182,118,.82); }
+    .djh-cg-dock-sep {
+      display: inline-block; width: 1px; height: 12px; margin: 0 3px;
+      background: var(--f-hair); flex-shrink: 0;
     }
     .djh-cg-pill {
       appearance: none; cursor: pointer; padding: 4px 10px; border-radius: 2px;
       border: 1px solid var(--f-gold-l); background: var(--f-panel);
-      color: var(--f-ink); font-size: 11px; letter-spacing: .1em; font-family: var(--f-serif);
+      color: var(--f-ink); font-size: 11.5px; letter-spacing: .08em; font-family: var(--f-serif);
+      line-height: 1.25; white-space: nowrap; flex-shrink: 0;
       backdrop-filter: blur(6px); transition: all .16s;
     }
     .djh-cg-pill:hover { border-color: var(--f-gold); color: var(--f-cel); }
+    .djh-cg-pill.subtle {
+      background: transparent; border-color: var(--f-line); color: var(--f-soft); padding: 3px 9px; font-size: 11px;
+    }
+    .djh-cg-pill.subtle:hover { border-color: var(--f-gold); color: var(--f-ink); background: rgba(169,138,79,.08); }
     #djqln-hud-root[data-theme="dark"] .djh-cg-pill { color: #f3e6cc; }
     #djqln-hud-root[data-theme="dark"] .djh-cg-pill:hover { border-color: #f0d79e; color: #fff; }
+    #djqln-hud-root[data-theme="dark"] .djh-cg-pill.subtle { border-color: rgba(214,182,118,.26); color: rgba(243,230,204,.82); }
     .djh-cg-side {
-      position: relative; z-index: 2; padding: 26px 26px 22px 22px; overflow-y: auto;
+      position: relative; z-index: 2; padding: 24px 24px 18px 22px; overflow-y: auto;
       display: flex; flex-direction: column; gap: 14px; min-width: 0; box-sizing: border-box;
     }
     .djh-cg-cap { font-size: 12.5px; color: var(--f-cel); line-height: 1.7; border-left: 1.5px solid var(--f-gold); padding-left: 10px; }
     #djqln-hud-root[data-theme="dark"] .djh-cg-cap { color: #b7d7d8; border-left-color: rgba(214,182,118,.58); }
-    .djh-cg-foot { margin-top: auto; font-size: 11px; color: var(--f-mute); letter-spacing: .1em; }
+    .djh-cg-foot-bar {
+      margin-top: auto; padding-top: 12px; border-top: 1px solid var(--f-line);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .djh-cg-foot { font-size: 11px; color: var(--f-mute); letter-spacing: .08em; line-height: 1.5; }
+    .djh-cg-foot-acts { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
     #djqln-hud-root[data-theme="dark"] .djh-cg-foot { color: rgba(214,182,118,.68); }
     #djqln-hud-root.is-compact .djh-cg-back { padding: 8px; }
     #djqln-hud-root.is-compact .djh-cg-modal {
@@ -2444,6 +3031,7 @@
               <button class="djh-nav-btn active" data-tab="train" type="button"><span>研武</span></button>
               <button class="djh-nav-btn" data-tab="craft" type="button"><span>创招</span></button>
               <button class="djh-nav-btn" data-tab="sect" type="button"><span>立派</span></button>
+              <button class="djh-nav-btn" data-tab="beasts" type="button"><span>驭兽</span></button>
               <button class="djh-nav-btn" data-tab="map" type="button"><span>舆图</span></button>
               <button class="djh-nav-btn" data-tab="play" type="button"><span>坊市</span></button>
             </nav>
@@ -2457,10 +3045,21 @@
     </div>
     <aside class="djh-fan-dock" id="djhFanDock" aria-label="在场人物丹青浮窗栏">
       <div class="djh-fan-list" id="djhFanList"></div>
-      <button type="button" class="djh-fan-fold" id="djhFanFold" title="收起或展开在场人物栏">收</button>
+      <div class="djh-fan-clasp-wrap">
+        <span class="djh-fan-cord" aria-hidden="true"></span>
+        <button type="button" class="djh-fan-clasp" id="djhFanFold" title="收起在场人物">
+          <span class="djh-fan-clasp-d"></span>
+          <span class="djh-fan-clasp-in"></span>
+          <svg class="djh-fan-clasp-ico" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 7.6 6 4 9.6 7.6"/></svg>
+          <i class="djh-fan-clasp-cnt" id="djhFanCnt"></i>
+        </button>
+      </div>
     </aside>
     <div class="djh-cg-back" id="djhCgBack">
       <div class="djh-cg-modal" id="djhCgModal"></div>
+    </div>
+    <div class="djh-ava-back" id="djhAvaBack">
+      <div class="djh-ava-sheet" id="djhAvaSheet"></div>
     </div>
   `;
   hudShadow.appendChild(root);
@@ -2620,6 +3219,23 @@
       }
     }
 
+    // 3b. 自定义头像弹窗
+    const ab = $id('djhAvaBack');
+    lockBackdrop(ab, 0);
+    const as = $id('djhAvaSheet');
+    if (as) {
+      if (narrow) {
+        as.style.width = `${w}px`;
+        as.style.maxWidth = `${w}px`;
+        as.style.maxHeight = `${Math.round(h * 0.86)}px`;
+      } else {
+        const aw = Math.min(440, Math.max(300, w - 32));
+        as.style.width = `${aw}px`;
+        as.style.maxWidth = `${aw}px`;
+        as.style.maxHeight = `${Math.round(h * 0.88)}px`;
+      }
+    }
+
     // 4. 丹青人物鉴赏窗（832×1216 竖幅全屏像素锁）
     const cb = $id('djhCgBack');
     lockBackdrop(cb, 0);
@@ -2714,6 +3330,25 @@
       const sheld = hostDoc.getElementById('sheld');
       const sheldW = sheld ? sheld.getBoundingClientRect().width : 0;
       const refW = refEl.getBoundingClientRect().width;
+      const formPos = csForm && csForm.position;
+      if (formPos === 'absolute' || formPos === 'fixed') {
+        // 兼容悬浮磨砂输入框主题（如双色盒子/视觉小说模式 #form_sheld { position: absolute; bottom: 0 }），自动抬升至输入框正上方免被遮挡
+        const formH = Math.max(44, Math.round(formSheldEl.getBoundingClientRect().height || 0));
+        dockHostEl.style.position = 'absolute';
+        dockHostEl.style.left = '0';
+        dockHostEl.style.right = '0';
+        dockHostEl.style.bottom = `${formH + 2}px`;
+        dockHostEl.style.width = (refW > 80 && sheldW > 0 && Math.abs(sheldW - refW) > 2) ? (Math.round(refW) + 'px') : '100%';
+        dockHostEl.style.marginLeft = 'auto';
+        dockHostEl.style.marginRight = 'auto';
+        dockHostEl.style.marginTop = '0px';
+        dockHostEl.style.marginBottom = '0px';
+        return;
+      }
+      dockHostEl.style.position = 'relative';
+      dockHostEl.style.left = 'auto';
+      dockHostEl.style.right = 'auto';
+      dockHostEl.style.bottom = 'auto';
       if (refW > 80 && sheldW > 0 && Math.abs(sheldW - refW) > 2) {
         dockHostEl.style.width = Math.round(refW) + 'px';
         dockHostEl.style.marginLeft = 'auto';
@@ -2755,14 +3390,22 @@
       onTarget(hostWin.visualViewport, 'resize', syncOverlaysViewport);
       onTarget(hostWin.visualViewport, 'scroll', syncOverlaysViewport);
     }
+    onTarget(hostWin, 'djqln:preview-refresh', () => render());
   } catch (_) {}
 
   const ui = {
     tab: 'train', // 流年匣互动工坊：'train' | 'sect' | 'map' | 'play'
     drawerTab: 'self', // 底部抽屉只读档案：'self' | 'npcs' | 'story' | 'bag'
     dockCollapsed: (() => { try { return localStorage.getItem('djqln_dock_collapsed') === '1'; } catch (e) { return false; } })(),
-    playSub: 'jobs', // 'jobs' | 'market' | 'casino'
+    playSub: 'market', // 'jobs' | 'market' | 'blackmarket' | 'casino'
+    beastSub: 'mine', // 'mine' | 'codex'
+    selBeastId: 'chiwen',
+    marketMsg: '',
+    beastMsg: '',
+    bagMsg: '',
+    txUndoStack: [], // 未跑下一轮对话前允许撤回的实扣交易栈
     calFilter: 'all',
+    calMonth: null, // null = 自动聚焦当前游戏月份；0 = 全年（从当月起顺排）；1~12 = 指定月份
     npcFilter: 'all',
     npcQuery: '',
     selNpcName: '',
@@ -2799,13 +3442,18 @@
     xjFlaw: '',
     xjSetPrimary: true,
     shelvePending: false,
-    marketMsg: '',
+    bioExpanded: false,
     betWen: 200,
     betKind: 'big',
     lastDice: [3, 4, 5],
     lastReceipt: '',
-    sparA: 3,
-    sparB: 5,
+    spar: {
+      a: { label: '己方', realm: 6, stage: '稳固', coreKind: '无', coreProf: '意', artLin: '脉传', artProf: '意', paired: false, weapon: '精良', armor: '寻常', beast: 0, cond: 'none' },
+      b: { label: '敌方', realm: 7, stage: '初入', coreKind: '运劲', coreProf: '灵', artLin: '脉传', artProf: '意', paired: false, weapon: '精良', armor: '寻常', beast: 0, cond: 'none' },
+      posture: 'even',
+      imperial: false,
+      pickNpc: ''
+    },
     storyFont: (() => { try { return localStorage.getItem('djqln_story_font') || 'serif'; } catch (e) { return 'serif'; } })(),
     storyFs: (() => { try { return localStorage.getItem('djqln_story_fs') || '16px'; } catch (e) { return '16px'; } })(),
     storyLh: (() => { try { return localStorage.getItem('djqln_story_lh') || '1.95'; } catch (e) { return '1.95'; } })(),
@@ -2813,13 +3461,19 @@
     fanFolded: (() => { try { return localStorage.getItem('djqln_fan_folded') === '1'; } catch (e) { return false; } })(),
     fanEnabled: (() => { try { return localStorage.getItem('djqln_fan_enabled') !== '0'; } catch (e) { return true; } })(),
     show24hTime: (() => { try { return localStorage.getItem('djqln_show_24h') !== '0'; } catch (e) { return true; } })(),
+    storyArtMode: (() => { try { const v = localStorage.getItem('djqln_story_art_mode'); if (v === 'header') return 'off'; return ['full', 'compact', 'off'].includes(v) ? v : 'full'; } catch (e) { return 'full'; } })(),
+    avatarLayout: (() => { try { const v = localStorage.getItem('djqln_avatar_layout'); return ['standard', 'compact', 'large'].includes(v) ? v : 'standard'; } catch (e) { return 'standard'; } })(),
+    portraitPack: (() => { try { const v = localStorage.getItem('djqln_portrait_pack'); return v === 'legacy' ? 'legacy' : 'v2'; } catch (e) { return 'v2'; } })(),
+    readerTab: 'typo',
+    nsfwEnabled: (() => { try { return localStorage.getItem('djqln_nsfw_enabled') === '1'; } catch (e) { return false; } })(),
+    nsfwPending: false,
     cgPure: false,
     cgOpenName: '',
     cgStatusMsg: '',
     stat: null
   };
 
-  // ── 丹青人物立绘解析器（GitHub 4 镜像自动容灾 + manifest.json 热更 + 832×1216 竖幅）──
+  // ── 丹青人物立绘解析器（Cloudflare R2 + GitHub 4 镜像容灾 + 分场景槽位 + 情缘/好感私密秘卷）──
   const CG_CFG_KEY = 'djqln_cg_cfg_v1';
   const DEFAULT_MIRRORS = [
     'https://fastly.jsdelivr.net/gh/{owner}/{repo}@{branch}/{basePath}/{file}',
@@ -2831,7 +3485,9 @@
     manifest: null,
     manifestLoading: false,
     manifestLoadedKey: '',
-    variantIdx: new Map()
+    variantIdx: new Map(),
+    nsfwVariantIdx: new Map(),
+    nsfwMode: new Set()
   };
 
   function extractPortraitFiles(entry, key) {
@@ -2847,41 +3503,87 @@
     return [];
   }
 
+  function extractPortraitNsfwFiles(entry) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return [];
+    return Array.isArray(entry.nsfwFiles) ? entry.nsfwFiles.filter(x => typeof x === 'string' && x.trim()) : [];
+  }
+
   function countPortraitStats(cfg) {
     const chars = (cfg && cfg.characters && typeof cfg.characters === 'object') ? cfg.characters : {};
     const names = Object.keys(chars);
     let imgCount = 0;
-    names.forEach(k => { imgCount += extractPortraitFiles(chars[k], k).length; });
-    return { charCount: names.length, imgCount };
+    let nsfwCount = 0;
+    names.forEach(k => {
+      imgCount += extractPortraitFiles(chars[k], k).length;
+      nsfwCount += extractPortraitNsfwFiles(chars[k]).length;
+    });
+    return { charCount: names.length, imgCount, nsfwCount };
   }
 
-  function getPortraitRuntimeCfg() {
+  const LEGACY_GITHUB_REF = '5983de0';
+  const LEGACY_EXTRA_CHARS = {
+    '唐无漪': { files: ['tangwy_01.webp', 'tangwy_02.webp', 'tangwy_03.webp'], focusY: 18, caption: '巴蜀 · 蜀中唐门镇堡老祖宗' },
+    '明心': { files: ['mingx_01.webp', 'mingx_02.webp', 'mingx_03.webp'], focusY: 18, caption: '汴京 · 慈云别庵当代庵主' }
+  };
+  const LEGACY_FILE_COUNT_OVERRIDES = { '蓝彩蝶': 4, '陆离': 5 };
+
+  function buildLegacyCharMap(srcChars) {
+    const out = {};
+    Object.entries(srcChars || {}).forEach(([nm, entry]) => {
+      const files = extractPortraitFiles(entry, nm);
+      if (!files.length) return;
+      const m = String(files[0]).match(/^([a-z0-9]+)_\d+\.webp$/i);
+      if (!m) return;
+      const pref = m[1];
+      const cnt = LEGACY_FILE_COUNT_OVERRIDES[nm] || 3;
+      const legacyFiles = [];
+      for (let i = 1; i <= cnt; i++) legacyFiles.push(`${pref}_${String(i).padStart(2, '0')}.webp`);
+      out[nm] = {
+        files: legacyFiles,
+        slots: { main: 0, closeup: 0 },
+        focusY: Number.isFinite(Number(entry && entry.focusY)) ? Number(entry.focusY) : 18,
+        caption: (entry && entry.caption) ? String(entry.caption) : ''
+      };
+    });
+    Object.entries(LEGACY_EXTRA_CHARS).forEach(([nm, entry]) => {
+      if (!out[nm]) out[nm] = entry;
+    });
+    return out;
+  }
+
+  function getPortraitRuntimeCfg(opts) {
     const base = (PORTRAIT_BASE_CFG && typeof PORTRAIT_BASE_CFG === 'object') ? PORTRAIT_BASE_CFG : {};
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(CG_CFG_KEY) || '{}') || {}; } catch (_) {}
-    const owner = String(saved.owner != null ? saved.owner : (base.githubOwner || '')).trim();
-    const repo = String(saved.repo != null ? saved.repo : (base.githubRepo || '')).trim();
-    const branch = String(saved.branch != null ? saved.branch : (base.branch || 'main')).trim() || 'main';
-    const basePath = String(saved.basePath != null ? saved.basePath : (base.basePath || 'portraits')).trim().replace(/^\/+|\/+$/g, '');
+    const isLegacy = !(opts && opts.forceV2) && ui.portraitPack === 'legacy';
+    const r2BaseUrl = isLegacy ? '' : String(
+      saved.r2BaseUrl ? saved.r2BaseUrl : (cgState.manifest && cgState.manifest.r2BaseUrl ? cgState.manifest.r2BaseUrl : (base.r2BaseUrl || ''))
+    ).trim().replace(/\/+$/, '');
+    const owner = String(saved.owner != null ? saved.owner : (base.githubOwner || 'Qiio7')).trim() || 'Qiio7';
+    const repo = String(saved.repo != null ? saved.repo : (base.githubRepo || 'Blades-of-Fleeting-Time')).trim() || 'Blades-of-Fleeting-Time';
+    const branch = isLegacy ? LEGACY_GITHUB_REF : (String(saved.branch != null ? saved.branch : (base.branch || 'main')).trim() || 'main');
+    const basePath = isLegacy ? 'portraits' : String(saved.basePath != null ? saved.basePath : (base.basePath || 'portraits')).trim().replace(/^\/+|\/+$/g, '');
     const mirrors = Array.isArray(base.mirrors) && base.mirrors.length ? base.mirrors : DEFAULT_MIRRORS;
     const defaultFocusY = Number.isFinite(Number(base.defaultFocusY)) ? Number(base.defaultFocusY) : 20;
     const demoMap = (hostWin && hostWin.__DJQLN_DEMO_PORTRAITS__ && typeof hostWin.__DJQLN_DEMO_PORTRAITS__ === 'object')
       ? hostWin.__DJQLN_DEMO_PORTRAITS__
       : ((typeof window !== 'undefined' && window.__DJQLN_DEMO_PORTRAITS__) || null);
-    const mergedChars = Object.assign(
+    const mergedRawChars = Object.assign(
       {},
       base.characters && typeof base.characters === 'object' ? base.characters : {},
       cgState.manifest && cgState.manifest.characters && typeof cgState.manifest.characters === 'object' ? cgState.manifest.characters : {},
       demoMap && typeof demoMap === 'object' ? demoMap : {}
     );
+    const mergedChars = isLegacy ? buildLegacyCharMap(mergedRawChars) : mergedRawChars;
     const mergedAliases = Object.assign(
       {},
       base.aliases && typeof base.aliases === 'object' ? base.aliases : {},
       cgState.manifest && cgState.manifest.aliases && typeof cgState.manifest.aliases === 'object' ? cgState.manifest.aliases : {}
     );
     return {
-      owner, repo, branch, basePath, mirrors, defaultFocusY,
-      autoFetchManifest: base.autoFetchManifest !== false,
+      isLegacy,
+      r2BaseUrl, owner, repo, branch, basePath, mirrors, defaultFocusY,
+      autoFetchManifest: !isLegacy && base.autoFetchManifest !== false,
       characters: mergedChars,
       aliases: mergedAliases
     };
@@ -2891,53 +3593,164 @@
     const raw = String(fileOrUrl || '').trim();
     if (!raw) return [];
     if (/^(?:https?:|data:image\/|blob:)/i.test(raw)) return [raw];
-    if (!cfg.owner || !cfg.repo) return [];
     const safeFile = raw.replace(/^\/+/, '').split('/').map(seg => encodeURIComponent(seg)).join('/');
     const bp = cfg.basePath ? cfg.basePath.split('/').map(seg => encodeURIComponent(seg)).join('/') : '';
-    return cfg.mirrors.map(tpl => tpl
-      .replace(/\{owner\}/g, encodeURIComponent(cfg.owner))
-      .replace(/\{repo\}/g, encodeURIComponent(cfg.repo))
-      .replace(/\{branch\}/g, encodeURIComponent(cfg.branch))
-      .replace(/\{basePath\}\//g, bp ? (bp + '/') : '')
-      .replace(/\{basePath\}/g, bp)
-      .replace(/\{file\}/g, safeFile)
-    );
+    const out = [];
+    try {
+      if (!cfg.isLegacy && typeof window !== 'undefined' && window.location && window.location.protocol === 'file:' && !safeFile.endsWith('.json')) {
+        out.push(`../portraits/${safeFile}`);
+      }
+    } catch (_) {}
+    if (cfg.r2BaseUrl) {
+      const r2 = cfg.r2BaseUrl.replace(/\/+$/, '');
+      out.push(bp && !r2.endsWith('/' + bp) ? `${r2}/${bp}/${safeFile}` : `${r2}/${safeFile}`);
+    }
+    if (cfg.owner && cfg.repo) {
+      cfg.mirrors.forEach(tpl => out.push(tpl
+        .replace(/\{owner\}/g, encodeURIComponent(cfg.owner))
+        .replace(/\{repo\}/g, encodeURIComponent(cfg.repo))
+        .replace(/\{branch\}/g, encodeURIComponent(cfg.branch))
+        .replace(/\{basePath\}\//g, bp ? (bp + '/') : '')
+        .replace(/\{basePath\}/g, bp)
+        .replace(/\{file\}/g, safeFile)
+      ));
+    }
+    return out;
   }
 
-  function resolvePortraitSpec(rawName) {
+  function getNpcNsfwMeta(rawName, sd) {
     const name = String(rawName || '').trim();
-    if (!name) return null;
+    if (!name) return { hasNsfw: false, count: 0, unlocked: false, active: false };
     const cfg = getPortraitRuntimeCfg();
     const key = cfg.aliases[name] || name;
     const entry = cfg.characters[key] || cfg.characters[name];
+    const nsfwFiles = extractPortraitNsfwFiles(entry);
+    const hasNsfw = nsfwFiles.length > 0;
+    const stat = sd || ui.stat || {};
+    const npc = (stat && stat.人物 && (stat.人物[name] || stat.人物[key])) || null;
+    const bond = npc && typeof npc.情谊 === 'string' ? npc.情谊.trim() : '';
+    const fav = npc ? Number(npc.好感 || 0) : 0;
+    // 纯情缘 / 高好感解锁：定情、结发 或 好感 ≥ 151（且全局私密画卷总开关已开启）
+    const qualified = Boolean(npc && (bond === '定情' || bond === '结发' || fav >= 151));
+    const unlocked = Boolean(ui.nsfwEnabled && hasNsfw && qualified);
+    const active = Boolean(unlocked && cgState.nsfwMode.has(key));
+    return { hasNsfw, count: nsfwFiles.length, unlocked, active, key };
+  }
+
+  function resolvePortraitSpec(rawName, opts) {
+    const name = String(rawName || '').trim();
+    if (!name) return null;
+    const opt = (opts && typeof opts === 'object') ? opts : {};
+    const slot = opt.slot || '';
+    const allowNsfw = Boolean(opt.allowNsfw);
+    const cfg = getPortraitRuntimeCfg({ forceV2: Boolean(opt.forceV2) });
+    const key = cfg.aliases[name] || name;
+    const entry = cfg.characters[key] || cfg.characters[name];
     if (!entry) return null;
-    const files = extractPortraitFiles(entry, key);
-    if (!files.length) return null;
+    const sfwFiles = extractPortraitFiles(entry, key);
+    if (!sfwFiles.length) return null;
     let focusY = cfg.defaultFocusY;
     let caption = '';
+    let slots = null;
     if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
       if (Number.isFinite(Number(entry.focusY))) focusY = Number(entry.focusY);
       if (entry.caption) caption = String(entry.caption);
+      if (entry.slots && typeof entry.slots === 'object') slots = entry.slots;
     }
-    const total = files.length;
-    let idx = cgState.variantIdx.get(key);
-    if (idx == null || !Number.isInteger(idx) || idx < 0 || idx >= total) {
-      idx = total > 1 ? Math.floor(Math.random() * total) : 0;
-      cgState.variantIdx.set(key, idx);
+
+    // 私密秘卷仅在人物志/全屏赏画且已通过纯情缘/高好感解锁并主动切换时生效
+    const nsfwMeta = allowNsfw ? getNpcNsfwMeta(name, opt.sd) : { hasNsfw: false, count: 0, unlocked: false, active: false };
+    if (allowNsfw && nsfwMeta.active) {
+      const nsfwFiles = extractPortraitNsfwFiles(entry);
+      if (nsfwFiles.length) {
+        let nIdx = cgState.nsfwVariantIdx.get(key);
+        if (!Number.isInteger(nIdx) || nIdx < 0 || nIdx >= nsfwFiles.length) {
+          nIdx = 0;
+          cgState.nsfwVariantIdx.set(key, 0);
+        }
+        const urls = buildMirrorUrls(cfg, nsfwFiles[nIdx]);
+        if (urls.length) {
+          return {
+            name, key, urls, idx: nIdx, total: nsfwFiles.length,
+            sfwTotal: sfwFiles.length, nsfwTotal: nsfwFiles.length,
+            isNsfw: true, nsfwUnlocked: true,
+            focusY: Math.max(0, Math.min(100, focusY)), caption
+          };
+        }
+      }
     }
-    const urls = buildMirrorUrls(cfg, files[idx]);
+
+    const total = sfwFiles.length;
+    let idx = 0;
+    if (slot === 'avatar' && entry && typeof entry === 'object' && entry.avatar) {
+      const avUrls = buildMirrorUrls(cfg, entry.avatar);
+      const clIdx = (slots && Number.isInteger(slots.closeup) && slots.closeup >= 0 && slots.closeup < total)
+        ? slots.closeup : Math.min(3, total - 1);
+      const fbUrls = buildMirrorUrls(cfg, sfwFiles[clIdx]);
+      const mergedUrls = [...avUrls, ...fbUrls];
+      if (mergedUrls.length) {
+        return {
+          name, key, urls: mergedUrls, idx: clIdx, total,
+          sfwTotal: total, nsfwTotal: nsfwMeta.count || 0,
+          isNsfw: false, nsfwUnlocked: Boolean(nsfwMeta.unlocked),
+          nsfwHasAny: Boolean(nsfwMeta.hasNsfw),
+          isAvatar: true,
+          focusY: 50, caption
+        };
+      }
+    }
+    if (slot === 'closeup' || slot === 'avatar') {
+      idx = (slots && Number.isInteger(slots.closeup) && slots.closeup >= 0 && slots.closeup < total)
+        ? slots.closeup : Math.min(3, total - 1);
+    } else if (slot === 'scene') {
+      idx = (slots && Number.isInteger(slots.scene) && slots.scene >= 0 && slots.scene < total)
+        ? slots.scene : (total - 1);
+    } else {
+      const savedIdx = cgState.variantIdx.get(key);
+      if (Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx < total) {
+        idx = savedIdx;
+      } else {
+        idx = (slots && Number.isInteger(slots.card) && slots.card >= 0 && slots.card < total) ? slots.card : 0;
+        cgState.variantIdx.set(key, idx);
+      }
+    }
+    const urls = buildMirrorUrls(cfg, sfwFiles[idx]);
     if (!urls.length) return null;
-    return { name, key, urls, idx, total, focusY: Math.max(0, Math.min(100, focusY)), caption };
+    return {
+      name, key, urls, idx, total,
+      sfwTotal: total, nsfwTotal: nsfwMeta.count || 0,
+      isNsfw: false, nsfwUnlocked: Boolean(nsfwMeta.unlocked),
+      nsfwHasAny: Boolean(nsfwMeta.hasNsfw),
+      focusY: Math.max(0, Math.min(100, focusY)), caption
+    };
+  }
+
+  function togglePortraitNsfwMode(rawName) {
+    const meta = getNpcNsfwMeta(rawName, ui.stat || {});
+    if (!meta.unlocked) return false;
+    if (cgState.nsfwMode.has(meta.key)) {
+      cgState.nsfwMode.delete(meta.key);
+    } else {
+      cgState.nsfwMode.add(meta.key);
+      if (!cgState.nsfwVariantIdx.has(meta.key)) cgState.nsfwVariantIdx.set(meta.key, 0);
+    }
+    if (ui.cgOpenName === rawName && $id('djhCgBack') && $id('djhCgBack').classList.contains('open')) {
+      renderCgModal();
+    }
+    if (ui.drawerTab === 'npcs' && $id('djhNpcListWrap')) {
+      render();
+    }
+    return true;
   }
 
   function refreshBondMedallions(targetName) {
     try {
       const sel = targetName
-        ? `[data-dj-cg-open="${String(targetName).replace(/"/g, '\\"')}"]`
-        : '[data-dj-cg-open]';
+        ? `.dj-bd-cg-medallion[data-dj-cg-open="${String(targetName).replace(/"/g, '\\"')}"]`
+        : '.dj-bd-cg-medallion[data-dj-cg-open]';
       hostDoc.querySelectorAll(sel).forEach(btn => {
         const nm = btn.getAttribute('data-dj-cg-open');
-        const spec = resolvePortraitSpec(nm);
+        const spec = resolvePortraitSpec(nm, { slot: 'closeup' });
         if (!spec) return;
         btn.innerHTML = portraitImgTag(spec, nm, 'object-position:50% ' + spec.focusY + '%;');
         bindPortraitImgFallback(btn);
@@ -2951,12 +3764,21 @@
     const cfg = getPortraitRuntimeCfg();
     const key = cfg.aliases[name] || name;
     const entry = cfg.characters[key] || cfg.characters[name];
-    const files = extractPortraitFiles(entry, key);
-    if (files.length <= 1) return false;
-    const cur = cgState.variantIdx.has(key) ? cgState.variantIdx.get(key) : 0;
     const step = Number.isFinite(Number(delta)) ? Number(delta) : 1;
-    const next = ((cur + step) % files.length + files.length) % files.length;
-    cgState.variantIdx.set(key, next);
+    const nsfwMeta = getNpcNsfwMeta(name, ui.stat || {});
+    if (nsfwMeta.active) {
+      const nFiles = extractPortraitNsfwFiles(entry);
+      if (nFiles.length <= 1) return false;
+      const cur = cgState.nsfwVariantIdx.has(key) ? cgState.nsfwVariantIdx.get(key) : 0;
+      const next = ((cur + step) % nFiles.length + nFiles.length) % nFiles.length;
+      cgState.nsfwVariantIdx.set(key, next);
+    } else {
+      const files = extractPortraitFiles(entry, key);
+      if (files.length <= 1) return false;
+      const cur = cgState.variantIdx.has(key) ? cgState.variantIdx.get(key) : 0;
+      const next = ((cur + step) % files.length + files.length) % files.length;
+      cgState.variantIdx.set(key, next);
+    }
     if (ui.cgOpenName === name && $id('djhCgBack') && $id('djhCgBack').classList.contains('open')) {
       renderCgModal();
     }
@@ -3027,11 +3849,11 @@
 
   async function loadRemotePortraitManifest(force) {
     const cfg = getPortraitRuntimeCfg();
-    if (!cfg.owner || !cfg.repo) {
-      if (force) ui.cgStatusMsg = '未填写 GitHub 用户名与仓库名（已静默回退朱砂篆印）。';
+    if (!cfg.r2BaseUrl && (!cfg.owner || !cfg.repo)) {
+      if (force) ui.cgStatusMsg = '未填写 R2 图床域名或 GitHub 仓库（已静默回退朱砂篆印）。';
       return false;
     }
-    const repoKey = `${cfg.owner}/${cfg.repo}@${cfg.branch}/${cfg.basePath}`;
+    const repoKey = `${cfg.r2BaseUrl}|${cfg.owner}/${cfg.repo}@${cfg.branch}/${cfg.basePath}`;
     if (!force && (cgState.manifestLoading || cgState.manifestLoadedKey === repoKey)) return false;
     if (typeof fetch !== 'function') return false;
     cgState.manifestLoading = true;
@@ -3051,7 +3873,8 @@
       cgState.manifest = loaded;
       cgState.manifestLoadedKey = repoKey;
       const stats = countPortraitStats(loaded);
-      ui.cgStatusMsg = `已连通 ${cfg.owner}/${cfg.repo}，同步 ${stats.charCount} 位人物 · 共 ${stats.imgCount} 幅立绘。`;
+      const srcLabel = cfg.r2BaseUrl ? 'Cloudflare R2 图床' : `${cfg.owner}/${cfg.repo}`;
+      ui.cgStatusMsg = `已连通 ${srcLabel}，同步 ${stats.charCount} 位人物 · 常卷 ${stats.imgCount} 幅${stats.nsfwCount ? ` / 秘卷 ${stats.nsfwCount} 幅` : ''}。`;
       if (!destroyed) {
         render();
         enhanceBondScrollPortraits();
@@ -3060,7 +3883,7 @@
       return true;
     }
     if (force) {
-      ui.cgStatusMsg = `未能拉取 ${cfg.owner}/${cfg.repo}/${cfg.basePath ? cfg.basePath + '/' : ''}manifest.json，请确认仓库为公开且已上传清单。`;
+      ui.cgStatusMsg = `未能拉取 ${cfg.r2BaseUrl || (cfg.owner + '/' + cfg.repo)} 的 manifest.json，请确认图床可公开访问且已上传清单。`;
       if ($id('djhReaderBack') && $id('djhReaderBack').classList.contains('open')) renderReaderSheet();
     }
     return false;
@@ -3071,13 +3894,13 @@
     const back = $id('djhCgBack');
     if (!modal || !back) return;
     const name = ui.cgOpenName;
-    const spec = resolvePortraitSpec(name);
+    const sd = ui.stat || {};
+    const spec = resolvePortraitSpec(name, { allowNsfw: true, sd });
     if (!spec) {
       back.classList.remove('open');
       return;
     }
     modal.classList.toggle('pure', !!ui.cgPure);
-    const sd = ui.stat || {};
     const npc = (sd.人物 && sd.人物[name]) || {};
     const realmText = npc.境界 && typeof npc.境界 === 'object' ? getRealmName(npc.境界) : (typeof npc.境界 === 'string' ? npc.境界 : '');
     const zhenyi = (npc.境界 && npc.境界.武道真意) ? ` · ${npc.境界.武道真意}` : '';
@@ -3086,8 +3909,53 @@
     const thought = (npc.心声 && String(npc.心声).trim()) || '';
     const showThought = ui.revealedThoughts.has(name);
     const hasNpc = Boolean(sd.人物 && sd.人物[name]);
+    const formatNpcYunjin = (raw, brief) => {
+      if (!raw) return '';
+      if (typeof raw === 'string') {
+        const s = raw.trim();
+        return s && s !== '无' ? s : '';
+      }
+      if (Array.isArray(raw)) {
+        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无').join('、');
+      }
+      if (typeof raw === 'object') {
+        if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '类别', '领悟度', '特质', '$meta'].includes(k))) {
+          const nm = raw.名称.trim();
+          if (!nm || nm === '无') return '';
+          return brief ? nm : `${nm}（${raw.类别 || '运劲'}·${raw.领悟度 || '拙'}）`;
+        }
+        return Object.entries(raw)
+          .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
+          .map(([k, v]) => brief ? k : (typeof v === 'object' ? `${k}（${v.类别 || '运劲'}·${v.领悟度 || '拙'}）` : k))
+          .join('、');
+      }
+      return '';
+    };
+    const formatNpcSkills = (raw, brief) => {
+      if (!raw) return '';
+      if (typeof raw === 'string') {
+        const s = raw.trim();
+        return s && s !== '无' ? s : '';
+      }
+      if (Array.isArray(raw)) {
+        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无').join('、');
+      }
+      if (typeof raw === 'object') {
+        if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '流派', '类别', '传承', '阶位', '领悟度', '耗气', '路数', '配套同源', '$meta'].includes(k))) {
+          const nm = raw.名称.trim();
+          if (!nm || nm === '无') return '';
+          return brief ? nm : `${nm}（${raw.传承 || '馆传'}·${raw.流派 || '拳脚'}·${raw.领悟度 || '拙'}）`;
+        }
+        return Object.entries(raw)
+          .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
+          .map(([k, v]) => brief ? k : (typeof v === 'object' ? `${k}（${v.传承 || '馆传'}·${v.流派 || '拳脚'}·${v.领悟度 || '拙'}）` : k))
+          .join('、');
+      }
+      return '';
+    };
     const wpn = npc.手持兵刃 ? (typeof npc.手持兵刃 === 'string' ? npc.手持兵刃 : npc.手持兵刃.名称) : '';
-    const zhaoshi = typeof npc.常用招式 === 'string' ? npc.常用招式 : (npc.常用招式 && npc.常用招式.名称 ? npc.常用招式.名称 : '');
+    const zhaoshi = formatNpcSkills(npc.常用招式, true);
+    const yunjinBrief = formatNpcYunjin(npc.运劲与玄经, true);
     const mainImgHtml = portraitImgTag(spec, name, 'object-position:50% 18%;').replace('<img ', '<img class="djh-cg-main-img" ');
     const ambImgHtml = portraitImgTag(spec, '', 'object-position:50% 25%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ');
 
@@ -3095,18 +3963,29 @@
       ${!ui.cgPure ? ambImgHtml : ''}
       <div class="djh-cg-art ${spec.total > 1 ? 'can-cycle' : ''}" id="djhCgArtArea" title="${spec.total > 1 ? '点击画卷切换下一幅立绘' : esc(name)}">
         ${mainImgHtml}
-        <div class="djh-cg-art-tools">
-          ${spec.total > 1 ? `<button type="button" class="djh-cg-pill" id="djhCgNextBtn">↻ 换画 ${spec.idx + 1}/${spec.total}</button>` : ''}
-          <button type="button" class="djh-cg-pill" id="djhCgPureBtn">${ui.cgPure ? '展开卷宗' : '纯画赏鉴'}</button>
-          <button type="button" class="djh-cg-pill" id="djhCgCloseBtn">× 合画</button>
+        <div class="djh-cg-art-top">
+          <div>${spec.nsfwUnlocked ? `<button type="button" class="djh-cg-pill" id="djhCgNsfwBtn" style="${spec.isNsfw ? 'border-color:var(--f-red);color:#fff;background:var(--f-red);' : 'border-color:var(--f-red);color:var(--f-red);'}">${spec.isNsfw ? `常卷 ${spec.sfwTotal}` : `秘卷 ${spec.nsfwTotal}`}</button>` : ''}</div>
+          <div>${ui.cgPure ? `<button type="button" class="djh-cg-pill" id="djhCgCloseBtn">× 合画</button>` : ''}</div>
         </div>
-        ${spec.total > 1 ? `<div class="djh-cg-art-hint">点击画卷切换下一幅（${spec.idx + 1} / ${spec.total}）</div>` : ''}
+        <div class="djh-cg-art-dock">
+          ${spec.total > 1 ? `
+            <button type="button" class="djh-cg-dock-btn nav" id="djhCgPrevBtn" title="上一幅丹青">‹</button>
+            <span class="djh-cg-dock-num">${spec.isNsfw ? '秘卷 ' : ''}${spec.idx + 1} / ${spec.total}</span>
+            <button type="button" class="djh-cg-dock-btn nav" id="djhCgNextBtn" title="下一幅丹青">›</button>
+            <i class="djh-cg-dock-sep"></i>
+          ` : ''}
+          <button type="button" class="djh-cg-dock-btn" id="djhCgPureBtn">${ui.cgPure ? '展开卷宗' : '纯画'}</button>
+          ${ui.cgPure ? `
+            <i class="djh-cg-dock-sep"></i>
+            <button type="button" class="djh-cg-dock-btn ${ui.portraitPack === 'legacy' ? 'on' : ''}" id="djhCgEraBtn" title="切换新版高清 R2 立绘或旧版 GitHub 经典立绘（不改正文方像）">${ui.portraitPack === 'legacy' ? '切新版' : '切旧画'}</button>
+          ` : ''}
+        </div>
       </div>
       <div class="djh-cg-side">
         <div class="djh-npc-ed-head">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <h3 class="djh-npc-ed-name">${esc(name)}</h3>
-            <span class="djh-mini-seal gold">${spec.total > 1 ? `${spec.idx + 1}/${spec.total}` : '丹青'}</span>
+            ${!ui.cgPure ? `<button type="button" class="djh-cg-pill subtle" id="djhCgCloseBtn">× 合画</button>` : ''}
           </div>
           <div class="djh-npc-ed-sub">
             <div class="djh-npc-ed-realm">
@@ -3124,9 +4003,9 @@
               <div class="djh-tl-k">去处 · 关系</div>
               <div class="djh-tl-v">${esc(npc.位置 || '行踪未明')} ｜ ${esc(npc.客观关系 || '陌路相逢')}</div>
             </div>
-            ${(wpn || zhaoshi) ? `<div class="djh-tl-node">
+            ${(wpn || zhaoshi || yunjinBrief) ? `<div class="djh-tl-node">
               <div class="djh-tl-k">武学 · 兵刃</div>
-              <div class="djh-tl-v">${esc([wpn && wpn !== '无' ? wpn : '', zhaoshi && zhaoshi !== '无' ? zhaoshi : ''].filter(Boolean).join(' ｜ ') || '未显')}</div>
+              <div class="djh-tl-v">${esc([wpn && wpn !== '无' ? wpn : '', yunjinBrief, zhaoshi && zhaoshi !== '无' ? zhaoshi : ''].filter(Boolean).join(' ｜ ') || '未显')}</div>
             </div>` : ''}
             <div class="djh-tl-node">
               <div class="djh-tl-k">情谊 · 好感 <span class="djh-bond-num">（${fav > 0 ? '+' + fav : fav}）</span></div>
@@ -3146,19 +4025,33 @@
             </div>
           </div>
         ` : `<div class="djh-tl-v">该人物尚未入本局岁录档案，已为你展开丹青立绘全卷。</div>`}
-        <div class="djh-cg-foot">${spec.total > 1 ? '轻点画卷可换下一幅丹青；点画外暗处合画' : '点画外暗处或右上角「合画」即可返回正文'}</div>
+        <div class="djh-cg-foot-bar">
+          <div class="djh-cg-foot">${spec.total > 1 ? '轻点画卷翻页 · 点画外合画' : '点画外暗处或「合画」返回'}${ui.nsfwEnabled && spec.nsfwHasAny && !spec.nsfwUnlocked ? ' · 秘卷未启（需定情/结发或好感 ≥ 151）' : ''}</div>
+          <div class="djh-cg-foot-acts">
+            ${!ui.cgPure ? `<button type="button" class="djh-cg-pill subtle" id="djhCgEraBtn" style="${ui.portraitPack === 'legacy' ? 'border-color:var(--f-gold);color:var(--f-gold);' : ''}" title="切换新版高清 R2 立绘或旧版 GitHub 经典立绘（不改正文方像）">${ui.portraitPack === 'legacy' ? '切新版' : '切旧画'}</button>` : ''}
+            <button type="button" class="djh-cg-pill subtle" id="djhCgAvaBtn" title="为该角色自定义正文对白头像（本地上传或图床链接）">换头像</button>
+          </div>
+        </div>
       </div>
     `;
     bindPortraitImgFallback(modal);
     const artArea = $id('djhCgArtArea');
     if (artArea && spec.total > 1) {
       artArea.addEventListener('click', (e) => {
-        if (e.target && e.target.closest && e.target.closest('.djh-cg-art-tools')) return;
+        if (e.target && e.target.closest && e.target.closest('.djh-cg-art-top, .djh-cg-art-dock')) return;
         cyclePortraitVariant(name, 1);
       });
     }
+    const nsfwBtn = $id('djhCgNsfwBtn');
+    if (nsfwBtn) nsfwBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePortraitNsfwMode(name); });
+    const prevBtn = $id('djhCgPrevBtn');
+    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); cyclePortraitVariant(name, -1); });
     const nBtn = $id('djhCgNextBtn');
     if (nBtn) nBtn.addEventListener('click', (e) => { e.stopPropagation(); cyclePortraitVariant(name, 1); });
+    const eraBtn = $id('djhCgEraBtn');
+    if (eraBtn) eraBtn.addEventListener('click', (e) => { e.stopPropagation(); switchPortraitPack(); });
+    const avaBtn = $id('djhCgAvaBtn');
+    if (avaBtn) avaBtn.addEventListener('click', (e) => { e.stopPropagation(); openAvatarModal({ key: name, label: name, isPlayer: false }); });
     const pBtn = $id('djhCgPureBtn');
     if (pBtn) pBtn.addEventListener('click', () => { ui.cgPure = !ui.cgPure; renderCgModal(); syncOverlaysViewport(); });
     const cBtn = $id('djhCgCloseBtn');
@@ -3181,10 +4074,27 @@
     if (back) back.classList.add('open');
   }
 
+  function switchPortraitPack(nextPack) {
+    const target = nextPack ? (nextPack === 'legacy' ? 'legacy' : 'v2') : (ui.portraitPack === 'legacy' ? 'v2' : 'legacy');
+    ui.portraitPack = target;
+    try { localStorage.setItem('djqln_portrait_pack', target); } catch (_) {}
+    cgState.variantIdx.clear();
+    if (target === 'legacy') cgState.nsfwMode.clear();
+    ui.cgStatusMsg = target === 'legacy'
+      ? '已切换为旧版经典立绘（团扇/人物志/赏画窗生效，正文方像保持新版高清）'
+      : '已切换为新版高清丹青（Cloudflare R2 · 119 位）';
+    syncFanDock(ui.stat || {});
+    refreshBondMedallions();
+    if ($id('djhCgBack') && $id('djhCgBack').classList.contains('open') && ui.cgOpenName) renderCgModal();
+    if ($id('djhReaderBack') && $id('djhReaderBack').classList.contains('open')) renderReaderSheet();
+    render();
+  }
+
   function syncFanDock(sd) {
     const dock = $id('djhFanDock');
     const listEl = $id('djhFanList');
     const foldBtn = $id('djhFanFold');
+    const cntEl = $id('djhFanCnt');
     if (!dock || !listEl) return;
     if (!ui.fanEnabled) {
       dock.classList.remove('has-items');
@@ -3194,7 +4104,7 @@
     const present = [];
     for (const [name, n] of npcs) {
       if (!n || typeof n !== 'object' || !n.在场 || n.生死 === '已死') continue;
-      const spec = resolvePortraitSpec(name);
+      const spec = resolvePortraitSpec(name, { slot: 'avatar' });
       if (spec) present.push({ name, spec });
       if (present.length >= 4) break;
     }
@@ -3205,11 +4115,12 @@
     }
     dock.classList.add('has-items');
     dock.classList.toggle('folded', !!ui.fanFolded);
-    if (foldBtn) foldBtn.textContent = ui.fanFolded ? `在场·${present.length}` : '收';
+    if (cntEl) cntEl.textContent = String(present.length);
+    if (foldBtn) foldBtn.title = ui.fanFolded ? `展开在场人物（${present.length} 位）` : '收起在场人物';
     listEl.innerHTML = present.map(({ name, spec }) => `
       <button type="button" class="djh-fan-btn" data-fan-open="${esc(name)}" title="赏鉴「${esc(name)}」丹青立绘">
         <span class="djh-fan-frame">
-          <span class="djh-fan-oct-outer"><span class="djh-fan-ring">${portraitImgTag(spec, name)}</span></span>
+          <span class="djh-fan-oct-outer"><span class="djh-fan-ring">${portraitImgTag(spec, name, 'object-position:50% ' + (spec.isAvatar ? 50 : 14) + '%;')}</span></span>
           ${TASSEL_SVG}
         </span>
         <span class="djh-fan-name">${esc(name)}</span>
@@ -3226,6 +4137,663 @@
     try { hostWin.requestAnimationFrame(() => positionFanDock()); } catch (_) {}
   }
 
+  function resolveCharTheme(name, caption) {
+    const npc = (ui.stat && ui.stat.人物 && ui.stat.人物[name]) || {};
+    const text = `${name || ''} ${npc.势力 || ''} ${npc.身份 || ''} ${caption || ''}`;
+    if (/玉真|白帝|凌霄|寒|雪|霜|冰/.test(text)) {
+      return { day: '#265c66', night: '#7ec8ce', sigil: /雪|白帝|凌霄/.test(text) ? '雪' : '玉' };
+    }
+    if (/皇室|太后|公主|慈宁|御前|朝廷|武成监|司玄/.test(text)) {
+      return { day: '#883046', night: '#dfb876', sigil: /司玄/.test(text) ? '玄' : '御' };
+    }
+    if (/移花|素月|医庐|药|百草|杏林/.test(text)) {
+      return { day: '#2a685c', night: '#77ccb9', sigil: /医|药/.test(text) ? '医' : '花' };
+    }
+    if (/五毒|魔|蛰龙|红尘|娑罗|蛊|黑旗|恶/.test(text)) {
+      return { day: '#9c2c34', night: '#e2787e', sigil: /蛊|毒/.test(text) ? '蛊' : '绛' };
+    }
+    if (/真武|青城|书院|衍圣|四照|禅|佛|道/.test(text)) {
+      return { day: '#344f62', night: '#8cb6cf', sigil: /书院|衍圣|四照/.test(text) ? '儒' : (/禅|佛/.test(text) ? '禅' : '道') };
+    }
+    if (/边军|龙骧|铁马|镖|昭武|军|营|刀/.test(text)) {
+      return { day: '#8a4c26', night: '#dc9c66', sigil: '锋' };
+    }
+    if (/世家|商|潮生|画舫|温氏|钱塘|漕|帮|船/.test(text)) {
+      return { day: '#8a6326', night: '#d9b46e', sigil: '商' };
+    }
+    return { day: '#44575e', night: '#9db4bc', sigil: (name && name[0]) || '侠' };
+  }
+
+  const EXPLICIT_DLG_RE = /^[\{｛]\s*([^\{｝\}\n\r]{1,16})\s*[\}｝]\s*[:：]?\s*([「『“][\s\S]*[」』”])([\s\S]*)$/;
+  const EXPLICIT_DLG_INLINE_RE = /[\{｛]\s*[^\{｝\}\n\r]{1,16}\s*[\}｝]\s*[:：]?\s*[「『“]/;
+  const CUSTOM_AVATAR_KEY = 'djqln_custom_avatars_v1';
+  const PLAYER_AVATAR_KEY = '__player__';
+  const AVATAR_FILE_LIMIT = 8 * 1024 * 1024;
+  let customAvatarRev = 0;
+  let personaAvatarCache = null;
+
+  function readCustomAvatars() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CUSTOM_AVATAR_KEY) || '{}');
+      return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function normalizeCustomAvatarUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+    try {
+      const u = new URL(s);
+      if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+    } catch (_) {}
+    return '';
+  }
+
+  function writeCustomAvatar(key, record) {
+    const k = String(key || '').trim();
+    if (!k) throw new Error('请先填写角色名称');
+    const cur = readCustomAvatars();
+    if (record && record.src) {
+      cur[k] = { src: record.src, kind: record.kind || 'url', updatedAt: Date.now() };
+    } else {
+      delete cur[k];
+    }
+    try {
+      localStorage.setItem(CUSTOM_AVATAR_KEY, JSON.stringify(cur));
+    } catch (_) {
+      throw new Error('浏览器本地存储空间不足，请删减旧自定义头像或改用图床链接');
+    }
+    customAvatarRev += 1;
+    return cur;
+  }
+
+  function getPersonaAvatarUrl() {
+    if (personaAvatarCache !== null) return personaAvatarCache;
+    personaAvatarCache = '';
+    const finders = [];
+    try { if (typeof getPersonaAvatarPath === 'function') finders.push(getPersonaAvatarPath); } catch (_) {}
+    try { if (typeof TavernHelper !== 'undefined' && TavernHelper && typeof TavernHelper.getPersonaAvatarPath === 'function') finders.push(TavernHelper.getPersonaAvatarPath); } catch (_) {}
+    try { if (hostWin && typeof hostWin.getPersonaAvatarPath === 'function') finders.push(hostWin.getPersonaAvatarPath); } catch (_) {}
+    try { if (hostWin && hostWin.TavernHelper && typeof hostWin.TavernHelper.getPersonaAvatarPath === 'function') finders.push(hostWin.TavernHelper.getPersonaAvatarPath); } catch (_) {}
+    const baseHref = (() => {
+      try { return (hostWin && hostWin.location && hostWin.location.href) || document.baseURI || 'http://localhost/'; } catch (_) { return 'http://localhost/'; }
+    })();
+    for (const fn of finders) {
+      try {
+        const p = fn('current');
+        if (typeof p === 'string' && p.trim()) {
+          personaAvatarCache = new URL(p.trim(), baseHref).href;
+          break;
+        }
+      } catch (_) {}
+    }
+    return personaAvatarCache;
+  }
+
+  function getCurrentPlayerName() {
+    let nm = String((ui.stat && ui.stat.主角 && ui.stat.主角.姓名) || '').trim();
+    if (!nm) {
+      try {
+        const demo = hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__;
+        if (demo && demo.主角 && demo.主角.姓名) nm = String(demo.主角.姓名).trim();
+        if (!nm && typeof getVariables === 'function') {
+          const gv = getVariables({ type: 'chat' });
+          if (gv && !gv.then && gv.stat_data && gv.stat_data.主角 && gv.stat_data.主角.姓名) {
+            nm = String(gv.stat_data.主角.姓名).trim();
+          }
+        }
+      } catch (_) {}
+    }
+    return nm;
+  }
+
+  function resolveCustomAvatar(displayName, canonName, isPlayer) {
+    const map = readCustomAvatars();
+    const pick = (k) => {
+      const r = k && map[k];
+      if (!r || typeof r !== 'object') return null;
+      const src = normalizeCustomAvatarUrl(r.src);
+      return src ? { src, kind: r.kind || 'url', key: k } : null;
+    };
+    if (isPlayer) {
+      const hit = pick(displayName) || pick(PLAYER_AVATAR_KEY);
+      if (hit) return { ...hit, sourceLabel: hit.kind === 'upload' ? '本地上传头像' : '自定义图床头像', isOverride: true };
+      const persona = getPersonaAvatarUrl();
+      if (persona) return { src: persona, kind: 'persona', key: '', sourceLabel: '酒馆人设头像', isOverride: false };
+      return { src: '', kind: 'glyph', key: '', sourceLabel: '默认宋韵篆印', isOverride: false };
+    }
+    const hit = pick(canonName) || pick(displayName);
+    if (hit) return { ...hit, sourceLabel: hit.kind === 'upload' ? '本地上传头像' : '自定义图床头像', isOverride: true };
+    return { src: '', kind: 'default', key: '', sourceLabel: '', isOverride: false };
+  }
+
+  function compressAvatarFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error('未选择图片文件'));
+      if (file.size > AVATAR_FILE_LIMIT) return reject(new Error('图片不能超过 8MB'));
+      if (file.type && !/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+        return reject(new Error('仅支持 PNG / JPG / WebP / GIF 格式图片'));
+      }
+      const FR = (hostWin && hostWin.FileReader) || FileReader;
+      const ImgCtor = (hostWin && hostWin.Image) || Image;
+      const reader = new FR();
+      reader.onerror = () => reject(new Error('读取本地图片失败'));
+      reader.onload = () => {
+        const img = new ImgCtor();
+        img.onerror = () => reject(new Error('无法解码该图片，请更换文件'));
+        img.onload = () => {
+          try {
+            const EDGE = 280;
+            const w = img.naturalWidth || img.width || EDGE;
+            const h = img.naturalHeight || img.height || EDGE;
+            const side = Math.min(w, h);
+            const sx = w > h ? Math.round((w - side) / 2) : 0;
+            // 竖图优先偏上裁切（20% 处起裁），避免把人物头部裁掉
+            const sy = h > w ? Math.round((h - side) * 0.20) : 0;
+            const canvas = hostDoc.createElement('canvas');
+            canvas.width = EDGE;
+            canvas.height = EDGE;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('浏览器不支持画布压缩'));
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.fillStyle = '#f5efe2';
+            ctx.fillRect(0, 0, EDGE, EDGE);
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, EDGE, EDGE);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+            if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+              return reject(new Error('生成头像数据失败'));
+            }
+            resolve(dataUrl);
+          } catch (e) {
+            reject(new Error((e && e.message) || '裁切压缩失败'));
+          }
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  const avaModalState = {
+    key: PLAYER_AVATAR_KEY,
+    label: '',
+    isPlayer: true,
+    allowNameEdit: false,
+    msg: '',
+    isErr: false
+  };
+
+  function renderAvatarModal() {
+    const sheet = $id('djhAvaSheet');
+    if (!sheet) return;
+    const isPlayer = !!avaModalState.isPlayer;
+    const curPlayerName = getCurrentPlayerName() || '主角';
+    const targetKey = isPlayer ? PLAYER_AVATAR_KEY : String(avaModalState.key || '').trim();
+    const displayLabel = isPlayer ? curPlayerName : (avaModalState.label || targetKey || '未指定角色');
+    const resolved = resolveCustomAvatar(displayLabel, targetKey, isPlayer);
+    const builtInSp = (!isPlayer && targetKey) ? resolvePortraitSpec(targetKey, { slot: 'avatar' }) : null;
+    const previewSrc = resolved.src || (builtInSp && builtInSp.urls && builtInSp.urls[0]) || '';
+    const sourceBadge = resolved.isOverride
+      ? resolved.sourceLabel
+      : (isPlayer ? resolved.sourceLabel : (builtInSp ? '默认丹青立绘' : '默认宋韵篆印'));
+    const glyph = extractFallbackGlyph(displayLabel);
+    const existingUrl = (resolved.isOverride && resolved.kind === 'url') ? resolved.src : '';
+
+    sheet.innerHTML = `
+      <div class="djh-ava-head">
+        <h3>${isPlayer ? '自定义主角头像' : (avaModalState.allowNameEdit ? '为任意角色自定义头像' : `自定义头像 · ${esc(displayLabel)}`)}</h3>
+        <button type="button" class="djh-btn" id="djhAvaCloseBtn">关闭</button>
+      </div>
+      ${avaModalState.allowNameEdit ? `
+        <div class="djh-ava-sec">
+          <label for="djhAvaNameInp">角色名（须与正文 {角色名} 一致，如 阿木、店小二、冰清颐）</label>
+          <input type="text" class="djh-ava-inp" id="djhAvaNameInp" placeholder="输入角色名或称谓" value="${esc(targetKey)}">
+        </div>
+      ` : ''}
+      <div class="djh-ava-hero">
+        <div class="djh-ava-prev">
+          ${previewSrc
+            ? `<img src="${esc(previewSrc)}" alt="${esc(displayLabel)}">`
+            : `<span class="djh-ava-prev-glyph">${esc(glyph)}</span>`}
+        </div>
+        <div class="djh-ava-meta">
+          <strong>${esc(displayLabel)}${isPlayer ? '（主角）' : ''}</strong>
+          <span class="djh-ava-badge">${esc(sourceBadge)}</span>
+          <p>${isPlayer
+            ? '未上传时将优先读取酒馆当前人设头像，其次以宋韵篆印兜底。'
+            : (builtInSp ? '自定义后仅替换正文对白方像，丹青全卷立绘不受影响。' : '为无专属立绘的配角或自创角色设定头像，正文对白将即时生效。')}</p>
+        </div>
+      </div>
+      <div class="djh-ava-sec">
+        <label>方式一 · 本地上传（自动居中偏上裁切为 280×280 高清方像）</label>
+        <input type="file" id="djhAvaFileInp" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
+        <button type="button" class="djh-ava-upload-btn" id="djhAvaUploadBtn">
+          <b>选择本地图片上传</b>
+          <span>支持 PNG / JPG / WebP / GIF · 单张 ≤ 8MB · 仅存本机浏览器</span>
+        </button>
+      </div>
+      <div class="djh-ava-sec">
+        <label for="djhAvaUrlInp">方式二 · 粘贴图床链接（https://...）</label>
+        <div class="djh-ava-row">
+          <input type="url" class="djh-ava-inp" id="djhAvaUrlInp" placeholder="https://example.com/avatar.webp" value="${esc(existingUrl)}">
+          <button type="button" class="djh-btn primary" id="djhAvaUrlApplyBtn">应用链接</button>
+        </div>
+      </div>
+      <div class="djh-ava-foot">
+        <div class="djh-ava-msg ${avaModalState.isErr ? 'err' : ''}">${esc(avaModalState.msg || '仅保存在当前浏览器本地，不占用酒馆聊天存档体积')}</div>
+        ${resolved.isOverride ? `<button type="button" class="djh-btn danger" id="djhAvaResetBtn">恢复默认</button>` : ''}
+      </div>
+    `;
+
+    const closeBtn = $id('djhAvaCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', () => { const b = $id('djhAvaBack'); if (b) b.classList.remove('open'); });
+
+    const resolveSaveKey = () => {
+      if (isPlayer) return PLAYER_AVATAR_KEY;
+      const nameInp = $id('djhAvaNameInp');
+      const v = nameInp ? nameInp.value.trim() : targetKey;
+      if (nameInp) { avaModalState.key = v; avaModalState.label = v; }
+      return v;
+    };
+
+    const afterMutation = (msg, isErr) => {
+      avaModalState.msg = msg;
+      avaModalState.isErr = !!isErr;
+      if (!isErr) {
+        enhanceStoryScrollPortraits(true);
+        if ($id('djhReaderBack') && $id('djhReaderBack').classList.contains('open')) renderReaderSheet();
+      }
+      renderAvatarModal();
+    };
+
+    const fileInp = $id('djhAvaFileInp');
+    const uploadBtn = $id('djhAvaUploadBtn');
+    if (uploadBtn && fileInp) {
+      uploadBtn.addEventListener('click', () => {
+        if (!isPlayer && !resolveSaveKey()) {
+          afterMutation('请先输入要设定头像的角色名', true);
+          return;
+        }
+        fileInp.click();
+      });
+      fileInp.addEventListener('change', async () => {
+        const f = fileInp.files && fileInp.files[0];
+        if (!f) return;
+        const saveKey = resolveSaveKey();
+        if (!saveKey) { afterMutation('请先输入要设定头像的角色名', true); return; }
+        try {
+          avaModalState.msg = '正在裁切并压缩为高清方像…';
+          avaModalState.isErr = false;
+          renderAvatarModal();
+          const dataUrl = await compressAvatarFile(f);
+          writeCustomAvatar(saveKey, { src: dataUrl, kind: 'upload' });
+          if (isPlayer && curPlayerName && curPlayerName !== '主角') {
+            try { writeCustomAvatar(curPlayerName, null); } catch (_) {}
+          }
+          afterMutation(`已保存本地头像（${Math.round(dataUrl.length / 1024)} KB），正文已即时生效`, false);
+        } catch (err) {
+          afterMutation((err && err.message) || '上传失败，请换一张图片重试', true);
+        }
+      });
+    }
+
+    const urlApplyBtn = $id('djhAvaUrlApplyBtn');
+    const urlInp = $id('djhAvaUrlInp');
+    if (urlApplyBtn && urlInp) {
+      urlApplyBtn.addEventListener('click', () => {
+        const saveKey = resolveSaveKey();
+        if (!saveKey) { afterMutation('请先输入要设定头像的角色名', true); return; }
+        const normalized = normalizeCustomAvatarUrl(urlInp.value);
+        if (!normalized) {
+          afterMutation('链接格式无效，请输入完整的 http:// 或 https:// 图片地址', true);
+          return;
+        }
+        try {
+          writeCustomAvatar(saveKey, { src: normalized, kind: 'url' });
+          if (isPlayer && curPlayerName && curPlayerName !== '主角') {
+            try { writeCustomAvatar(curPlayerName, null); } catch (_) {}
+          }
+          afterMutation('已应用图床头像链接，正文已即时生效', false);
+        } catch (err) {
+          afterMutation((err && err.message) || '保存失败', true);
+        }
+      });
+    }
+
+    const resetBtn = $id('djhAvaResetBtn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        try {
+          if (isPlayer) {
+            writeCustomAvatar(PLAYER_AVATAR_KEY, null);
+            if (curPlayerName && curPlayerName !== '主角') writeCustomAvatar(curPlayerName, null);
+          } else if (resolved.key) {
+            writeCustomAvatar(resolved.key, null);
+          } else if (targetKey) {
+            writeCustomAvatar(targetKey, null);
+          }
+          afterMutation('已恢复默认头像', false);
+        } catch (err) {
+          afterMutation((err && err.message) || '恢复失败', true);
+        }
+      });
+    }
+  }
+
+  function openAvatarModal(opts) {
+    if (destroyed) return;
+    const o = opts || {};
+    avaModalState.isPlayer = Boolean(o.isPlayer || o.key === PLAYER_AVATAR_KEY);
+    avaModalState.key = avaModalState.isPlayer ? PLAYER_AVATAR_KEY : String(o.key || '').trim();
+    avaModalState.label = String(o.label || avaModalState.key || '').trim();
+    avaModalState.allowNameEdit = Boolean(o.allowNameEdit);
+    avaModalState.msg = '';
+    avaModalState.isErr = false;
+    renderAvatarModal();
+    syncOverlaysViewport();
+    const back = $id('djhAvaBack');
+    if (back) back.classList.add('open');
+  }
+
+  function extractFallbackGlyph(name) {
+    const raw = String(name || '').trim();
+    if (!raw) return '客';
+    if (raw.length === 2 && /^[阿小老]/.test(raw) && /[\u4e00-\u9fff]/.test(raw[1])) {
+      return raw[1];
+    }
+    const m = raw.match(/[\u4e00-\u9fffA-Za-z0-9]/);
+    return m ? m[0].toUpperCase() : raw.charAt(0);
+  }
+
+  function resolveUnportraitedTheme(name) {
+    const palettes = [
+      { day: '#485b64', night: '#94aeb9' },
+      { day: '#765339', night: '#cfa47e' },
+      { day: '#3d586e', night: '#8cb2cf' },
+      { day: '#456154', night: '#8bb8a3' }
+    ];
+    let h = 0;
+    const s = String(name || '');
+    for (let i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+    return palettes[h % palettes.length];
+  }
+
+  function enhanceStoryScrollPortraits(force) {
+    if (destroyed) return;
+    try {
+      const cfg = getPortraitRuntimeCfg({ forceV2: true });
+      const rawNames = Object.keys(cfg.characters || {});
+      const aliasEntries = Object.entries(cfg.aliases || {});
+      const tokenMap = new Map();
+      rawNames.forEach(nm => { if (nm && nm.length >= 2) tokenMap.set(nm, nm); });
+      aliasEntries.forEach(([al, target]) => {
+        if (al && al.length >= 2 && cfg.characters && cfg.characters[target]) tokenMap.set(al, target);
+      });
+      const sortedTokens = Array.from(tokenMap.keys()).sort((a, b) => b.length - a.length);
+      const mode = ui.storyArtMode || 'full';
+      const playerName = getCurrentPlayerName();
+
+      const findMentioned = (txt, limit) => {
+        if (!txt || !sortedTokens.length) return [];
+        const hits = [];
+        const seen = new Set();
+        for (const tok of sortedTokens) {
+          const pos = txt.indexOf(tok);
+          if (pos >= 0) {
+            const canon = tokenMap.get(tok);
+            if (canon && !seen.has(canon)) {
+              seen.add(canon);
+              hits.push({ name: canon, pos });
+            }
+          }
+        }
+        hits.sort((a, b) => a.pos - b.pos);
+        return limit ? hits.slice(0, limit).map(x => x.name) : hits.map(x => x.name);
+      };
+
+      // 严格显式模式：仅解析 {角色名}「对白内容」（彻底杜绝关键词误判串台）
+      const parseExplicitDialogue = (el) => {
+        if (!el || (el.tagName !== 'P' && el.tagName !== 'BLOCKQUOTE')) return null;
+        const rawTxt = (el.textContent || '').trim();
+        if (!rawTxt) return null;
+        const m = rawTxt.match(EXPLICIT_DLG_RE);
+        if (!m) return null;
+        const rawName = (m[1] || '').trim();
+        const quote = (m[2] || '').trim();
+        const tail = (m[3] || '').trim();
+        if (!rawName || !quote) return null;
+        const isPlayer = Boolean((playerName && rawName === playerName) || rawName === '我' || rawName === '主角');
+        const canonName = isPlayer ? (playerName || rawName) : (tokenMap.get(rawName) || rawName);
+        const displayName = isPlayer ? (playerName || rawName) : rawName;
+        return {
+          rawName,
+          canonName,
+          displayName,
+          speakerKey: (isPlayer ? 'P:' : 'N:') + canonName,
+          isPlayer,
+          quote,
+          tail
+        };
+      };
+
+      const getCleanBodyText = (bodyEl) => {
+        if (!bodyEl) return '';
+        const clone = bodyEl.cloneNode(true);
+        clone.querySelectorAll('.dj-dlg-stage, .dj-dlg-plain, .dj-dlg-ava-btn').forEach(n => n.remove());
+        return (clone.textContent || '').trim();
+      };
+
+      const frames = Array.from(hostDoc.querySelectorAll('#chat .dj-story-frame, #chat .custom-dj-story-frame, .dj-story-frame, .custom-dj-story-frame'));
+      const seenDebuts = new Set();
+
+      frames.forEach(frame => {
+        const body = frame.querySelector('.dj-story-body, .custom-dj-story-body');
+        if (!body) return;
+        normalizeStoryBodyParagraphs(body);
+        const bodyTxt = getCleanBodyText(body);
+        if (!bodyTxt) return;
+
+        const sig = `v6|${mode}|${playerName}|${customAvatarRev}|${bodyTxt.length}|${cfg.r2BaseUrl || cfg.branch || ''}|${seenDebuts.size}`;
+        if (!force && frame.getAttribute('data-dj-art-sig') === sig) {
+          findMentioned(bodyTxt, 8).forEach(nm => seenDebuts.add(nm));
+          return;
+        }
+        frame.setAttribute('data-dj-art-sig', sig);
+
+        // 无损还原原始段落后再按当前模式重绘
+        frame.querySelectorAll('.dj-cast-ribbon, .dj-story-cast-bar, .dj-story-debut-banner').forEach(el => el.remove());
+        body.querySelectorAll('.dj-dlg-stage, .dj-dlg-plain, .dj-dlg-ava-btn').forEach(el => el.remove());
+        body.querySelectorAll('[data-dj-dlg-orig="1"]').forEach(el => el.removeAttribute('data-dj-dlg-orig'));
+        body.querySelectorAll('.dj-p-has-ava, .dj-narr-p').forEach(p => {
+          p.classList.remove('dj-p-has-ava');
+          p.classList.remove('dj-narr-p');
+        });
+
+        const mentioned = findMentioned(bodyTxt, 6);
+
+        // 1. 卷首极简「本回出场」无框墨签栏（三档均保留；关闭档切为更大号卷首小像方便随时赏画；始终使用新版精裁方像）
+        if (mentioned.length) {
+          const ribbonItems = mentioned.map(nm => {
+            const sp = resolvePortraitSpec(nm, { slot: 'avatar', forceV2: true });
+            if (!sp) return '';
+            const pal = resolveCharTheme(nm, sp.caption);
+            return `<button type="button" class="dj-rib-chip" data-dj-cg-open="${esc(nm)}" style="--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};" title="点击赏鉴「${esc(nm)}」丹青立绘"><span class="dj-rib-ava">${portraitImgTag(sp, nm, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}</span><span class="dj-rib-nm">${esc(nm)}</span></button>`;
+          }).filter(Boolean);
+          if (ribbonItems.length) {
+            const ribbon = hostDoc.createElement('div');
+            ribbon.className = `dj-cast-ribbon${mode === 'off' ? ' is-header-only' : ''}`;
+            ribbon.innerHTML = `<span class="dj-rib-lbl">本回出场</span><div class="dj-rib-list">${ribbonItems.join('<i class="dj-rib-dot" aria-hidden="true">·</i>')}</div>`;
+            frame.insertBefore(ribbon, body);
+            bindPortraitImgFallback(ribbon);
+          }
+        }
+
+        const children = Array.from(body.children);
+
+        // 2. 关闭档（仅留卷首小像）：剥离 {角色名} 原始花括号，以清雅古籍对白行无损呈现
+        if (mode === 'off') {
+          children.forEach(ch => {
+            const parsed = parseExplicitDialogue(ch);
+            if (!parsed) return;
+            const plain = hostDoc.createElement('p');
+            plain.className = `dj-dlg-plain${parsed.isPlayer ? ' is-player' : ''}`;
+            plain.innerHTML = `<span class="dj-dlg-plain-nm">${esc(parsed.displayName)}</span><span class="dj-dlg-plain-sep">：</span><span class="dj-dlg-plain-q">${esc(parsed.quote)}</span>${parsed.tail ? `<span class="dj-dlg-plain-tail"> ${esc(parsed.tail)}</span>` : ''}`;
+            ch.setAttribute('data-dj-dlg-orig', '1');
+            body.insertBefore(plain, ch.nextSibling);
+          });
+          mentioned.forEach(nm => seenDebuts.add(nm));
+          return;
+        }
+
+        // 3. 完整档（每段独立对白卡均展头像） / 简约档（同楼隔段续言切为极简对齐续言笺）
+        const shownInFloor = new Set();
+        const groups = [];
+        let curGroup = null;
+        children.forEach(ch => {
+          const parsed = parseExplicitDialogue(ch);
+          if (!parsed) {
+            curGroup = null;
+            if (ch && ch.tagName === 'P' && !ch.classList.contains('dj-dlg-block')) {
+              ch.classList.add('dj-narr-p');
+            }
+            return;
+          }
+          if (curGroup && curGroup.speakerKey === parsed.speakerKey) {
+            curGroup.items.push({ el: ch, quote: parsed.quote, tail: parsed.tail });
+          } else {
+            curGroup = {
+              speakerKey: parsed.speakerKey,
+              canonName: parsed.canonName,
+              displayName: parsed.displayName,
+              isPlayer: parsed.isPlayer,
+              items: [{ el: ch, quote: parsed.quote, tail: parsed.tail }]
+            };
+            groups.push(curGroup);
+          }
+        });
+
+        groups.forEach(grp => {
+          const isPlayer = grp.isPlayer;
+          const sp = isPlayer ? null : resolvePortraitSpec(grp.canonName, { slot: 'avatar', forceV2: true });
+          const hasPortrait = Boolean(sp);
+          const customAva = resolveCustomAvatar(grp.displayName, grp.canonName, isPlayer);
+          const customSrc = customAva.src || '';
+          const isFirstInFloor = !shownInFloor.has(grp.speakerKey);
+          const showAvatar = mode === 'full' || isFirstInFloor;
+          const isDebut = Boolean(!isPlayer && hasPortrait && !seenDebuts.has(grp.canonName));
+          shownInFloor.add(grp.speakerKey);
+          if (!isPlayer && hasPortrait) seenDebuts.add(grp.canonName);
+
+          const pal = isPlayer
+            ? { day: '#2a5b60', night: '#d6b676', sigil: '己' }
+            : (hasPortrait ? resolveCharTheme(grp.canonName, sp.caption) : resolveUnportraitedTheme(grp.displayName));
+          const shortCap = (hasPortrait && sp.caption) ? sp.caption.replace(/^[^·]+·\s*/, '') : '';
+          const glyph = extractFallbackGlyph(grp.displayName);
+
+          const stage = hostDoc.createElement('article');
+          const cls = [
+            'dj-dlg-stage',
+            showAvatar ? 'is-hero' : 'is-repeat',
+            isPlayer ? 'is-player' : (hasPortrait ? 'is-portraited' : 'is-unportraited'),
+            isDebut ? 'is-debut' : ''
+          ].filter(Boolean).join(' ');
+          stage.className = cls;
+          stage.setAttribute('style', `--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};`);
+
+          let avaHtml = '';
+          if (showAvatar) {
+            if (isPlayer) {
+              if (customSrc) {
+                avaHtml = `
+                  <button type="button" class="dj-dlg-stage-ava is-player-ava" data-dj-ava-edit="${PLAYER_AVATAR_KEY}" data-dj-ava-label="${esc(grp.displayName)}" title="点击更换主角头像（支持本地上传或图床链接）">
+                    <span class="dj-dlg-ava-frame">
+                      <img src="${esc(customSrc)}" alt="${esc(grp.displayName)}" loading="lazy" style="object-position:50% 25%;">
+                    </span>
+                    <span class="dj-dlg-sigil" aria-hidden="true">己</span>
+                  </button>
+                `;
+              } else {
+                avaHtml = `
+                  <button type="button" class="dj-dlg-stage-ava is-monogram is-player-seal" data-dj-ava-edit="${PLAYER_AVATAR_KEY}" data-dj-ava-label="${esc(grp.displayName)}" title="点击自定义主角头像（支持本地上传或图床链接）">
+                    <span class="dj-dlg-ava-mono-in"><span class="dj-dlg-ava-glyph">${esc(glyph)}</span></span>
+                    <span class="dj-dlg-sigil" aria-hidden="true">己</span>
+                  </button>
+                `;
+              }
+            } else if (hasPortrait) {
+              avaHtml = `
+                <button type="button" class="dj-dlg-stage-ava" data-dj-cg-open="${esc(grp.canonName)}" title="赏鉴「${esc(grp.canonName)}」完整丹青（画窗内可自定义头像）">
+                  <span class="dj-dlg-ava-frame">
+                    ${customSrc
+                      ? `<img src="${esc(customSrc)}" alt="${esc(grp.canonName)}" loading="lazy" style="object-position:50% 25%;">`
+                      : portraitImgTag(sp, grp.canonName, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}
+                  </span>
+                  ${isDebut ? '<span class="dj-dlg-debut-chop">初逢</span>' : ''}
+                  <span class="dj-dlg-sigil" aria-hidden="true">${esc(pal.sigil)}</span>
+                </button>
+              `;
+            } else if (customSrc) {
+              avaHtml = `
+                <button type="button" class="dj-dlg-stage-ava" data-dj-ava-edit="${esc(grp.displayName)}" data-dj-ava-label="${esc(grp.displayName)}" title="点击更换「${esc(grp.displayName)}」自定义头像">
+                  <span class="dj-dlg-ava-frame">
+                    <img src="${esc(customSrc)}" alt="${esc(grp.displayName)}" loading="lazy" style="object-position:50% 25%;">
+                  </span>
+                </button>
+              `;
+            } else {
+              avaHtml = `
+                <button type="button" class="dj-dlg-stage-ava is-monogram" data-dj-ava-edit="${esc(grp.displayName)}" data-dj-ava-label="${esc(grp.displayName)}" title="点击为「${esc(grp.displayName)}」自定义头像（支持本地上传或图床链接）">
+                  <span class="dj-dlg-ava-mono-in"><span class="dj-dlg-ava-glyph">${esc(glyph)}</span></span>
+                </button>
+              `;
+            }
+          } else {
+            avaHtml = `<div class="dj-dlg-repeat-rail" aria-hidden="true"><i class="dj-dlg-repeat-mark"></i></div>`;
+          }
+
+          const nameHtml = isPlayer
+            ? `<button type="button" class="dj-dlg-stage-name" data-dj-ava-edit="${PLAYER_AVATAR_KEY}" data-dj-ava-label="${esc(grp.displayName)}" title="点击自定义主角头像">${esc(grp.displayName)}</button>`
+            : (hasPortrait
+              ? `<button type="button" class="dj-dlg-stage-name" data-dj-cg-open="${esc(grp.canonName)}" title="赏鉴「${esc(grp.canonName)}」丹青立绘">${esc(grp.displayName)}</button>`
+              : `<button type="button" class="dj-dlg-stage-name" data-dj-ava-edit="${esc(grp.displayName)}" data-dj-ava-label="${esc(grp.displayName)}" title="点击为「${esc(grp.displayName)}」自定义头像">${esc(grp.displayName)}</button>`);
+
+          const linesHtml = grp.items.map(it =>
+            `<div class="dj-dlg-stage-txt">${esc(it.quote)}</div>${it.tail ? `<div class="dj-dlg-stage-inline-tail">${esc(it.tail)}</div>` : ''}`
+          ).join('');
+
+          const mainHtml = `
+            <div class="dj-dlg-stage-main">
+              <div class="dj-dlg-stage-head">
+                ${nameHtml}
+                ${(showAvatar && shortCap) ? `<span class="dj-dlg-stage-cap">${esc(shortCap)}</span>` : ''}
+              </div>
+              <div class="dj-dlg-stage-bubble">
+                <div class="dj-dlg-stage-lines">${linesHtml}</div>
+              </div>
+            </div>
+          `;
+
+          stage.innerHTML = isPlayer ? `${mainHtml}${avaHtml}` : `${avaHtml}${mainHtml}`;
+
+          grp.items.forEach(it => it.el.setAttribute('data-dj-dlg-orig', '1'));
+          const anchor = grp.items[grp.items.length - 1].el;
+          body.insertBefore(stage, anchor.nextSibling);
+          if (hasPortrait) bindPortraitImgFallback(stage);
+        });
+
+        mentioned.forEach(nm => seenDebuts.add(nm));
+      });
+
+      // 演武笺保持左右对称，不额外插头像
+      hostDoc.querySelectorAll('.dj-cb-cg-strip').forEach(el => el.remove());
+      hostDoc.querySelectorAll('.dj-cb-has-cg').forEach(el => el.classList.remove('dj-cb-has-cg'));
+    } catch (_) {}
+  }
+
   function enhanceBondScrollPortraits() {
     if (destroyed) return;
     try {
@@ -3235,14 +4803,14 @@
       const cards = hostDoc.querySelectorAll('#chat .dj-bd-card, #chat .custom-dj-bd-card, .dj-bd-card, .custom-dj-bd-card');
       cards.forEach(card => {
         if (card.querySelector('.dj-bd-cg-medallion')) return;
-        const titleEl = card.querySelector('.dj-bd-title, .custom-dj-bd-title');
+        const titleEl = card.querySelector('.dj-bd-names, .custom-dj-bd-names, .dj-bd-title, .custom-dj-bd-title');
         const searchTxt = (titleEl ? titleEl.textContent : '') + ' ' + (card.textContent || '').slice(0, 120);
         let matched = '';
         for (const nm of knownNames) {
           if (nm && searchTxt.includes(nm)) { matched = nm; break; }
         }
         if (!matched) return;
-        const spec = resolvePortraitSpec(matched);
+        const spec = resolvePortraitSpec(matched, { slot: 'closeup' });
         if (!spec) return;
         const btn = hostDoc.createElement('button');
         btn.type = 'button';
@@ -3255,13 +4823,14 @@
         bindPortraitImgFallback(btn);
       });
     } catch (_) {}
+    enhanceStoryScrollPortraits(false);
   }
 
   // 加载龙族同源中文网页字体（霞鹜文楷 / 思源宋体 / 思源黑体 / 站酷小薇；国内镜像异步非阻塞加载，离线自动回退本机字体）
   (function injectWebFonts() {
     const FONT_LINKS = [
       ['djqln-wf-lxgw', 'https://testingcf.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.min.css'],
-      ['djqln-wf-gfonts', 'https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;600&family=ZCOOL+XiaoWei&display=swap']
+      ['djqln-wf-gfonts', 'https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;600&family=ZCOOL+XiaoWei&family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Zhi+Mang+Xing&family=Ma+Shan+Zheng&display=swap']
     ];
     FONT_LINKS.forEach(([id, href]) => {
       try {
@@ -3306,9 +4875,19 @@
             padding: 14px 24px 18px !important;
             font-family: var(--dj-story-font, "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","FangSong","SimSun",serif) !important;
             font-size: var(--dj-story-fs, 16px) !important;
+            font-weight: 400 !important;
             line-height: var(--dj-story-lh, 1.95) !important;
             letter-spacing: .03em !important;
+            text-shadow: none !important;
+            -webkit-text-stroke: 0 transparent !important;
             box-sizing: border-box !important;
+          }
+          #chat .mes .mes_text .custom-dj-story-frame *,
+          #chat .mes .mes_text .dj-story-frame *,
+          .custom-dj-story-frame *,
+          .dj-story-frame * {
+            text-shadow: none !important;
+            -webkit-text-stroke: 0 transparent !important;
           }
           #chat .mes .mes_text .custom-dj-story-frame::before,
           #chat .mes .mes_text .custom-dj-story-frame::after,
@@ -3337,8 +4916,10 @@
           #chat .mes .mes_text .dj-story-body p {
             font-family: var(--dj-story-font, "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","FangSong","SimSun",serif) !important;
             font-size: var(--dj-story-fs, 16px) !important;
+            font-weight: 400 !important;
             line-height: var(--dj-story-lh, 1.95) !important;
             color: var(--dj-story-ink, #1f282e) !important;
+            text-shadow: none !important;
             background: transparent !important;
             border: none !important;
             box-shadow: none !important;
@@ -3380,12 +4961,12 @@
           #chat .mes .mes_text .custom-dj-story-body > .dj-dlg-inline,
           #chat .mes .mes_text .dj-story-body > .dj-dlg-inline {
             display: inline !important;
-            background: var(--dj-dlg-inline-bg, rgba(47,94,98,.075)) !important;
+            background: transparent !important;
             border: none !important;
-            border-radius: 3px !important;
-            padding: 1px 4px !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
             margin: 0 !important;
-            box-shadow: 0 1px 4px rgba(24,42,46,.07) !important;
+            box-shadow: none !important;
             box-decoration-break: clone !important;
             -webkit-box-decoration-break: clone !important;
             color: var(--dj-story-quote, #22484c) !important;
@@ -3480,7 +5061,13 @@
           }
           #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-vu-done,.dj-vu-root) {
             font-family: var(--dj-story-font, "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif) !important;
+            text-shadow: none !important;
+            -webkit-text-stroke: 0 transparent !important;
             box-sizing: border-box !important;
+          }
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-vu-done,.dj-vu-root) * {
+            text-shadow: none !important;
+            -webkit-text-stroke: 0 transparent !important;
           }
           #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap) q {
             background: transparent !important;
@@ -3535,6 +5122,594 @@
             object-fit: cover !important;
             display: block !important;
           }
+          /* ── 宋韵剧场 · 丹青入卷（极简无框眉批 + 108×108 半胸正方形玉框剧场对白卡 + 方案 A 续言对齐 + 八大宋画国色）── */
+          #chat .mes .mes_text .custom-dj-story-body > [data-dj-dlg-orig="1"],
+          #chat .mes .mes_text .dj-story-body > [data-dj-dlg-orig="1"],
+          .custom-dj-story-body > [data-dj-dlg-orig="1"],
+          .dj-story-body > [data-dj-dlg-orig="1"],
+          [data-dj-dlg-orig="1"] {
+            display: none !important;
+          }
+          #chat .mes .mes_text .dj-cast-ribbon,
+          .dj-cast-ribbon {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+            flex-wrap: wrap !important;
+            margin: -6px 0 18px !important;
+            padding: 0 0 10px !important;
+            border-bottom: 1px solid var(--dj-card-line, rgba(173,138,75,.20)) !important;
+          }
+          .dj-rib-lbl {
+            font-size: 10px !important;
+            letter-spacing: .24em !important;
+            color: var(--dj-card-mute, #7c878d) !important;
+            flex-shrink: 0 !important;
+          }
+          .dj-rib-list {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            flex-wrap: wrap !important;
+          }
+          .dj-rib-dot {
+            font-style: normal !important;
+            color: var(--dj-card-line, rgba(173,138,75,.55)) !important;
+            font-size: 12px !important;
+            user-select: none !important;
+          }
+          #chat .mes .mes_text .dj-rib-chip,
+          .dj-rib-chip {
+            --dj-ch-acc: var(--dj-ch-day, #2a5b60);
+            appearance: none !important;
+            cursor: pointer !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            padding: 2px 4px !important;
+            border: none !important;
+            background: transparent !important;
+            color: var(--dj-card-soft, #3d4a52) !important;
+            font-family: var(--dj-story-font, "Noto Serif SC", serif) !important;
+            font-size: 12px !important;
+            letter-spacing: .1em !important;
+            transition: color .16s ease, transform .16s ease !important;
+          }
+          html[data-dj-tone="night"] .dj-rib-chip { --dj-ch-acc: var(--dj-ch-night, #7ec8ce); }
+          .dj-rib-chip:hover {
+            color: var(--dj-ch-acc) !important;
+            transform: translateY(-1px) !important;
+          }
+          .dj-rib-ava {
+            width: 24px !important;
+            height: 24px !important;
+            border-radius: 50% !important;
+            overflow: hidden !important;
+            border: 1px solid color-mix(in srgb, var(--dj-ch-acc) 55%, var(--dj-card-gold, #ad8a4b)) !important;
+            flex-shrink: 0 !important;
+            display: block !important;
+          }
+          .dj-cast-ribbon.is-header-only .dj-rib-ava {
+            width: 34px !important;
+            height: 34px !important;
+          }
+          .dj-cast-ribbon.is-header-only .dj-rib-chip {
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            gap: 8px !important;
+          }
+          .dj-rib-ava img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            object-position: 50% 12% !important;
+            display: block !important;
+          }
+          #chat .mes .mes_text .custom-dj-story-body > p.dj-narr-p,
+          #chat .mes .mes_text .dj-story-body > p.dj-narr-p,
+          .custom-dj-story-body > p.dj-narr-p,
+          .dj-story-body > p.dj-narr-p {
+            position: relative !important;
+            margin: 0 0 1.25em !important;
+          }
+          @media (min-width: 720px) {
+            .custom-dj-story-body > p.dj-narr-p::before,
+            .dj-story-body > p.dj-narr-p::before {
+              content: "" !important;
+              position: absolute !important;
+              left: -14px !important;
+              top: .78em !important;
+              width: 5px !important;
+              height: 5px !important;
+              border: 1px solid var(--dj-card-gold, rgba(173,138,75,.55)) !important;
+              transform: rotate(45deg) !important;
+              opacity: .62 !important;
+              pointer-events: none !important;
+            }
+          }
+          #chat .mes .mes_text .dj-dlg-stage,
+          .dj-dlg-stage {
+            --dj-ch-acc: var(--dj-ch-day, #2a5b60);
+            position: relative !important;
+            display: grid !important;
+            grid-template-columns: 108px minmax(0, 1fr) !important;
+            gap: 18px !important;
+            align-items: start !important;
+            margin: 22px 0 !important;
+            text-indent: 0 !important;
+            white-space: normal !important;
+            letter-spacing: normal !important;
+          }
+          html[data-dj-tone="night"] .dj-dlg-stage {
+            --dj-ch-acc: var(--dj-ch-night, #7ec8ce);
+          }
+          #chat .mes .mes_text .dj-dlg-stage.is-repeat,
+          .dj-dlg-stage.is-repeat {
+            display: grid !important;
+            grid-template-columns: 108px minmax(0, 1fr) !important;
+            gap: 18px !important;
+            align-items: stretch !important;
+            margin: 14px 0 18px !important;
+          }
+          .dj-dlg-repeat-rail {
+            position: relative !important;
+            width: 108px !important;
+            min-height: 24px !important;
+            display: flex !important;
+            justify-content: center !important;
+            pointer-events: none !important;
+          }
+          .dj-dlg-repeat-rail::before {
+            content: "" !important;
+            position: absolute !important;
+            top: 2px !important;
+            bottom: 4px !important;
+            left: 50% !important;
+            width: 1px !important;
+            background: linear-gradient(180deg, color-mix(in srgb, var(--dj-ch-acc) 40%, transparent) 0%, color-mix(in srgb, var(--dj-ch-acc) 14%, transparent) 100%) !important;
+          }
+          .dj-dlg-repeat-mark {
+            position: relative !important;
+            top: 8px !important;
+            width: 7px !important;
+            height: 7px !important;
+            background: var(--dj-story-bg, #f7f3e8) !important;
+            border: 1.5px solid color-mix(in srgb, var(--dj-ch-acc) 68%, var(--dj-card-gold, #ad8a4b)) !important;
+            transform: rotate(45deg) !important;
+            display: block !important;
+          }
+          #chat .mes .mes_text .dj-dlg-stage-ava,
+          .dj-dlg-stage-ava {
+            appearance: none !important;
+            cursor: pointer !important;
+            position: relative !important;
+            display: block !important;
+            box-sizing: border-box !important;
+            width: 108px !important;
+            height: 108px !important;
+            padding: 3px !important;
+            margin: 2px 0 0 !important;
+            border-radius: 8px !important;
+            border: 1px solid color-mix(in srgb, var(--dj-ch-acc) 48%, var(--dj-card-gold, #c6a463)) !important;
+            background: var(--dj-card-surface, #faf6ed) !important;
+            box-shadow: 0 6px 18px color-mix(in srgb, var(--dj-ch-acc) 14%, rgba(15,24,30,.14)) !important;
+            transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease !important;
+          }
+          .dj-dlg-stage-ava:hover {
+            transform: translateY(-2px) !important;
+            border-color: var(--dj-ch-acc) !important;
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--dj-ch-acc) 24%, rgba(15,24,30,.20)) !important;
+          }
+          .dj-dlg-ava-frame {
+            display: block !important;
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 5px !important;
+            overflow: hidden !important;
+            background: var(--dj-card-bg, #f3ede0) !important;
+          }
+          .dj-dlg-ava-frame img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            display: block !important;
+            transition: transform .36s ease !important;
+          }
+          .dj-dlg-stage-ava:hover .dj-dlg-ava-frame img {
+            transform: scale(1.035) !important;
+          }
+          .dj-dlg-debut-chop {
+            position: absolute !important;
+            top: 6px !important;
+            left: 6px !important;
+            z-index: 4 !important;
+            padding: 1px 5px !important;
+            border-radius: 2px !important;
+            background: rgba(165,46,42,.90) !important;
+            color: #fbf5e8 !important;
+            border: 1px solid rgba(242,216,162,.62) !important;
+            font-family: var(--dj-story-font, "Noto Serif SC", serif) !important;
+            font-size: 9.5px !important;
+            font-weight: 600 !important;
+            letter-spacing: .14em !important;
+            line-height: 1.35 !important;
+            box-shadow: 0 2px 6px rgba(0,0,0,.28) !important;
+          }
+          .dj-dlg-sigil {
+            position: absolute !important;
+            right: 4px !important;
+            bottom: 4px !important;
+            z-index: 4 !important;
+            width: 22px !important;
+            height: 22px !important;
+            display: grid !important;
+            place-items: center !important;
+            background: var(--dj-card-surface, rgba(250,247,239,.94)) !important;
+            border: 1px solid color-mix(in srgb, var(--dj-ch-acc) 62%, var(--dj-card-gold, #ad8a4b)) !important;
+            color: var(--dj-ch-acc) !important;
+            font-family: "ZCOOL XiaoWei", "Noto Serif SC", serif !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            line-height: 1 !important;
+            box-shadow: 0 2px 6px rgba(0,0,0,.18) !important;
+          }
+          .dj-dlg-stage-main {
+            min-width: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 6px !important;
+          }
+          .dj-dlg-stage-head {
+            display: flex !important;
+            align-items: baseline !important;
+            gap: 10px !important;
+            flex-wrap: wrap !important;
+          }
+          #chat .mes .mes_text .dj-dlg-stage-name,
+          .dj-dlg-stage-name {
+            appearance: none !important;
+            cursor: pointer !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            font-family: "ZCOOL XiaoWei", var(--dj-story-font, "Noto Serif SC", serif) !important;
+            font-size: 19px !important;
+            font-weight: 700 !important;
+            letter-spacing: .16em !important;
+            line-height: 1.25 !important;
+            color: var(--dj-ch-acc) !important;
+            transition: opacity .15s ease !important;
+          }
+          .dj-dlg-stage.is-repeat .dj-dlg-stage-name {
+            font-size: 14.5px !important;
+            letter-spacing: .14em !important;
+          }
+          .dj-dlg-stage-name:hover { opacity: .78 !important; }
+          .dj-dlg-stage-cap {
+            font-size: 11px !important;
+            letter-spacing: .12em !important;
+            color: var(--dj-card-mute, #7b868c) !important;
+          }
+          .dj-dlg-stage-lead {
+            font-family: var(--dj-story-font, "Noto Serif SC", serif) !important;
+            font-size: calc(var(--dj-story-fs, 16px) - 1.5px) !important;
+            line-height: 1.72 !important;
+            color: var(--dj-card-soft, #4b5860) !important;
+            margin: -1px 0 2px !important;
+          }
+          .dj-dlg-stage-bubble {
+            position: relative !important;
+            overflow: hidden !important;
+            padding: 12px 18px 13px 16px !important;
+            border: 1px solid color-mix(in srgb, var(--dj-ch-acc) 26%, var(--dj-card-line, rgba(173,138,75,.32))) !important;
+            border-left: 3px solid var(--dj-ch-acc) !important;
+            border-radius: 2px 10px 10px 10px !important;
+            background: linear-gradient(108deg, color-mix(in srgb, var(--dj-ch-acc) 6.5%, transparent) 0%, transparent 48%), var(--dj-card-surface, rgba(255,254,250,.88)) !important;
+            box-shadow: 0 8px 22px rgba(20,32,38,.075) !important;
+          }
+          html[data-dj-tone="warm"] .dj-dlg-stage-bubble {
+            border-radius: 1px 10px 1px 10px !important;
+            outline: 1px solid color-mix(in srgb, var(--dj-ch-acc) 14%, transparent) !important;
+            outline-offset: -5px !important;
+            background: linear-gradient(108deg, color-mix(in srgb, var(--dj-ch-acc) 7%, transparent) 0%, transparent 48%), #fbf3e1 !important;
+            box-shadow: 0 6px 18px rgba(64,42,16,.11) !important;
+          }
+          html[data-dj-tone="night"] .dj-dlg-stage-bubble {
+            border-radius: 0 !important;
+            clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)) !important;
+            background: linear-gradient(112deg, color-mix(in srgb, var(--dj-ch-acc) 10%, transparent) 0%, transparent 46%), #12181f !important;
+            box-shadow: inset 0 0 24px color-mix(in srgb, var(--dj-ch-acc) 5%, transparent), 0 12px 28px rgba(0,0,0,.46) !important;
+          }
+          .dj-dlg-stage-bubble::after {
+            content: "”" !important;
+            position: absolute !important;
+            right: 10px !important;
+            bottom: -18px !important;
+            font-family: Georgia, serif !important;
+            font-size: 54px !important;
+            line-height: 1 !important;
+            color: var(--dj-ch-acc) !important;
+            opacity: .11 !important;
+            pointer-events: none !important;
+          }
+          #chat .mes .mes_text .dj-dlg-stage-txt,
+          .dj-dlg-stage-txt {
+            position: relative !important;
+            z-index: 1 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            text-indent: 0 !important;
+            font-family: "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", serif !important;
+            font-size: var(--dj-story-fs, 16px) !important;
+            font-weight: 400 !important;
+            line-height: 1.88 !important;
+            letter-spacing: .03em !important;
+            color: var(--dj-story-ink, #1b2429) !important;
+            background: transparent !important;
+            border: none !important;
+          }
+          .dj-dlg-stage-lines {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 8px !important;
+          }
+          .dj-dlg-stage-inline-tail {
+            font-family: var(--dj-story-font, "Noto Serif SC", serif) !important;
+            font-size: calc(var(--dj-story-fs, 16px) - 1.5px) !important;
+            line-height: 1.72 !important;
+            color: var(--dj-card-soft, #4b5860) !important;
+          }
+          .dj-dlg-stage-ava.is-monogram {
+            cursor: pointer !important;
+            display: block !important;
+            pointer-events: auto !important;
+          }
+          .dj-dlg-ava-mono-in {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 5px !important;
+            display: grid !important;
+            place-items: center !important;
+            background: radial-gradient(circle at 30% 24%, color-mix(in srgb, var(--dj-ch-acc) 16%, transparent) 0%, transparent 72%), var(--dj-card-bg, #f3ede0) !important;
+            border: 1px dashed color-mix(in srgb, var(--dj-ch-acc) 36%, var(--dj-card-gold, #c6a463)) !important;
+            box-sizing: border-box !important;
+          }
+          html[data-dj-tone="night"] .dj-dlg-ava-mono-in {
+            background: radial-gradient(circle at 30% 24%, color-mix(in srgb, var(--dj-ch-acc) 20%, transparent) 0%, transparent 72%), #161d25 !important;
+          }
+          .dj-dlg-ava-glyph {
+            font-family: "ZCOOL XiaoWei", "Noto Serif SC", "STKaiti", serif !important;
+            font-size: 40px !important;
+            font-weight: 700 !important;
+            line-height: 1 !important;
+            color: var(--dj-ch-acc) !important;
+            user-select: none !important;
+          }
+          .dj-dlg-stage-name.is-static {
+            cursor: default !important;
+          }
+          .dj-dlg-stage-name.is-static:hover {
+            opacity: 1 !important;
+          }
+          /* 主角右对齐剧场对白卡（与左栏 108×108 严格等宽对称，绝不溢出正文框） */
+          #chat .mes .mes_text .dj-dlg-stage.is-player,
+          .dj-dlg-stage.is-player,
+          #chat .mes .mes_text .dj-dlg-stage.is-player.is-repeat,
+          .dj-dlg-stage.is-player.is-repeat {
+            grid-template-columns: minmax(0, 1fr) 108px !important;
+            gap: 18px !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          #chat .mes .mes_text .dj-dlg-stage.is-player .dj-dlg-stage-ava,
+          .dj-dlg-stage.is-player .dj-dlg-stage-ava {
+            width: 108px !important;
+            height: 108px !important;
+          }
+          .dj-dlg-stage.is-player .dj-dlg-repeat-rail {
+            width: 108px !important;
+          }
+          .dj-dlg-stage.is-player .dj-dlg-stage-head {
+            justify-content: flex-end !important;
+          }
+          .dj-dlg-stage.is-player .dj-dlg-stage-bubble {
+            border-left: 1px solid color-mix(in srgb, var(--dj-ch-acc) 26%, var(--dj-card-line, rgba(173,138,75,.32))) !important;
+            border-right: 3px solid var(--dj-ch-acc) !important;
+            border-radius: 10px 2px 10px 10px !important;
+            background: linear-gradient(252deg, color-mix(in srgb, var(--dj-ch-acc) 8%, transparent) 0%, transparent 52%), var(--dj-card-surface, rgba(255,254,250,.90)) !important;
+          }
+          html[data-dj-tone="warm"] .dj-dlg-stage.is-player .dj-dlg-stage-bubble {
+            border-radius: 10px 1px 10px 1px !important;
+            background: linear-gradient(252deg, color-mix(in srgb, var(--dj-ch-acc) 8.5%, transparent) 0%, transparent 52%), #fbf3e1 !important;
+          }
+          html[data-dj-tone="night"] .dj-dlg-stage.is-player .dj-dlg-stage-bubble {
+            border-radius: 0 !important;
+            background: linear-gradient(248deg, color-mix(in srgb, var(--dj-ch-acc) 12%, transparent) 0%, transparent 50%), #131a22 !important;
+          }
+          .dj-dlg-stage.is-player .dj-dlg-stage-bubble::after {
+            right: auto !important;
+            left: 10px !important;
+            content: "“" !important;
+          }
+          /* 仅卷首 / 纯文字模式：去花括号清雅古籍对白行 */
+          #chat .mes .mes_text .custom-dj-story-body > p.dj-dlg-plain,
+          #chat .mes .mes_text .dj-story-body > p.dj-dlg-plain,
+          .custom-dj-story-body > p.dj-dlg-plain,
+          .dj-story-body > p.dj-dlg-plain {
+            text-indent: 2em !important;
+            margin: 0 0 1.08em !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+          }
+          .dj-dlg-plain-nm {
+            font-weight: 600 !important;
+            color: var(--dj-card-cel, #2a5b60) !important;
+            letter-spacing: .06em !important;
+          }
+          html[data-dj-tone="night"] .dj-dlg-plain-nm {
+            color: #d6b676 !important;
+          }
+          .dj-dlg-plain-sep {
+            color: var(--dj-card-mute, #7c878d) !important;
+          }
+          .dj-dlg-plain-q {
+            font-family: "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", serif !important;
+            color: var(--dj-story-quote, #22484c) !important;
+          }
+          .dj-dlg-plain-tail {
+            color: var(--dj-card-soft, #4b5860) !important;
+          }
+          .dj-dlg-stage-tail {
+            font-family: var(--dj-story-font, "Noto Serif SC", serif) !important;
+            font-size: calc(var(--dj-story-fs, 16px) - 1.5px) !important;
+            line-height: 1.72 !important;
+            color: var(--dj-card-soft, #4b5860) !important;
+            margin-top: 2px !important;
+          }
+          /* ── 桌面端「紧凑」档：76×76 精致并排 ── */
+          html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage,
+          html[data-dj-ava-layout="compact"] .dj-dlg-stage,
+          html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-repeat,
+          html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-repeat {
+            grid-template-columns: 76px minmax(0, 1fr) !important;
+            gap: 14px !important;
+          }
+          html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-player,
+          html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player,
+          html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-player.is-repeat,
+          html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player.is-repeat {
+            grid-template-columns: minmax(0, 1fr) 76px !important;
+            gap: 14px !important;
+          }
+          html[data-dj-ava-layout="compact"] .dj-dlg-repeat-rail,
+          html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player .dj-dlg-repeat-rail { width: 76px !important; }
+          html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage-ava,
+          html[data-dj-ava-layout="compact"] .dj-dlg-stage-ava,
+          html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-player .dj-dlg-stage-ava,
+          html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player .dj-dlg-stage-ava { width: 76px !important; height: 76px !important; }
+          html[data-dj-ava-layout="compact"] .dj-dlg-ava-glyph { font-size: 28px !important; }
+          html[data-dj-ava-layout="compact"] .dj-dlg-sigil { width: 18px !important; height: 18px !important; font-size: 9.5px !important; }
+          html[data-dj-ava-layout="compact"] .dj-dlg-debut-chop { font-size: 8.5px !important; padding: 1px 4px !important; top: 4px !important; left: 4px !important; }
+
+          @media (max-width: 640px) {
+            /* 手机默认「标准」档：顶置 54×54 方像与名号同行，气泡独享 100% 全宽（每行 18+ 字，彻底解决挤字换行！） */
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) #chat .mes .mes_text .dj-dlg-stage.is-hero,
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero {
+              grid-template-columns: 54px minmax(0, 1fr) !important;
+              grid-template-rows: auto auto !important;
+              gap: 8px 10px !important;
+              align-items: center !important;
+              margin: 16px 0 !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) #chat .mes .mes_text .dj-dlg-stage.is-hero.is-player,
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero.is-player {
+              grid-template-columns: minmax(0, 1fr) 54px !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero .dj-dlg-stage-main {
+              display: contents !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) #chat .mes .mes_text .dj-dlg-stage.is-hero .dj-dlg-stage-ava,
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero .dj-dlg-stage-ava {
+              grid-column: 1 !important;
+              grid-row: 1 !important;
+              width: 54px !important;
+              height: 54px !important;
+              margin: 0 !important;
+              padding: 2px !important;
+              border-radius: 7px !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) #chat .mes .mes_text .dj-dlg-stage.is-hero.is-player .dj-dlg-stage-ava,
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero.is-player .dj-dlg-stage-ava {
+              grid-column: 2 !important;
+              grid-row: 1 !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero .dj-dlg-stage-head {
+              grid-column: 2 !important;
+              grid-row: 1 !important;
+              align-self: center !important;
+              gap: 6px !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero.is-player .dj-dlg-stage-head {
+              grid-column: 1 !important;
+              grid-row: 1 !important;
+              justify-content: flex-end !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-hero .dj-dlg-stage-bubble {
+              grid-column: 1 / -1 !important;
+              grid-row: 2 !important;
+              padding: 10px 13px !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) #chat .mes .mes_text .dj-dlg-stage.is-repeat,
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-repeat,
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) #chat .mes .mes_text .dj-dlg-stage.is-repeat.is-player,
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-repeat.is-player {
+              grid-template-columns: minmax(0, 1fr) !important;
+              gap: 0 !important;
+              margin: 12px 0 14px !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-stage.is-repeat .dj-dlg-repeat-rail {
+              display: none !important;
+            }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-ava-glyph { font-size: 22px !important; }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-sigil { width: 15px !important; height: 15px !important; font-size: 8.5px !important; right: 2px !important; bottom: 2px !important; }
+            html:not([data-dj-ava-layout="compact"]):not([data-dj-ava-layout="large"]) .dj-dlg-debut-chop { font-size: 8px !important; padding: 0 3px !important; top: 3px !important; left: 3px !important; }
+
+            /* 手机「紧凑」档：52×52 精致左右并排 */
+            html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage,
+            html[data-dj-ava-layout="compact"] .dj-dlg-stage,
+            html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-repeat,
+            html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-repeat {
+              grid-template-columns: 52px minmax(0, 1fr) !important;
+              gap: 10px !important;
+              margin: 14px 0 !important;
+            }
+            html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-player,
+            html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player,
+            html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-player.is-repeat,
+            html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player.is-repeat {
+              grid-template-columns: minmax(0, 1fr) 52px !important;
+              gap: 10px !important;
+            }
+            html[data-dj-ava-layout="compact"] .dj-dlg-repeat-rail,
+            html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player .dj-dlg-repeat-rail { width: 52px !important; }
+            html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage-ava,
+            html[data-dj-ava-layout="compact"] .dj-dlg-stage-ava,
+            html[data-dj-ava-layout="compact"] #chat .mes .mes_text .dj-dlg-stage.is-player .dj-dlg-stage-ava,
+            html[data-dj-ava-layout="compact"] .dj-dlg-stage.is-player .dj-dlg-stage-ava { width: 52px !important; height: 52px !important; padding: 2px !important; }
+            html[data-dj-ava-layout="compact"] .dj-dlg-ava-glyph { font-size: 21px !important; }
+            html[data-dj-ava-layout="compact"] .dj-dlg-sigil { width: 15px !important; height: 15px !important; font-size: 8.5px !important; right: 2px !important; bottom: 2px !important; }
+            html[data-dj-ava-layout="compact"] .dj-dlg-debut-chop { font-size: 8px !important; padding: 0 3px !important; top: 3px !important; left: 3px !important; }
+
+            /* 手机「大像」档：76×76 并排（适合平板/折叠屏） */
+            html[data-dj-ava-layout="large"] #chat .mes .mes_text .dj-dlg-stage,
+            html[data-dj-ava-layout="large"] .dj-dlg-stage,
+            html[data-dj-ava-layout="large"] #chat .mes .mes_text .dj-dlg-stage.is-repeat,
+            html[data-dj-ava-layout="large"] .dj-dlg-stage.is-repeat {
+              grid-template-columns: 76px minmax(0, 1fr) !important;
+              gap: 11px !important;
+              margin: 16px 0 !important;
+            }
+            html[data-dj-ava-layout="large"] #chat .mes .mes_text .dj-dlg-stage.is-player,
+            html[data-dj-ava-layout="large"] .dj-dlg-stage.is-player,
+            html[data-dj-ava-layout="large"] #chat .mes .mes_text .dj-dlg-stage.is-player.is-repeat,
+            html[data-dj-ava-layout="large"] .dj-dlg-stage.is-player.is-repeat {
+              grid-template-columns: minmax(0, 1fr) 76px !important;
+              gap: 11px !important;
+            }
+            html[data-dj-ava-layout="large"] .dj-dlg-repeat-rail,
+            html[data-dj-ava-layout="large"] .dj-dlg-stage.is-player .dj-dlg-repeat-rail { width: 76px !important; }
+            html[data-dj-ava-layout="large"] #chat .mes .mes_text .dj-dlg-stage-ava,
+            html[data-dj-ava-layout="large"] .dj-dlg-stage-ava,
+            html[data-dj-ava-layout="large"] #chat .mes .mes_text .dj-dlg-stage.is-player .dj-dlg-stage-ava,
+            html[data-dj-ava-layout="large"] .dj-dlg-stage.is-player .dj-dlg-stage-ava { width: 76px !important; height: 76px !important; }
+            html[data-dj-ava-layout="large"] .dj-dlg-ava-glyph { font-size: 28px !important; }
+
+            .dj-dlg-stage-name { font-size: 16px !important; }
+            .dj-dlg-stage-bubble { padding: 10px 12px !important; }
+          }
           @media (max-width: 640px) {
             #chat .mes .mes_text .custom-dj-story-frame,
             #chat .mes .mes_text .dj-story-frame {
@@ -3566,7 +5741,7 @@
   };
   const FONT_META = [
     ['serif', '思源宋体', '宋版古籍 · 经典耐读'],
-    ['kai', '霞鹜文楷', '龙卡同款 · 书卷护眼'],
+    ['kai', '霞鹜文楷', '温润楷韵 · 书卷护眼'],
     ['xiaowei', '小薇仿宋', '纤雅刻本 · 偏古韵'],
     ['sans', '思源黑体', '现代清晰 · 手机利落'],
     ['sys', '系统默认', '跟随本机原生字体']
@@ -3584,6 +5759,7 @@
     de.setAttribute('data-dj-lh', ui.storyLh);
     de.setAttribute('data-dj-tone', ui.storyTone);
     de.setAttribute('data-dj-24h', ui.show24hTime ? '1' : '0');
+    de.setAttribute('data-dj-ava-layout', ui.avatarLayout || 'standard');
 
     if (ui.storyTone === 'warm') {
       set('--dj-color-scheme', 'only light');
@@ -3595,6 +5771,7 @@
       set('--dj-story-shadow', '0 10px 28px rgba(42,33,22,.16), 0 2px 8px rgba(42,33,22,.08)');
       set('--dj-card-bg', 'linear-gradient(155deg,#f0e3c6 0%,#e4d3ae 100%)');
       set('--dj-sc-veil', 'linear-gradient(95deg,rgba(240,227,198,.94) 0%,rgba(240,227,198,.80) 54%,rgba(240,227,198,.26) 100%)');
+      set('--dj-sl-veil', 'linear-gradient(96deg,rgba(240,227,198,.90) 0%,rgba(240,227,198,.72) 26%,rgba(240,227,198,.18) 50%,rgba(240,227,198,0) 70%)');
       set('--dj-card-surface', 'rgba(249,240,220,.78)');
       set('--dj-card-gain-bg', 'rgba(246,232,208,.86)');
       set('--dj-card-code-bg', 'rgba(42,33,22,.07)');
@@ -3616,7 +5793,7 @@
       set('--dj-cb-img-filter', 'sepia(.24) contrast(1.03)');
       set('--dj-dlg-bg', 'rgba(138,101,42,.10)');
       set('--dj-dlg-shadow', '0 3px 12px rgba(42,30,14,.09), inset 0 1px 0 rgba(255,248,232,.55)');
-      set('--dj-dlg-inline-bg', 'rgba(138,101,42,.09)');
+      set('--dj-dlg-inline-bg', 'transparent');
     } else if (ui.storyTone === 'night') {
       set('--dj-color-scheme', 'dark');
       set('--dj-sc-art-blend', 'normal');
@@ -3627,6 +5804,7 @@
       set('--dj-story-shadow', '0 16px 40px rgba(0,0,0,.56), inset 0 0 0 1px rgba(214,182,118,.12)');
       set('--dj-card-bg', 'linear-gradient(155deg,#121920 0%,#0d1318 100%)');
       set('--dj-sc-veil', 'linear-gradient(95deg,rgba(14,20,25,.95) 0%,rgba(14,20,25,.84) 56%,rgba(14,20,25,.38) 100%)');
+      set('--dj-sl-veil', 'linear-gradient(96deg,rgba(14,20,25,.90) 0%,rgba(14,20,25,.70) 28%,rgba(14,20,25,.22) 54%,rgba(14,20,25,.05) 74%)');
       set('--dj-card-surface', 'rgba(18,25,31,.86)');
       set('--dj-card-gain-bg', 'rgba(46,22,22,.78)');
       set('--dj-card-code-bg', 'rgba(0,0,0,.38)');
@@ -3648,7 +5826,7 @@
       set('--dj-cb-img-filter', 'invert(.92) hue-rotate(180deg) brightness(.84) contrast(1.12)');
       set('--dj-dlg-bg', 'rgba(123,194,196,.08)');
       set('--dj-dlg-shadow', 'none');
-      set('--dj-dlg-inline-bg', 'rgba(123,194,196,.11)');
+      set('--dj-dlg-inline-bg', 'transparent');
     } else {
       set('--dj-color-scheme', 'only light');
       set('--dj-sc-art-blend', 'multiply');
@@ -3659,6 +5837,7 @@
       set('--dj-story-shadow', '0 12px 32px rgba(18,26,32,.10), inset 0 1px 0 rgba(255,254,250,.92)');
       set('--dj-card-bg', 'linear-gradient(155deg,#f8f5ec 0%,#efe8da 100%)');
       set('--dj-sc-veil', 'linear-gradient(95deg,rgba(249,246,238,.94) 0%,rgba(249,246,238,.80) 52%,rgba(249,246,238,.26) 100%)');
+      set('--dj-sl-veil', 'linear-gradient(96deg,rgba(247,244,236,.90) 0%,rgba(247,244,236,.72) 26%,rgba(247,244,236,.18) 50%,rgba(247,244,236,0) 70%)');
       set('--dj-card-surface', 'rgba(255,254,250,.84)');
       set('--dj-card-gain-bg', 'rgba(255,250,245,.90)');
       set('--dj-card-code-bg', 'rgba(26,35,40,.05)');
@@ -3680,7 +5859,7 @@
       set('--dj-cb-img-filter', 'none');
       set('--dj-dlg-bg', 'rgba(42,91,96,.065)');
       set('--dj-dlg-shadow', 'none');
-      set('--dj-dlg-inline-bg', 'rgba(42,91,96,.07)');
+      set('--dj-dlg-inline-bg', 'transparent');
     }
 
     const hudTheme = ui.storyTone === 'night' ? 'dark' : 'light';
@@ -3812,77 +5991,158 @@
     const pvBg = ui.storyTone === 'night' ? '#171e24' : (ui.storyTone === 'warm' ? '#f3e7cc' : '#faf6ec');
     const pvInk = ui.storyTone === 'night' ? '#e4ddd0' : (ui.storyTone === 'warm' ? '#2a2116' : '#1f282e');
     const pvFont = STORY_FONTS[ui.storyFont] || STORY_FONTS.serif;
-    sheet.innerHTML = `
-      <div class="djh-rd-head">
-        <h3>正文阅读调校</h3>
-        <button type="button" class="djh-btn" id="djhReaderClose">完成</button>
-      </div>
+    const tab = ui.readerTab === 'art' ? 'art' : 'typo';
+    const topFonts = FONT_META.slice(0, 2);
+    const botFonts = FONT_META.slice(2);
+    const cfg = getPortraitRuntimeCfg();
+    const stats = countPortraitStats(cfg);
+
+    const typoHtml = `
       <div class="djh-rd-preview" style="background:${pvBg};color:${pvInk};font-family:${pvFont};font-size:${curFsNum}px;line-height:${ui.storyLh};">
         暮雨顺着乌瓦檐角连成细线，滴在青石阶上溅起淡淡水烟。刀剑收鞘，案头一盏热茶正冒着微白清气。
       </div>
       <div class="djh-rd-sec">
-        <div class="djh-rd-lbl"><span>正文字体（云端字体自动加载，离线回退本机）</span></div>
-        <div class="djh-rd-fonts">
-          ${FONT_META.map(([k, lbl, sub]) => `<button type="button" class="djh-rd-fbtn ${ui.storyFont === k ? 'on' : ''}" data-rd-font="${k}" style="font-family:${STORY_FONTS[k]};"><b>${lbl}</b><span>${sub}</span></button>`).join('')}
+        <div class="djh-rd-lbl"><span>卷面皮肤</span><span>正文与面板同步</span></div>
+        <div class="djh-rd-tones">
+          <button type="button" class="djh-rd-tone ${ui.storyTone === 'paper' ? 'on' : ''}" data-rd-tone="paper"><i class="sw" style="background:#f8f5ec;"></i><span>素宣</span></button>
+          <button type="button" class="djh-rd-tone ${ui.storyTone === 'warm' ? 'on' : ''}" data-rd-tone="warm"><i class="sw" style="background:#ebd8b2;"></i><span>暖笺</span></button>
+          <button type="button" class="djh-rd-tone ${ui.storyTone === 'night' ? 'on' : ''}" data-rd-tone="night"><i class="sw" style="background:#151c22;"></i><span>玄墨</span></button>
         </div>
       </div>
       <div class="djh-rd-sec">
-        <div class="djh-rd-lbl"><span>字号大小</span><strong style="color:var(--f-cel);">${curFsNum} px</strong></div>
-        <div class="djh-rd-row">
-          <button type="button" class="djh-rd-pill" data-rd-fs-delta="-1" style="flex:0 0 48px;">A-</button>
-          ${[['14.5px', '小'], ['16px', '中'], ['17.5px', '大'], ['19.5px', '特大']].map(([v, l]) => `<button type="button" class="djh-rd-pill ${ui.storyFs === v ? 'on' : ''}" data-rd-fs="${v}">${l}</button>`).join('')}
-          <button type="button" class="djh-rd-pill" data-rd-fs-delta="1" style="flex:0 0 48px;">A+</button>
+        <div class="djh-rd-lbl"><span>正文字体</span><span>云端自动加载</span></div>
+        <div class="djh-rd-fonts-top">
+          ${topFonts.map(([k, lbl, sub]) => `<button type="button" class="djh-rd-fbtn ${ui.storyFont === k ? 'on' : ''}" data-rd-font="${k}" style="font-family:${STORY_FONTS[k]};"><b>${lbl}</b><span>${sub}</span></button>`).join('')}
+        </div>
+        <div class="djh-rd-fonts-bot">
+          ${botFonts.map(([k, lbl]) => `<button type="button" class="djh-rd-fbtn compact ${ui.storyFont === k ? 'on' : ''}" data-rd-font="${k}" style="font-family:${STORY_FONTS[k]};"><b>${lbl}</b></button>`).join('')}
         </div>
       </div>
       <div class="djh-rd-sec">
-        <div class="djh-rd-lbl"><span>行距疏密</span></div>
-        <div class="djh-rd-row">
-          ${[['1.75', '紧凑'], ['1.95', '舒展'], ['2.2', '宽松']].map(([v, l]) => `<button type="button" class="djh-rd-pill ${ui.storyLh === v ? 'on' : ''}" data-rd-lh="${v}">${l}</button>`).join('')}
-        </div>
-      </div>
-      <div class="djh-rd-sec" style="margin-bottom:0;">
-        <div class="djh-rd-lbl"><span>全卷三套主题皮肤（正文与界面同步）</span></div>
-        <div class="djh-rd-row">
-          ${[['paper', '素宣 · 次世代'], ['warm', '暖笺 · 经典'], ['night', '玄墨 · 黑金']].map(([v, l]) => `<button type="button" class="djh-rd-pill ${ui.storyTone === v ? 'on' : ''}" data-rd-tone="${v}">${l}</button>`).join('')}
-        </div>
-      </div>
-      <div class="djh-rd-sec" style="margin-top:14px;margin-bottom:0;">
-        <div class="djh-rd-lbl"><span>时空表头 24 小时制注记（仅显示于表头与面板，不改正文）</span></div>
-        <div class="djh-rd-row">
-          <button type="button" class="djh-rd-pill ${ui.show24hTime ? 'on' : ''}" data-rd-24h="1">表头注记：开启（如 16:30）</button>
-          <button type="button" class="djh-rd-pill ${!ui.show24hTime ? 'on' : ''}" data-rd-24h="0">表头注记：隐藏（纯古风）</button>
-        </div>
-      </div>
-      ${(() => {
-        const cfg = getPortraitRuntimeCfg();
-        const stats = countPortraitStats(cfg);
-        const repoVal = (cfg.owner && cfg.repo) ? `${cfg.owner}/${cfg.repo}` : '';
-        return `<div class="djh-cg-cfg-box">
-          <div class="djh-rd-lbl"><span>丹青人物立绘库（GitHub · 832×1216）</span><strong style="color:var(--f-cel);">已入画 ${stats.charCount} 位 · ${stats.imgCount} 幅</strong></div>
-          <div class="djh-rd-row">
-            <button type="button" class="djh-rd-pill ${ui.fanEnabled ? 'on' : ''}" data-rd-fan="1">在场团扇：开启</button>
-            <button type="button" class="djh-rd-pill ${!ui.fanEnabled ? 'on' : ''}" data-rd-fan="0">在场团扇：隐藏</button>
-          </div>
-          <input type="text" class="djh-cg-cfg-inp" id="djhCgRepoInp" value="${esc(repoVal)}" placeholder="GitHub 仓库（例：Qiio7/Blades-of-Fleeting-Time）">
-          <div class="djh-cg-cfg-grid">
-            <input type="text" class="djh-cg-cfg-inp" id="djhCgBranchInp" value="${esc(cfg.branch)}" placeholder="分支（默认 main）">
-            <input type="text" class="djh-cg-cfg-inp" id="djhCgPathInp" value="${esc(cfg.basePath)}" placeholder="目录（默认 portraits）">
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="djh-cg-cfg-msg">${esc(ui.cgStatusMsg || '多图自动随机展示，点击画卷可切换下一幅（四重 CDN 容灾）')}</span>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="djh-btn" id="djhCgShuffleBtn" style="padding:5px 10px;font-size:12px;">↻ 随机换画</button>
-              <button type="button" class="djh-btn on" id="djhCgSaveBtn" style="padding:5px 11px;font-size:12px;">保存并同步</button>
+        <div class="djh-rd-split">
+          <div>
+            <div class="djh-rd-lbl"><span>字号</span></div>
+            <div class="djh-rd-stepper">
+              <button type="button" data-rd-fs-delta="-1" aria-label="减小字号">−</button>
+              <span>${curFsNum} px</span>
+              <button type="button" data-rd-fs-delta="1" aria-label="增大字号">+</button>
             </div>
           </div>
-        </div>`;
-      })()}
+          <div>
+            <div class="djh-rd-lbl"><span>行距</span></div>
+            <div class="djh-rd-seg">
+              ${[['1.75', '紧凑'], ['1.95', '舒展'], ['2.2', '宽松']].map(([v, l]) => `<button type="button" class="${ui.storyLh === v ? 'on' : ''}" data-rd-lh="${v}">${l}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
     `;
+
+    const pNameRd = getCurrentPlayerName() || '主角';
+    const pAvaRd = resolveCustomAvatar(pNameRd, pNameRd, true);
+    const customMapRd = readCustomAvatars();
+    const extraCustomKeys = Object.keys(customMapRd).filter(k => k !== PLAYER_AVATAR_KEY && k !== pNameRd && customMapRd[k] && customMapRd[k].src);
+
+    const artHtml = `
+      <div class="djh-rd-ava-card">
+        <div class="djh-rd-ava-row">
+          <div class="djh-rd-ava-thumb">
+            ${pAvaRd.src ? `<img src="${esc(pAvaRd.src)}" alt="${esc(pNameRd)}">` : `<b>${esc(extractFallbackGlyph(pNameRd))}</b>`}
+          </div>
+          <div class="djh-rd-ava-info">
+            <strong>自机主角 · ${esc(pNameRd)}</strong>
+            <span>${esc(pAvaRd.sourceLabel)} · 点击正文主角头像也可直接更换</span>
+          </div>
+          <button type="button" class="djh-btn primary" id="djhRdEditPlayerAva">更换头像</button>
+        </div>
+        <div class="djh-rd-ava-chips">
+          ${extraCustomKeys.map(k => `<button type="button" class="djh-rd-ava-chip" data-rd-ava-key="${esc(k)}" title="编辑或恢复「${esc(k)}」自定义头像"><img src="${esc(customMapRd[k].src)}" alt=""><span>${esc(k)}</span></button>`).join('')}
+          <button type="button" class="djh-rd-ava-chip add" id="djhRdAddCharAva">+ 为其他角色设头像</button>
+        </div>
+      </div>
+      <div class="djh-rd-list">
+        <div class="djh-rd-item">
+          <div class="djh-rd-item-meta">
+            <div class="djh-rd-item-title">正文丹青</div>
+            <div class="djh-rd-item-sub">完整每段显像 · 简约同楼续言收束 · 关闭仅留卷首</div>
+          </div>
+          <div class="djh-rd-seg" style="width:168px;flex-shrink:0;">
+            <button type="button" class="${ui.storyArtMode === 'full' ? 'on' : ''}" data-rd-art="full">完整</button>
+            <button type="button" class="${ui.storyArtMode === 'compact' ? 'on' : ''}" data-rd-art="compact">简约</button>
+            <button type="button" class="${ui.storyArtMode === 'off' ? 'on' : ''}" data-rd-art="off">关闭</button>
+          </div>
+        </div>
+        <div class="djh-rd-item">
+          <div class="djh-rd-item-meta">
+            <div class="djh-rd-item-title">对白头像版式</div>
+            <div class="djh-rd-item-sub">标准（手机顶置全宽防挤字）· 紧凑并排 · 大像并排</div>
+          </div>
+          <div class="djh-rd-seg" style="width:168px;flex-shrink:0;">
+            <button type="button" class="${ui.avatarLayout === 'standard' ? 'on' : ''}" data-rd-avlayout="standard">标准</button>
+            <button type="button" class="${ui.avatarLayout === 'compact' ? 'on' : ''}" data-rd-avlayout="compact">紧凑</button>
+            <button type="button" class="${ui.avatarLayout === 'large' ? 'on' : ''}" data-rd-avlayout="large">大像</button>
+          </div>
+        </div>
+        <div class="djh-rd-item">
+          <div class="djh-rd-item-meta">
+            <div class="djh-rd-item-title">丹青画库版本</div>
+            <div class="djh-rd-item-sub">新版高清 R2 或旧版经典立绘（仅换团扇/赏画窗，不改正文方像）</div>
+          </div>
+          <div class="djh-rd-seg" style="width:144px;flex-shrink:0;">
+            <button type="button" class="${ui.portraitPack !== 'legacy' ? 'on' : ''}" data-rd-pack="v2">新版</button>
+            <button type="button" class="${ui.portraitPack === 'legacy' ? 'on' : ''}" data-rd-pack="legacy">旧版</button>
+          </div>
+        </div>
+        <div class="djh-rd-item">
+          <div class="djh-rd-item-meta">
+            <div class="djh-rd-item-title">在场人物团扇</div>
+            <div class="djh-rd-item-sub">右侧悬浮展示当前在场人物近景</div>
+          </div>
+          <button type="button" class="djh-rd-switch ${ui.fanEnabled ? 'on' : ''}" id="djhSwFan" aria-label="切换在场人物团扇"></button>
+        </div>
+        <div class="djh-rd-item">
+          <div class="djh-rd-item-meta">
+            <div class="djh-rd-item-title">表头 24 小时注记</div>
+            <div class="djh-rd-item-sub">仅于时空表头附注如 16:30，不改正文</div>
+          </div>
+          <button type="button" class="djh-rd-switch ${ui.show24hTime ? 'on' : ''}" id="djhSw24h" aria-label="切换24小时注记"></button>
+        </div>
+        <div class="djh-rd-item">
+          <div class="djh-rd-item-meta">
+            <div class="djh-rd-item-title">私密秘卷（18+）</div>
+            <div class="djh-rd-item-sub">仅「定情 / 结发」或好感 ≥ 151 角色可切页</div>
+          </div>
+          ${ui.nsfwPending
+            ? `<button type="button" class="djh-rd-confirm" id="djhSwNsfw">再点确认</button>`
+            : `<button type="button" class="djh-rd-switch red ${ui.nsfwEnabled ? 'on' : ''}" id="djhSwNsfw" aria-label="切换私密秘卷"></button>`}
+        </div>
+      </div>
+      <div class="djh-rd-tools">
+        <button type="button" class="djh-rd-tool" id="djhCgShuffleBtn">↻ 随机换一轮丹青</button>
+        <button type="button" class="djh-rd-tool ${ui.trimPending ? 'red' : ''}" id="djhTrimArchiveBtn">${ui.trimPending ? '再点确认清理旧快照' : '岁录瘦身（30楼前）'}</button>
+      </div>
+      <div class="djh-rd-note">${esc(ui.trimStatusMsg || ui.cgStatusMsg || `丹青画卷已收录 ${stats.charCount} 位人物 · 点击正文任意小像皆可展开全卷赏画`)}</div>
+    `;
+
+    sheet.innerHTML = `
+      <div class="djh-rd-head">
+        <h3>卷面与丹青调校</h3>
+        <button type="button" class="djh-btn" id="djhReaderClose">完成</button>
+      </div>
+      <div class="djh-rd-tabs">
+        <button type="button" class="djh-rd-tab ${tab === 'typo' ? 'on' : ''}" data-rd-tab="typo">卷面排版</button>
+        <button type="button" class="djh-rd-tab ${tab === 'art' ? 'on' : ''}" data-rd-tab="art">丹青与岁录</button>
+      </div>
+      ${tab === 'typo' ? typoHtml : artHtml}
+    `;
+
     const cls = $id('djhReaderClose');
     if (cls) cls.addEventListener('click', () => $id('djhReaderBack').classList.remove('open'));
+    sheet.querySelectorAll('[data-rd-tab]').forEach(b => b.addEventListener('click', () => {
+      ui.readerTab = b.dataset.rdTab === 'art' ? 'art' : 'typo';
+      renderReaderSheet();
+    }));
     sheet.querySelectorAll('[data-rd-font]').forEach(b => b.addEventListener('click', () => { ui.storyFont = b.dataset.rdFont; applyStoryPrefs(); renderReaderSheet(); }));
-    sheet.querySelectorAll('[data-rd-24h]').forEach(b => b.addEventListener('click', () => { ui.show24hTime = b.dataset.rd24h === '1'; applyStoryPrefs(); renderReaderSheet(); render(); }));
-    sheet.querySelectorAll('[data-rd-fs]').forEach(b => b.addEventListener('click', () => { ui.storyFs = b.dataset.rdFs; applyStoryPrefs(); renderReaderSheet(); }));
     sheet.querySelectorAll('[data-rd-fs-delta]').forEach(b => b.addEventListener('click', () => {
       const next = Math.max(13, Math.min(22, (parseFloat(ui.storyFs) || 16) + Number(b.dataset.rdFsDelta)));
       ui.storyFs = `${next}px`;
@@ -3890,42 +6150,105 @@
       renderReaderSheet();
     }));
     sheet.querySelectorAll('[data-rd-lh]').forEach(b => b.addEventListener('click', () => { ui.storyLh = b.dataset.rdLh; applyStoryPrefs(); renderReaderSheet(); }));
-    sheet.querySelectorAll('[data-rd-tone]').forEach(b => b.addEventListener('click', () => { ui.storyTone = b.dataset.rdTone; applyStoryPrefs(); renderReaderSheet(); }));
-    sheet.querySelectorAll('[data-rd-fan]').forEach(b => b.addEventListener('click', () => {
-      ui.fanEnabled = b.dataset.rdFan === '1';
+    sheet.querySelectorAll('[data-rd-tone]').forEach(b => b.addEventListener('click', () => { ui.storyTone = b.dataset.rdTone; applyStoryPrefs(); render(); renderReaderSheet(); }));
+    sheet.querySelectorAll('[data-rd-art]').forEach(b => b.addEventListener('click', () => {
+      ui.storyArtMode = b.dataset.rdArt || 'full';
+      try { localStorage.setItem('djqln_story_art_mode', ui.storyArtMode); } catch (_) {}
+      enhanceStoryScrollPortraits(true);
+      renderReaderSheet();
+    }));
+    sheet.querySelectorAll('[data-rd-avlayout]').forEach(b => b.addEventListener('click', () => {
+      ui.avatarLayout = ['standard', 'compact', 'large'].includes(b.dataset.rdAvlayout) ? b.dataset.rdAvlayout : 'standard';
+      try { localStorage.setItem('djqln_avatar_layout', ui.avatarLayout); } catch (_) {}
+      applyStoryPrefs();
+      renderReaderSheet();
+    }));
+    sheet.querySelectorAll('[data-rd-pack]').forEach(b => b.addEventListener('click', () => {
+      switchPortraitPack(b.dataset.rdPack === 'legacy' ? 'legacy' : 'v2');
+    }));
+    const swFan = $id('djhSwFan');
+    if (swFan) swFan.addEventListener('click', () => {
+      ui.fanEnabled = !ui.fanEnabled;
       try { localStorage.setItem('djqln_fan_enabled', ui.fanEnabled ? '1' : '0'); } catch (_) {}
       syncFanDock(ui.stat || {});
       renderReaderSheet();
+    });
+    const editPAva = $id('djhRdEditPlayerAva');
+    if (editPAva) editPAva.addEventListener('click', () => openAvatarModal({ key: PLAYER_AVATAR_KEY, label: pNameRd, isPlayer: true }));
+    const addCharAva = $id('djhRdAddCharAva');
+    if (addCharAva) addCharAva.addEventListener('click', () => openAvatarModal({ key: '', label: '', isPlayer: false, allowNameEdit: true }));
+    sheet.querySelectorAll('[data-rd-ava-key]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.rdAvaKey;
+      if (k) openAvatarModal({ key: k, label: k, isPlayer: false });
     }));
+    const sw24h = $id('djhSw24h');
+    if (sw24h) sw24h.addEventListener('click', () => {
+      ui.show24hTime = !ui.show24hTime;
+      applyStoryPrefs();
+      renderReaderSheet();
+      render();
+    });
+    const swNsfw = $id('djhSwNsfw');
+    if (swNsfw) swNsfw.addEventListener('click', () => {
+      if (!ui.nsfwEnabled) {
+        if (!ui.nsfwPending) {
+          ui.nsfwPending = true;
+          renderReaderSheet();
+          setTimeout(() => { if (ui.nsfwPending) { ui.nsfwPending = false; renderReaderSheet(); } }, 4500);
+          return;
+        }
+        ui.nsfwPending = false;
+        ui.nsfwEnabled = true;
+      } else {
+        ui.nsfwPending = false;
+        ui.nsfwEnabled = false;
+        cgState.nsfwMode.clear();
+      }
+      try { localStorage.setItem('djqln_nsfw_enabled', ui.nsfwEnabled ? '1' : '0'); } catch (_) {}
+      if ($id('djhCgBack') && $id('djhCgBack').classList.contains('open')) renderCgModal();
+      render();
+      renderReaderSheet();
+    });
+    const trimBtn = $id('djhTrimArchiveBtn');
+    if (trimBtn) {
+      trimBtn.addEventListener('click', async () => {
+        if (!ui.trimPending) {
+          ui.trimPending = true;
+          renderReaderSheet();
+          setTimeout(() => { if (ui.trimPending) { ui.trimPending = false; renderReaderSheet(); } }, 4500);
+          return;
+        }
+        ui.trimPending = false;
+        try {
+          const st = hostWin.SillyTavern || window.SillyTavern;
+          const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+          const chat = ctx && Array.isArray(ctx.chat) ? ctx.chat : null;
+          const rg = hostWin.DJQLN_RUMOR_GUARD || window.DJQLN_RUMOR_GUARD;
+          if (!chat || !rg || typeof rg.compactHistoricalSnapshots !== 'function') {
+            ui.trimStatusMsg = '当前为静态预览或酒馆上下文未就绪，请在酒馆正式存档中使用。';
+          } else {
+            const report = rg.compactHistoricalSnapshots(chat, 30);
+            if (report.cleanedFloors > 0 && typeof ctx.saveChat === 'function') {
+              await ctx.saveChat();
+            }
+            const kb = (report.estimatedBytesSaved / 1024).toFixed(1);
+            ui.trimStatusMsg = report.cleanedFloors > 0
+              ? `瘦身完成：整理 ${report.cleanedFloors} 层旧楼（清理废分页 ${report.freedSwipes} 个，释放约 ${kb} KB）。`
+              : `当前共 ${chat.length} 楼，暂无 30 楼前冗余旧快照需要清理。`;
+          }
+        } catch (err) {
+          ui.trimStatusMsg = `岁录瘦身中止：${String(err && err.message || err)}`;
+        }
+        renderReaderSheet();
+      });
+    }
     const cgShuffle = $id('djhCgShuffleBtn');
     if (cgShuffle) {
       cgShuffle.addEventListener('click', () => {
         randomizeAllPortraits();
+        ui.trimStatusMsg = '';
         ui.cgStatusMsg = '已为全员随机切换新一轮丹青立绘。';
         renderReaderSheet();
-      });
-    }
-    const cgSave = $id('djhCgSaveBtn');
-    if (cgSave) {
-      cgSave.addEventListener('click', async () => {
-        const repoRaw = ($id('djhCgRepoInp') ? $id('djhCgRepoInp').value : '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
-        const parts = repoRaw.split('/').filter(Boolean);
-        const owner = parts[0] || '';
-        const repo = parts[1] || '';
-        const branch = ($id('djhCgBranchInp') ? $id('djhCgBranchInp').value : '').trim() || 'main';
-        const basePath = ($id('djhCgPathInp') ? $id('djhCgPathInp').value : '').trim().replace(/^\/+|\/+$/g, '');
-        try {
-          localStorage.setItem(CG_CFG_KEY, JSON.stringify({ owner, repo, branch, basePath }));
-        } catch (_) {}
-        cgState.manifest = null;
-        cgState.manifestLoadedKey = '';
-        ui.cgStatusMsg = owner && repo ? '正在同步 GitHub 立绘清单…' : '已清空自定义仓库配置。';
-        renderReaderSheet();
-        if (owner && repo) {
-          await loadRemotePortraitManifest(true);
-        } else {
-          render();
-        }
       });
     }
   }
@@ -3941,6 +6264,12 @@
   $id('djhReaderBack').addEventListener('click', (e) => {
     if (e.target.id === 'djhReaderBack') $id('djhReaderBack').classList.remove('open');
   });
+  const avaBackEl = $id('djhAvaBack');
+  if (avaBackEl) {
+    avaBackEl.addEventListener('click', (e) => {
+      if (e.target.id === 'djhAvaBack') avaBackEl.classList.remove('open');
+    });
+  }
   const openRdSpine = $id('djhOpenReader');
   if (openRdSpine) openRdSpine.addEventListener('click', openReaderModal);
   const openRdDrawer = $id('djhDrReader');
@@ -3968,6 +6297,15 @@
       ev.stopPropagation();
       const nm = cgTrigger.getAttribute('data-dj-cg-open');
       if (nm) openCgModal(nm);
+      return;
+    }
+    const avaTrigger = elT && elT.closest ? elT.closest('[data-dj-ava-edit]') : null;
+    if (avaTrigger) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const k = avaTrigger.getAttribute('data-dj-ava-edit') || '';
+      const lbl = avaTrigger.getAttribute('data-dj-ava-label') || k;
+      if (k) openAvatarModal({ key: k, label: lbl, isPlayer: k === PLAYER_AVATAR_KEY });
     }
   };
   onTarget(hostDoc, 'click', hostWin.__DJQLN_GEAR_HANDLER__, true);
@@ -4032,15 +6370,115 @@
     });
   }
 
+  const STORY_BLOCK_TAGS = new Set(['DIV', 'P', 'BLOCKQUOTE', 'ARTICLE', 'SECTION', 'HEADER', 'FOOTER', 'UL', 'OL', 'LI', 'TABLE', 'HR', 'STYLE', 'SCRIPT', 'DETAILS', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+
+  // 兼容酒馆真实 DOM：marked.js / DOMPurify 常把 .custom-dj-story-body 内的正文输出为散落文本节点 + \n\n 或 <br>（或单 <p> 内含多个 <br>），统一规范为语义 <p> 后再执行对白与丹青剧场渲染
+  function normalizeStoryBodyParagraphs(body) {
+    if (!body || !body.childNodes || !body.childNodes.length) return;
+    // 1. 先检查是否存在散落文本节点 / <br> / 行内节点直接挂在 body 下
+    let hasLoose = false;
+    for (let i = 0; i < body.childNodes.length; i++) {
+      const n = body.childNodes[i];
+      if (!n) continue;
+      if (n.nodeType === 3 && /\S/.test(n.nodeValue || '')) { hasLoose = true; break; }
+      if (n.nodeType === 1 && (n.tagName === 'BR' || !STORY_BLOCK_TAGS.has(n.tagName))) { hasLoose = true; break; }
+    }
+    if (hasLoose) {
+      const nodes = Array.from(body.childNodes);
+      const out = [];
+      let cur = [];
+      const flush = () => {
+        if (!cur.length) return;
+        const hasVal = cur.some(x => (x.nodeType === 3 ? /\S/.test(x.nodeValue || '') : true));
+        if (hasVal) {
+          const p = hostDoc.createElement('p');
+          p.className = 'dj-auto-p';
+          cur.forEach(x => p.appendChild(x));
+          out.push(p);
+        }
+        cur = [];
+      };
+      nodes.forEach(n => {
+        if (!n) return;
+        if (n.nodeType === 1) {
+          if (n.tagName === 'BR') { flush(); return; }
+          if (STORY_BLOCK_TAGS.has(n.tagName)) { flush(); out.push(n); return; }
+          cur.push(n);
+          return;
+        }
+        if (n.nodeType === 3) {
+          const raw = n.nodeValue || '';
+          if (!raw.includes('\n')) {
+            if (/\S/.test(raw) || cur.length) cur.push(n);
+            return;
+          }
+          const parts = raw.split(/\r?\n+/);
+          parts.forEach((seg, idx) => {
+            if (idx > 0) flush();
+            if (/\S/.test(seg)) cur.push(hostDoc.createTextNode(seg.trim()));
+          });
+        }
+      });
+      flush();
+      if (out.length) {
+        body.textContent = '';
+        out.forEach(el => body.appendChild(el));
+      }
+    }
+    // 2. 再处理单个 <p> 内被 <br> 或原始换行拼接在一起的多段正文（酒馆 breaks:true / false 两种形态全兼容）
+    const directPs = Array.from(body.children || []).filter(ch => ch && ch.tagName === 'P' && !ch.hasAttribute('data-dj-dlg-orig'));
+    directPs.forEach(p => {
+      const hasBr = Boolean(p.querySelector && p.querySelector('br'));
+      const rawTxt = p.textContent || '';
+      const hasMultiLineExplicit = rawTxt.includes('\n') && EXPLICIT_DLG_INLINE_RE.test(rawTxt);
+      if (!p.childNodes || (!hasBr && !hasMultiLineExplicit)) return;
+      const nodes = Array.from(p.childNodes);
+      const chunks = [];
+      let cur = [];
+      const flushP = () => {
+        if (!cur.length) return;
+        if (cur.some(x => (x.nodeType === 3 ? /\S/.test(x.nodeValue || '') : true))) {
+          const np = hostDoc.createElement('p');
+          np.className = 'dj-auto-p';
+          cur.forEach(x => np.appendChild(x));
+          chunks.push(np);
+        }
+        cur = [];
+      };
+      nodes.forEach(n => {
+        if (n && n.nodeType === 1 && n.tagName === 'BR') { flushP(); return; }
+        if (hasMultiLineExplicit && n && n.nodeType === 3 && (n.nodeValue || '').includes('\n')) {
+          const parts = (n.nodeValue || '').split(/\r?\n+/);
+          parts.forEach((seg, idx) => {
+            if (idx > 0) flushP();
+            if (/\S/.test(seg)) cur.push(hostDoc.createTextNode(seg.trim()));
+          });
+          return;
+        }
+        cur.push(n);
+      });
+      flushP();
+      if (chunks.length > 1 && p.parentNode === body) {
+        chunks.forEach(np => body.insertBefore(np, p));
+        p.remove();
+      }
+    });
+  }
+
+  let isEnhancingStoryDom = false;
   function enhanceStoryDialogues() {
-    if (destroyed) return;
+    if (destroyed || isEnhancingStoryDom) return;
+    isEnhancingStoryDom = true;
     try {
       const bodies = hostDoc.querySelectorAll('#chat .dj-story-body, #chat .custom-dj-story-body, .dj-story-body, .custom-dj-story-body');
       bodies.forEach((body) => {
+        normalizeStoryBodyParagraphs(body);
         const ps = body.querySelectorAll('p');
         ps.forEach((p) => {
-          if (p.closest('blockquote')) return;
-          if (isStandaloneDialogue(p.textContent)) {
+          if (p.closest('blockquote, .dj-dlg-stage') || p.classList.contains('dj-dlg-plain')) return;
+          const t = (p.textContent || '').trim();
+          if (EXPLICIT_DLG_RE.test(t)) return;
+          if (isStandaloneDialogue(t)) {
             if (!p.classList.contains('dj-dlg-block')) p.classList.add('dj-dlg-block');
           } else {
             wrapInlineChineseQuotes(p);
@@ -4048,7 +6486,11 @@
         });
       });
     } catch (_) {}
-    enhanceBondScrollPortraits();
+    try {
+      enhanceBondScrollPortraits();
+    } finally {
+      isEnhancingStoryDom = false;
+    }
   }
 
   if (hostWin.__DJQLN_DLG_OBSERVER__) {
@@ -4057,7 +6499,7 @@
   try {
     let dlgTimer = null;
     const scheduleEnhance = () => {
-      if (dlgTimer) return;
+      if (isEnhancingStoryDom || dlgTimer) return;
       dlgTimer = setTimeout(() => { dlgTimer = null; enhanceStoryDialogues(); }, 60);
     };
     const chatNode = hostDoc.getElementById('chat') || hostDoc.body;
@@ -4125,7 +6567,16 @@
       </div>
 
       ${injs.length ? `<div class="djh-note-bar red"><strong>当前伤势</strong>${injs.map(ij => `${esc(ij.名称 || ij)}（${esc(ij.严重度 || '伤')}）`).join('、')}</div>` : ''}
-      ${p.出身 ? `<div class="djh-note-bar"><strong>身世来历</strong>${esc(p.出身)}</div>` : ''}
+      ${(() => {
+        const bio = String(p.出身 || '').trim();
+        if (!bio) return '';
+        const limit = 88;
+        if (bio.length <= limit) {
+          return `<div class="djh-note-bar"><strong>身世来历</strong><span class="djh-bio-text">${esc(bio)}</span></div>`;
+        }
+        const shown = ui.bioExpanded ? bio : (bio.slice(0, limit) + '……');
+        return `<div class="djh-note-bar djh-bio-bar${ui.bioExpanded ? ' is-open' : ''}"><strong>身世来历</strong><span class="djh-bio-text">${esc(shown)}</span><button type="button" class="djh-bio-toggle" data-toggle-bio="1" aria-expanded="${ui.bioExpanded ? 'true' : 'false'}">${ui.bioExpanded ? '收起' : '展开'}</button></div>`;
+      })()}
 
       ${(() => {
         const mStatus = getMeridianText(p.经脉);
@@ -4154,7 +6605,7 @@
         return `<div class="djh-sec-h">经脉树长势 · 下一阶段：${esc(bt.下一目标 || '顺势养实')}</div>
           <div class="djh-note-bar ${isBrittle ? 'red' : ''}" style="margin-bottom:10px;">
             <strong>${isBrittle ? esc(mStatus) : '脉势扎实'}</strong>
-            ${esc(growthDesc)}${isBrittle ? ` ｜ 新枝虚浮或脉损（${damagedArr.length ? damagedArr.map(esc).join('、') : '需先压实或洗脉'}），切忌带虚强冲下一大境。` : '（小阶不设待办任务，逢真险实战与江湖波折自然稳枝；唯遇秘境、奇珍、绝悟、灌顶方许乘势连破。）'}
+            ${esc(growthDesc)}${isBrittle ? ` ｜ ${damagedArr.length ? damagedArr.map(esc).join('、') + '，' : ''}须先压实或洗脉，忌带虚强冲` : ''}
           </div>`;
       })()}
 
@@ -4175,6 +6626,17 @@
     const bag = sd.行囊 && typeof sd.行囊 === 'object' ? Object.entries(sd.行囊).filter(([k]) => k !== '$meta') : [];
     const wpn = p.手持兵刃 ? (typeof p.手持兵刃 === 'string' ? { 名称: p.手持兵刃, 品阶: '寻常', 类别: '兵刃' } : p.手持兵刃) : null;
     const arm = p.护具衣物 ? (typeof p.护具衣物 === 'string' ? { 名称: p.护具衣物, 品阶: '寻常' } : p.护具衣物) : null;
+    const mt = p.坐骑与伴兽 && typeof p.坐骑与伴兽 === 'object' && p.坐骑与伴兽.名称 ? p.坐骑与伴兽 : null;
+    const inCombat = !!(sd.交锋 && sd.交锋.是否交锋);
+    const bagActionLabel = (k, cat) => {
+      if (cat === '兵器') return '执用';
+      if (cat === '护具') return '穿戴';
+      if (cat === '丹药') return '服用';
+      if (cat === '秘籍') return '研习';
+      if (/玄鱼干|朱果/.test(k)) return '喂食';
+      if (/鞍甲|马铠/.test(k)) return '配装';
+      return '';
+    };
     return `
       <div class="djh-page-head">
         <h2 class="djh-page-title">行囊与兵装</h2>
@@ -4184,20 +6646,29 @@
         <div class="djh-stat-cell"><div class="djh-stat-k">随身银两</div><div class="djh-stat-v">${formatSilver(p.银两)}</div></div>
         <div class="djh-stat-cell"><div class="djh-stat-k">手持兵刃</div><div class="djh-stat-v cel">${wpn ? esc(wpn.名称) : '赤手空拳'}</div></div>
         <div class="djh-stat-cell"><div class="djh-stat-k">护具衣物</div><div class="djh-stat-v">${arm ? esc(arm.名称) : '寻常衣衫'}</div></div>
-        <div class="djh-stat-cell"><div class="djh-stat-k">当前悟机</div><div class="djh-stat-v red">${Number((p.悟机 && p.悟机.当前) || 0)} 份</div></div>
+        <div class="djh-stat-cell"><div class="djh-stat-k">坐骑伴兽</div><div class="djh-stat-v ${mt ? 'cel' : ''}">${mt ? esc(mt.名称) : '尚未购置'}</div></div>
       </div>
-      <div class="djh-sec-h">贴身装备详录</div>
+      ${ui.bagMsg ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>行囊回执</strong>${esc(ui.bagMsg)}</div>` : ''}
+      <div class="djh-sec-h">贴身装备与坐骑详录</div>
       <div class="djh-row"><span><strong>兵刃：</strong>${wpn ? `${esc(wpn.名称)}（${esc(wpn.品阶 || '寻常')} · ${esc(wpn.类别 || '兵刃')}）` : '赤手空拳'}</span><span style="font-size:12px;color:var(--f-mute);">${wpn && wpn.耐久 != null ? '耐久 ' + wpn.耐久 + '/100' : ''}</span></div>
-      <div class="djh-row"><span><strong>护具：</strong>${arm ? `${esc(arm.名称)}（${esc(arm.品阶 || '寻常')}）` : '寻常布衣'}</span><span style="font-size:12px;color:var(--f-mute);">${arm && arm.减伤 != null ? '减伤 ' + arm.减伤 : ''}</span></div>
+      <div class="djh-row"><span><strong>护具：</strong>${arm ? `${esc(arm.名称)}（${esc(arm.品阶 || '寻常')}）` : '寻常布衣'}</span><span style="font-size:12px;color:var(--f-mute);">${arm && arm.特征 ? esc(String(arm.特征).slice(0, 24)) : ''}</span></div>
+      <div class="djh-row">
+        <span><strong>坐骑与伴兽：</strong>${mt ? `${esc(mt.名称)}（${esc(mt.品阶 || '良驹')} · 脚力-${mt.脚力减免 || 0}% · 亲近 ${mt.亲近 ?? 50} · 体况${esc(mt.体况 || '寻常')}${mt.鞍甲 ? ' · ' + esc(mt.鞍甲) : ''}）` : '<span style="color:var(--f-mute);">尚未购置良驹或结缘异兽，可往流年匣「坊市」选马</span>'}</span>
+        <button type="button" class="djh-btn" id="djhBagOpenBeasts">${mt ? '前往驭兽养护' : '打开驭兽匣'}</button>
+      </div>
       <div class="djh-sec-h">随身行囊（${bag.length} 种）</div>
       ${bag.length ? bag.map(([k, v]) => {
         const qty = v && typeof v === 'object' ? (v.数量 ?? 1) : v;
         const cat = v && typeof v === 'object' && v.类别 ? v.类别 : '杂物';
         const grade = v && typeof v === 'object' && v.品阶 ? v.品阶 : '寻常';
         const desc = v && typeof v === 'object' ? (v.效用 || v.描述 || '') : '';
-        return `<div class="djh-row" style="align-items:flex-start;">
-          <div><strong>${esc(k)}</strong> <span class="djh-chop mute" style="margin-left:6px;">${esc(cat)} · ${esc(grade)}</span>${desc ? `<div style="font-size:12px;color:var(--f-soft);margin-top:3px;">${esc(desc)}</div>` : ''}</div>
-          <span style="font-weight:600;color:var(--f-cel);white-space:nowrap;">× ${esc(qty)}</span>
+        const actLbl = bagActionLabel(k, cat);
+        return `<div class="djh-row" style="align-items:flex-start;gap:10px;">
+          <div style="flex:1;min-width:0;"><strong>${esc(k)}</strong> <span class="djh-chop mute" style="margin-left:6px;">${esc(cat)} · ${esc(grade)}</span>${desc ? `<div style="font-size:12px;color:var(--f-soft);margin-top:3px;">${esc(desc)}</div>` : ''}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <span style="font-weight:600;color:var(--f-cel);white-space:nowrap;">× ${esc(qty)}</span>
+            ${actLbl ? `<button type="button" class="djh-btn" ${inCombat ? 'disabled' : ''} data-bag-use="${esc(k)}">${actLbl}</button>` : ''}
+          </div>
         </div>`;
       }).join('') : '<div style="font-size:13px;color:var(--f-mute);padding:16px 0;text-align:center;">行囊暂空。</div>'}
     `;
@@ -4220,17 +6691,19 @@
     const jh = sd.江湖 || {};
     const pl = jh.剧情线 || {};
     const recs = pl.结局记录 && typeof pl.结局记录 === 'object' ? Object.entries(pl.结局记录).filter(([k]) => k !== '$meta') : [];
-    const ties = sd.牵挂与恩怨 || {};
-    const curTies = Array.isArray(ties.当前牵挂) ? ties.当前牵挂.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
     const ws = hostWin.DJQLN_WORLD_SITUATION || window.DJQLN_WORLD_SITUATION;
     const digest = ws && typeof ws.getPublicDigest === 'function' ? ws.getPublicDigest(sd) : null;
     const activeScheds = Array.isArray(jh.日程) ? jh.日程.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
     const autoPlotPaused = Boolean(pl.暂停自动接入);
 
     return `
-      <div class="djh-page-head">
-        <h2 class="djh-page-title">剧情卷宗与大景岁时</h2>
-        <span class="djh-page-sub">天下大势：<strong style="color:var(--f-red);">${esc((digest && digest.trend) || jh.天下大势 || '承平暗涌')}</strong></span>
+      <div class="djh-trend-hero">
+        ${TREND_IMG && TREND_IMG.startsWith('data:image/') ? `<img src="${TREND_IMG}" alt="大景天下大势">` : ''}
+        <div class="djh-trend-copy">
+          <h2>剧情卷宗与大景岁时</h2>
+          <span>十二州风潮动静 · 四季岁时历法与江湖日程</span>
+        </div>
+        <div class="djh-trend-badge">天下大势 · ${esc((digest && digest.trend) || jh.天下大势 || '承平暗涌')}</div>
       </div>
       <div class="djh-stat-strip">
         <div class="djh-stat-cell"><div class="djh-stat-k">当前剧情线</div><div class="djh-stat-v ${pl.当前 ? 'red' : 'cel'}">${esc(pl.当前 || (autoPlotPaused ? '纯自由游历' : '空闲 · 自由游历'))}</div></div>
@@ -4242,11 +6715,13 @@
         <span class="djh-sched-main">
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong>自动接取剧情线</strong>
-            <span class="djh-chop ${autoPlotPaused ? 'mute' : 'cel'}">${autoPlotPaused ? '已暂停' : '已开启'}</span>
+            <span class="djh-chop ${autoPlotPaused ? 'mute' : 'cel'}">${autoPlotPaused ? '已暂停（防重摇已锁）' : '已开启（14日冷却+境界门禁）'}</span>
           </span>
-          <span class="djh-sched-sub">${autoPlotPaused
-            ? '已暂停自动起线：自由游历不再自动抽签起线或推送候选风声，也不会清空已接取与已完结卷宗；仅当你主动提及时推进。'
-            : '开启中：空闲游历越过冷却轮次后，后台会自动按所在州、前置与境界门槛抽签起线并切入第一幕；若眼下不想打断日常，可随时暂搁或关闭。'}</span>
+          <span class="djh-sched-sub">${autoPlotPaused && pl.当前
+            ? `已禁止后续自动拉入新线（跨重摇持久化）；当前《${esc(pl.当前)}》仍在进行中，如需立刻退出请点右侧「暂搁当前线」。`
+            : (autoPlotPaused
+              ? '已暂停自动起线并同步写入防重摇锁：自由游历不再自动抽签起线或推送剧情暗钩，重摇上一楼亦不会失效；随时可恢复。'
+              : '开启中：结线后冷却 14 日并按所在州、前情与境界之槛自动抽签起线；若眼下不想打断日常，可随时暂搁或关闭。')}</span>
         </span>
         <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           ${pl.当前 ? `<button type="button" class="djh-btn ${ui.shelvePending ? 'red' : ''}" id="djhShelvePlot">${ui.shelvePending ? '再点确认暂搁' : '暂搁当前线'}</button>` : ''}
@@ -4254,10 +6729,8 @@
         </span>
       </div>
       ${digest && digest.bulletin ? `<div class="djh-note-bar"><strong>近期边报</strong>${esc(digest.bulletin)}</div>` : ''}
-      ${curTies.length ? `<div class="djh-sec-h">当前牵挂（${curTies.length}）</div>${curTies.map(t => `<div class="djh-row"><span>• ${esc(t)}</span></div>`).join('')}` : ''}
       ${recs.length ? `<div class="djh-sec-h">已结剧情线记录</div>${recs.map(([k, v]) => `<div class="djh-row"><strong>${esc(k)}</strong><span class="djh-chop cel">${esc(v)}</span></div>`).join('')}` : ''}
-      ${activeScheds.length ? `<div class="djh-sec-h">近期日程提醒（共 ${activeScheds.length} 项）</div><div class="djh-sched-tip">以下是后台正在逐日追踪的近期大事，天数会随剧情推进自动扣减；下方岁时历只是全年参考，不会被追踪。</div>${activeScheds.map(s => { const w = splitSchedPlace(s); return `<div class="djh-row"><span class="djh-sched-main"><strong>${esc(s.名称 || '')}</strong><span class="djh-sched-sub">${esc(w.where)}${w.when ? ' · ' + esc(w.when) : ''}</span></span><span class="djh-chop ${s.状态 === '进行中' ? '' : 'cel'}">${esc(s.状态 || '未至')}${s.距今天数 != null ? ' · ' + s.距今天数 + '日' : ''}</span></div>`; }).join('')}` : ''}
-      <div style="margin-top:18px;">${renderCal(sd)}</div>
+      <div style="margin-top:16px;">${renderCal(sd)}</div>
     `;
   }
 
@@ -4291,7 +6764,7 @@
       const canFound = ui.sectName.trim().length >= 2 && silver >= needWen;
       const previewName = ui.sectName.trim() || '山门未定';
       return `
-        <div class="djh-star-stage">
+        <div class="djh-folio-flow">
           <div class="djh-plaque-stage">
             ${SECT_IMG && SECT_IMG.startsWith('data:image/') ? `<img src="${SECT_IMG}" alt="开山立派">` : ''}
             <div class="djh-plaque-board">
@@ -4381,7 +6854,7 @@
     const up = SECT_SCALE_UP[sect.规模 || '草创'];
     const sectFunds = Number(sect.资金 || 0);
     return `
-      <div class="djh-star-stage">
+      <div class="djh-folio-flow">
         <div class="djh-plaque-stage">
           ${SECT_IMG && SECT_IMG.startsWith('data:image/') ? `<img src="${SECT_IMG}" alt="宗门山门">` : ''}
           <div class="djh-plaque-board">
@@ -4529,12 +7002,16 @@
     const nodeReach = isDark ? '#f6e1b2' : '#ad8a4b';
     const nodeCore = isDark ? '#fff8e3' : '#f7f4ec';
 
+    // 星宿星轨排布（对标参考图：左下至右上自然微弯折升 + 交错细金星轨环 + 辅星三角连线 + 光晕圆珠节点，无卡通星形）
     const STAGE_META = [
-      { key: '拙', no: '01', sub: '平拙入微 · 根基初定', x: 92, y: 268 },
-      { key: '灵', no: '02', sub: '通灵化境 · 瞬影瞬变', x: 242, y: 224 },
-      { key: '意', no: '03', sub: '心意融剑 · 招势自生', x: 406, y: 162 },
-      { key: '心', no: '04', sub: '物我皆忘 · 随心无形', x: 572, y: 112 },
-      { key: '道', no: '05', sub: '天人合一 · 技近乎道', x: 726, y: 54 },
+      { key: '拙', no: '01', sub: '平拙入微 · 根基初定', x: 104, y: 266 },
+      { key: '灵', no: '02', sub: '通灵化境 · 瞬影瞬变', x: 248, y: 226 },
+      { key: '意', no: '03', sub: '心意融剑 · 招势自生', x: 388, y: 150 },
+      { key: '心', no: '04', sub: '物我皆忘 · 随心无形', x: 558, y: 114 },
+      { key: '道', no: '05', sub: '天人合一 · 技近乎道', x: 706, y: 58 },
+    ];
+    const ORBIT_SATS = [
+      [188, 168], [298, 52], [358, 256], [492, 54], [526, 206], [646, 162],
     ];
     const curIdx = activeArt ? Math.max(0, PROF_ORDER.indexOf(activeArt.prof)) : 0;
     const activeReq = activeArt ? PROF_NEXT_REQ[activeArt.prof] : null;
@@ -4599,22 +7076,29 @@
                 <stop offset="100%" stop-color="${isDark ? '#7bc2c4' : '#2a5b60'}" stop-opacity=".82"/>
               </linearGradient>
             </defs>
-            <circle cx="408" cy="166" r="132" fill="none" stroke="${railBase}" stroke-width=".9"/>
-            <circle cx="436" cy="156" r="96" fill="none" stroke="${railBase}" stroke-width=".75" stroke-dasharray="3 6"/>
-            <polyline points="${STAGE_META.map(s => `${s.x},${s.y}`).join(' ')}" fill="none" stroke="${railBase}" stroke-width="1.15"/>
-            ${curIdx > 0 ? `<polyline points="${STAGE_META.slice(0, curIdx + 1).map(s => `${s.x},${s.y}`).join(' ')}" fill="none" stroke="url(#djOrbitLine)" stroke-width="2.0"/>` : ''}
+            <circle cx="418" cy="166" r="144" fill="none" stroke="${railBase}" stroke-width=".95"/>
+            <circle cx="384" cy="180" r="102" fill="none" stroke="${railBase}" stroke-width=".75" opacity=".78"/>
+            <circle cx="468" cy="144" r="82" fill="none" stroke="${railBase}" stroke-width=".7" stroke-dasharray="3 6" opacity=".68"/>
+            <polyline points="248,226 188,168 388,150" fill="none" stroke="${railBase}" stroke-width=".72" opacity=".62"/>
+            <polyline points="188,168 298,52 492,54 558,114" fill="none" stroke="${railBase}" stroke-width=".65" opacity=".46"/>
+            <polyline points="248,226 358,256 388,150 526,206 558,114" fill="none" stroke="${railBase}" stroke-width=".68" opacity=".52"/>
+            <line x1="558" y1="114" x2="646" y2="162" stroke="${railBase}" stroke-width=".65" opacity=".46"/>
+            ${ORBIT_SATS.map(([sx, sy]) => `<g><circle cx="${sx}" cy="${sy}" r="7.5" fill="url(#djStarHalo)" opacity=".55"/><circle cx="${sx}" cy="${sy}" r="2.7" fill="${nodeReach}" opacity="${isDark ? '.88' : '.68'}"/></g>`).join('')}
+            <polyline points="${STAGE_META.map(s => `${s.x},${s.y}`).join(' ')}" fill="none" stroke="${railBase}" stroke-width="1.2"/>
+            ${curIdx > 0 ? `<polyline points="${STAGE_META.slice(0, curIdx + 1).map(s => `${s.x},${s.y}`).join(' ')}" fill="none" stroke="url(#djOrbitLine)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
             ${STAGE_META.map((s, idx) => {
               const reached = idx <= curIdx;
               const isCur = idx === curIdx;
               const isNext = idx === curIdx + 1;
               const costBadge = idx > 0 ? [0, 3, 8, 15, 30][idx] : 0;
               return `<g>
-                ${(isCur || isNext) ? `<circle cx="${s.x}" cy="${s.y}" r="${isCur ? 30 : 24}" fill="url(#djStarHalo)"/>` : ''}
-                ${isNext ? `<circle cx="${s.x}" cy="${s.y}" r="16" fill="none" stroke="${canActiveBreak ? '#d45850' : railBase}" stroke-width="1.1" stroke-dasharray="3 3"/>` : ''}
-                <circle cx="${s.x}" cy="${s.y}" r="${isCur ? 6.8 : (reached ? 5.2 : 4)}" fill="${reached ? nodeReach : (isNext ? '#c9a663' : railBase)}" stroke="${isCur ? nodeCore : nodeReach}" stroke-width="1.2"/>
-                <text x="${s.x}" y="${s.y - 20}" text-anchor="middle" fill="${reached ? inkMain : (isNext ? inkMain : inkDim)}" font-size="${isCur ? 25 : 20}" font-family="Noto Serif SC,Songti SC,serif" letter-spacing="2">「${s.key}」</text>
+                ${(isCur || isNext || reached) ? `<circle cx="${s.x}" cy="${s.y}" r="${isCur ? 34 : (isNext ? 26 : 18)}" fill="url(#djStarHalo)" opacity="${isCur ? '1' : (isNext ? '.85' : '.48')}"/>` : ''}
+                ${isCur ? `<circle cx="${s.x}" cy="${s.y}" r="18" fill="none" stroke="${nodeReach}" stroke-width=".95" opacity=".72"/>` : ''}
+                ${isNext ? `<circle cx="${s.x}" cy="${s.y}" r="16" fill="none" stroke="${canActiveBreak ? '#a5342e' : railBase}" stroke-width="1.05" stroke-dasharray="3 3"/>` : ''}
+                <circle cx="${s.x}" cy="${s.y}" r="${isCur ? 6.6 : (reached ? 5.0 : 4.2)}" fill="${reached ? nodeReach : (isNext ? '#c9a663' : railBase)}" stroke="${isCur ? nodeCore : nodeReach}" stroke-width="1.25"/>
+                <text x="${s.x}" y="${s.y - 22}" text-anchor="middle" fill="${reached ? inkMain : (isNext ? inkMain : inkDim)}" font-size="${isCur ? 25 : 20}" font-family="Noto Serif SC,Songti SC,serif" letter-spacing="2">「${s.key}」</text>
                 <text x="${s.x}" y="${s.y + 24}" text-anchor="middle" fill="${reached ? inkMain : inkDim}" font-size="11.5" font-family="Noto Serif SC,Songti SC,serif" letter-spacing="1">${s.no} · ${s.key}${isNext ? `（需${costBadge}悟机）` : ''}</text>
-                <text x="${s.x}" y="${s.y + 42}" text-anchor="middle" fill="${reached ? inkSub : inkDim}" font-size="10.5" font-family="Noto Serif SC,Songti SC,serif">${s.sub}</text>
+                <text x="${s.x}" y="${s.y + 41}" text-anchor="middle" fill="${reached ? inkSub : inkDim}" font-size="10.5" font-family="Noto Serif SC,Songti SC,serif">${s.sub}</text>
               </g>`;
             }).join('')}
           </svg>
@@ -4788,7 +7272,7 @@
           <div class="djh-craft-panel" style="margin-top:0;">
             <div class="djh-form-fld" style="margin-bottom:12px;">
               <label>壹 · 《玄经》经名（2～14 字，天下玄经无品级、只论性相）</label>
-              <input class="djh-input" id="djhXjName" value="${esc(ui.xjName)}" maxlength="14" placeholder="如：秋霜太素玄经、大江吞吐玄经">
+              <input class="djh-input" id="djhXjName" value="${esc(ui.xjName)}" maxlength="14" placeholder="如：长天、悲回风、和光同尘">
             </div>
             <div class="djh-form-fld" style="margin-bottom:12px;">
               <label>贰 · 效法天地物候 / 主性相</label>
@@ -4839,7 +7323,7 @@
                   <span>${esc(ui.xjAspect.trim() || '秋霜肃杀')} — ${esc(ui.xjPhenom.trim() || '动念引玄，身周数丈气象相随')}</span>
                 </div>
                 <div class="djh-draft-kv red">
-                  <b>偏性代价（铁律必载）</b>
+                  <b>偏性代价（证经必载）</b>
                   <span>${esc(ui.xjFlaw.trim() || '尚未落笔：须写明真实偏性或修习代价，方可落印证经')}</span>
                 </div>
               </div>
@@ -4873,7 +7357,7 @@
         <div class="djh-craft-tiers">
           ${Object.entries(CREATE_TIERS).map(([lin, t]) => `
             <button type="button" class="djh-tier-card ${ui.cLineage === lin ? 'on' : ''}" data-craft-lineage="${esc(lin)}">
-              <strong><span>${esc(lin)}</span><span class="djh-chop ${lin === '心传' ? '' : 'cel'}" style="font-size:10px;">初成${esc(t.initProf)}</span></strong>
+              <strong><span>${esc(lin)}</span><span class="djh-chop ${ui.cLineage === lin ? 'cel' : 'mute'}" style="font-size:10px;">初成${esc(t.initProf)}</span></strong>
               <span>创成由本人天然领悟「${esc(t.initProf)}」境</span>
               <em>耗 ${t.cost} 份悟机</em>
             </button>
@@ -4918,7 +7402,7 @@
                   <div class="djh-draft-title" id="djhArtPreviewName">${esc(ui.cName.trim() || '未题招名')}</div>
                   <div class="djh-draft-sub">${esc(ui.cLineage)} · ${esc(ui.cCat)} · ${esc(ui.cStyle)}</div>
                 </div>
-                <span class="djh-chop">初成${esc(tier.initProf)}</span>
+                <span class="djh-chop cel">初成${esc(tier.initProf)}</span>
               </div>
               <div class="djh-draft-body" style="margin-top:14px;">
                 <div class="djh-draft-kv">
@@ -4954,7 +7438,7 @@
     }
 
     return `
-      <div class="djh-star-stage">
+      <div class="djh-folio-flow">
         <div class="djh-star-bar">
           <div>
             <h2 style="margin:0;font-size:20px;font-weight:500;letter-spacing:.22em;color:var(--f-ink);">创招证经 · 自成一脉</h2>
@@ -4977,8 +7461,8 @@
 
   function renderCal(sd) {
     const t = sd.时序 || {};
-    const curM = Number(t.月) || 3;
-    const curD = Number(t.日) || 1;
+    const curM = Math.max(1, Math.min(12, Number(t.月) || 3));
+    const curD = Math.max(1, Math.min(30, Number(t.日) || 1));
     const curProv = (sd.所在 && sd.所在.州) || '襄州';
     const curDOY = (curM - 1) * 30 + curD;
 
@@ -4999,45 +7483,94 @@
     const byMonth = {};
     filtered.forEach(ev => { (byMonth[ev.m] = byMonth[ev.m] || []).push(ev); });
 
+    // 默认锁定当前月份（比如在腊月打开直接看腊月，零滚动）；0 = 全年顺时针（当月置顶）
+    const activeMonth = ui.calMonth === null ? curM : Number(ui.calMonth);
+    const shortM = ['', '正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊'];
+    const prevM = activeMonth >= 1 ? (activeMonth === 1 ? 12 : activeMonth - 1) : (curM === 1 ? 12 : curM - 1);
+    const nextM = activeMonth >= 1 ? (activeMonth === 12 ? 1 : activeMonth + 1) : (curM === 12 ? 1 : curM + 1);
+
+    let monthsToShow = [];
+    if (activeMonth === 0) {
+      // 全年模式：从当月起顺时针循环排列，眼前大事永远在最顶上
+      for (let i = 0; i < 12; i++) {
+        const m = ((curM - 1 + i) % 12) + 1;
+        if (byMonth[m] && byMonth[m].length) monthsToShow.push(m);
+      }
+    } else {
+      monthsToShow = [activeMonth];
+    }
+
     return `
-      <div class="djh-page-head">
+      <div class="djh-page-head" style="margin-bottom:14px;">
         <h2 class="djh-page-title">岁时 · 大景江湖历</h2>
         <span class="djh-page-sub">当前：元狩${t.年 || 2}年${MONTH_CN[curM] || curM + '月'}${curD}日 · ${esc(t.节气 || '')} ｜ 所在：${esc(curProv)}</span>
       </div>
 
-      <div class="djh-note-bar">
-        <strong>近期将至</strong>
-        ${upcoming.map(u => `${esc(u.name)}（${u.delta === 0 ? '就在今日' : '约 ' + u.delta + ' 日后'} · ${esc(u.prov)}）`).join(' ｜ ')}
-      </div>
-
-      <div class="djh-filter-row">
-        <button type="button" class="djh-btn ${ui.calFilter === 'all' ? 'on' : ''}" data-cf="all">全年总览（${ALMANAC.length}）</button>
-        <button type="button" class="djh-btn ${ui.calFilter === 'sched' ? 'on' : ''}" data-cf="sched">江湖盛会与招生</button>
-        <button type="button" class="djh-btn ${ui.calFilter === 'fest' ? 'on' : ''}" data-cf="fest">传统节庆</button>
-        <button type="button" class="djh-btn ${ui.calFilter === 'local' ? 'on' : ''}" data-cf="local">与${esc(curProv)}相关</button>
-      </div>
-
-      ${Object.keys(byMonth).map(Number).sort((a, b) => a - b).map(m => `
-        <div class="djh-month-block">
-          <div class="djh-month-head ${m === curM ? 'now' : ''}">
-            <b>${MONTH_CN[m]}${m === curM ? ' · 当令' : ''}</b>
-            <span style="font-size:11.5px;color:var(--f-mute);">${byMonth[m].length} 项</span>
-          </div>
-          ${byMonth[m].map(ev => `
-            <div class="djh-cal-item">
-              <div class="djh-cal-date">${esc(ev.span)}</div>
-              <div>
-                <strong style="letter-spacing:.06em;">${esc(ev.name)}</strong>
-                <div class="djh-cal-desc">${esc(ev.desc)}</div>
-              </div>
-              <div style="text-align:right;white-space:nowrap;">
-                <span class="djh-chop ${ev.kind === '节庆' ? '' : 'cel'}">${esc(ev.kind)}</span>
-                <div style="font-size:11px;color:var(--f-mute);margin-top:3px;">${esc(ev.prov)}</div>
-              </div>
+      <div class="djh-cal-up-grid">
+        ${upcoming.map(u => `
+          <button type="button" class="djh-cal-up-card ${u.delta === 0 ? 'today' : ''}" data-cm="${u.m}" title="点击跳转查看 ${MONTH_CN[u.m]}">
+            <div class="djh-cal-up-top">
+              <span class="djh-cal-up-days">${u.delta === 0 ? '今日当令' : `${u.delta} 日后`}</span>
+              <span>${esc(u.span)}</span>
             </div>
-          `).join('')}
+            <div class="djh-cal-up-name">${esc(u.name)}</div>
+            <div class="djh-cal-up-sub">${esc(u.kind)} · ${esc(u.prov)}</div>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="djh-cal-toolbar">
+        <div class="djh-filter-row">
+          <button type="button" class="djh-btn ${ui.calFilter === 'all' ? 'on' : ''}" data-cf="all">全部（${ALMANAC.length}）</button>
+          <button type="button" class="djh-btn ${ui.calFilter === 'sched' ? 'on' : ''}" data-cf="sched">盛会招生</button>
+          <button type="button" class="djh-btn ${ui.calFilter === 'fest' ? 'on' : ''}" data-cf="fest">节庆</button>
+          <button type="button" class="djh-btn ${ui.calFilter === 'local' ? 'on' : ''}" data-cf="local">本州(${esc(curProv)})</button>
         </div>
-      `).join('')}
+        <div class="djh-cal-nav-acts">
+          <button type="button" class="djh-btn" data-cm="${prevM}" title="查看上月">‹</button>
+          <button type="button" class="djh-btn ${activeMonth === curM ? 'on' : ''}" data-cm="${curM}">当月</button>
+          <button type="button" class="djh-btn" data-cm="${nextM}" title="查看下月">›</button>
+        </div>
+      </div>
+
+      <div class="djh-month-rail" role="tablist" aria-label="十二月岁时速切">
+        <button type="button" class="djh-m-pill ${activeMonth === 0 ? 'on' : ''}" data-cm="0" title="按当月起顺排全年">
+          <span>全年</span>
+          <span class="djh-m-cnt">${filtered.length}</span>
+        </button>
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => {
+          const cnt = (byMonth[m] || []).length;
+          return `<button type="button" class="djh-m-pill ${activeMonth === m ? 'on' : ''} ${m === curM ? 'cur' : ''} ${cnt === 0 ? 'empty' : ''}" data-cm="${m}" title="${MONTH_CN[m]}${m === curM ? '（当前月份）' : ''} · ${cnt} 项">
+            <span>${shortM[m]}月</span>
+            <span class="djh-m-cnt">${cnt || '·'}</span>
+          </button>`;
+        }).join('')}
+      </div>
+
+      ${monthsToShow.map(m => {
+        const list = byMonth[m] || [];
+        return `
+          <div class="djh-month-block">
+            <div class="djh-month-head ${m === curM ? 'now' : ''}">
+              <b>${MONTH_CN[m]}${m === curM ? ' · 当令' : ''}</b>
+              <span style="font-size:11.5px;color:var(--f-mute);">${list.length ? `${list.length} 项` : '本月无该类岁时'}</span>
+            </div>
+            ${list.length ? list.map(ev => `
+              <div class="djh-cal-item">
+                <div class="djh-cal-date">${esc(ev.span)}</div>
+                <div>
+                  <strong style="letter-spacing:.06em;">${esc(ev.name)}</strong>
+                  <div class="djh-cal-desc">${esc(ev.desc)}</div>
+                </div>
+                <div style="text-align:right;white-space:nowrap;">
+                  <span class="djh-chop ${ev.kind === '节庆' ? '' : 'cel'}">${esc(ev.kind)}</span>
+                  <div style="font-size:11px;color:var(--f-mute);margin-top:3px;">${esc(ev.prov)}</div>
+                </div>
+              </div>
+            `).join('') : `<div style="font-size:12.5px;color:var(--f-mute);padding:14px 4px;">${MONTH_CN[m]}暂无符合当前筛选的江湖盛会或节庆，可点上方月份或切回「全部」。</div>`}
+          </div>
+        `;
+      }).join('')}
     `;
   }
 
@@ -5069,12 +7602,44 @@
     const hp = (n.气血 && n.气血.当前 != null) ? n.气血.当前 : 100;
     const qi = (n.真气 && n.真气.当前 != null) ? n.真气.当前 : 100;
     const rawYunjin = n.运劲与玄经;
-    const yunjin = typeof rawYunjin === 'string'
-      ? (rawYunjin.trim() && rawYunjin.trim() !== '无' ? rawYunjin.trim() : '无')
-      : (rawYunjin && rawYunjin.名称 && rawYunjin.名称 !== '无' ? `${rawYunjin.名称}（${rawYunjin.类别 || '运劲'}·${rawYunjin.领悟度 || '拙'}）` : '无');
-    const zhaoshi = typeof n.常用招式 === 'string'
-      ? (n.常用招式.trim() && n.常用招式.trim() !== '无' ? n.常用招式.trim() : '无')
-      : (n.常用招式 && n.常用招式.名称 && n.常用招式.名称 !== '无' ? `${n.常用招式.名称}（${n.常用招式.传承 || '馆传'}·${n.常用招式.流派 || '拳脚'}·${n.常用招式.领悟度 || '拙'}）` : '无');
+    const fmtYunjin = (raw) => {
+      if (!raw) return '无';
+      if (typeof raw === 'string') return raw.trim() && raw.trim() !== '无' ? raw.trim() : '无';
+      if (Array.isArray(raw)) {
+        const arr = raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无');
+        return arr.length ? arr.join('、') : '无';
+      }
+      if (typeof raw === 'object') {
+        if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '类别', '领悟度', '特质', '$meta'].includes(k))) {
+          return raw.名称.trim() && raw.名称.trim() !== '无' ? `${raw.名称.trim()}（${raw.类别 || '运劲'}·${raw.领悟度 || '拙'}）` : '无';
+        }
+        const arr = Object.entries(raw)
+          .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
+          .map(([k, v]) => (typeof v === 'object' ? `${k}（${v.类别 || '运劲'}·${v.领悟度 || '拙'}）` : k));
+        return arr.length ? arr.join('、') : '无';
+      }
+      return '无';
+    };
+    const fmtZhaoshi = (raw) => {
+      if (!raw) return '无';
+      if (typeof raw === 'string') return raw.trim() && raw.trim() !== '无' ? raw.trim() : '无';
+      if (Array.isArray(raw)) {
+        const arr = raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无');
+        return arr.length ? arr.join('、') : '无';
+      }
+      if (typeof raw === 'object') {
+        if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '流派', '类别', '传承', '阶位', '领悟度', '耗气', '路数', '配套同源', '$meta'].includes(k))) {
+          return raw.名称.trim() && raw.名称.trim() !== '无' ? `${raw.名称.trim()}（${raw.传承 || '馆传'}·${raw.流派 || '拳脚'}·${raw.领悟度 || '拙'}）` : '无';
+        }
+        const arr = Object.entries(raw)
+          .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
+          .map(([k, v]) => (typeof v === 'object' ? `${k}（${v.传承 || '馆传'}·${v.流派 || '拳脚'}·${v.领悟度 || '拙'}）` : k));
+        return arr.length ? arr.join('、') : '无';
+      }
+      return '无';
+    };
+    const yunjin = fmtYunjin(rawYunjin);
+    const zhaoshi = fmtZhaoshi(n.常用招式);
     const wpn = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
     const items = n.随身物 && typeof n.随身物 === 'object' && !Array.isArray(n.随身物) ? Object.entries(n.随身物).filter(([k]) => k !== '$meta') : [];
     const itemText = typeof n.随身物 === 'string'
@@ -5082,7 +7647,7 @@
       : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
     const injs = Array.isArray(n.伤势) ? n.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
     const thought = (n.心声 && String(n.心声).trim()) || '';
-    const cgSpec = resolvePortraitSpec(name);
+    const cgSpec = resolvePortraitSpec(name, { allowNsfw: true, sd: ui.stat || {} });
     const ambImgHtml = cgSpec ? portraitImgTag(cgSpec, '', 'object-position:50% 22%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ') : '';
 
     return `
@@ -5093,7 +7658,8 @@
             ${portraitImgTag(cgSpec, name, 'object-position:50% 18%;')}
           </button>
           ${cgSpec.total > 1 ? `<button type="button" class="djh-npc-cg-swap" data-cg-cycle="${esc(name)}" title="切换「${esc(name)}」下一幅立绘">↻ ${cgSpec.idx + 1}/${cgSpec.total}</button>` : ''}
-          <span class="djh-npc-cg-open-hint">轻点立绘 · 赏全卷</span>
+          ${cgSpec.nsfwUnlocked ? `<button type="button" class="djh-npc-cg-swap" style="left:8px;right:auto;${cgSpec.isNsfw ? 'background:var(--f-red);color:#fff;border-color:var(--f-red);' : 'border-color:var(--f-red);color:var(--f-red);'}" data-cg-nsfw-toggle="${esc(name)}" title="${cgSpec.isNsfw ? '切回常规丹青' : '展阅私藏秘卷'}">${cgSpec.isNsfw ? `常卷` : `秘卷 ${cgSpec.nsfwTotal}`}</button>` : ''}
+          <span class="djh-npc-cg-open-hint">${cgSpec.isNsfw ? '私藏秘卷 · 轻点赏全卷' : '轻点立绘 · 赏全卷'}</span>
         </div>` : `<div class="djh-npc-seal-stage">
           ${makeSealHtml(name)}
           <span class="djh-npc-seal-wm">${esc(realmText)}</span>
@@ -5104,6 +7670,7 @@
               <h3 class="djh-npc-ed-name">${esc(name)}</h3>
               <div class="djh-npc-ed-badges">
                 ${n.在场 ? '<span class="djh-chop cel">在场</span>' : ''}
+                ${({ '岑清昼': '驳', '纪流徽': '夫诸', '白云裳': '钦原', '鲁川': '天狗' })[name] ? `<span class="djh-chop" style="border-color:rgba(165,52,46,.45);color:var(--f-red);">伴兽 · ${({ '岑清昼': '驳', '纪流徽': '夫诸', '白云裳': '钦原', '鲁川': '天狗' })[name]}</span>` : ''}
                 ${dead ? '<span class="djh-chop">已逝</span>' : ''}
               </div>
             </div>
@@ -5162,7 +7729,7 @@
       </div>
       <div class="djh-npc-strip">
         ${list.map(([nm, item]) => {
-          const sp = resolvePortraitSpec(nm);
+          const sp = resolvePortraitSpec(nm, { slot: 'closeup' });
           const isCur = nm === name;
           const rTxt = item.境界 && typeof item.境界 === 'object' ? getRealmName(item.境界) : (typeof item.境界 === 'string' ? item.境界 : '');
           return `<button type="button" class="djh-npc-chip ${isCur ? 'on' : ''}" data-npc-select="${esc(nm)}" data-npc-toggle="${esc(nm)}">
@@ -5205,8 +7772,6 @@
     const jh = sd.江湖 || {};
     const pl = jh.剧情线 || {};
     const recs = pl.结局记录 && typeof pl.结局记录 === 'object' ? Object.entries(pl.结局记录).filter(([k]) => k !== '$meta') : [];
-    const ties = sd.牵挂与恩怨 || {};
-    const curTies = Array.isArray(ties.当前牵挂) ? ties.当前牵挂.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
 
     const node = MAP_NODES[sel] || MAP_NODES['襄州'];
     const nbs = ROAD_NETWORK[sel] || {};
@@ -5251,10 +7816,9 @@
           ${sel !== curProv ? `<button type="button" class="djh-btn on" id="djhTravelBtn" style="margin-top:10px;">启程前往${esc(sel)}</button>` : ''}
         </div>
         <div>
-          <div class="djh-sec-h">剧情线与江湖牵挂</div>
+          <div class="djh-sec-h">剧情线与近日听风</div>
           <div class="djh-row"><span>当前激活线</span><span class="djh-chop ${pl.当前 ? '' : 'cel'}">${esc(pl.当前 || '空闲 · 自由游历')}</span></div>
           ${recs.length ? `<div class="djh-row"><span>已结卷宗</span><span style="font-size:12px;color:var(--f-soft);">${recs.map(([k, v]) => `${esc(k)}（${esc(v)}）`).join('、')}</span></div>` : ''}
-          ${curTies.length ? `<div class="djh-row" style="flex-direction:column;align-items:flex-start;"><span>当前牵挂</span><span style="font-size:12px;color:var(--f-soft);">${curTies.map(esc).join('；')}</span></div>` : ''}
           ${(() => {
             const rg = hostWin.DJQLN_RUMOR_GUARD || window.DJQLN_RUMOR_GUARD;
             const list = rg && typeof rg.getRecentRumors === 'function' ? rg.getRecentRumors() : [];
@@ -5282,6 +7846,121 @@
     const isTown = /(?:城|府|镇|集|坊|市|街|瓦市|赌坊|酒楼|客栈|茶肆|港口|码头|画舫|医庐)/.test(loc);
     if (isWild && !isTown) return { ok: false, reason: '身处荒野险途，暂不可于坊市落注采买' };
     return { ok: true, reason: '' };
+  }
+
+  function getValidUndoStack() {
+    const curLen = getCurrentChatLen();
+    ui.txUndoStack = (ui.txUndoStack || []).filter(tx => tx && tx.chatLen === curLen);
+    return ui.txUndoStack;
+  }
+
+  function renderUndoButtonHtml() {
+    const stack = getValidUndoStack();
+    if (!stack.length) return '';
+    const top = stack[stack.length - 1];
+    const hint = top.refundWen > 0 ? `退 ${formatSilver(top.refundWen)}` : '复原';
+    return `<button type="button" class="djh-btn red" data-tx-undo="1" style="margin-left:8px;flex-shrink:0;" title="本轮尚未发话推进剧情前可随时撤回测试交易">撤回「${esc(top.label)}」（${hint}）</button>`;
+  }
+
+  function renderBeastCalliSeal(seal, name, size) {
+    const ch = esc((seal || name || '兽').slice(0, 1));
+    const cls = size === 'lg' ? 'lg' : 'sm';
+    const inkSvg = '<svg class="djh-beast-calli-svg" viewBox="0 0 120 120" fill="none" aria-hidden="true">'
+      + '<path d="M22 64 C16 34, 42 14, 72 18 C98 22, 108 46, 102 74 C96 98, 68 108, 42 102 C28 98, 22 86, 26 74" stroke="rgba(165,52,46,0.34)" stroke-width="5.2" stroke-linecap="round" stroke-dasharray="180 12 42 8"/>'
+      + '<path d="M30 26 C52 16, 86 20, 98 44 C106 66, 94 94, 64 102" stroke="rgba(184,148,79,0.28)" stroke-width="2.2" stroke-linecap="round"/>'
+      + '<circle cx="96" cy="24" r="3.4" fill="rgba(165,52,46,0.36)"/><circle cx="104" cy="34" r="1.8" fill="rgba(165,52,46,0.28)"/>'
+      + '<circle cx="20" cy="92" r="2.6" fill="rgba(165,52,46,0.30)"/><circle cx="28" cy="100" r="1.5" fill="rgba(184,148,79,0.35)"/>'
+      + '</svg>';
+    return `<div class="djh-beast-calli ${cls}" aria-label="${esc(name || ch)}兽印">${inkSvg}<span class="djh-beast-calli-ch">${ch}</span></div>`;
+  }
+
+  function renderBeasts(sd) {
+    const econ = getEconEngine();
+    const p = sd.主角 || {};
+    const silver = Number(p.银两 || 0);
+    const mt = p.坐骑与伴兽 && typeof p.坐骑与伴兽 === 'object' && p.坐骑与伴兽.名称 ? p.坐骑与伴兽 : null;
+    const inCombat = !!(sd.交锋 && sd.交锋.是否交锋);
+    const codex = (econ && econ.SHANHAI_BEAST_CODEX) || [];
+    const costs = econ ? econ.getCareCosts(mt) : { feed: 500, feast: 2000, heal: 2000, armor: 35000 };
+    const matchedCodex = mt ? codex.find(x => mt.名称.includes(x.name)) : null;
+    const mtSeal = matchedCodex ? matchedCodex.seal : (mt && mt.类别 === '异兽' ? '兽' : '驹');
+    const undoBtn = renderUndoButtonHtml();
+
+    let bodyHtml = '';
+    if (mt) {
+      const aff = Math.max(0, Math.min(100, Number(mt.亲近 ?? 55)));
+      const cond = mt.体况 || '寻常';
+      const needHeal = cond === '疲惫' || cond === '受伤';
+      const armorName = mt.类别 === '异兽' ? '玄铁护兽甲' : '精钢护马铠';
+      const hasArmor = Boolean(mt.鞍甲);
+      const bondInfo = (mt.类别 === '异兽' && econ && typeof econ.getBeastBondTier === 'function')
+        ? econ.getBeastBondTier(aff)
+        : null;
+      bodyHtml = `
+        <div class="djh-beast-showcase">
+          <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
+            ${renderBeastCalliSeal(mtSeal, mt.名称, 'lg')}
+            <div style="flex:1;min-width:200px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:20px;letter-spacing:.12em;color:var(--f-ink);">${esc(mt.名称)}</strong>
+                <span class="djh-chop cel">${esc(mt.品阶 || mt.类别 || '良驹')}</span>
+                <span class="djh-chop ${needHeal ? '' : 'cel'}" style="${needHeal ? 'border-color:rgba(165,52,46,.5);color:var(--f-red);' : ''}">体况 · ${esc(cond)}</span>
+                ${mt.折合境界 > 0 ? `<span class="djh-chop mute">折合境 ${mt.折合境界}</span>` : ''}
+                ${bondInfo ? `<span class="djh-chop cel">${esc(bondInfo.tier)}</span>` : ''}
+                ${hasArmor ? `<span class="djh-chop mute">${esc(mt.鞍甲)}</span>` : ''}
+              </div>
+              <div style="font-size:13px;color:var(--f-soft);margin-top:8px;line-height:1.7;">
+                跨州脚力减免 <b>${mt.脚力减免 || 0}%</b>${needHeal ? '（体况不佳暂减半）' : ''} ｜ 亲近度 <b>${aff} / 100</b>${mt.特质 ? '<br>' + esc(mt.特质) : ''}${matchedCodex && matchedCodex.dailyForm ? `<br><span style="color:var(--f-cel);">日常微相：${esc(matchedCodex.dailyForm)}</span>` : ''}${bondInfo ? `<br><span style="color:var(--f-mute);">灵犀传念：${esc(bondInfo.desc)}</span>` : ''}
+              </div>
+              <div class="djh-v-track" style="margin-top:8px;max-width:380px;"><div class="djh-v-fill qi" style="width:${aff}%;"></div></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--f-line);">
+            <button type="button" class="djh-btn on" ${inCombat ? 'disabled' : ''} data-beast-care="feed">${mt.类别 === '异兽' ? '灵料喂养' : '草料照料'}（${formatSilver(costs.feed)}）</button>
+            <button type="button" class="djh-btn" ${inCombat ? 'disabled' : ''} data-beast-care="feast">${mt.类别 === '异兽' ? '珍材滋养' : '精料加餐'}（${formatSilver(costs.feast)}）</button>
+            <button type="button" class="djh-btn ${needHeal ? 'red' : ''}" ${inCombat || !needHeal ? 'disabled' : ''} data-beast-care="heal">延医调理（${formatSilver(costs.heal)}）</button>
+            ${hasArmor ? '' : `<button type="button" class="djh-btn" ${inCombat ? 'disabled' : ''} data-beast-care="armor">配妥${armorName}（${formatSilver(costs.armor)}）</button>`}
+          </div>
+          <div style="font-size:12px;color:var(--f-mute);line-height:1.6;">
+            连日跨州奔波会损耗体况；常以精料或珍材照料可维持脚力与亲近度。若欲查阅天下十全异兽，请点右上角「风物志 · 山海异兽」。
+          </div>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="djh-beast-showcase" style="align-items:center;text-align:center;padding:38px 22px;">
+          ${renderBeastCalliSeal('驹', '良驹', 'lg')}
+          <div style="font-size:16.5px;font-weight:600;color:var(--f-ink);letter-spacing:.12em;">尚未购置坐骑或结缘伴兽</div>
+          <div style="font-size:13px;color:var(--f-soft);max-width:440px;line-height:1.8;">
+            前往「坊市 → 百货名铺」购置州府良驹，即可按脚力缩减十二州跨州赶路天数；若在徐海赤草北原逢极罕见机缘，更有望与无主神骏「乘黄」结缘。
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+            <button type="button" class="djh-btn on" id="djhGoMarketMounts">前往坊市选购良驹</button>
+            <button type="button" class="djh-btn" id="djhOpenFwBeasts">前往风物志 · 山海异兽录</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="djh-folio-flow">
+        <div class="djh-page-head" style="margin-bottom:2px;">
+          <h2 class="djh-page-title">驭兽 · 良驹与伴兽</h2>
+          <span class="djh-page-sub" style="display:inline-flex;align-items:center;gap:10px;">
+            <span>随身盘缠：${formatSilver(silver)}</span>
+            <button type="button" class="djh-btn" id="djhOpenFwBeastsTop" style="font-size:11.5px;padding:3px 10px;">风物志 · 山海异兽录</button>
+          </span>
+        </div>
+        <div class="djh-stat-strip">
+          <div class="djh-stat-cell"><div class="djh-stat-k">当前坐骑 / 伴兽</div><div class="djh-stat-v ${mt ? 'cel' : ''}">${mt ? esc(mt.名称) : '尚未购置'}</div></div>
+          <div class="djh-stat-cell"><div class="djh-stat-k">品阶定位</div><div class="djh-stat-v">${mt ? esc(mt.品阶 || mt.类别 || '良驹') : '—'}</div></div>
+          <div class="djh-stat-cell"><div class="djh-stat-k">跨州脚力减免</div><div class="djh-stat-v cel">${mt ? `${mt.脚力减免 || 0}%` : '0%'}</div></div>
+          <div class="djh-stat-cell"><div class="djh-stat-k">体况与亲近</div><div class="djh-stat-v ${mt && (mt.体况 === '疲惫' || mt.体况 === '受伤') ? 'red' : ''}">${mt ? `${esc(mt.体况 || '寻常')} · ${Number(mt.亲近 ?? 55)}/100` : '—'}</div></div>
+        </div>
+        ${(ui.beastMsg || undoBtn) ? `<div class="djh-note-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><strong>驭兽回执</strong>${esc(ui.beastMsg || '本轮尚未发话前可撤回上笔测试交易')}</span>${undoBtn}</div>` : ''}
+        ${bodyHtml}
+      </div>
+    `;
   }
 
   function renderPlay(sd) {
@@ -5318,19 +7997,68 @@
         `).join('')}</div>` : '<div style="font-size:12.5px;color:var(--f-mute);">营生引擎就绪后自动刷新本州委托。</div>'}
       `;
     } else if (ui.playSub === 'market') {
-      const mkt = econ ? econ.getMarketQuotes(sd) : { curProv, quotes: [], supplies: [] };
+      const mkt = econ ? econ.getMarketQuotes(sd) : { curProv, quotes: [], supplies: [], highGoods: [], mounts: [] };
       const bag = (sd.行囊 && typeof sd.行囊 === 'object') ? sd.行囊 : {};
+      const myMount = sd.主角 && sd.主角.坐骑与伴兽;
       const localGoods = mkt.quotes.filter(q => q.isLocal);
       const ownedForeign = mkt.quotes.filter(q => !q.isLocal && bag[q.name] && Number(bag[q.name].数量 || 0) > 0);
       const otherForeign = mkt.quotes.filter(q => !q.isLocal && !(bag[q.name] && Number(bag[q.name].数量 || 0) > 0));
-      const foreignGoods = [...ownedForeign, ...otherForeign.slice(0, Math.max(0, 8 - ownedForeign.length))];
+      const foreignGoods = [...ownedForeign, ...otherForeign.slice(0, Math.max(0, 6 - ownedForeign.length))];
+      const highGear = (mkt.highGoods || []).filter(x => x.kind !== '籍');
+      const highManuals = (mkt.highGoods || []).filter(x => x.kind === '籍');
       contentHtml = `
         ${gate.ok
-          ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>${esc(curProv)}市肆</strong>实扣银两采买本地特产、常备药械或变卖他州货品，落账即回写岁录。</div>`
+          ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>${esc(curProv)}百货名铺</strong>实扣银两购置良驹、名器宝甲、秘药、武学秘籍与特产；购入兵甲/丹药/秘籍后可于「岁录 → 行囊装备」一键执用、服用或研习。</div>`
           : `<div class="djh-note-bar red" style="margin-bottom:10px;"><strong>场景门控锁定</strong>${esc(gate.reason)}（当前仅作随身《十二州行情录》只读翻阅）。</div>`}
-        ${ui.marketMsg ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>货栈回执</strong>${esc(ui.marketMsg)}</div>` : ''}
+        ${(ui.marketMsg || renderUndoButtonHtml()) ? `<div class="djh-note-bar" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><strong>货栈回执</strong>${esc(ui.marketMsg || '本轮尚未发话前可撤回上笔测试交易')}</span>${renderUndoButtonHtml()}</div>` : ''}
 
-        <div class="djh-sec-h">壹 · ${esc(curProv)}本地特产与常备药械</div>
+        <div class="djh-sec-h">壹 · 州府马市良驹（缩减十二州跨州赶路天数）</div>
+        <div class="djh-goods-grid">
+          ${(mkt.mounts || []).map(m => {
+            const same = myMount && myMount.名称 === m.name;
+            return `<div class="djh-goods-card ${same ? 'owned' : ''}">
+              <div>
+                <div class="djh-goods-head"><strong>${esc(m.name)}</strong><span class="djh-goods-price">${formatSilver(m.buyWen)}</span></div>
+                <div class="djh-goods-sub">${esc(m.grade)} · 脚力减免 ${m.speedPct}% · ${esc(m.trait)}${same ? '（当前乘骑）' : ''}</div>
+              </div>
+              <div class="djh-goods-acts">
+                <button type="button" class="djh-btn ${gate.ok && !same ? 'on' : ''}" ${gate.ok && !same ? '' : 'disabled'} data-buy-mount="${esc(m.id)}">${same ? '已乘骑' : (myMount && myMount.类别 === '良驹' ? '折抵换购' : '购入乘骑')}</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <div class="djh-sec-h">贰 · 名器兵甲与上等秘药</div>
+        <div class="djh-goods-grid">
+          ${highGear.map(s => `
+            <div class="djh-goods-card">
+              <div>
+                <div class="djh-goods-head"><strong>${esc(s.name)}</strong><span class="djh-goods-price">${formatSilver(s.buyWen)}</span></div>
+                <div class="djh-goods-sub">${esc(s.grade)} · ${esc(s.desc)}</div>
+              </div>
+              <div class="djh-goods-acts">
+                <button type="button" class="djh-btn ${gate.ok ? 'on' : ''}" ${gate.ok ? '' : 'disabled'} data-buy-name="${esc(s.name)}" data-buy-wen="${s.buyWen}" data-buy-desc="${esc(s.desc)}">买 1 份</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="djh-sec-h">叁 · 坊间书坊武学秘籍（山传 / 脉传 / 运劲）</div>
+        <div class="djh-goods-grid">
+          ${highManuals.map(s => `
+            <div class="djh-goods-card">
+              <div>
+                <div class="djh-goods-head"><strong>${esc(s.name)}</strong><span class="djh-goods-price">${formatSilver(s.buyWen)}</span></div>
+                <div class="djh-goods-sub">${esc(s.desc)}</div>
+              </div>
+              <div class="djh-goods-acts">
+                <button type="button" class="djh-btn ${gate.ok ? 'on' : ''}" ${gate.ok ? '' : 'disabled'} data-buy-name="${esc(s.name)}" data-buy-wen="${s.buyWen}" data-buy-desc="${esc(s.desc)}">购谱研习</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="djh-sec-h">肆 · ${esc(curProv)}本地特产与日用补给</div>
         <div class="djh-goods-grid">
           ${localGoods.map(g => {
             const own = bag[g.name] ? Number(bag[g.name].数量 || 0) : 0;
@@ -5364,7 +8092,7 @@
           `).join('')}
         </div>
 
-        <div class="djh-sec-h">贰 · 他州货品在本州收购行情（跨州倒货价差）</div>
+        <div class="djh-sec-h">伍 · 他州货品在本州收购行情（跨州倒货价差）</div>
         <div class="djh-goods-grid">
           ${foreignGoods.map(g => {
             const own = bag[g.name] ? Number(bag[g.name].数量 || 0) : 0;
@@ -5385,104 +8113,348 @@
           }).join('')}
         </div>
       `;
+    } else if (ui.playSub === 'blackmarket') {
+      const mkt = econ ? econ.getMarketQuotes(sd) : { blackMarket: [] };
+      const offers = mkt.blackMarket || [];
+      contentHtml = `
+        ${gate.ok
+          ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>${esc(curProv)}暗市珍阁</strong>每半月随州府轮换 4 件限量奇珍（蕴意残卷、保命奇药、异兽珍料、玄铁鞍甲与暗楼密图），银货两讫、有价无市。</div>`
+          : `<div class="djh-note-bar red" style="margin-bottom:10px;"><strong>场景门控锁定</strong>${esc(gate.reason)}（身入城镇瓦市方可寻暗市接头采买）。</div>`}
+        ${(ui.marketMsg || renderUndoButtonHtml()) ? `<div class="djh-note-bar" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><strong>暗市回执</strong>${esc(ui.marketMsg || '本轮尚未发话前可撤回上笔测试交易')}</span>${renderUndoButtonHtml()}</div>` : ''}
+        <div class="djh-sec-h">本旬暗市流转珍货（4 件限量）</div>
+        <div class="djh-goods-grid">
+          ${offers.map(s => `
+            <div class="djh-goods-card">
+              <div>
+                <div class="djh-goods-head">
+                  <strong>${esc(s.name)}</strong>
+                  <span class="djh-goods-price">${formatSilver(s.buyWen)}</span>
+                </div>
+                <div class="djh-goods-sub"><span class="djh-chop mute" style="margin-right:4px;">${esc(s.grade)}</span>${esc(s.desc)}</div>
+              </div>
+              <div class="djh-goods-acts">
+                <button type="button" class="djh-btn ${gate.ok ? 'on' : ''}" ${gate.ok ? '' : 'disabled'} data-buy-name="${esc(s.name)}" data-buy-wen="${s.buyWen}" data-buy-desc="${esc(s.desc)}">重金购入</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (ui.playSub === 'spar') {
+      const STAGE_M = { '初入': 1.0, '稳固': 1.08, '圆满': 1.16 };
+      const PROF_M = { '拙': 0.25, '灵': 0.55, '意': 1.0, '心': 1.45, '道': 2.0 };
+      const PROF_R = { '拙': 0, '灵': 1, '意': 2, '心': 3, '道': 4 };
+      const INTENT_M = { 0: 1.0, 1: 1.0, 2: 1.08, 3: 1.16, 4: 1.25 };
+      const LIN_BASE = { '馆传': 16, '山传': 28, '脉传': 44, '朝传': 44, '蕴意': 64, '心传': 84 };
+      const LIN_ORD = { '馆传': 1, '山传': 2, '脉传': 3, '朝传': 3, '蕴意': 4, '心传': 5 };
+      const WPN_B = { '寻常': 0, '精良': 12, '名器': 32, '神兵': 68 };
+      const ARM_B = { '寻常': 0, '精良': 8, '名器': 22, '神兵': 48 };
+      const BEAST_B = { 0: 0, 5: 35, 6: 55, 7: 75, 8: 105, 9: 135, 10: 160, 11: 200 };
+      const COND_LIST = [
+        ['none', '无伤通畅 (0%)', 0],
+        ['light', '轻伤 (-8%)', 0.08],
+        ['cha', '虚浮岔脉 (-12%)', 0.12],
+        ['poison', '中剧毒/蛊 (-15%)', 0.15],
+        ['mid', '中伤 (-18%)', 0.18],
+        ['mer', '经脉受损 (-25%)', 0.25],
+        ['qilow', '气竭不足15 (-28%且禁高阶招)', 0.28],
+        ['heavy', '重伤 (-32%)', 0.32]
+      ];
+      const condPenMap = Object.fromEntries(COND_LIST.map(([k, , v]) => [k, v]));
+      const tierOf = (r) => (r >= 12 ? 3 : (r >= 9 ? 2 : (r >= 7 ? 1 : 0)));
+      const suppFor = (lowR, highR) => {
+        const l1 = tierOf(lowR), l2 = tierOf(highR);
+        if (l2 <= l1) return { mult: 1.0, tag: '' };
+        if (l2 === 3) return { mult: 0.65, tag: '大道威压-35%' };
+        if (l2 === 2) return { mult: 0.80, tag: '玄气压制-20%' };
+        return { mult: 0.88, tag: '离体压制-12%' };
+      };
+      const evalSide = (s) => {
+        const r = Math.max(0, Math.min(12, Number(s.realm) || 0));
+        const rInfo = REALM_INFO[r] || REALM_INFO[0];
+        const stage = r >= 1 ? (s.stage || '初入') : '无';
+        const realmP = Math.round(rInfo[1] * (r >= 1 ? (STAGE_M[stage] || 1.0) : 1.0));
+        let coreB = 0, coreRank = 0, coreDesc = '无';
+        if (r >= 7 && s.coreKind && s.coreKind !== '无') {
+          const isXuan = r >= 9 && s.coreKind === '玄经';
+          const cBase = isXuan ? 240 : 110;
+          coreB = Math.round(cBase * (PROF_M[s.coreProf] ?? 0.25));
+          coreRank = PROF_R[s.coreProf] ?? 0;
+          coreDesc = `${isXuan ? '玄经' : '运劲'}·${s.coreProf}+${coreB}`;
+        }
+        const lin = s.artLin || '馆传';
+        const prof = s.artProf || '拙';
+        const qiLow = s.cond === 'qilow';
+        const skillMod = (qiLow && (LIN_ORD[lin] || 1) >= 3) ? 0 : Math.round((LIN_BASE[lin] || 16) * (PROF_M[prof] ?? 0.25));
+        const intentRank = Math.max(PROF_R[prof] ?? 0, coreRank);
+        const intentMult = Number(((INTENT_M[intentRank] || 1.0) + (s.paired ? 0.04 : 0)).toFixed(2));
+        const wpnMod = WPN_B[s.weapon] || 0;
+        const armMod = ARM_B[s.armor] || 0;
+        const beastMod = BEAST_B[Number(s.beast) || 0] || 0;
+        const raw = Math.round((realmP + coreB + skillMod) * intentMult) + wpnMod + armMod + beastMod;
+        const pen = condPenMap[s.cond] || 0;
+        const total = Math.max(1, Math.round(raw * (1 - pen)));
+        const parts = [`境基${realmP}`];
+        if (coreB) parts.push(coreDesc);
+        parts.push(`招式+${skillMod}`);
+        if (intentMult > 1) parts.push(`×${intentMult}`);
+        if (wpnMod + armMod) parts.push(`兵装+${wpnMod + armMod}`);
+        if (beastMod) parts.push(`伴兽+${beastMod}`);
+        if (pen > 0) parts.push(`状态-${Math.round(pen * 100)}%`);
+        return { r, rName: rInfo[0], stage, realmP, coreB, skillMod, intentMult, wpnMod, armMod, beastMod, raw, pen, total, prof, breakdown: parts.join(' · ') };
+      };
+
+      const sp = ui.spar;
+      const eA = evalSide(sp.a);
+      const eB = evalSide(sp.b);
+      const supA = suppFor(eA.r, eB.r);
+      const supB = suppFor(eB.r, eA.r);
+      const impA = (sp.imperial && eA.r >= 9 && eA.r <= 11) ? 0.82 : 1.0;
+      const impB = (sp.imperial && eB.r >= 9 && eB.r <= 11) ? 0.82 : 1.0;
+      const posMultA = sp.posture === 'a_adv' ? 1.08 : (sp.posture === 'a_ambush' ? 1.10 : 1.0);
+      const posMultB = sp.posture === 'b_adv' ? 1.08 : 1.0;
+      const effA = Math.max(1, Math.round(eA.total * supA.mult * impA * posMultA));
+      const effB = Math.max(1, Math.round(eB.total * supB.mult * impB * posMultB));
+      const tagsA = [supA.tag, impA < 1 ? '国运压玄-18%' : '', sp.posture === 'a_adv' ? '地形占优+8%' : (sp.posture === 'a_ambush' ? '破壁奇袭+10%' : '')].filter(Boolean);
+      const tagsB = [supB.tag, impB < 1 ? '国运压玄-18%' : '', sp.posture === 'b_adv' ? '敌方占优+8%' : ''].filter(Boolean);
+      const deltaPct = Number((((effA - effB) / Math.max(1, effB)) * 100).toFixed(1));
+      const diff = eA.r - eB.r;
+      const isAmbush = sp.posture === 'a_ambush';
+      let wallLabel = '无壁垒';
+      let verdict = '';
+      let verdictTone = 'cel';
+      let dmgEst = '';
+      if ((diff <= -3 || (eB.r >= 12 && eA.r < 12)) && !(isAmbush && diff > -3)) {
+        wallLabel = (eB.r >= 12 && eA.r < 12 && diff > -3) ? '天楼大道壁垒' : '差三境天堑';
+        verdict = '【绝对天堑·正面绝险】境差与层级相隔天堑，正面一合即遭重创，唯借地形步法或「意/心/道」招意寻隙脱身。';
+        verdictTone = 'red';
+        dmgEst = `正面约损气血 38 ｜ 脱身约损 18 ｜ 敌损 ${['意', '心', '道'].includes(eA.prof) ? '0~4' : '0'}`;
+      } else {
+        if (diff === -2) wallLabel = isAmbush ? '破壁奇袭（跨二境）' : '差二境压制';
+        else if (diff === 2) wallLabel = '差二境压制（己方占优）';
+        else if (diff >= 3 || (eA.r >= 12 && eB.r < 12)) wallLabel = '差三境天堑（己方碾压）';
+        else if (eB.r >= 12 && eA.r < 12 && isAmbush) wallLabel = '破壁奇袭（天楼壁垒）';
+        if (diff >= 3 || deltaPct >= 55) { verdict = '【降维碾压】己方战力大幅压制，敌手难挡数合即溃。'; verdictTone = 'cel'; dmgEst = '己损 0 ｜ 敌损约 44'; }
+        else if (deltaPct >= 36) { verdict = '【大占上风·重创敌手】功法与劲势全面压制对方破绽，一招建功。'; verdictTone = 'cel'; dmgEst = '己损约 3 ｜ 敌损约 32'; }
+        else if (deltaPct >= 19) { verdict = '【稳占上风·步步紧逼】内劲招意稳压一头，逼退对手见血。'; verdictTone = 'cel'; dmgEst = '己损约 5 ｜ 敌损约 22'; }
+        else if (deltaPct >= 6) { verdict = '【略占先手·命中逼退】拆招稳健抢得先机，划伤逼退对手。'; verdictTone = 'cel'; dmgEst = '己损约 7 ｜ 敌损约 16'; }
+        else if (deltaPct >= -5) { verdict = '【势均力敌·互有消耗】双方见招拆招各不相让，临阵 d20 骰面定分晓。'; verdictTone = 'gold'; dmgEst = '己损约 10 ｜ 敌损约 10'; }
+        else if (deltaPct >= -18) { verdict = '【略处下风·受创退却】对方气势与力道略胜一筹，格挡震麻虎口负轻伤。'; verdictTone = 'red'; dmgEst = '己损约 17 ｜ 敌损约 6'; }
+        else if (deltaPct >= -35) { verdict = '【明显劣势·遭创受挫】破绽易被拿住，须靠奇谋、高悟招意或伴兽破局。'; verdictTone = 'red'; dmgEst = '己损约 24 ｜ 敌损约 4'; }
+        else { verdict = '【正面落败·重创危局】劲势悬殊硬接不住，遭重手轰退宜早觅退路。'; verdictTone = 'red'; dmgEst = '己损约 34 ｜ 敌损 0'; }
+      }
+
+      const npcsAll = Object.entries(sd.人物 || {})
+        .filter(([k, v]) => k !== '$meta' && v && typeof v === 'object' && v.生死 !== '死亡')
+        .sort(([, a], [, b]) => (b.在场 ? 1 : 0) - (a.在场 ? 1 : 0));
+
+      const renderSideForm = (sideKey, title, s) => {
+        const pfx = sideKey === 'a' ? 'a' : 'b';
+        const r = Number(s.realm) || 0;
+        return `
+          <div class="djh-spar-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong style="font-size:13px;letter-spacing:.12em;color:var(--f-ink);">${esc(title)} · ${esc(s.label || (sideKey === 'a' ? '己方' : '敌方'))}</strong>
+              <span class="djh-chop ${sideKey === 'a' ? 'cel' : ''}" style="font-size:10.5px;">境${r} · ${esc((REALM_INFO[r] || REALM_INFO[0])[0])}</span>
+            </div>
+            <div class="djh-spar-row2">
+              <div class="djh-form-fld">
+                <label>境界</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="realm">
+                  ${REALM_INFO.map(([nm, base], i) => `<option value="${i}" ${r === i ? 'selected' : ''}>境${i}·${nm}（${base}）</option>`).join('')}
+                </select>
+              </div>
+              <div class="djh-form-fld">
+                <label>小阶</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="stage" ${r === 0 ? 'disabled' : ''}>
+                  ${['初入', '稳固', '圆满'].map(st => `<option value="${st}" ${s.stage === st ? 'selected' : ''}>${st}（×${STAGE_M[st].toFixed(2)}）</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="djh-spar-row2">
+              <div class="djh-form-fld">
+                <label>核心功法${r < 7 ? '（七生解封）' : (r < 9 ? '（玄经需九境）' : '')}</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="coreKind" ${r < 7 ? 'disabled' : ''}>
+                  <option value="无" ${s.coreKind === '无' ? 'selected' : ''}>无核心功法</option>
+                  <option value="运劲" ${s.coreKind === '运劲' ? 'selected' : ''}>运劲法门（基110）</option>
+                  <option value="玄经" ${s.coreKind === '玄经' ? 'selected' : ''} ${r < 9 ? 'disabled' : ''}>玄经（基240）</option>
+                </select>
+              </div>
+              <div class="djh-form-fld">
+                <label>功法领悟</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="coreProf" ${r < 7 || s.coreKind === '无' ? 'disabled' : ''}>
+                  ${['拙', '灵', '意', '心', '道'].map(p => `<option value="${p}" ${s.coreProf === p ? 'selected' : ''}>${p}（×${PROF_M[p]}）</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="djh-spar-row2">
+              <div class="djh-form-fld">
+                <label>主修招式传承</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="artLin">
+                  ${Object.entries(LIN_BASE).map(([k, v]) => `<option value="${k}" ${s.artLin === k ? 'selected' : ''}>${k}（基${v}）</option>`).join('')}
+                </select>
+              </div>
+              <div class="djh-form-fld">
+                <label>招式领悟</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="artProf">
+                  ${['拙', '灵', '意', '心', '道'].map(p => `<option value="${p}" ${s.artProf === p ? 'selected' : ''}>${p}（×${PROF_M[p]}）</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="djh-spar-row2">
+              <div class="djh-form-fld">
+                <label>兵刃品阶</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="weapon">
+                  ${Object.entries(WPN_B).map(([k, v]) => `<option value="${k}" ${s.weapon === k ? 'selected' : ''}>${k}${v ? ' (+' + v + ')' : ''}</option>`).join('')}
+                </select>
+              </div>
+              <div class="djh-form-fld">
+                <label>护具品阶</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="armor">
+                  ${Object.entries(ARM_B).map(([k, v]) => `<option value="${k}" ${s.armor === k ? 'selected' : ''}>${k}${v ? ' (+' + v + ')' : ''}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="djh-spar-row2">
+              <div class="djh-form-fld">
+                <label>山海伴兽助战</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="beast">
+                  <option value="0" ${Number(s.beast) === 0 ? 'selected' : ''}>无伴兽助战</option>
+                  ${[5, 6, 7, 8, 9, 10, 11].map(lv => `<option value="${lv}" ${Number(s.beast) === lv ? 'selected' : ''}>折合境${lv}（+${BEAST_B[lv]}）</option>`).join('')}
+                </select>
+              </div>
+              <div class="djh-form-fld">
+                <label>战前伤损与状态</label>
+                <select class="djh-select" data-spar-side="${pfx}" data-spar-k="cond">
+                  ${COND_LIST.map(([k, lb]) => `<option value="${k}" ${s.cond === k ? 'selected' : ''}>${lb}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <label class="djh-spar-check">
+              <input type="checkbox" data-spar-side="${pfx}" data-spar-k="paired" ${s.paired ? 'checked' : ''}>
+              <span>招经配套同源（悟境乘区额外 +0.04）</span>
+            </label>
+          </div>
+        `;
+      };
+
+      contentHtml = `
+        <div class="djh-casino-tray">
+          <div class="djh-spar-bar">
+            <div>
+              <strong style="font-size:14.5px;letter-spacing:.16em;color:var(--f-ink);">十三境演武沙盘 · v3.1 实算</strong>
+              <span style="margin-left:8px;font-size:11.5px;color:var(--f-mute);">1:1 同步后台交锋公式，自由推演功法、兵装、伴兽、伤势与跨阶压制</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="djh-btn on" id="djhSparLoadHero">载入当前主角实况</button>
+              <select class="djh-select" id="djhSparPickNpc" style="width:auto;min-width:150px;padding:4px 8px;font-size:12px;">
+                <option value="">载入已入档对手…</option>
+                ${npcsAll.map(([nm, obj]) => {
+                  const nr = Number((obj.境界 && obj.境界.境) ?? 1);
+                  const nst = (obj.境界 && obj.境界.阶段) || '';
+                  return `<option value="${esc(nm)}" ${sp.pickNpc === nm ? 'selected' : ''}>${obj.在场 ? '[在场] ' : ''}${esc(nm)} · ${esc((REALM_INFO[nr] || REALM_INFO[0])[0])}${nst && nst !== '无' ? nst : ''}</option>`;
+                }).join('')}
+              </select>
+              <button type="button" class="djh-btn" id="djhSparSwap">互换</button>
+              <button type="button" class="djh-btn" id="djhSparReset">重置</button>
+            </div>
+          </div>
+
+          <div class="djh-spar-meter">
+            <div class="djh-spar-side">
+              <span>${esc(sp.a.label || '己方')} · ${esc(eA.rName)}${eA.stage !== '无' ? '·' + esc(eA.stage) : ''}</span>
+              <div class="djh-spar-pwr">${effA}</div>
+              <span>${esc(eA.breakdown)}</span>
+              ${tagsA.length ? `<span style="color:var(--f-red);font-weight:600;">${esc(tagsA.join(' ｜ '))}</span>` : ''}
+            </div>
+            <div class="djh-spar-vs">
+              <div class="djh-spar-delta ${deltaPct > 5 ? 'cel' : (deltaPct < -5 ? 'red' : '')}">${deltaPct >= 0 ? '+' : ''}${deltaPct}%</div>
+              <span style="font-size:11px;color:var(--f-mute);">境差 ${diff > 0 ? '+' + diff : diff}</span>
+            </div>
+            <div class="djh-spar-side right">
+              <span>${esc(sp.b.label || '敌方')} · ${esc(eB.rName)}${eB.stage !== '无' ? '·' + esc(eB.stage) : ''}</span>
+              <div class="djh-spar-pwr">${effB}</div>
+              <span>${esc(eB.breakdown)}</span>
+              ${tagsB.length ? `<span style="color:var(--f-red);font-weight:600;">${esc(tagsB.join(' ｜ '))}</span>` : ''}
+            </div>
+          </div>
+
+          <div class="djh-draft-kv ${verdictTone === 'red' ? 'red' : 'cel'}">
+            <b>${esc(wallLabel)} ｜ 均骰落点</b>
+            <span>${esc(verdict)}<br><small style="opacity:.86;">${esc(dmgEst)}（实打另有 d20 ±9.5% 临阵骰面波动）</small></span>
+          </div>
+
+          <div class="djh-spar-bar" style="padding:8px 10px;border:1px dashed var(--f-line);border-radius:3px;">
+            <div class="djh-chip-row">
+              ${[['even', '正面常态'], ['a_adv', '己方占优 +8%'], ['a_ambush', '己方破壁奇袭 +10%'], ['b_adv', '敌方占优 +8%']].map(([k, lb]) =>
+                `<button type="button" class="djh-chip ${sp.posture === k ? 'on' : ''}" data-spar-pos="${k}">${lb}</button>`
+              ).join('')}
+            </div>
+            <label class="djh-spar-check">
+              <input type="checkbox" id="djhSparImperial" ${sp.imperial ? 'checked' : ''}>
+              <span>皇城国运压玄（玄门境 9~11 有效战力 -18%）</span>
+            </label>
+          </div>
+
+          <div class="djh-spar-grid">
+            ${renderSideForm('a', '己方设定', sp.a)}
+            ${renderSideForm('b', '敌方设定', sp.b)}
+          </div>
+        </div>
+      `;
     } else {
       const wagers = [50, 200, 500, 1000, 5000];
       const kinds = [['big', '押大 1:1'], ['small', '押小 1:1'], ['odd', '押单 1:1'], ['even', '押双 1:1'], ['triple', '豹子 1:24']];
-      const rA = REALM_INFO[ui.sparA] || REALM_INFO[0];
-      const rB = REALM_INFO[ui.sparB] || REALM_INFO[0];
-      const diff = ui.sparA - ui.sparB;
-      let verdict = '势均力敌，全凭招式火候、兵器克制与临阵决断。';
-      let verdictTone = 'cel';
-      if (diff >= 3) { verdict = '己方高出三境以上【天堑碾压】：敌若无顶级奇珍暗算，难接三招。'; verdictTone = 'cel'; }
-      else if (diff === 2) { verdict = '己方高出两境【境界压制】：真气厚重稳占先手。'; verdictTone = 'cel'; }
-      else if (diff <= -3) { verdict = '敌方高出三境以上【天堑绝险】：正面无胜算，唯宜脱身周旋。'; verdictTone = 'red'; }
-      else if (diff === -2) { verdict = '敌方高出两境【境界压制】：硬撼必创，须借地形奇谋破局。'; verdictTone = 'red'; }
       contentHtml = `
-        <div class="djh-2col">
-          <div class="djh-casino-tray">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <strong style="font-size:14.5px;letter-spacing:.18em;color:var(--f-ink);">瓦市骰宝台</strong>
+        <div class="djh-casino-tray">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:14.5px;letter-spacing:.18em;color:var(--f-ink);">瓦市骰宝台</strong>
+            <div style="display:flex;align-items:center;gap:8px;">
               <span class="djh-chop ${gate.ok ? 'cel' : ''}">${gate.ok ? '真随机实算' : '荒野锁定'}</span>
-            </div>
-            ${gate.ok
-              ? `<div style="font-size:12px;color:var(--f-soft);line-height:1.6;">身处城镇瓦市可亲手落注；在正文里直接打字押注亦会由后台无感真随机仲裁。</div>`
-              : `<div class="djh-note-bar red"><strong>场景门控</strong>${esc(gate.reason)}。</div>`}
-            <div>
-              <div style="font-size:11px;color:var(--f-mute);letter-spacing:.14em;margin-bottom:6px;">筹码注额</div>
-              <div class="djh-chip-row">
-                ${wagers.map(w => `<button type="button" class="djh-chip ${ui.betWen === w ? 'on' : ''}" data-betw="${w}" ${gate.ok ? '' : 'disabled'}>${w >= 1000 ? (w / 1000) + '两' : w + '文'}</button>`).join('')}
-              </div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:var(--f-mute);letter-spacing:.14em;margin-bottom:6px;">落注花色</div>
-              <div class="djh-chip-row">
-                ${kinds.map(([k, l]) => `<button type="button" class="djh-chip cel ${ui.betKind === k ? 'on' : ''}" data-betk="${k}" ${gate.ok ? '' : 'disabled'}>${l}</button>`).join('')}
-              </div>
-            </div>
-            <div class="djh-dice-row" style="margin:6px 0;">
-              ${ui.lastDice.map(d => `<div class="djh-die ${d === 1 || d === 4 ? 'red' : ''}">${DIE_FACE[d]}</div>`).join('')}
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-              <button type="button" class="djh-seal-action" id="djhRollBtn" ${gate.ok ? '' : 'disabled'}>
-                <span class="djh-seal-chop"><b>落</b><b>注</b><b>开</b><b>盅</b></span>
-                <span class="djh-seal-action-txt">
-                  <strong>开盅实算</strong>
-                  <span>当前注额 ${formatSilver(ui.betWen)}</span>
-                </span>
-              </button>
-              ${ui.lastReceipt ? `<button type="button" class="djh-btn on" id="djhSendReceipt">带回执入剧情</button>` : ''}
-            </div>
-            ${ui.lastReceipt ? `<div class="djh-note-bar">${esc(ui.lastReceipt)}</div>` : ''}
-          </div>
-
-          <div class="djh-casino-tray">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <strong style="font-size:14.5px;letter-spacing:.18em;color:var(--f-ink);">十三境演武沙盘</strong>
-              <span class="djh-chop ${verdictTone === 'red' ? '' : 'cel'}">境差 ${diff > 0 ? '+' + diff : diff}</span>
-            </div>
-            <div class="djh-spar-meter">
-              <div class="djh-spar-side">
-                <span>己方底盘</span>
-                <b>${esc(rA[0])}</b>
-                <span>战力基数 ${rA[1]}</span>
-              </div>
-              <div class="djh-spar-vs">较</div>
-              <div class="djh-spar-side right">
-                <span>敌方底盘</span>
-                <b>${esc(rB[0])}</b>
-                <span>战力基数 ${rB[1]}</span>
-              </div>
-            </div>
-            <div style="display:grid;gap:10px;">
-              <div class="djh-form-fld">
-                <label>己方境界</label>
-                <select class="djh-select" id="djhSparA">
-                  ${REALM_INFO.map(([nm, base], i) => `<option value="${i}" ${ui.sparA === i ? 'selected' : ''}>境${i} · ${nm}（基数 ${base}）</option>`).join('')}
-                </select>
-              </div>
-              <div class="djh-form-fld">
-                <label>敌方境界</label>
-                <select class="djh-select" id="djhSparB">
-                  ${REALM_INFO.map(([nm, base], i) => `<option value="${i}" ${ui.sparB === i ? 'selected' : ''}>境${i} · ${nm}（基数 ${base}）</option>`).join('')}
-                </select>
-              </div>
-            </div>
-            <div class="djh-draft-kv ${verdictTone === 'red' ? 'red' : 'cel'}">
-              <b>态势评估</b>
-              <span>${verdict}</span>
+              <button type="button" class="djh-btn" data-psub="spar">前往十三境演武沙盘 →</button>
             </div>
           </div>
+          ${gate.ok
+            ? `<div style="font-size:12px;color:var(--f-soft);line-height:1.6;">身处城镇瓦市可亲手落注；在正文里直接打字押注亦会由后台无感真随机仲裁。</div>`
+            : `<div class="djh-note-bar red"><strong>场景门控</strong>${esc(gate.reason)}。</div>`}
+          <div>
+            <div style="font-size:11px;color:var(--f-mute);letter-spacing:.14em;margin-bottom:6px;">筹码注额</div>
+            <div class="djh-chip-row">
+              ${wagers.map(w => `<button type="button" class="djh-chip ${ui.betWen === w ? 'on' : ''}" data-betw="${w}" ${gate.ok ? '' : 'disabled'}>${w >= 1000 ? (w / 1000) + '两' : w + '文'}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--f-mute);letter-spacing:.14em;margin-bottom:6px;">落注花色</div>
+            <div class="djh-chip-row">
+              ${kinds.map(([k, l]) => `<button type="button" class="djh-chip cel ${ui.betKind === k ? 'on' : ''}" data-betk="${k}" ${gate.ok ? '' : 'disabled'}>${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="djh-dice-row" style="margin:6px 0;">
+            ${ui.lastDice.map(d => `<div class="djh-die ${d === 1 || d === 4 ? 'red' : ''}">${DIE_FACE[d]}</div>`).join('')}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="djh-seal-action" id="djhRollBtn" ${gate.ok ? '' : 'disabled'}>
+              <span class="djh-seal-chop"><b>落</b><b>注</b><b>开</b><b>盅</b></span>
+              <span class="djh-seal-action-txt">
+                <strong>开盅实算</strong>
+                <span>当前注额 ${formatSilver(ui.betWen)}</span>
+              </span>
+            </button>
+            ${ui.lastReceipt ? `<button type="button" class="djh-btn on" id="djhSendReceipt">带回执入剧情</button>` : ''}
+          </div>
+          ${ui.lastReceipt ? `<div class="djh-note-bar">${esc(ui.lastReceipt)}</div>` : ''}
         </div>
       `;
     }
 
     return `
-      <div class="djh-star-stage">
-        <div class="djh-star-bar" style="border-bottom:1px solid var(--f-line);padding-bottom:12px;margin-bottom:14px;">
+      <div class="djh-folio-flow">
+        <div class="djh-star-bar" style="border-bottom:1px solid var(--f-line);padding-bottom:10px;">
           <div class="djh-art-tabs">
+            <button type="button" class="djh-art-pill ${ui.playSub === 'market' ? 'on' : ''}" data-psub="market">百货名铺</button>
+            <button type="button" class="djh-art-pill ${ui.playSub === 'blackmarket' ? 'on' : ''}" data-psub="blackmarket">暗市珍阁</button>
             <button type="button" class="djh-art-pill ${ui.playSub === 'jobs' ? 'on' : ''}" data-psub="jobs">营生委托榜</button>
-            <button type="button" class="djh-art-pill ${ui.playSub === 'market' ? 'on' : ''}" data-psub="market">十二州行市</button>
-            <button type="button" class="djh-art-pill ${ui.playSub === 'casino' ? 'on' : ''}" data-psub="casino">瓦市骰宝与沙盘</button>
+            <button type="button" class="djh-art-pill ${ui.playSub === 'casino' ? 'on' : ''}" data-psub="casino">瓦市骰宝</button>
+            <button type="button" class="djh-art-pill ${ui.playSub === 'spar' ? 'on' : ''}" data-psub="spar">演武沙盘</button>
           </div>
           <div class="djh-wuji-meter">
             <span class="djh-chop ${gate.ok ? 'cel' : ''}" style="font-size:10.5px;">${esc(curProv)} · ${gate.ok ? '坊市开市' : '野外只读'}</span>
@@ -5560,20 +8532,22 @@
     decorateSceneHeaders();
     const fTitle = $id('djhForgeTitle');
     if (fTitle) {
-      const fMap = { train: '流年匣 · 武学研习', craft: '流年匣 · 自创武学', sect: '流年匣 · 开宗立派', map: '流年匣 · 十二州舆图', play: '流年匣 · 瓦市坊市' };
+      const fMap = { train: '流年匣 · 武学研习', craft: '流年匣 · 自创武学', sect: '流年匣 · 开宗立派', beasts: '流年匣 · 良驹与山海异兽', map: '流年匣 · 十二州舆图', play: '流年匣 · 瓦市坊市' };
       fTitle.textContent = fMap[ui.tab] || '流年匣 · 武学研习';
     }
 
     syncDockBar(sd);
     syncFanDock(sd);
+    enhanceStoryScrollPortraits(false);
     if (skipBodies) return;
 
-    // 1. 渲染悬浮流年匣互动工坊（研武 / 创招 / 立派 / 舆图 / 坊市）
+    // 1. 渲染悬浮流年匣互动工坊（研武 / 创招 / 立派 / 驭兽 / 舆图 / 坊市）
     const body = $id('djhBody');
     if (body) {
       if (ui.tab === 'train') body.innerHTML = renderTrain(sd);
       else if (ui.tab === 'craft') body.innerHTML = renderCraft(sd);
       else if (ui.tab === 'sect') body.innerHTML = renderSectWorkshop(sd);
+      else if (ui.tab === 'beasts') body.innerHTML = renderBeasts(sd);
       else if (ui.tab === 'map') body.innerHTML = renderMap(sd);
       else if (ui.tab === 'play') body.innerHTML = renderPlay(sd);
       else body.innerHTML = renderTrain(sd);
@@ -5611,20 +8585,21 @@
   }
 
   function bindEvents() {
-    // 剧情岁时：自动接取剧情线开关（同步写入 stat_data.江湖.剧情线.暂停自动接入）
+    // 剧情岁时：自动接取剧情线开关（双写有效楼层 stat_data + chat 独立防重摇键 djqln_pause_auto_plot）
     const autoPlotBtn = $id('djhToggleAutoPlot');
     if (autoPlotBtn) {
       autoPlotBtn.addEventListener('click', async () => {
         let nextPaused = false;
         await mutateStat(sd => {
           sd.江湖 = sd.江湖 || {};
-          sd.江湖.剧情线 = sd.江湖.剧情线 || { 当前: '', 暂停自动接入: false, 空闲计数: 0, 已触发: [], 已完成: [], 结局记录: {}, 节点状态: {} };
+          sd.江湖.剧情线 = sd.江湖.剧情线 || { 当前: '', 暂停自动接入: false, 空闲计数: 0, 上次结线日: -999, 已计冷却线: [], 已触发: [], 已完成: [], 结局记录: {}, 节点状态: {} };
           nextPaused = !Boolean(sd.江湖.剧情线.暂停自动接入);
           sd.江湖.剧情线.暂停自动接入 = nextPaused;
         });
+        await writeChatPauseFlag(nextPaused);
         recordHudAction(nextPaused
-          ? '玩家在岁录「剧情岁时」关闭了自动接取剧情线（/江湖/剧情线/暂停自动接入 = true）：后续自由游历停止自动抽签起线或强拉进入新剧情线，保留当前已接取与已完成记录。'
-          : '玩家在岁录「剧情岁时」恢复了自动接取剧情线（/江湖/剧情线/暂停自动接入 = false）：空闲游历越过冷却轮次后将按州属与前置自动抽签起线。');
+          ? '玩家在岁录「剧情岁时」关闭了自动接取剧情线（/江湖/剧情线/暂停自动接入 = true，并同步写入防重摇锁）：后续自由游历停止自动抽签起线或强拉进入新剧情线，保留当前已接取与已完成记录。'
+          : '玩家在岁录「剧情岁时」恢复了自动接取剧情线（/江湖/剧情线/暂停自动接入 = false）：满 14 日结线冷却且满足境界与前置门槛后可按州属自动抽签起线。');
         render();
       });
     }
@@ -5653,6 +8628,14 @@
         render();
       });
     }
+
+    // 主角岁录：身世来历长文折叠/展开
+    root.querySelectorAll('[data-toggle-bio]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.bioExpanded = !ui.bioExpanded;
+        render();
+      });
+    });
 
     // 研武星轨切换当前参悟武学
     root.querySelectorAll('[data-select-art]').forEach(btn => {
@@ -5826,8 +8809,8 @@
             if (!clean || clean.length < 2) { res = { ok: false, reason: '运劲法门名须至少 2 字' }; return; }
             if (!g.ok) { res = { ok: false, reason: '尚未满足自创运劲法门门槛' }; return; }
             sd.主角.悟机.当前 -= 18;
-            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
-            sd.主角.武学.运劲与玄经 = sd.主角.武学.运劲与玄经 || {};
+            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+            sd.主角.武学.运劲与玄经 = sd.主角.武学.运劲与玄经 || { $meta: { extensible: true } };
             const asp = ui.yjAspect.trim() || '凝寒';
             const met = ui.yjMethod.trim() || '顺本命招意收束离体真气，导刃归脉';
             sd.主角.武学.运劲与玄经[clean] = { 类别: '运劲', 领悟度: '意', 特质: `【自创运劲·性相：${asp}】${met}（与自身武学招经同源，与大宗运劲同档平权）` };
@@ -5903,8 +8886,8 @@
             if (cleanFlaw.length < 4) { res = { ok: false, reason: '必须写明真实偏性或修习代价（至少 4 字）' }; return; }
             if (!g.ok) { res = { ok: false, reason: '尚未满足自创《玄经》前置门槛' }; return; }
             sd.主角.悟机.当前 -= 42;
-            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
-            sd.主角.武学.运劲与玄经 = sd.主角.武学.运劲与玄经 || {};
+            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+            sd.主角.武学.运劲与玄经 = sd.主角.武学.运劲与玄经 || { $meta: { extensible: true } };
             const asp = ui.xjAspect.trim() || '秋霜肃杀';
             const ph = ui.xjPhenom.trim() || '周身玄气应天地物候而生';
             sd.主角.武学.运劲与玄经[clean] = { 类别: '玄经', 领悟度: '意', 特质: `【自创玄经·性相：${asp}】异象：${ph}｜偏性代价：${cleanFlaw}` };
@@ -5946,8 +8929,8 @@
             sd.主角.悟机.当前 -= tier.cost;
             const validCat = ['招式', '身法', '秘艺'].includes(ui.cCat) ? ui.cCat : '招式';
             const cleanEss = String(ui.cEssence || '自创独门路数').trim().slice(0, 60);
-            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
-            sd.主角.武学[validCat] = sd.主角.武学[validCat] || {};
+            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+            sd.主角.武学[validCat] = sd.主角.武学[validCat] || { $meta: { extensible: true } };
             if (validCat === '身法') {
               sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 6, 专长: ui.cStyle || '脱身' };
             } else if (validCat === '秘艺') {
@@ -5972,15 +8955,13 @@
       });
     }
 
-    // 坊市与营生子页
+    // 坊市、驭兽与营生子页
     root.querySelectorAll('[data-psub]').forEach(b => b.addEventListener('click', () => { ui.playSub = b.dataset.psub; render(); }));
+    root.querySelectorAll('[data-bsub]').forEach(b => b.addEventListener('click', () => { ui.beastSub = b.dataset.bsub; render(); }));
+    root.querySelectorAll('[data-sel-beast]').forEach(b => b.addEventListener('click', () => { ui.selBeastId = b.dataset.selBeast; render(); }));
     root.querySelectorAll('[data-take-job]').forEach(b => b.addEventListener('click', async () => {
       const title = b.dataset.takeJob, kind = b.dataset.jobKind;
       await mutateStat(sd => {
-        sd.牵挂与恩怨 = sd.牵挂与恩怨 || { 当前牵挂: [], 恩怨: {} };
-        const arr = Array.isArray(sd.牵挂与恩怨.当前牵挂) ? sd.牵挂与恩怨.当前牵挂.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
-        if (!arr.includes(title) && arr.length < 5) arr.push(title);
-        sd.牵挂与恩怨.当前牵挂 = arr;
         sd.主角.营生 = sd.主角.营生 || {};
         if (!sd.主角.营生[kind]) sd.主角.营生[kind] = '初入行';
       });
@@ -5990,12 +8971,21 @@
     root.querySelectorAll('[data-buy-name]').forEach(b => b.addEventListener('click', async () => {
       const econ = getEconEngine();
       if (!econ) return;
-      let res = null;
-      await mutateStat(sd => { res = econ.buyMarketItem(sd, b.dataset.buyName, Number(b.dataset.buyWen), 1, b.dataset.buyDesc); });
+      let res = null, snap = null;
+      const nm = b.dataset.buyName;
+      await mutateStat(sd => {
+        snap = {
+          silver: Number((sd.主角 && sd.主角.银两) || 0),
+          bagKey: nm,
+          prevBagVal: sd.行囊 && Object.prototype.hasOwnProperty.call(sd.行囊, nm) ? JSON.parse(JSON.stringify(sd.行囊[nm])) : undefined,
+        };
+        res = econ.buyMarketItem(sd, nm, Number(b.dataset.buyWen), 1, b.dataset.buyDesc);
+      });
       if (res && res.ok) {
         const prov = (ui.stat && ui.stat.所在 && ui.stat.所在.州) || '本州';
-        ui.marketMsg = `已购入「${res.itemName}」×1，实扣 ${formatSilver(res.costWen)}，余银 ${formatSilver(res.remainWen)}（下轮正文将自动知晓）。`;
-        recordHudAction(`在${prov}坊市购入「${res.itemName}」×1（已实扣 ${formatSilver(res.costWen)}，余银 ${formatSilver(res.remainWen)}）`);
+        ui.marketMsg = `已购入「${res.itemName}」×1，实扣 ${formatSilver(res.costWen)}，余银 ${formatSilver(res.remainWen)}（本轮发话前可撤回）。`;
+        const actId = await recordHudAction(`在${prov}坊市购入「${res.itemName}」×1（已实扣 ${formatSilver(res.costWen)}，余银 ${formatSilver(res.remainWen)}）`);
+        getValidUndoStack().push({ type: 'bag', label: `购入${res.itemName}`, refundWen: res.costWen, chatLen: getCurrentChatLen(), actId, ...snap });
       } else {
         ui.marketMsg = `【交易未成】${(res && res.reason) || ''}`;
       }
@@ -6004,22 +8994,142 @@
     root.querySelectorAll('[data-sell-name]').forEach(b => b.addEventListener('click', async () => {
       const econ = getEconEngine();
       if (!econ) return;
-      let res = null;
-      await mutateStat(sd => { res = econ.sellMarketItem(sd, b.dataset.sellName, Number(b.dataset.sellWen), 1); });
+      let res = null, snap = null;
+      const nm = b.dataset.sellName;
+      await mutateStat(sd => {
+        snap = {
+          silver: Number((sd.主角 && sd.主角.银两) || 0),
+          bagKey: nm,
+          prevBagVal: sd.行囊 && Object.prototype.hasOwnProperty.call(sd.行囊, nm) ? JSON.parse(JSON.stringify(sd.行囊[nm])) : undefined,
+        };
+        res = econ.sellMarketItem(sd, nm, Number(b.dataset.sellWen), 1);
+      });
       if (res && res.ok) {
         const prov = (ui.stat && ui.stat.所在 && ui.stat.所在.州) || '本州';
-        ui.marketMsg = `已售出「${res.itemName}」×1，实收 ${formatSilver(res.incomeWen)}，余银 ${formatSilver(res.remainWen)}（下轮正文将自动知晓）。`;
-        recordHudAction(`在${prov}坊市售出「${res.itemName}」×1（已实收 ${formatSilver(res.incomeWen)}，余银 ${formatSilver(res.remainWen)}）`);
+        ui.marketMsg = `已售出「${res.itemName}」×1，实收 ${formatSilver(res.incomeWen)}，余银 ${formatSilver(res.remainWen)}（本轮发话前可撤回）。`;
+        const actId = await recordHudAction(`在${prov}坊市售出「${res.itemName}」×1（已实收 ${formatSilver(res.incomeWen)}，余银 ${formatSilver(res.remainWen)}）`);
+        getValidUndoStack().push({ type: 'bag', label: `售出${res.itemName}`, refundWen: 0, chatLen: getCurrentChatLen(), actId, ...snap });
       } else {
         ui.marketMsg = `【交易未成】${(res && res.reason) || ''}`;
       }
       render();
     }));
+    root.querySelectorAll('[data-buy-mount]').forEach(b => b.addEventListener('click', async () => {
+      const econ = getEconEngine();
+      if (!econ || typeof econ.buyMount !== 'function') return;
+      let res = null, snap = null;
+      await mutateStat(sd => {
+        snap = {
+          silver: Number((sd.主角 && sd.主角.银两) || 0),
+          prevMount: sd.主角 && sd.主角.坐骑与伴兽 ? JSON.parse(JSON.stringify(sd.主角.坐骑与伴兽)) : null,
+        };
+        res = econ.buyMount(sd, b.dataset.buyMount);
+      });
+      if (res && res.ok) {
+        const prov = (ui.stat && ui.stat.所在 && ui.stat.所在.州) || '本州';
+        const msg = `已在${prov}马市购入「${res.mountName}」（实扣 ${formatSilver(res.netCostWen)}${res.tradeInWen ? '，旧马折抵 ' + formatSilver(res.tradeInWen) : ''}，余银 ${formatSilver(res.remainWen)}，本轮发话前可撤回）。`;
+        ui.marketMsg = msg;
+        ui.beastMsg = msg;
+        const actId = await recordHudAction(msg);
+        getValidUndoStack().push({ type: 'mount', label: `购入${res.mountName}`, refundWen: res.netCostWen, chatLen: getCurrentChatLen(), actId, ...snap });
+      } else {
+        const err = `【购马未成】${(res && res.reason) || ''}`;
+        ui.marketMsg = err;
+        ui.beastMsg = err;
+      }
+      render();
+    }));
+    root.querySelectorAll('[data-beast-care]').forEach(b => b.addEventListener('click', async () => {
+      const econ = getEconEngine();
+      if (!econ || typeof econ.careMountOrBeast !== 'function') return;
+      let res = null, snap = null;
+      await mutateStat(sd => {
+        snap = {
+          silver: Number((sd.主角 && sd.主角.银两) || 0),
+          prevMount: sd.主角 && sd.主角.坐骑与伴兽 ? JSON.parse(JSON.stringify(sd.主角.坐骑与伴兽)) : null,
+        };
+        res = econ.careMountOrBeast(sd, b.dataset.beastCare);
+      });
+      if (res && res.ok) {
+        const msg = `已为「${res.mountName}」完成「${res.label}」（实扣 ${formatSilver(res.costWen)}，体况：${res.condition}，亲近：${res.affinity}/100，余银 ${formatSilver(res.remainWen)}，本轮发话前可撤回）。`;
+        ui.beastMsg = msg;
+        const actId = await recordHudAction(msg);
+        getValidUndoStack().push({ type: 'mount', label: res.label, refundWen: res.costWen, chatLen: getCurrentChatLen(), actId, ...snap });
+      } else {
+        ui.beastMsg = `【养护未成】${(res && res.reason) || ''}`;
+      }
+      render();
+    }));
+    root.querySelectorAll('[data-tx-undo]').forEach(b => b.addEventListener('click', async () => {
+      const stack = getValidUndoStack();
+      if (!stack.length) {
+        ui.marketMsg = '【无法撤回】本轮已推进新对话或无可撤回交易。';
+        ui.beastMsg = ui.marketMsg;
+        render();
+        return;
+      }
+      const tx = stack.pop();
+      await mutateStat(sd => {
+        sd.主角 = sd.主角 || {};
+        sd.主角.银两 = tx.silver;
+        if (tx.type === 'bag' && tx.bagKey) {
+          sd.行囊 = sd.行囊 || {};
+          if (tx.prevBagVal === undefined) delete sd.行囊[tx.bagKey];
+          else sd.行囊[tx.bagKey] = tx.prevBagVal;
+        } else if (tx.type === 'mount') {
+          sd.主角.坐骑与伴兽 = tx.prevMount;
+        }
+      });
+      await removeHudAction(tx.actId);
+      const doneMsg = `已撤回「${tx.label}」，账面银两已复原为 ${formatSilver(tx.silver)}，对应待发回执亦已撤销。`;
+      ui.marketMsg = doneMsg;
+      ui.beastMsg = doneMsg;
+      render();
+    }));
+    root.querySelectorAll('[data-bag-use]').forEach(b => b.addEventListener('click', async () => {
+      const econ = getEconEngine();
+      if (!econ || typeof econ.useBagItem !== 'function') return;
+      let res = null;
+      await mutateStat(sd => { res = econ.useBagItem(sd, b.dataset.bagUse); });
+      if (res && res.ok) {
+        ui.bagMsg = res.summary + '（下轮正文将自动知晓）。';
+        recordHudAction(res.summary);
+      } else {
+        ui.bagMsg = `【施用未成】${(res && res.reason) || ''}`;
+      }
+      render();
+    }));
+    const bagOpenBeasts = $id('djhBagOpenBeasts');
+    if (bagOpenBeasts) bagOpenBeasts.addEventListener('click', () => {
+      const dr = $id('djhDrawerBack'); if (dr) dr.classList.remove('open');
+      ui.tab = 'beasts';
+      const bd = $id('djhBackdrop'); if (bd) bd.classList.add('open');
+      root.querySelectorAll('.djh-nav-btn').forEach(x => x.classList.toggle('active', x.dataset.tab === 'beasts'));
+      render();
+    });
+    const goMarketMounts = $id('djhGoMarketMounts');
+    if (goMarketMounts) goMarketMounts.addEventListener('click', () => {
+      ui.tab = 'play';
+      ui.playSub = 'market';
+      root.querySelectorAll('.djh-nav-btn').forEach(x => x.classList.toggle('active', x.dataset.tab === 'play'));
+      render();
+    });
+    const jumpFwBeasts = () => {
+      const bd = $id('djhBackdrop'); if (bd) bd.classList.remove('open');
+      fwState.tab = 'beasts';
+      fwState.detailChar = '';
+      openFengwuzhi();
+    };
+    const openFwB1 = $id('djhOpenFwBeasts');
+    if (openFwB1) openFwB1.addEventListener('click', jumpFwBeasts);
+    const openFwB2 = $id('djhOpenFwBeastsTop');
+    if (openFwB2) openFwB2.addEventListener('click', jumpFwBeasts);
 
     root.querySelectorAll('[data-sfs]').forEach(b => b.addEventListener('click', () => { ui.storyFs = b.dataset.sfs; applyStoryPrefs(); render(); }));
     root.querySelectorAll('[data-slh]').forEach(b => b.addEventListener('click', () => { ui.storyLh = b.dataset.slh; applyStoryPrefs(); render(); }));
     root.querySelectorAll('[data-stone]').forEach(b => b.addEventListener('click', () => { ui.storyTone = b.dataset.stone; applyStoryPrefs(); render(); }));
     root.querySelectorAll('[data-cf]').forEach(b => b.addEventListener('click', () => { ui.calFilter = b.dataset.cf; render(); }));
+    root.querySelectorAll('[data-cm]').forEach(b => b.addEventListener('click', () => { ui.calMonth = Number(b.dataset.cm); render(); }));
     const refreshNpcListOnly = () => {
       const wrap = $id('djhNpcListWrap');
       if (!wrap) return;
@@ -6109,6 +9219,10 @@
         e.stopPropagation();
         cyclePortraitVariant(el.dataset.cgCycle, 1);
       }));
+      scope.querySelectorAll('[data-cg-nsfw-toggle]').forEach(el => el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePortraitNsfwMode(el.dataset.cgNsfwToggle);
+      }));
       bindPortraitImgFallback(scope);
     };
     const ns = $id('djhNpcSearch');
@@ -6185,9 +9299,137 @@
       sendToChat(ui.lastReceipt + ' 请依此实算结果续写赌坊众人反应（账面银两已由前端实扣，勿重复扣减）。', false);
       $id('djhBackdrop').classList.remove('open');
     });
-    const sa = $id('djhSparA'), sb = $id('djhSparB');
-    if (sa) sa.addEventListener('change', () => { ui.sparA = Number(sa.value); render(); });
-    if (sb) sb.addEventListener('change', () => { ui.sparB = Number(sb.value); render(); });
+    // 十三境演武沙盘（v3.1 全要素交互）
+    const extractSparFromActor = (actor, fallbackLabel) => {
+      const r = Math.max(0, Math.min(12, Number((actor && actor.境界 && actor.境界.境) ?? 1)));
+      const rawStage = (actor && actor.境界 && actor.境界.阶段) || '初入';
+      const stage = ['初入', '稳固', '圆满'].includes(rawStage) ? rawStage : '初入';
+      let coreKind = '无', coreProf = '拙', bestCoreScore = -1;
+      const scanCore = (dict) => {
+        if (!dict || typeof dict !== 'object') return;
+        const entries = (typeof dict.名称 === 'string' && !Object.keys(dict).some(k => !['名称', '类别', '领悟度', '特质', '$meta'].includes(k)))
+          ? [[dict.名称, dict]]
+          : Object.entries(dict);
+        for (const [k, v] of entries) {
+          if (k === '$meta' || k === '$__META_EXTENSIBLE__$' || !v || typeof v !== 'object' || v.类别 === '无') continue;
+          const isX = v.类别 === '玄经' && r >= 9;
+          const pr = ['拙', '灵', '意', '心', '道'].includes(v.领悟度) ? v.领悟度 : '拙';
+          const sc = (isX ? 240 : 110) * ({ '拙': 0.25, '灵': 0.55, '意': 1.0, '心': 1.45, '道': 2.0 }[pr] || 0.25);
+          if (r >= 7 && sc > bestCoreScore) {
+            bestCoreScore = sc;
+            coreKind = isX ? '玄经' : '运劲';
+            coreProf = pr;
+          }
+        }
+      };
+      if (actor && actor.武学 && actor.武学.运劲与玄经) scanCore(actor.武学.运劲与玄经);
+      if (actor && actor.运劲与玄经) scanCore(actor.运劲与玄经);
+
+      let artLin = r >= 9 ? '蕴意' : (r >= 6 ? '脉传' : '山传');
+      let artProf = r >= 10 ? '心' : (r >= 7 ? '意' : '灵');
+      let paired = false, bestArtScore = -1;
+      const scanArt = (dict) => {
+        if (!dict || typeof dict !== 'object' || Array.isArray(dict)) return;
+        const entries = (typeof dict.名称 === 'string' && !Object.keys(dict).some(k => !['名称', '流派', '传承', '阶位', '领悟度', '耗气', '路数', '配套同源', '$meta'].includes(k)))
+          ? [[dict.名称, dict]]
+          : Object.entries(dict);
+        for (const [k, v] of entries) {
+          if (k === '$meta' || k === '$__META_EXTENSIBLE__$' || !v || typeof v !== 'object') continue;
+          const lin = ['馆传', '山传', '脉传', '朝传', '蕴意', '心传'].includes(v.传承 || v.阶位) ? (v.传承 || v.阶位) : '馆传';
+          const pr = ['拙', '灵', '意', '心', '道'].includes(v.领悟度) ? v.领悟度 : '拙';
+          const sc = ({ '馆传': 16, '山传': 28, '脉传': 44, '朝传': 44, '蕴意': 64, '心传': 84 }[lin] || 16)
+            * ({ '拙': 0.25, '灵': 0.55, '意': 1.0, '心': 1.45, '道': 2.0 }[pr] || 0.25);
+          if (sc > bestArtScore) {
+            bestArtScore = sc;
+            artLin = lin;
+            artProf = pr;
+            paired = Boolean(v.配套同源);
+          }
+        }
+      };
+      if (actor && actor.武学) { scanArt(actor.武学.招式); scanArt(actor.武学.秘艺); scanArt(actor.武学.身法); }
+      if (actor && actor.常用招式 && typeof actor.常用招式 === 'object') scanArt(actor.常用招式);
+
+      const wGrade = (actor && actor.手持兵刃 && actor.手持兵刃.品阶) || '寻常';
+      const aGrade = (actor && actor.护具衣物 && actor.护具衣物.品阶) || '寻常';
+      const weapon = ['寻常', '精良', '名器', '神兵'].includes(wGrade) ? wGrade : '寻常';
+      const armor = ['寻常', '精良', '名器', '神兵'].includes(aGrade) ? aGrade : '寻常';
+
+      let beast = 0;
+      const bm = actor && actor.坐骑与伴兽;
+      if (bm && typeof bm === 'object' && bm.名称 && String(bm.类型 || bm.类别 || '').includes('异兽')) {
+        const bLv = Number(bm.折合境 ?? bm.战力折合境 ?? 0);
+        const bCond = String(bm.体况 || '充盈');
+        if (bLv >= 5 && !bCond.includes('重伤') && !bCond.includes('昏迷') && Number(bm.亲近 ?? bm.亲近度 ?? 60) >= 40) {
+          beast = Math.min(11, Math.max(5, bLv));
+        }
+      }
+
+      let cond = 'none';
+      const merSt = String((actor && actor.经脉 && actor.经脉.状态) || '通畅');
+      const qiLow = Boolean(actor && actor.真气 && typeof actor.真气.当前 === 'number' && actor.真气.当前 < 15);
+      const injs = Array.isArray(actor && actor.伤势) ? actor.伤势.filter(x => x && typeof x === 'object') : [];
+      if (injs.some(x => (x.严重度 || x.轻重 || x.程度) === '重伤')) cond = 'heavy';
+      else if (qiLow) cond = 'qilow';
+      else if (merSt.includes('受损') || merSt.includes('寸断')) cond = 'mer';
+      else if (injs.some(x => (x.严重度 || x.轻重 || x.程度) === '中伤')) cond = 'mid';
+      else if (injs.some(x => x.类别 === '毒蛊' || /毒/.test(String(x.名称 || '')))) cond = 'poison';
+      else if (merSt.includes('虚浮') || merSt.includes('岔脉')) cond = 'cha';
+      else if (injs.length > 0) cond = 'light';
+
+      return { label: (actor && actor.姓名) || fallbackLabel, realm: r, stage, coreKind, coreProf, artLin, artProf, paired, weapon, armor, beast, cond };
+    };
+
+    root.querySelectorAll('[data-spar-side]').forEach(el => {
+      el.addEventListener('change', () => {
+        const side = ui.spar[el.dataset.sparSide];
+        if (!side) return;
+        const k = el.dataset.sparK;
+        if (el.type === 'checkbox') side[k] = el.checked;
+        else if (k === 'realm' || k === 'beast') side[k] = Number(el.value);
+        else side[k] = el.value;
+        if (k === 'realm') {
+          if (side.realm < 7) side.coreKind = '无';
+          else if (side.realm < 9 && side.coreKind === '玄经') side.coreKind = '运劲';
+        }
+        render();
+      });
+    });
+    root.querySelectorAll('[data-spar-pos]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.spar.posture = btn.dataset.sparPos; render(); });
+    });
+    const impChk = $id('djhSparImperial');
+    if (impChk) impChk.addEventListener('change', () => { ui.spar.imperial = impChk.checked; render(); });
+    const loadHeroBtn = $id('djhSparLoadHero');
+    if (loadHeroBtn) loadHeroBtn.addEventListener('click', () => {
+      if (ui.stat && ui.stat.主角) {
+        ui.spar.a = extractSparFromActor(ui.stat.主角, '主角');
+        render();
+      }
+    });
+    const pickNpcSel = $id('djhSparPickNpc');
+    if (pickNpcSel) pickNpcSel.addEventListener('change', () => {
+      const nm = pickNpcSel.value;
+      ui.spar.pickNpc = nm;
+      if (nm && ui.stat && ui.stat.人物 && ui.stat.人物[nm]) {
+        ui.spar.b = extractSparFromActor(ui.stat.人物[nm], nm);
+        ui.spar.b.label = nm;
+        render();
+      }
+    });
+    const swapBtn = $id('djhSparSwap');
+    if (swapBtn) swapBtn.addEventListener('click', () => {
+      const tmp = ui.spar.a; ui.spar.a = ui.spar.b; ui.spar.b = tmp; render();
+    });
+    const resetBtn = $id('djhSparReset');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      ui.spar = {
+        a: { label: '己方', realm: 6, stage: '稳固', coreKind: '无', coreProf: '意', artLin: '脉传', artProf: '意', paired: false, weapon: '精良', armor: '寻常', beast: 0, cond: 'none' },
+        b: { label: '敌方', realm: 7, stage: '初入', coreKind: '运劲', coreProf: '灵', artLin: '脉传', artProf: '意', paired: false, weapon: '精良', armor: '寻常', beast: 0, cond: 'none' },
+        posture: 'even', imperial: false, pickNpc: ''
+      };
+      render();
+    });
 
     // 开宗立派工坊交互
     root.querySelectorAll('[data-sect-type]').forEach(btn => {
@@ -6972,7 +10214,7 @@
     const chars = data.characters || [];
     let portraitTotal = 0;
     const withSpec = chars.map(ch => {
-      const spec = resolvePortraitSpec(ch.name);
+      const spec = resolvePortraitSpec(ch.name, { slot: 'scene' });
       if (spec) portraitTotal++;
       return { ch, spec };
     });
@@ -7154,16 +10396,16 @@
       return `
         <div class="djh-fw-sec-head">
           <h3>榜谱岁时与秘境传闻</h3>
-          <span class="djh-fw-sec-note">风云三榜、八门营生、十四岁时节令与八处秘境传闻</span>
+          <span class="djh-fw-sec-note">风云三榜、八门营生、十四岁时节令与各地秘境传闻</span>
         </div>
-        ${fwCloudHint('四大榜单、八门营生、十四节令与八处秘境传闻')}
+        ${fwCloudHint('风云三榜、八门营生、十四节令与各地秘境传闻')}
       `;
     }
     const subs = [
-      ['rankings', `四大榜单 (${rankings.length})`],
+      ['rankings', `风云三榜 (${rankings.length})`],
       ['livelihoods', `八门营生 (${livelihoods.length})`],
       ['festivals', `十四节令 (${festivals.length})`],
-      ['secret_realms', `八处秘境传闻 (${realms.length})`]
+      ['secret_realms', `秘境传闻 (${realms.length})`]
     ];
     let bodyHtml = '';
     if (fwState.almanacSub === 'rankings') {
@@ -7228,7 +10470,7 @@
     return `
       <div class="djh-fw-sec-head">
         <h3>榜谱岁时与秘境传闻</h3>
-        <span class="djh-fw-sec-note">风云三榜、十大海捕恶人、八门营生、十四岁时节令与八处秘境传闻</span>
+        <span class="djh-fw-sec-note">风云三榜、八门营生、十四岁时节令与各地秘境传闻</span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
         ${subs.map(([k, lbl]) => `<button type="button" class="djh-fw-chip ${fwState.almanacSub === k ? 'on' : ''}" data-fw-alm="${k}">${lbl}</button>`).join('')}
@@ -7243,9 +10485,9 @@
       return `
         <div class="djh-fw-sec-head">
           <h3>江湖通识百卷</h3>
-          <span class="djh-fw-sec-note">武道十三境、百年简史、官制武庠、世情物价与塞外风物</span>
+          <span class="djh-fw-sec-note">武道十三境、玄经自创、兵器名录、百年简史与世情物价</span>
         </div>
-        ${fwCloudHint('12 篇无剧透大景通识百科')}
+        ${fwCloudHint('9 卷无剧透江湖通识百科')}
       `;
     }
     const current = list.find(o => o.id === fwState.overviewId) || list[0];
@@ -7253,7 +10495,7 @@
     return `
       <div class="djh-fw-sec-head">
         <h3>江湖通识百卷</h3>
-        <span class="djh-fw-sec-note">共 ${data.overview.length} 卷 · 武道十三境、百年简史、官制武庠与世情物价</span>
+        <span class="djh-fw-sec-note">共 ${data.overview.length} 卷 · 武道十三境、玄经自创、百年简史、官制世情与塞外风物</span>
       </div>
       <div class="djh-fw-ov-layout">
         <aside class="djh-fw-ov-nav">
@@ -7268,6 +10510,7 @@
             <h4 style="margin:0;font-size:19px;letter-spacing:.16em;">${esc(current.title)}</h4>
             <span class="djh-fw-badge gold">${esc(current.badge)}</span>
           </div>
+          ${current.lead ? `<p style="margin:10px 0 14px;padding:9px 13px;border-left:2.5px solid var(--f-gold);background:rgba(166,124,82,0.06);font-size:13px;line-height:1.82;color:var(--f-soft);">${esc(current.lead)}</p>` : ''}
           ${(current.sections || []).map(sec => `
             <div class="djh-fw-ov-sec">
               <h4>${esc(sec.title)}</h4>
@@ -7327,6 +10570,54 @@
       body.innerHTML = renderFwStorylines(data, q);
     } else if (fwState.tab === 'almanac') {
       body.innerHTML = renderFwAlmanac(data, q, charMap);
+    } else if (fwState.tab === 'beasts') {
+      const econ = getEconEngine();
+      const list = ((econ && econ.SHANHAI_BEAST_CODEX) || []).filter(b => !q || `${b.name}${b.owner}${b.prov}${b.role}${b.realmEq}${b.brief}`.includes(q));
+      const sel = list.find(b => b.id === ui.selBeastId) || list[0];
+      body.innerHTML = `
+        <div class="djh-fw-section">
+          <div class="djh-fw-sec-h"><span>大景山海异兽录（${list.length} 头）</span><span style="font-size:12px;color:var(--f-mute);">高武微玄 · 绝域血肉古兽</span></div>
+          ${list.length ? `
+            <div class="djh-beast-layout" style="margin-top:12px;">
+              <div class="djh-beast-list">
+                ${list.map(b => `
+                  <button type="button" class="djh-beast-item ${sel && sel.id === b.id ? 'on' : ''}" data-fw-beast="${esc(b.id)}">
+                    <span class="djh-beast-item-ch">${esc(b.seal)}</span>
+                    <span style="min-width:0;">
+                      <div style="font-weight:600;font-size:13.5px;line-height:1.25;">${esc(b.name)}</div>
+                      <div style="font-size:11px;color:var(--f-mute);margin-top:2px;">${esc(b.prov)} · ${esc(b.role)}</div>
+                    </span>
+                  </button>
+                `).join('')}
+              </div>
+              ${sel ? `
+                <div class="djh-beast-showcase">
+                  <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
+                    ${renderBeastCalliSeal(sel.seal, sel.name, 'lg')}
+                    <div style="flex:1;min-width:190px;">
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="font-size:22px;letter-spacing:.14em;color:var(--f-ink);">${esc(sel.name)}</strong>
+                        <span class="djh-chop cel">${esc(sel.role)}</span>
+                        <span class="djh-chop mute">${esc(sel.prov)}</span>
+                        ${sel.dailyForm ? `<span class="djh-chop cel">可化微相</span>` : ''}
+                      </div>
+                      <div style="font-size:13.5px;color:var(--f-red);margin-top:8px;font-weight:600;">战力折合：${esc(sel.realmEq)}</div>
+                      <div style="font-size:12.5px;color:var(--f-soft);margin-top:4px;">归属 / 出没：${esc(sel.owner)}</div>
+                    </div>
+                  </div>
+                  <div style="border-top:1px solid var(--f-line);padding-top:12px;font-size:14px;color:var(--f-ink);line-height:1.9;">
+                    ${esc(sel.brief)}
+                  </div>
+                  ${sel.dailyForm ? `<div style="font-size:13px;color:var(--f-cel);line-height:1.75;padding:9px 12px;border-left:2px solid var(--f-cel);background:rgba(42,91,96,.05);"><b>日常微相：</b>${esc(sel.dailyForm)}</div>` : ''}
+                  <div style="font-size:12px;color:var(--f-mute);line-height:1.65;">
+                    高武微玄定例：山海古兽皆为血肉奇种，绝不口吐人言，认主结缘后可凭灵犀传念心意相通；仅螭吻、毕方、钦原、夫诸可缩形化作日常微相，其余诸兽常持本貌。
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : '<div style="font-size:13px;color:var(--f-mute);padding:20px 0;text-align:center;">未检索到对应山海异兽。</div>'}
+        </div>
+      `;
     } else {
       body.innerHTML = renderFwOverview(data, q);
     }
@@ -7348,6 +10639,10 @@
     }));
     const resetProv = $id('djhFwResetProv');
     if (resetProv) resetProv.addEventListener('click', () => { fwState.activeProv = '全部'; renderFwBody(); });
+    body.querySelectorAll('[data-fw-beast]').forEach(b => b.addEventListener('click', () => {
+      ui.selBeastId = b.dataset.fwBeast;
+      renderFwBody();
+    }));
     body.querySelectorAll('[data-fw-fac]').forEach(b => b.addEventListener('click', () => {
       const nm = b.dataset.fwFac;
       if (fwState.factionExpanded.has(nm)) fwState.factionExpanded.delete(nm); else fwState.factionExpanded.add(nm);
@@ -7452,6 +10747,7 @@
           <button type="button" class="djh-fw-tab" data-fw-tab="characters">江湖人物</button>
           <button type="button" class="djh-fw-tab" data-fw-tab="storylines">江湖风声</button>
           <button type="button" class="djh-fw-tab" data-fw-tab="almanac">榜谱岁时</button>
+          <button type="button" class="djh-fw-tab" data-fw-tab="beasts">山海异兽</button>
           <button type="button" class="djh-fw-tab" data-fw-tab="overview">江湖通识</button>
         </nav>
         <main class="djh-fw-body" id="djhFwBody"></main>
@@ -7555,7 +10851,26 @@
     } catch (_) {}
   }
 
-  const lifecycleHandle = { destroy };
+  function setPref(key, val) {
+    if (destroyed) return;
+    if (key === 'storyTone' && ['paper', 'warm', 'night'].includes(val)) {
+      ui.storyTone = val;
+      applyStoryPrefs();
+      render();
+    } else if (key === 'storyArtMode' && ['full', 'compact', 'off', 'header'].includes(val)) {
+      ui.storyArtMode = val === 'header' ? 'off' : val;
+      try { localStorage.setItem('djqln_story_art_mode', ui.storyArtMode); } catch (_) {}
+      enhanceStoryScrollPortraits(true);
+    } else if (key === 'nsfwEnabled') {
+      ui.nsfwEnabled = Boolean(val);
+      if (!ui.nsfwEnabled) cgState.nsfwMode.clear();
+      try { localStorage.setItem('djqln_nsfw_enabled', ui.nsfwEnabled ? '1' : '0'); } catch (_) {}
+      if ($id('djhCgBack') && $id('djhCgBack').classList.contains('open')) renderCgModal();
+      render();
+    }
+  }
+
+  const lifecycleHandle = { destroy, setPref };
   try { hostWin[LIFECYCLE_KEY] = lifecycleHandle; } catch (_) {}
   try {
     window.addEventListener('pagehide', destroy, { once: true });

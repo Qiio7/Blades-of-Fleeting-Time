@@ -201,9 +201,38 @@
     return { 年: year, 月: month, 日: day, 时辰: shichen, 刻: ke, 州: prov, 地点原文: locPart };
   }
 
+  const SUPPLEMENTAL_ALMANAC = Object.freeze([
+    { id: 'sched_fengyun_summer_supp', m: 6, d: 1, dur: 7, span: '六月初一至初七', kind: '日程', prov: '十二州', name: '《江湖录》仲夏季末补录' },
+    { id: 'sched_fengyun_winter_supp', m: 12, d: 1, dur: 7, span: '十二月初一至初七', kind: '日程', prov: '十二州', name: '《江湖录》仲冬季末补录' },
+  ]);
+
+  function isFengyunWindow(curTime) {
+    const m = Number(curTime && curTime.月) || 0;
+    const d = Number(curTime && curTime.日) || 0;
+    if (d < 1 || d > 7) return null;
+    if (m === 3 || m === 9) {
+      return {
+        kind: 'regular',
+        month: m,
+        day: d,
+        label: `大景风云榜${m === 3 ? '春季' : '秋季'}放榜期`,
+      };
+    }
+    if (m === 6 || m === 12) {
+      return {
+        kind: 'supplement',
+        month: m,
+        day: d,
+        label: `《江湖录》${m === 6 ? '仲夏' : '仲冬'}季末补录期`,
+      };
+    }
+    return null;
+  }
+
   function computeCalendarState(curTime, curProv) {
     const truth = getTruth();
-    const almanac = (truth && truth.ALMANAC) || [];
+    const baseAlmanac = (truth && truth.ALMANAC) || [];
+    const almanac = baseAlmanac.concat(SUPPLEMENTAL_ALMANAC);
     const curY = Math.max(1, Number(curTime.年) || 2);
     const curM = Number(curTime.月) || 3;
     const curD = Number(curTime.日) || 1;
@@ -222,6 +251,12 @@
         sinceStart = curDOY + 360 - startDOY;
       }
       const inWindow = isExamYear && sinceStart >= 0 && sinceStart < dur;
+
+      // Track events that ended within the past 1..3 days (including year wrap)
+      let rawSince = curDOY - startDOY;
+      if (rawSince < 0) rawSince += 360;
+      const daysSinceEnd = isExamYear && rawSince >= dur ? (rawSince - dur + 1) : 0;
+      const endedRecently = daysSinceEnd >= 1 && daysSinceEnd <= 3;
 
       let daysUntil = 0;
       if (!inWindow) {
@@ -248,6 +283,8 @@
         状态: inWindow ? '进行中' : '未至',
         _kind: ev.kind,
         _provRaw: ev.prov,
+        _endedRecently: endedRecently,
+        _daysSinceEnd: daysSinceEnd,
       };
     }).sort((a, b) => {
       if (a.状态 === '进行中' && b.状态 !== '进行中') return -1;
@@ -257,8 +294,9 @@
 
     const activeToday = enriched.filter(x => x.状态 === '进行中');
     const upcoming5Days = enriched.filter(x => x.状态 === '未至' && x.距今天数 > 0 && x.距今天数 <= 5);
-    const scheduleIndex = enriched.filter(x => x._kind === '日程').slice(0, 8).map(({ _kind, _provRaw, ...keep }) => keep);
-    return { activeToday, upcoming5Days, scheduleIndex };
+    const recentlyEnded3Days = enriched.filter(x => x._endedRecently);
+    const scheduleIndex = enriched.filter(x => x._kind === '日程').slice(0, 8).map(({ _kind, _provRaw, _endedRecently, _daysSinceEnd, ...keep }) => keep);
+    return { activeToday, upcoming5Days, recentlyEnded3Days, scheduleIndex, fengyunWindow: isFengyunWindow(curTime) };
   }
 
   function detectTravelIntent(userText, curProv) {
@@ -290,9 +328,70 @@
     return { target, useHorse, route, footRoute, horseRoute };
   }
 
+  function buildJianghuEcho(statData, curTime, cal) {
+    const parts = [];
+    const fy = cal.fengyunWindow || isFengyunWindow(curTime);
+    if (fy) {
+      const actionVerb = fy.kind === 'regular' ? '入榜或晋席' : '补录或晋席';
+      parts.push(`恰逢${fy.label}（初一至初七），请核对主角境界与公开实绩是否${actionVerb}，可自然演绎茶楼放榜与 <jianghu_gazette>`);
+    }
+
+    const activeNames = [];
+    const seen = new Set();
+    const pushName = (id, name) => {
+      if (!name || /^sched_fengyun_/.test(String(id || '')) || seen.has(name)) return;
+      seen.add(name);
+      activeNames.push(name);
+    };
+    for (const ev of (cal.activeToday || [])) {
+      if (ev._kind === '日程') pushName(ev.ID, ev.名称);
+    }
+    const statScheds = statData && statData.江湖 && Array.isArray(statData.江湖.日程) ? statData.江湖.日程 : [];
+    for (const ev of statScheds) {
+      if (ev && typeof ev === 'object' && ev.状态 === '进行中') pushName(ev.ID, ev.名称);
+    }
+    const endedNames = [];
+    const seenEnded = new Set();
+    for (const ev of (cal.recentlyEnded3Days || [])) {
+      if (ev._kind === '日程' && ev.名称 && !/^sched_fengyun_/.test(String(ev.ID || '')) && !seen.has(ev.名称) && !seenEnded.has(ev.名称)) {
+        seenEnded.add(ev.名称);
+        endedNames.push(ev.名称);
+      }
+    }
+    if (activeNames.length) {
+      parts.push(`盛会「${activeNames.join('、')}」正在进行，易有说书人与《江湖录》采编跟进`);
+    } else if (endedNames.length) {
+      parts.push(`盛会「${endedNames.join('、')}」三日内刚落幕，余波正经说书人与《江湖录》传扬`);
+    }
+
+    const plot = statData && statData.江湖 && statData.江湖.剧情线;
+    if (plot && typeof plot === 'object') {
+      const curY = Math.max(1, Number(curTime.年) || 2);
+      const curM = Math.max(1, Math.min(12, Number(curTime.月) || 3));
+      const curD = Math.max(1, Math.min(30, Number(curTime.日) || 1));
+      const absDay = (curY - 1) * 360 + (curM - 1) * 30 + curD;
+      const lastEndRaw = Number(plot.上次结线日);
+      const lastEndDay = Number.isFinite(lastEndRaw) ? lastEndRaw : -999;
+      const daysSince = lastEndDay > -900 ? (absDay - lastEndDay) : 999;
+      const doneList = (Array.isArray(plot.已完成) ? plot.已完成 : []).filter(x => x && x !== '$__META_EXTENSIBLE__$');
+      if (daysSince >= 0 && daysSince <= 7 && doneList.length > 0) {
+        const lastPlot = String(doneList[doneList.length - 1]);
+        const endings = (plot.结局记录 && typeof plot.结局记录 === 'object') ? plot.结局记录 : {};
+        const rawEnd = endings[lastPlot];
+        const endingName = (rawEnd && rawEnd !== '$__META_EXTENSIBLE__$') ? String(rawEnd).trim() : '';
+        const plotDesc = endingName ? `《${lastPlot}》（${endingName}）` : `《${lastPlot}》`;
+        parts.push(`${daysSince === 0 ? '今日' : `${daysSince}日前`}完结${plotDesc}，茶楼市井可传公开可见动静，严守耳目所限`);
+      }
+    }
+
+    if (!parts.length) return '';
+    return `<engine_jianghu_echo>${parts.join('；')}。</engine_jianghu_echo>`;
+  }
+
   function buildPreTurnFact(statData, userText) {
     const curTime = (statData && statData.时序) || { 年: 2, 月: 3, 日: 1, 时辰: '辰' };
     const curProv = (statData && statData.所在 && statData.所在.州) || '襄州';
+    const inCombat = !!(statData && statData.交锋 && statData.交锋.是否交锋);
     const lines = [];
 
     const travel = detectTravelIntent(userText, curProv);
@@ -303,8 +402,20 @@
       const pathDesc = samePath
         ? `最短路线：${fr.path.join(' → ')}`
         : `步行最短路线：${fr.path.join(' → ')}；骑马最短路线：${hr.path.join(' → ')}`;
+      const mount = statData && statData.主角 && statData.主角.坐骑与伴兽;
+      let mountClause = '';
+      if (mount && typeof mount === 'object' && mount.名称) {
+        const rawDisc = Math.max(0, Math.min(70, Number(mount.脚力减免) || 0));
+        const tired = mount.体况 === '疲惫' || mount.体况 === '受伤';
+        const effDisc = tired ? Math.round(rawDisc * 0.5) : rawDisc;
+        if (effDisc > 0) {
+          const baseDays = Math.max(1, hr.daysHorse || fr.daysFoot || 1);
+          const mountDays = Math.max(1, Math.round(baseDays * (1 - effDisc / 100)));
+          mountClause = `；若乘自有「${mount.名称}」（${mount.品阶}·体况${mount.体况 || '寻常'}，脚力减免 ${effDisc}%）实需 ${mountDays} 日`;
+        }
+      }
       lines.push(
-        `【路网硬校验】自${curProv}往${travel.target}${pathDesc}；步行需 ${fr.daysFoot} 日（约 ${fr.daysFoot * 120} 文路费）、骑马需 ${hr.daysHorse} 日（约 ${hr.daysHorse * 260} 文路费）。仅作行程估算；未抵达不改州，仅按正文已成立的耗时与实付盘缠落账。`
+        `【路网硬校验】自${curProv}往${travel.target}${pathDesc}；步行需 ${fr.daysFoot} 日（约 ${fr.daysFoot * 120} 文路费）、骑马需 ${hr.daysHorse} 日（约 ${hr.daysHorse * 260} 文路费）${mountClause}。仅作行程估算；未抵达不改州，仅按正文已成立的耗时与实付盘缠落账。`
       );
     }
 
@@ -315,8 +426,15 @@
     if (cal.upcoming5Days.length) {
       lines.push('【五日内将至】' + cal.upcoming5Days.map(x => `${x.名称}（${x.距今天数}日后·${x.地点}）`).join('；'));
     }
-    if (!lines.length) return '';
-    return `<engine_time_route_fact>\n${lines.join('\n')}\n</engine_time_route_fact>`;
+    const blocks = [];
+    if (lines.length) {
+      blocks.push(`<engine_time_route_fact>\n${lines.join('\n')}\n</engine_time_route_fact>`);
+    }
+    if (!inCombat && !travel) {
+      const echo = buildJianghuEcho(statData, curTime, cal);
+      if (echo) blocks.push(echo);
+    }
+    return blocks.join('\n');
   }
 
   function settleTurnTime(statData, aiMessageText) {
@@ -373,13 +491,24 @@
     const deltaDays = Math.floor(deltaShichen / 12);
     if (parsed && parsed.州 && parsed.州 !== oldProv && truth && typeof truth.findShortestRoute === 'function') {
       const minRt = truth.findShortestRoute(oldProv, parsed.州, 'horse');
-      if (minRt && minRt.reachable && deltaDays >= minRt.daysHorse) {
+      const mt0 = statData && statData.主角 && statData.主角.坐骑与伴兽;
+      const mtDisc = (mt0 && typeof mt0 === 'object' && mt0.名称)
+        ? Math.max(0, Math.min(70, Number(mt0.脚力减免) || 0)) * ((mt0.体况 === '疲惫' || mt0.体况 === '受伤') ? 0.5 : 1)
+        : 0;
+      const effMinDays = minRt && minRt.reachable ? Math.max(1, Math.round(minRt.daysHorse * (1 - mtDisc / 100))) : 999;
+      if (minRt && minRt.reachable && deltaDays >= effMinDays) {
         statData.所在 = statData.所在 || {};
         statData.所在.州 = parsed.州;
         if (parsed.地点原文 && parsed.地点原文.length >= 2) {
           statData.所在.具体地点 = parsed.地点原文;
         }
       }
+    }
+
+    if (deltaDays >= 3 && statData.主角 && statData.主角.坐骑与伴兽 && typeof statData.主角.坐骑与伴兽 === 'object') {
+      const mt = statData.主角.坐骑与伴兽;
+      if (mt.体况 === '充盈') mt.体况 = deltaDays >= 6 ? '疲惫' : '寻常';
+      else if (mt.体况 === '寻常' && deltaDays >= 5) mt.体况 = '疲惫';
     }
 
     const curProv = (statData.所在 && statData.所在.州) || '襄州';
@@ -419,6 +548,7 @@
     };
 
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
+    const evGenStopped = resolveTavernEvent('GENERATION_STOPPED', 'generation_stopped');
     const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
     const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
 
@@ -441,6 +571,7 @@
     };
 
     subEvent(evBeforeGen, async () => {
+      abortedTurnGuard = null;
       try {
         if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
         const slot = await readLatest();
@@ -464,6 +595,14 @@
     let mvuUpdating = false;
     let settlingPromise = null;
     let cachedLastAiRow = null;
+    let abortedTurnGuard = null;
+
+    function isAbortedTurn(row) {
+      if (!abortedTurnGuard || !row) return false;
+      const fid = row.message_id != null ? row.message_id : 'last';
+      const sw = row.swipe_id != null ? row.swipe_id : 0;
+      return abortedTurnGuard.floorId === fid && abortedTurnGuard.swipeId === sw && (Date.now() - abortedTurnGuard.ts) < 15000;
+    }
 
     function clearFallback() {
       if (fallbackTimer) {
@@ -579,6 +718,7 @@
         }
         if (!lastRow) lastRow = readLatestAiRowSync();
         if (!lastRow || lastRow.is_user === true || lastRow.role === 'user') return;
+        if (isAbortedTurn(lastRow)) return;
         const aiText = String(lastRow.message || '');
         if (!aiText) return;
         cachedLastAiRow = lastRow;
@@ -617,6 +757,7 @@
       // Timeline 1 (MagVarUpdate emits VARIABLE_UPDATE_ENDED(variables) BEFORE replaceMvuData(variables)):
       // Mutate mvuVars.stat_data SYNCHRONOUSLY in-place so MVU's own immediate save persists our time/wuji/situation with zero race!
       const syncRow = readLatestAiRowSync();
+      if (isAbortedTurn(syncRow)) return;
       if (mvuVars && mvuVars.stat_data && syncRow && syncRow.message && !syncRow.is_user) {
         const key = makeTurnKey(syncRow);
         if (key === lastSettledKey) return;
@@ -676,6 +817,21 @@
       }
     }
 
+    subEvent(evGenStopped, () => {
+      clearFallback();
+      clearVerify();
+      const row = readLatestAiRowSync();
+      if (row) {
+        abortedTurnGuard = {
+          floorId: row.message_id != null ? row.message_id : 'last',
+          swipeId: row.swipe_id != null ? row.swipe_id : 0,
+          ts: Date.now(),
+        };
+      } else {
+        abortedTurnGuard = { floorId: 'last', swipeId: 0, ts: Date.now() };
+      }
+    });
+
     subEvent(evMsgRecv, async () => {
       clearFallback();
       let lastRow = readLatestAiRowSync();
@@ -689,6 +845,7 @@
           }
         }
       } catch (_) {}
+      if (isAbortedTurn(lastRow)) return;
 
       if (tryBindMvu()) {
         // Never race ahead of MVU's async <UpdateVariable> parsing + ZOD validation + replaceMvuData.
@@ -711,6 +868,7 @@
       mvuUpdating = false;
       lastSettledKey = '';
       cachedLastAiRow = null;
+      abortedTurnGuard = null;
     });
 
     const cleanup = () => {
@@ -731,7 +889,7 @@
   }
 
   const API = Object.freeze({
-    VERSION: '2.0.0-hf1',
+    VERSION: '2.5.0',
     KE_CN,
     parseCnOrNum,
     parseKe,
@@ -742,6 +900,7 @@
     fromAbsShichen,
     fromAbsKe,
     advanceTime,
+    isFengyunWindow,
     computeCalendarState,
     detectTravelIntent,
     buildPreTurnFact,

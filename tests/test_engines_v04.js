@@ -39,6 +39,15 @@ assert.ok(fact.includes('自襄州往东越最短路线'));
 assert.ok(fact.includes('骑马需 6 日'));
 assert.ok(fact.includes('真武与玉真观开山招生'));
 
+// Owned mount speed discount in Engine 04
+const mountedStat = {
+  时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰' },
+  所在: { 州: '襄州' },
+  主角: { 坐骑与伴兽: { 名称: '塞外名驹', 类别: '良驹', 品阶: '名驹', 脚力减免: 45, 体况: '充盈' } },
+};
+const mFact = timeEng.buildPreTurnFact(mountedStat, '我已骑马启程前往东越查案。');
+assert.ok(mFact.includes('若乘自有「塞外名驹」') && mFact.includes('实需 3 日'), 'Owned mount must discount travel days');
+
 // Negation guard: "我不想前往东越" must NOT trigger route intent
 assert.strictEqual(timeEng.detectTravelIntent('我不想前往东越，也不打算启程去汴京。', '襄州'), null);
 
@@ -51,7 +60,7 @@ const demoStat = {
     武学: {
       招式: {
         '青城松柏剑': { 流派: '剑', 传承: '山传', 领悟度: '拙' },
-        '踏泥行路步': { 流派: '剑', 传承: '馆传', 领悟度: '拙' },
+        '涉泥行': { 流派: '剑', 传承: '馆传', 领悟度: '拙' },
       },
     },
     悟机: { 当前: 0, 保底计数: 0 },

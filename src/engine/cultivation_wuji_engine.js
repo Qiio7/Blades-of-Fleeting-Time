@@ -248,8 +248,8 @@
     if (!gate.profOk) return { ok: false, reason: '须至少有 1 门武学领悟度达「意」，方有招意可循' };
     if (!gate.wujiOk) return { ok: false, reason: `自创运劲法门需 ${CUSTOM_YUNJIN_COST} 份悟机，当前仅余 ${gate.haveWuji} 份` };
 
-    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
-    statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || {};
+    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+    statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || { $meta: { extensible: true } };
     if (statData.主角.武学.运劲与玄经[cleanName]) {
       return { ok: false, reason: `已修有同名法门〈${cleanName}〉` };
     }
@@ -307,8 +307,8 @@
     if (!gate.yunjinOk) return { ok: false, reason: '须先有完整运劲法门作为骨架，方可扩建百廿八脉鼎炉' };
     if (!gate.wujiOk) return { ok: false, reason: `自创《玄经》需 ${CUSTOM_XUANJING_COST} 份悟机，当前仅余 ${gate.haveWuji} 份` };
 
-    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
-    statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || {};
+    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+    statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || { $meta: { extensible: true } };
     if (statData.主角.武学.运劲与玄经[cleanName]) {
       return { ok: false, reason: `已修有同名玄经〈${cleanName}〉` };
     }
@@ -388,8 +388,8 @@
     if (!tier) return { ok: false, reason: `不支持自创「${lineage}」（本界开放馆传/山传/脉传/朝传/蕴意/心传）` };
 
     const validCat = ['招式', '身法', '秘艺'].includes(cat) ? cat : '招式';
-    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
-    statData.主角.武学[validCat] = statData.主角.武学[validCat] || {};
+    statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+    statData.主角.武学[validCat] = statData.主角.武学[validCat] || { $meta: { extensible: true } };
     if (statData.主角.武学[validCat][cleanName]) {
       return { ok: false, reason: `已习得同名武学〈${cleanName}〉` };
     }
@@ -600,7 +600,17 @@
 
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
     const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
+    const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
+    const mvuEvents = (typeof Mvu !== 'undefined' && Mvu && Mvu.events) || (rootScope.Mvu && rootScope.Mvu.events) || (rootScope.parent && rootScope.parent.Mvu && rootScope.parent.Mvu.events);
+    const evMvuEnd = (mvuEvents && mvuEvents.VARIABLE_UPDATE_ENDED) || 'mag_variable_update_ended';
     let lastKnownRealmStep = 0;
+
+    subEvent(evChatChanged, async () => {
+      lastKnownRealmStep = 0;
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_pending_prof', 'djqln_meridian_guard']);
+      } catch (_) {}
+    });
 
     subEvent(evBeforeGen, async () => {
       try {
@@ -619,11 +629,11 @@
       } catch (e) {}
     });
 
-    subEvent(evMsgRecv, async () => {
+    const settleBrittleAfterUpdate = async (mvuVars) => {
       try {
         const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
         const rv = typeof replaceVariables === 'function' ? replaceVariables : (rootScope.replaceVariables || (rootScope.parent && rootScope.parent.replaceVariables));
-        const vars = await readLatestVars();
+        const vars = (mvuVars && mvuVars.stat_data) ? mvuVars : await readLatestVars();
         if (!vars || !vars.stat_data) return;
         if (lastKnownRealmStep > 0 && enforceChainBreakthroughBrittle(lastKnownRealmStep, vars.stat_data)) {
           if (mvu && typeof mvu.replaceMvuData === 'function') {
@@ -634,7 +644,9 @@
         }
         lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
       } catch (e) {}
-    });
+    };
+    subEvent(evMvuEnd, settleBrittleAfterUpdate);
+    subEvent(evMsgRecv, () => settleBrittleAfterUpdate(null));
 
     const cleanup = () => {
       while (disposers.length) {
@@ -652,7 +664,7 @@
   }
 
   const API = Object.freeze({
-    VERSION: '2.0.0',
+    VERSION: '2.5.0',
     WUJI_COST,
     NEXT_PROF,
     CREATE_ART_TIERS,

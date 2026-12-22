@@ -78,6 +78,34 @@ const snap10 = rg.restoreFloorSnapshot(10);
 assert.strictEqual(snap10.主角.银两, 3000);
 assert.strictEqual(rg.listSnapshots().length, 2);
 
+// P0: Swipe-proof chat-level pause lock overrides stale floor stat_data.暂停自动接入 === false
+rg.resetRuntimeState();
+const swipeStat = JSON.parse(JSON.stringify(baseStat));
+swipeStat.江湖.剧情线.暂停自动接入 = false;
+for (let i = 0; i < 15; i++) {
+  const p = rg.pickEligibleRumor(swipeStat, { customPool: mockPool, rng: () => i / 15, chatPauseAutoPlot: true });
+  if (p) assert.notStrictEqual(p.kind, '奇闻', 'chatPauseAutoPlot=true must suppress Pool C story rumors even after swipe');
+}
+
+// P1: compactHistoricalSnapshots protects floor 0 and latest 30 floors while trimming older floors & dead swipes
+const fakeChat = Array.from({ length: 45 }, (_, idx) => ({
+  is_user: idx % 2 === 1,
+  swipe_id: 1,
+  variables: [
+    { stat_data: { deadSwipe: idx } },
+    { stat_data: { active: idx, bigBlob: 'x'.repeat(200) }, display_data: { d: idx }, customKeep: 'ok' },
+  ],
+}));
+const trimReport = rg.compactHistoricalSnapshots(fakeChat, 30);
+assert.strictEqual(trimReport.cleanedFloors, 14, 'Floors 1..14 should be trimmed');
+assert.strictEqual(trimReport.freedSwipes, 14, '14 inactive swipes freed');
+assert.ok(trimReport.estimatedBytesSaved > 2500, 'Expected meaningful bytes saved');
+assert.ok(fakeChat[0].variables[1].stat_data, 'Floor 0 must NEVER be touched');
+assert.strictEqual(fakeChat[1].variables[1].stat_data, undefined, 'Floor 1 old stat_data should be trimmed');
+assert.strictEqual(fakeChat[1].variables[1].customKeep, 'ok', 'Non-redundant keys remain intact');
+assert.ok(fakeChat[15].variables[1].stat_data, 'Floor 15 (start of latest 30 tail) must stay intact');
+assert.ok(fakeChat[44].variables[1].stat_data, 'Latest floor must stay intact');
+
 // Context Budget Guard
 const okBud = rg.evaluateContextBudget([{ message: 'a'.repeat(5000) }]);
 assert.strictEqual(okBud.status, 'ok');

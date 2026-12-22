@@ -479,6 +479,27 @@
   }
   .cr-high-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: end; }
 
+  /* Start Month Selector (12 hairline Song-style solar-term pills) */
+  .cr-start-month-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+  }
+  .cr-sm-pill {
+    cursor: pointer; padding: 7px 6px; border: 1px solid var(--c-line); border-radius: 2px;
+    background: transparent; color: var(--c-soft); font-family: var(--c-serif);
+    text-align: center; transition: all .16s; line-height: 1.25;
+  }
+  .cr-sm-pill:hover { border-color: var(--c-gold-line); color: var(--c-ink); }
+  .cr-sm-pill b { display: block; font-size: 12.5px; font-weight: 500; letter-spacing: 0.08em; }
+  .cr-sm-pill span { display: block; font-size: 10.5px; color: var(--c-mute); margin-top: 2px; letter-spacing: 0.06em; }
+  .cr-sm-pill.sel {
+    border-color: var(--c-cel); background: var(--c-cel-bg); color: var(--c-cel);
+  }
+  .cr-sm-pill.sel b { font-weight: 600; color: var(--c-cel); }
+  .cr-sm-pill.sel span { color: var(--c-cel); opacity: 0.85; }
+  .cr-sm-hint {
+    font-size: 11.5px; color: var(--c-cel); letter-spacing: 0.08em; font-weight: 400;
+  }
+
   /* Open Hairline Pills (No chunky solid teal slabs!) */
   .cr-pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: center; }
   .cr-pill {
@@ -656,6 +677,7 @@
     .cr-pov-btn { border-left: none; border-top: 1px solid var(--c-line); padding: 14px 4px; }
     .cr-pov-btn:first-child { border-top: none; }
     .cr-prov-grid, .cr-realm-grid { grid-template-columns: repeat(3, 1fr); }
+    .cr-start-month-grid { grid-template-columns: repeat(3, 1fr); }
     .cr-sealed-inner { max-width: 100%; padding: 22px 20px 16px; }
     .cr-sealed-foot { padding: 10px 20px 14px; }
     .cr-slot { grid-template-columns: 34px minmax(0, 1fr); }
@@ -676,7 +698,7 @@
         <span class="cr-sealed-chop">已封卷</span>
       </div>
       <div class="cr-sealed-motto">名姓既入岁录，自此山河万里，刀剑相逢。</div>
-      <div class="cr-sealed-sub">元狩二年三月初一 · 封卷入局</div>
+      <div class="cr-sealed-sub" id="crSealedSub">元狩二年三月初一 · 清明 · 封卷入局</div>
       <div class="cr-sealed-ledger" id="crSealedLedger"></div>
     </div>
     <div class="cr-sealed-foot">
@@ -783,10 +805,10 @@
       <details class="cr-guide">
         <summary>▸ 展开卷末须知（武道十三境、经脉树与配套预设说明）</summary>
         <div class="cr-guide-body">
-          <div class="cr-guide-item"><b>武道十三境与经脉树</b>一至八生遵循满溢分生，每境脉数翻倍；小阶不设琐碎打卡任务，三破四、五破六、六破七与八叩玄四大分水岭方设破关硬坎，大机缘特许连破但须压实新枝虚浮。</div>
+          <div class="cr-guide-item"><b>武道十三境与经脉树</b>一至八生遵循满溢分生，每境脉数翻倍；小阶不设琐碎打卡任务，三破四、五破六、六破七与八叩玄四大破境大关方设破关硬坎，大机缘特许连破但须压实新枝虚浮。</div>
           <div class="cr-guide-item"><b>招式五重领悟度与悟机</b>拙 / 灵 / 意 / 心 / 道，五重悟境依悟性而定，低境奇才亦可凭悟性以精克拙。在流年匣可耗悟机落印破招、自创武学，高境更可逆推自创运劲法门与开山证就独门《玄经》。</div>
           <div class="cr-guide-item"><b>单线互斥与真实生死</b>同时仅激活一条手写剧情线，岁录可随时暂搁或开关自动起线；亡者永不现世复活；所有银两均以「文」实算（1两=1000文）。</div>
-          <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v1.1.6.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣 / 岁录风物志）。</div>
+          <div class="cr-guide-item"><b>配套使用建议</b>建议搭配《绘绘遣流年_v3.0.0.json》（已内置专属思维链与大景历页眉），并启用酒馆助手（MVU / ZOD / 流年匣 / 岁录风物志）。</div>
         </div>
       </details>
     </section>
@@ -832,6 +854,13 @@
               <option value="10">十月生</option><option value="11">冬月生</option><option value="12">腊月生</option>
             </select>
           </div>
+        </div>
+        <div class="cr-field full">
+          <div class="cr-lbl-row">
+            <label>入世时令（开局月份）</label>
+            <span class="cr-sm-hint" id="startMonthHint">元狩二年三月初一 · 清明（默认）</span>
+          </div>
+          <div class="cr-start-month-grid" id="startMonthBar"></div>
         </div>
         <div class="cr-field full">
           <div class="cr-lbl-row">
@@ -883,13 +912,21 @@
       <div class="cr-realm-bar" id="realmBar"></div>
       <div class="cr-pill-row" id="realmStageBar" style="margin-top:10px;margin-bottom:4px;"></div>
 
+      <div id="fameSec" class="cr-high-sec" style="display:none;margin-top:12px;margin-bottom:14px;">
+        <div class="cr-lbl-row" style="margin-bottom:8px;">
+          <label style="font-size:12.5px;color:var(--c-soft);letter-spacing:0.1em;">江湖扬名口径</label>
+          <span class="cr-sm-hint" id="fameHint"></span>
+        </div>
+        <div class="cr-pill-row" id="fameModeBar" style="margin-bottom:0;"></div>
+      </div>
+
       <div id="yunjinSec" class="cr-high-sec" style="display:none;">
         <h2 class="cr-h" style="margin-bottom:10px;">运劲法门</h2>
         <div class="cr-high-row">
           <div class="cr-field">
             <div class="cr-lbl-row"><label>所修法门</label></div>
             <select class="cr-select" id="fYunjinSel"></select>
-            <input class="cr-input" id="fYunjinCustom" style="display:none;margin-top:6px;" maxlength="20" placeholder="请输入自拟或师门另授运劲法门名（如：松风回雪劲）">
+            <input class="cr-input" id="fYunjinCustom" style="display:none;margin-top:6px;" maxlength="20" placeholder="请输入自拟或师门另授运劲法门名（如：松风、回雪、听竹）">
             <div class="cr-silver-hint" id="yunjinTraitHint"></div>
           </div>
           <div class="cr-field">
@@ -1102,11 +1139,11 @@
     return `${r.name}·${sg}`;
   }
   const SANXIU_ARTS = [
-    { name: '起手长剑十三式', lineage: '馆传', kind: '剑', desc: '江湖武馆最正统的剑架，攻守平稳扎实。' },
-    { name: '官道朴刀六合势', lineage: '馆传', kind: '刀', desc: '镖师与行商护卫常用刀法，势沉力稳。' },
-    { name: '市井擒拿短打', lineage: '馆传', kind: '拳脚', desc: '近身拆骨拿腕，闹市防身最为实用。' },
-    { name: '踏泥行路步', lineage: '馆传', kind: '身法', desc: '省力提纵步法，泥泞雨夜追逃轻便。' },
-    { name: '清源基础吐纳', lineage: '山传', kind: '拳脚', desc: '温和养脉的基础导引架势，少走岔脉。' }
+    { name: '行路剑', lineage: '馆传', kind: '剑', desc: '江湖武馆最正统的基础剑架，攻守平稳扎实。' },
+    { name: '官道朴刀', lineage: '馆传', kind: '刀', desc: '镖师与行商护卫常用刀法，势沉力稳。' },
+    { name: '市井短打', lineage: '馆传', kind: '拳脚', desc: '近身拆骨拿腕，闹市防身最为实用。' },
+    { name: '涉泥行', lineage: '馆传', kind: '身法', desc: '省力提纵步法，泥泞雨夜追逃轻便。' },
+    { name: '清源拳', lineage: '山传', kind: '拳脚', desc: '温和养脉的基础导引拳架，少走岔脉。' }
   ];
   const LIVELIHOODS = ['暂不涉足', '镖师', '文士', '乐伶', '游医', '猎户', '缉盗', '行商', '海客'];
 
@@ -1122,13 +1159,13 @@
       locFaction: '大景皇室',
       faction: '河洛李氏',
       role: '李氏旁支庶出 · 慈宁宫乞养近侍',
-      bgTpl: '生母原是河洛李氏某房偏支早逝的一名歌姬，连族谱正页都未曾落墨。自记事起，{P}便在河洛老宅外院半仆半主地讨生活，替嫡脉子弟跑腿研墨、端茶递水，平日里靠扒在演武场墙根外偷瞧，勉强拼凑出半套最浅的《碧落游云步》，暗地熬开了两脉。元狩二年早春，崇宁太后李持盈凤驾省亲还乡，满院李氏嫡脉争相在廊下显摆枪棒与诗文，唯独{P}候在石阶暗影里替人换冷茶，反叫珠帘后的太后多瞧了两眼。回銮前夕，一道懿旨落进国舅府，不封爵、不赐官，只以“深宫缺个合眼缘的本家晚辈照料起居、留作乞养读书”的名义，将{P}从偏院杂役堆里一纸拎进了汴京皇城。',
+      bgTpl: '生母原是河洛李氏某房偏支早逝的一名歌姬，连族谱正页都未曾落墨。自记事起，{P}便在河洛老宅外院半仆半主地讨生活，替嫡脉子弟跑腿研墨、端茶递水，平日里靠扒在演武场墙根外偷瞧，勉强拼凑出半套最浅的《游云纵》，暗地熬开了两脉。元狩二年早春，崇宁太后李持盈凤驾省亲还乡，满院李氏嫡脉争相在廊下显摆枪棒与诗文，唯独{P}候在石阶暗影里替人换冷茶，反叫珠帘后的太后多瞧了两眼。回銮前夕，一道懿旨落进国舅府，不封爵、不赐官，只以“深宫缺个合眼缘的本家晚辈照料起居、留作乞养读书”的名义，将{P}从偏院杂役堆里一纸拎进了汴京皇城。',
       realm: 2,
       realmStage: '初入',
       silverLiang: '1.5',
       weapon: '无',
       livelihood: '暂不涉足',
-      arts: [{ name: '碧落游云步', lineage: '山传', kind: '身法', prof: '拙' }],
+      arts: [{ name: '游云纵', lineage: '山传', kind: '身法', prof: '拙' }],
       sceneTpl: '元狩二年三月初一，暮色才刚漫过汴京皇城重重琉璃瓦脊，风里还裹着早春未散的料峭寒意。\n\n{P}提着一只半旧的青布包袱，跟在领路内侍身后，一步步走过长得仿佛没有尽头的夹道红墙。鞋底踩在青砖上发出的轻响被高墙吸得干干净净，唯有檐角铜铃在晚风里偶尔颤出一声冷清清的余音。直到绕过两道垂花月洞门，领路的老内侍才在一处僻静偏院前停下脚步，推开漆色微暗的木门。\n\n院里栽着两株尚未吐绿的老青桐，三间砖瓦耳房虽不及主殿金碧辉煌，窗纸却糊得雪白崭新，案上摆着一只素青瓷茶壶、两套刚裁好还带着浆洗气息的细棉常服，铜炭盆里烧着几块不起烟的银霜炭，推门便扑面而来一股陌生的暖意——比{P}在河洛老宅冬夜里睡过的柴房暖和得太多，却也静得叫人心里发紧。\n\n“这便是往后安置你的地方，离慈宁宫西偏廊只隔半盏茶脚程。”老内侍垂着眼皮，声音平平淡淡听不出喜怒，顺手将一块寸许长的素木出入腰牌搁在案角，“宫里不比河洛老宅，有几桩规矩你今夜便记牢了：头一桩，只许在慈宁宫外围与御街采买通道行走，福宁殿方向与西侧司玄阁高墙莫要多瞄一眼；二一桩，兵刃利铁一概禁绝，平日收起外头那些江湖习气；三一桩，耳根要灵、嘴皮要紧，听见什么都烂在肚子里。”\n\n交代罢，老内侍拢起袖子正待转身，临到门槛前又略顿了顿，回头瞥了{P}一眼：“明儿卯时三刻便起身梳洗，换上案上那套新衣，往慈宁宫暖阁外廊候着。太后娘娘用过早膳惯常要去池边撒鲤鱼食，点名要你过去奉茶、顺道问几句河洛旧宅的家常。旁的杂家不多嘴，在这皇城里，能叫慈宁宫亲自点名留下的人不多，明日这一趟差事，你自个儿心里有数便是。”\n\n院门“吱呀”一声轻合，外头渐次亮起巡夜禁军提灯走过的昏黄微光。炭盆里偶尔爆开一点微红火星，案头那方素木腰牌静静压着{P}此生头一回触手可及的新衣。明早卯时三刻，珠帘之后便是掌着大景半壁权柄的崇宁太后。'
     },
     {
@@ -1141,7 +1178,7 @@
       locFaction: '江湖散人',
       faction: '江湖散人',
       role: '绝尘镇独行剑客 · 傅青萍昔年记名传人',
-      bgTpl: '{P}自幼长在燕云边陲的绝尘镇，爹娘早年殁于一场冬末沙暴，全靠替镇口铁匠铺拉风箱、给往来驼队喂马才拉扯成人。五年前深秋，名动北疆的剑客傅青萍路过绝尘镇歇脚，撞见{P}拿半截断木条在黄沙里比划剑架，在镇外破庙留了大半年，将一身《朔风疾剑》与《孤烟踏沙步》倾囊相授，临别只留下一句“剑在手里，别跪着活”便策马北去。两年后苍梧边城传出惊变，说傅青萍涉通敌刺王、孤剑闯肃王府惨败废脉，三千两海捕铁令贴满了燕云各城门。此后三年再无他的下落，{P}留在边城黄沙里照着旧架苦练不辍，已将修为磨至五生。',
+      bgTpl: '{P}自幼长在燕云边陲的绝尘镇，爹娘早年殁于一场冬末沙暴，全靠替镇口铁匠铺拉风箱、给往来驼队喂马才拉扯成人。五年前深秋，名动北疆的剑客傅青萍路过绝尘镇歇脚，撞见{P}拿半截断木条在黄沙里比划剑架，在镇外破庙留了大半年，将一身《朔风疾剑》与《孤烟踏沙》倾囊相授，临别只留下一句“剑在手里，别跪着活”便策马北去。两年后苍梧边城传出惊变，说傅青萍涉通敌刺王、孤剑闯肃王府惨败废脉，三千两海捕铁令贴满了燕云各城门。此后三年再无他的下落，{P}留在边城黄沙里照着旧架苦练不辍，已将修为磨至五生。',
       realm: 5,
       realmStage: '稳固',
       silverLiang: '6',
@@ -1149,7 +1186,7 @@
       livelihood: '暂不涉足',
       arts: [
         { name: '朔风疾剑', lineage: '脉传', kind: '剑', prof: '灵', desc: '傅青萍亲授的北疆快剑路数，起手如朔风卷沙，专抢先手破甲寻隙。', special: '师承特授' },
-        { name: '孤烟踏沙步', lineage: '山传', kind: '身法', prof: '灵', desc: '傅青萍亲授的大漠轻身步法，借狂风流沙折转腾挪，最利边荒追逃。', special: '师承特授' }
+        { name: '孤烟踏沙', lineage: '山传', kind: '身法', prof: '灵', desc: '傅青萍亲授的大漠轻身步法，借狂风流沙折转腾挪，最利边荒追逃。', special: '师承特授' }
       ],
       sceneTpl: '元狩二年三月初一，暮色才刚压低燕云天际，绝尘镇外便刮起了开春头一场遮天蔽日的黄沙暴。粗砂抽打在酒肆木板窗上噼啪作响，吹得梁下两盏粗油灯忽明忽暗，满屋烧刀子的辛辣味里都掺进了土腥气。\n\n{P}坐在靠柱的旧木桌旁，面前一碗凉透的浑酒原封未动，左手按在横放膝头的关外冷铁长剑上，目光落向斜对面最阴暗的墙角。那里缩着个浑身黄尘的灰衣汉子，胡茬凌乱、瘦得颧骨凸出，每隔片刻便掩唇闷咳几声，左腕破袖口下隐约露出一道森白扭曲的旧疤。\n\n邻桌两个喝红了眼的驼客忽然停下筷子，眯着眼往墙角瞄了半晌，压低嗓门嗤笑起来：“哎，缩在角落咳嗽那半死不活的，眉眼怎么那么像城门画影上挂着的傅青萍？”\n\n对面瘦驼客啐了一口枣核，撇嘴接茬：“胡扯吧，当年闯肃王府刺王爷那疯子，早叫玄甲军废了经脉，还能活着爬回绝尘镇？不过要是真撞见个喘气的，送去苍梧府衙可值三千两现银呢！”\n\n刺耳的议论声飘进忽然安静下来的酒肆，墙角那个灰衣汉子连眼皮都未抬一下，既不辩解也不挪步，只垂眼盯着桌沿一滴浑酒，嘴唇发白。五年过去，那张被风沙磨老了十岁的脸旁人未必认得准，{P}却一眼认出了当年在镇外破庙握着枯枝教{P}拆招的背影。\n\n就在此时，“轰”地一声巨响，酒肆两扇厚木门被铁靴生生踹裂！漫天狂沙倒灌入屋，十余名身披玄黑重甲、腰佩长刀的肃王府玄甲巡骑持弩涌进门来，为首校尉高举一面猩红海捕铁令，厉声暴喝：“奉肃王府令！逆贼傅青萍就藏在此间，闲杂人等立刻抱头伏地，敢拦路者格杀勿论！”\n\n尖叫与碗碟碎裂声瞬间炸开，酒客们争先恐后往桌底滚去。唯有墙角那道削瘦身影在乱局里缓缓站起身来，伸出缠满尘土的右手，解开背后那层粗麻布，布条散落半幅，露出一柄崩出三处豁口、仍在昏灯下泛着冷光的旧名剑《青萍》。\n\n玄甲巡骑的强弩已咔哒上弦，十几把长刀齐刷刷逼向三丈之外那个孤影。狂沙灌耳，膝上那柄关外冷铁长剑的鞘口已硌得掌心发凉。'
     },
@@ -1170,11 +1207,11 @@
       weapon: '真武制式松纹青钢剑',
       livelihood: '暂不涉足',
       arts: [
-        { name: '绕指柔云剑', lineage: '山传', kind: '剑', prof: '灵' },
+        { name: '绕指柔剑', lineage: '山传', kind: '剑', prof: '灵' },
         { name: '真武两仪剑', lineage: '脉传', kind: '剑', prof: '拙' },
-        { name: '缩地移星步', lineage: '脉传', kind: '步法', prof: '拙' }
+        { name: '移星踏斗', lineage: '脉传', kind: '步法', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，辰初的晨雾还未从真武山腰散尽，紫霄殿前汉白玉石栏外云海翻涌如絮，几株百岁虬松枝头正滴着隔夜山露。\n\n{P}站在演武坪东侧青石板上，一身藏青真武云纹道袍下摆已沾了些微湿气，手里那柄真武制式松纹青钢剑在晓雾中划出一道道圆转绵长的银弧。先走完一遍早已熟极而流的《绕指柔云剑》，剑脊粘雾不散，随后脚步借《缩地移星步》微错半寸，顺势转入前阵子刚授下的《真武两仪剑》，虚招挑雾、实锋压中，一阴一阳刚要衔接变势，腕底真气却偏偏在转折处滞了一线，带起一缕急促剑风，震落檐角两滴寒露。\n\n廊柱阴影里忽然传来一声温和轻笑。只见掌教叶守阳真人披着洗得发白的旧八卦道袍，正端着一盏刚沏好的武当云雾茶靠栏看云，冲{P}慢条斯理地摆了摆手：“剑架已稳，就是换势那一下太想把劲儿递出去。真武的剑，先把自家门户守圆了，对手自然露破绽。”\n\n话音方落，紫霄殿前的长青石阶下却骤然传来一阵急促脚步声。抬头望去，执事师兄宋玄度大步跨上演武坪，藏青道袍下摆溅满山道黄泥，两道剑眉锁得死紧，左手攥着一张揉皱的均州衙门告示，腰间青铜巡山腰牌撞得当啷作响。\n\n“师尊！”宋玄度先朝廊下叶掌教匆匆稽首，随即压低声音快步走到{P}近前，“三日前外门派往玉华集采办药材的小道童至今音讯全无，我昨夜连夜下山核查，均州衙门今晨竟反常贴出重金剿匪榜，一口咬定是伏牛黑旗在伏牛关外劫了百草大药行的贵重伤药车，连带着害了咱们的道童性命！”\n\n宋玄度喉结滚了滚，又朝朝阳岭方向望了一眼，语气越发沉重：“更蹊跷的是，方才山门知客来报，邻峰玉真观前日进山采药的记名女徒也断了音讯，听说朝阳岭那边已派了门下真传下山往玉华集一带摸排线索。许玄微长老刚在戒律堂发了火，斥我轻信官府文书、严禁真武大张旗鼓卷入官匪浑水，只肯准我带一名内门弟子先往玉华集暗中核实真伪。”\n\n松风掠过演武坪，云海深处隐约传来山下均州城早市的铜锣微响。宋玄度按住腰间松纹长剑剑柄，望向刚收剑入鞘的{P}：“坪上这会儿跑熟了山道、手底又稳的内门同门正好就你在。眼下玉华集盘查陡紧、山道风声不对，我先去山门外牵两匹快马，收拾妥当咱们便下山。”'
+      sceneTpl: '元狩二年三月初一，辰初的晨雾还未从真武山腰散尽，紫霄殿前汉白玉石栏外云海翻涌如絮，几株百岁虬松枝头正滴着隔夜山露。\n\n{P}站在演武坪东侧青石板上，一身藏青真武云纹道袍下摆已沾了些微湿气，手里那柄真武制式松纹青钢剑在晓雾中划出一道道圆转绵长的银弧。先走完一遍早已熟极而流的《绕指柔剑》，剑脊粘雾不散，随后脚步借《移星踏斗》微错半寸，顺势转入前阵子刚授下的《真武两仪剑》，虚招挑雾、实锋压中，一阴一阳刚要衔接变势，腕底真气却偏偏在转折处滞了一线，带起一缕急促剑风，震落檐角两滴寒露。\n\n廊柱阴影里忽然传来一声温和轻笑。只见掌教叶守阳真人披着洗得发白的旧八卦道袍，正端着一盏刚沏好的武当云雾茶靠栏看云，冲{P}慢条斯理地摆了摆手：“剑架已稳，就是换势那一下太想把劲儿递出去。真武的剑，先把自家门户守圆了，对手自然露破绽。”\n\n话音方落，紫霄殿前的长青石阶下却骤然传来一阵急促脚步声。抬头望去，执事师兄宋玄度大步跨上演武坪，藏青道袍下摆溅满山道黄泥，两道剑眉锁得死紧，左手攥着一张揉皱的均州衙门告示，腰间青铜巡山腰牌撞得当啷作响。\n\n“师尊！”宋玄度先朝廊下叶掌教匆匆稽首，随即压低声音快步走到{P}近前，“三日前外门派往玉华集采办药材的小道童至今音讯全无，我昨夜连夜下山核查，均州衙门今晨竟反常贴出重金剿匪榜，一口咬定是伏牛黑旗在伏牛关外劫了百草大药行的贵重伤药车，连带着害了咱们的道童性命！”\n\n宋玄度喉结滚了滚，又朝朝阳岭方向望了一眼，语气越发沉重：“更蹊跷的是，方才山门知客来报，邻峰玉真观前日进山采药的记名女徒也断了音讯，听说朝阳岭那边已派了门下真传下山往玉华集一带摸排线索。许玄微长老刚在戒律堂发了火，斥我轻信官府文书、严禁真武大张旗鼓卷入官匪浑水，只肯准我带一名内门弟子先往玉华集暗中核实真伪。”\n\n松风掠过演武坪，云海深处隐约传来山下均州城早市的铜锣微响。宋玄度按住腰间松纹长剑剑柄，望向刚收剑入鞘的{P}：“坪上这会儿跑熟了山道、手底又稳的内门同门正好就你在。眼下玉华集盘查陡紧、山道风声不对，我先去山门外牵两匹快马，收拾妥当咱们便下山。”'
     },
     {
       id: 'jiuhua_duanpo_night',
@@ -1199,15 +1236,15 @@
       locFaction: '钱塘武庠',
       faction: '江湖散人',
       role: '杭州绸缎商行少东 · 钱塘武庠投考少年',
-      bgTpl: '{P}生于杭州城内一家老字号绸缎商行，家中银钱宽裕、衣食无忧，却没少听城里士绅纨绔背后念叨那句“满身铜臭的商贾胚子”。{P}既未花钱捐虚衔，也没打算一辈子守着绸缎庄账本，三年来私下请城外老武师打磨筋骨，硬生生熬开了一脉、练熟了一套《起手长剑十三式》与《踏泥行路步》。按大景官学律例，杭州“钱塘武庠”允本地殷实良家按制捐输边粮换取附学试考之格，却仍须当场过山长验骨与演武两关。今年开春，{P}别过爹娘，只带了十八两盘缠与一柄青钢细剑，一早赶到涌金门内教场街投考钱塘武庠。',
+      bgTpl: '{P}生于杭州城内一家老字号绸缎商行，家中银钱宽裕、衣食无忧，却没少听城里士绅纨绔背后念叨那句“满身铜臭的商贾胚子”。{P}既未花钱捐虚衔，也没打算一辈子守着绸缎庄账本，三年来私下请城外老武师打磨筋骨，硬生生熬开了一脉、练熟了一套《行路剑》与《涉泥行》。按大景官学律例，杭州“钱塘武庠”允本地殷实良家按制捐输边粮换取附学试考之格，却仍须当场过山长验骨与演武两关。今年开春，{P}别过爹娘，只带了十八两盘缠与一柄青钢细剑，一早赶到涌金门内教场街投考钱塘武庠。',
       realm: 1,
       realmStage: '稳固',
       silverLiang: '18',
       weapon: '青钢细剑',
       livelihood: '暂不涉足',
       arts: [
-        { name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' },
-        { name: '踏泥行路步', lineage: '馆传', kind: '身法', prof: '拙' }
+        { name: '行路剑', lineage: '馆传', kind: '剑', prof: '拙' },
+        { name: '涉泥行', lineage: '馆传', kind: '身法', prof: '拙' }
       ],
       sceneTpl: '元狩二年三月初一，钱塘江畔早春薄雾如轻纱漫过西湖柳堤，涌金门内教场街两旁的早点铺刚揭开蒸笼，小笼包与龙井茶的暖香顺着湿润石板路飘散开来。\n\n{P}按着腰间新佩的青钢细剑，站在钱塘武庠高大的青石牌坊外排队候考。牌坊内是一大片夯实平整的黄土演武坪，西侧引西湖活水修出一池齐腰深的水池，水面矗立着三十六根碗口粗的浸油梅花木桩，这便是钱塘武庠“踏水桩”初试关。\n\n前头忽然爆发出一阵喧哗。只见一名穿着织金湖绸锦袍、身边还跟着两个老仆的官宦纨绔刚递上一封烫金荐信，坐在青石高台后的钱塘武庠山长孟川连茶碗都没放下，粗黑大手一把抓过那封荐信，当着满场数十名投考少年的面“刺啦”撕成两半，揉成纸团随手丢出台阶！\n\n这位退任东南水师老副将肤色黝黑、左手虎口一道旧刀疤醒目，嗓门洪亮得震得牌坊檐尘簌簌往下掉：“少拿哪位同知大人的条子来压老子！站不稳梅花桩半炷香，别说捐三百石边粮，就是把西湖填成银子，钱塘武庠也不收软骨头，滚回画舫听曲去！”\n\n那纨绔脸皮涨成猪肝色，灰溜溜被老仆拉着逃出大门。排队的人群里响起几声压低的喝彩，也有几个同来投考的商贾子弟吓得腿肚子打颤，交头接耳嘀咕孟山长今年脾气比往年还冲。\n\n水池边微风拂过，岸上早有两名教习扛着沙漏和竹尺立在桩口，池底碎石在清晨活水里隐约可见。此时石阶上负责点名的武庠教习已翻开名册，高声喊到了{P}的名字。高台上是孟川直直落过来的目光，水池上三十六根浸油梅花桩在早春薄雾里泛着湿润冷光。'
     },
@@ -1222,15 +1259,15 @@
       locFaction: '江湖散人',
       faction: '江湖散人',
       role: '平江坊客座乐伶 · 江南游学青衫客',
-      bgTpl: '{P}出身江南寒微书香人家，父母早逝后只剩几箱残书与一把祖传乌木折骨铁扇。为谋生计，{P}凭自幼打下的音律底子在姑苏平江坊一带当客座乐伶，替茶楼与清馆散座配琴伴箫赚取润资，夜里则在巷尾武馆苦熬筋骨，踏入二生境、练熟了《踏泥行路步》与《起手长剑十三式》防身。在平江坊住了大半年，临水清馆“听雪坊”的坊主梅素兰常雇{P}去一楼散座救急配曲，润资按场结清，散场时偶会多留两块定胜糕；至于坊里二楼不轻见散客的头牌琴姬秦绾，{P}只在过桥时隔着水雾听过几回她的琴声，尚未正式打过照面。',
+      bgTpl: '{P}出身江南寒微书香人家，父母早逝后只剩几箱残书与一把祖传乌木折骨铁扇。为谋生计，{P}凭自幼打下的音律底子在姑苏平江坊一带当客座乐伶，替茶楼与清馆散座配琴伴箫赚取润资，夜里则在巷尾武馆苦熬筋骨，踏入二生境、练熟了《涉泥行》与《行路剑》防身。在平江坊住了大半年，临水清馆“听雪坊”的坊主梅素兰常雇{P}去一楼散座救急配曲，润资按场结清，散场时偶会多留两块定胜糕；至于坊里二楼不轻见散客的头牌琴姬秦绾，{P}只在过桥时隔着水雾听过几回她的琴声，尚未正式打过照面。',
       realm: 2,
       realmStage: '稳固',
       silverLiang: '6',
       weapon: '乌木折骨铁扇',
       livelihood: '乐伶',
       arts: [
-        { name: '起手长剑十三式', lineage: '馆传', kind: '剑', prof: '拙' },
-        { name: '踏泥行路步', lineage: '馆传', kind: '身法', prof: '灵' }
+        { name: '行路剑', lineage: '馆传', kind: '剑', prof: '拙' },
+        { name: '涉泥行', lineage: '馆传', kind: '身法', prof: '灵' }
       ],
       sceneTpl: '元狩二年三月初一，江南的早春总少不了一场酥润如丝的绵绵细雨。姑苏平江坊狭长的青石河道里泛起层层涟漪，两岸白墙黛瓦湿漉漉地映在水面上，几条载着新鲜菱角与碧螺春茶篓的乌篷船正摇着吱呀呀的木橹缓缓穿桥而过。\n\n{P}撑着一把桐油竹骨伞立在青石拱桥南端，袖中揣着那把防身的乌木折骨铁扇，临水那座素雅二层木楼里正飘出几声清冷试弦音——那是平江坊临水清馆“听雪坊”。\n\n二楼临河的雕花木窗只推开一条窄缝，水汽朦胧间看不真切窗后人影，只闻七弦古琴的泛音落得极轻，一曲《平沙落雁》试了半段便收住。一楼门廊下，坊主梅素兰摇着乌木团扇，操着一口慢条斯理的吴侬软语正数落刚送茶来的伙计，抬眼瞥见桥头站着的{P}，眼角笑起细纹，扬声招呼：“哟，大清早立在桥头淋雨作甚？快进来烤烤袖口！今早原定一楼散座配箫的陈师傅染了风寒没来，你既路过，正好替我顶半个时辰场子，润资照旧按双份算！”\n\n与此同时，桥北那家冒着热气的早茶棚里，几个腰挎短刀、靴底沾满太湖芦苇泥的汉子正压低嗓门咬耳朵，隐约飘来“云帆古渡”“叠翠茶岭”“近夜枫林镇邪门得很”之类的零碎风声。细雨顺着伞骨滑落青石板，水巷一侧是听雪坊暖灯与梅姨的招呼声，另一侧是茶棚里压低了嗓门的江湖传闻。'
     },
@@ -1245,17 +1282,17 @@
       locFaction: '江陵荆楚武庠',
       faction: '江陵荆楚武庠',
       role: '江陵荆楚武庠在册寒门武生',
-      bgTpl: '{P}原是荆州乡下小镇一户铁匠铺拉风箱长大的寒门子弟，家中供不起名门大派的拜师礼，自幼跟着村口退伍老卒练桩功、抡大锤熬开两脉，去年冬末初试压过三十多名对手，背着半袋炒米考进了江陵府城东的官办“江陵荆楚武庠”。进庠数月，{P}已将官学基础的《楚风直背剑》与《州武庠制式擒拿》练得扎实。上月考课罢，山长邹克己看过{P}的木牌，顺口问过一句家里的铁匠铺开在哪个镇；至于执掌晨课的主事女教习黎沅芷，进院以来只管催着队列练架子、迟到半刻便罚跑二十圈，鲜少跟新入学的武生多说半句闲话。',
+      bgTpl: '{P}原是荆州乡下小镇一户铁匠铺拉风箱长大的寒门子弟，家中供不起名门大派的拜师礼，自幼跟着村口退伍老卒练桩功、抡大锤熬开两脉，去年冬末初试压过三十多名对手，背着半袋炒米考进了江陵府城东的官办“江陵荆楚武庠”。进庠数月，{P}已将官学基础的《直背剑》与《武庠擒拿》练得扎实。上月考课罢，山长邹克己看过{P}的木牌，顺口问过一句家里的铁匠铺开在哪个镇；至于执掌晨课的主事女教习黎沅芷，进院以来只管催着队列练架子、迟到半刻便罚跑二十圈，鲜少跟新入学的武生多说半句闲话。',
       realm: 2,
       realmStage: '初入',
       silverLiang: '2',
       weapon: '武庠制式直背铁剑',
       livelihood: '暂不涉足',
       arts: [
-        { name: '楚风直背剑', lineage: '朝传', kind: '剑法', prof: '拙' },
-        { name: '州武庠制式擒拿', lineage: '馆传', kind: '拳脚', prof: '拙' }
+        { name: '直背剑', lineage: '朝传', kind: '剑法', prof: '拙' },
+        { name: '武庠擒拿', lineage: '馆传', kind: '拳脚', prof: '拙' }
       ],
-      sceneTpl: '元狩二年三月初一，卯时三刻的楚地大雾还沉沉压在江陵府城东的青砖高墙上，武庠大院里已响起震耳欲聋的梆子点卯声。\n\n百余名十六至二十余岁的武生身着统一的灰青粗布武庠短打，冒着湿冷江雾在宽阔演武坪上列成四排方阵。{P}手握一柄沉甸甸的武庠制式直背铁剑站在第三排，虎口因连日加练磨出的薄茧微微发烫，怀里揣着早饭啃剩的半块干面饼。\n\n青砖高阶上，退任兵部老武官、武庠山长邹克己背着手看着队列，眉头微皱似在思量公文；阶下负手来回踱步的则是主事女教习黎沅芷，一身玄青束袖劲装，黑发高束，手里攥着一筒青竹考签。\n\n“都打起精神来！”黎沅芷铁靴磕在青砖上发出一声脆响，清冽嗓音穿透晨雾，“今岁秋闱武乡试与聚贤围大比将近，汴京武成监的保送名额全荆州只得三个！别以为混进了这道门就能安稳领官粮，今日辰时头一课，抽签捉对拆《楚风直背剑》，谁手软发虚，中午的糙米肉汤就别喝了！”\n\n话音刚落，旁边队列里两名穿着绸面衬里、腰挂玉佩的“恩荫旁听生”交换了个眼神。其中一人是江陵大盐商的侄儿，压低嗓门却故意让周围听见地嗤笑一声：“某些乡下打铁的土包子练得再拼命又如何？聚贤围的名额哪轮得到泥腿子去争，省省力气给少爷擦剑鞘罢！”\n\n几名寒门武生顿时捏紧了剑柄。就在此时，黎沅芷目光冷冷一扫，竹签筒里抽出一支青竹筹高高举起，偏偏正好点中了{P}与那名出言不逊的豪绅旁听生出列拆招！全坪百余道目光齐刷刷聚了过来，高阶上的邹克己山长也停下踱步抬眼望来。晨雾渐散，那豪绅子弟已冷笑着抽出长剑跨入场中，直背铁剑在{P}掌心沉甸甸地泛着寒气。'
+      sceneTpl: '元狩二年三月初一，卯时三刻的楚地大雾还沉沉压在江陵府城东的青砖高墙上，武庠大院里已响起震耳欲聋的梆子点卯声。\n\n百余名十六至二十余岁的武生身着统一的灰青粗布武庠短打，冒着湿冷江雾在宽阔演武坪上列成四排方阵。{P}手握一柄沉甸甸的武庠制式直背铁剑站在第三排，虎口因连日加练磨出的薄茧微微发烫，怀里揣着早饭啃剩的半块干面饼。\n\n青砖高阶上，退任兵部老武官、武庠山长邹克己背着手看着队列，眉头微皱似在思量公文；阶下负手来回踱步的则是主事女教习黎沅芷，一身玄青束袖劲装，黑发高束，手里攥着一筒青竹考签。\n\n“都打起精神来！”黎沅芷铁靴磕在青砖上发出一声脆响，清冽嗓音穿透晨雾，“今岁秋闱武乡试与聚贤围大比将近，汴京武成监的保送名额全荆州只得三个！别以为混进了这道门就能安稳领官粮，今日辰时头一课，抽签捉对拆《直背剑》，谁手软发虚，中午的糙米肉汤就别喝了！”\n\n话音刚落，旁边队列里两名穿着绸面衬里、腰挂玉佩的“恩荫旁听生”交换了个眼神。其中一人是江陵大盐商的侄儿，压低嗓门却故意让周围听见地嗤笑一声：“某些乡下打铁的土包子练得再拼命又如何？聚贤围的名额哪轮得到泥腿子去争，省省力气给少爷擦剑鞘罢！”\n\n几名寒门武生顿时捏紧了剑柄。就在此时，黎沅芷目光冷冷一扫，竹签筒里抽出一支青竹筹高高举起，偏偏正好点中了{P}与那名出言不逊的豪绅旁听生出列拆招！全坪百余道目光齐刷刷聚了过来，高阶上的邹克己山长也停下踱步抬眼望来。晨雾渐散，那豪绅子弟已冷笑着抽出长剑跨入场中，直背铁剑在{P}掌心沉甸甸地泛着寒气。'
     },
     {
       id: 'dongyue_ninghai_sailor',
@@ -1268,15 +1305,15 @@
       locFaction: '闽海潮生帮',
       faction: '闽海潮生帮',
       role: '闽海潮生帮外堂押船刀客',
-      bgTpl: '{P}自幼长在东越宁海渔村，熟谙水性与潮信。三年前一场秋飓风掀翻家里渔船，走投无路之际蒙闽海潮生帮老舵把陈老栓收留进帮，从扛缆绳的甲板帮工做起，熬开三脉，练熟了《浪里斩缆手》与甲板上用的《踏浪飞索步》，靠着跑了几趟福州至钱塘的近海商船攒下资历，新近才调进外堂押船刀客名册，也算正式入了“海客”这一行当。帮中少帮主商明珠平日坐镇主船管大账，{P}只在码头卸货时远远见过几面，尚未在她手底单独办过差事。',
+      bgTpl: '{P}自幼长在东越宁海渔村，熟谙水性与潮信。三年前一场秋飓风掀翻家里渔船，走投无路之际蒙闽海潮生帮老舵把陈老栓收留进帮，从扛缆绳的甲板帮工做起，熬开三脉，练熟了《浪里斩缆》与甲板上用的《飞缆跃浪》，靠着跑了几趟福州至钱塘的近海商船攒下资历，新近才调进外堂押船刀客名册，也算正式入了“海客”这一行当。帮中少帮主商明珠平日坐镇主船管大账，{P}只在码头卸货时远远见过几面，尚未在她手底单独办过差事。',
       realm: 3,
       realmStage: '初入',
       silverLiang: '5',
       weapon: '短柄斩浪弯刀',
       livelihood: '海客',
       arts: [
-        { name: '浪里斩缆手', lineage: '脉传', kind: '刀法', prof: '拙' },
-        { name: '踏浪飞索步', lineage: '脉传', kind: '身法', prof: '灵' }
+        { name: '浪里斩缆', lineage: '脉传', kind: '刀法', prof: '拙' },
+        { name: '飞缆跃浪', lineage: '脉传', kind: '身法', prof: '灵' }
       ],
       sceneTpl: '元狩二年三月初一，东海咸湿的海风卷着早春薄雾吹进宁海大埠，十三行木栈码头上千桅如林，装卸香料、瓷器与苏木的号子声此起彼伏，海鸥贴着浪尖发出清亮鸣叫。\n\n{P}腰挎一柄刃口微弧的短柄斩浪弯刀，脚踩草鞋立在潮生帮三桅福船“破浪号”的跳板旁，帮着陈老栓核对刚卸下来的两车南洋沉香与椒货。甲板高处，身着玄赤海客劲装的少帮主商明珠单脚踩在缆桩上翻看账册，海风吹起额前碎发，目光时不时越过货箱扫向码头栅栏外。\n\n今日的宁海大埠气氛不大对劲。平日里只在税关门口晒太阳的宁海市舶司差役，今早足足加派了一倍人手，连腰间官造雁翎刀的皮扣都解开了半截，带队巡查的官吏板着脸挨船翻验水牌，神色绷得像丢了库银。\n\n陈老栓往海里啐了一口旱烟沫，压低嗓门凑到{P}耳边嘟囔：“邪门了！昨夜三更鬼哭屿外海面又冒出一团青幽幽的鬼火，据说一条满载丝绸瓷器打算北上杭州的大商舶连帆带人烧得只剩半截焦木漂回岸边，市舶司的赵大人与郑提举今早脸色黑得跟锅底似的！”\n\n话音未落，码头斜对面海鲜茶棚二楼临窗处，两道目光落到了“破浪号”货舱上。{P}偏头一瞥，只见棚里坐着两名披着深蓝粗布斗篷的异乡客，斗篷下摆露出一截异于中原制式的狭长漆鞘刀尾，正低声说着生硬拗口的官话，见{P}看过来便收回视线端起粗瓷茶碗。\n\n此时商明珠“啪”地合上账本，纵身跃下跳板，朝陈老栓偏了偏下巴：“老栓，内堂熟手这会儿全被市舶司那帮人盯死了，你手底挑个生面孔、手脚快点的，替我跑一趟桃源古集老舵口递个口信。”陈老栓立刻把烟袋往腰上一插，指了指身旁的{P}。商明珠这才正眼上下打量了{P}两息，将一只寻常油纸信封抛过来：“行，头一回替我跑急差。去古集老舵口找管事核对三日后北上的潮期，顺路把茶棚楼上那几个外乡人的去向多留两只眼，办利索了回来记头功。”'
     },
@@ -1291,7 +1328,7 @@
       locFaction: '青城剑派',
       faction: '青城剑派',
       role: '青城剑派三代入室弟子',
-      bgTpl: '{P}自小拜入巴蜀青城山，在古柏云雾间打磨剑架七年，修为踏入三生，已习得本门正统的《青城松柏剑》与《古柏苍穹步》。去年底掌门杜长青考校完剑架，准了{P}今年开春起可下山历练；三代师兄罗清川上回偷溜去锦官城吃锅子，被大师兄杜青崖抓回山门罚去思过房面壁。今年开春山门丹房缺几味川中细药与松烟好墨，杜青崖便打发{P}携四两盘缠下山走一趟锦官城采办，顺道听听蜀中近来的动静。',
+      bgTpl: '{P}自小拜入巴蜀青城山，在古柏云雾间打磨剑架七年，修为踏入三生，已习得本门正统的《青城松柏剑》与《松风鹤纵》。去年底掌门杜长青考校完剑架，准了{P}今年开春起可下山历练；三代师兄罗清川上回偷溜去锦官城吃锅子，被大师兄杜青崖抓回山门罚去思过房面壁。今年开春山门丹房缺几味川中细药与松烟好墨，杜青崖便打发{P}携四两盘缠下山走一趟锦官城采办，顺道听听蜀中近来的动静。',
       realm: 3,
       realmStage: '稳固',
       silverLiang: '4',
@@ -1299,7 +1336,7 @@
       livelihood: '暂不涉足',
       arts: [
         { name: '青城松柏剑', lineage: '山传', kind: '剑', prof: '灵' },
-        { name: '古柏苍穹步', lineage: '山传', kind: '身法', prof: '拙' }
+        { name: '松风鹤纵', lineage: '山传', kind: '身法', prof: '拙' }
       ],
       sceneTpl: '元狩二年三月初一，巴蜀的春雨细密得像一层拧不干的水雾，洒在锦官城湿润的青石长街上。锦江水势初涨，九眼桥畔临河茶坊里竹椅排得满满当当，盖碗花茶的清苦混着隔壁长街飘来的滚烫牛油火锅香气，熏得满城都是烟火气。\n\n{P}穿着一身洗得干净的青城苍绿道式劲装，背后斜负青城松纹长剑，刚把采办妥当的药包与松烟墨收进油布行囊，坐在临街竹椅上歇脚喝一盏碧潭飘雪茶。\n\n邻桌几名自贡井盐帮的挑夫正大嗓门摆龙门阵，议论着天门山近来贴出的风声——说蜀中唐门今年开春要在天门山摆“千机试”，各路好手与暗器行家纷纷往锦官城涌来，连城门口的客栈房钱都涨了三成。还有人压低声音说，昨晚城西巷子里有人瞧见一名戴着西域银铃的异域女子独自买走了三斤烈酒，也不知是哪路过江猛龙。\n\n正听着闲谈，窗外细雨长街上却忽然安静了一瞬。{P}顺着茶客们避让的目光望去，只见四名身着深墨劲装、袖口绣着暗银丝纹的蜀中唐门执事步履急促地穿过九眼桥头，四人合抬着一口蒙着厚黑油布、四角包铁的沉重红木长匣，步子稳得惊人。就在他们经过茶坊转角的一刹那，黑布一角被穿堂风掀起半寸，里头竟隐约传来一声细微清脆、宛如精钢齿轮咬合般的“咔哒”轻响！\n\n那几名唐门执事脸色微变，立刻按紧油布加快脚步拐进了通往城西的深巷。与此同时，茶坊二楼楼梯口传来一阵轻快脚步声，一个穿着敞领青衫、腰挂红漆酒葫芦的熟悉身影正晃下楼来——竟是本该在山上闭门面壁的三代师兄罗清川。他远远瞧见{P}，眼睛一亮大步凑过来，顺手往桌边竹椅一坐：“嘿，真巧啊，杜师兄派你下山采办的？方才楼下抬过去那口唐门大铁匣子，里头的机簧声我都听见了。”'
     },
@@ -1314,15 +1351,15 @@
       locFaction: '茶马帮',
       faction: '茶马帮',
       role: '茶马帮年轻押队伙计',
-      bgTpl: '{P}生在云滇苍山脚下，自幼听着马帮铜铃声长大，十六岁投进大理茶马帮，跟着大帮主严铁山跑大理至漱玉集、盘虬岭的山道，脚钱月结从未短过。几年来扛着湿热瘴气练开了三脉，使一根《走镖棍法》熟铜齐眉棍，也学了半套驱兽护驮的《赶马鞭法》。跑商这几年，{P}既摸熟了茶盐药材行市（初入“行商”行当），也记牢了马帮跑山的老规矩：路上撞见佩戴银铃的五毒教苗女或脸上抹靛蓝山纹的三十六寨猎手，各走各道、少多嘴少乱看，方能平安把货送进寨口。',
+      bgTpl: '{P}生在云滇苍山脚下，自幼听着马帮铜铃声长大，十六岁投进大理茶马帮，跟着大帮主严铁山跑大理至漱玉集、盘虬岭的山道，脚钱月结从未短过。几年来扛着湿热瘴气练开了三脉，使一根《压镖棍》熟铜齐眉棍，也学了半套驱兽护驮的《赶马鞭》。跑商这几年，{P}既摸熟了茶盐药材行市（初入“行商”行当），也记牢了马帮跑山的老规矩：路上撞见佩戴银铃的五毒教苗女或脸上抹靛蓝山纹的三十六寨猎手，各走各道、少多嘴少乱看，方能平安把货送进寨口。',
       realm: 3,
       realmStage: '初入',
       silverLiang: '5',
       weapon: '包铁熟铜齐眉棍',
       livelihood: '行商',
       arts: [
-        { name: '走镖棍法', lineage: '馆传', kind: '枪棍', prof: '灵' },
-        { name: '赶马鞭法', lineage: '馆传', kind: '奇门', prof: '拙' }
+        { name: '压镖棍', lineage: '馆传', kind: '枪棍', prof: '灵' },
+        { name: '赶马鞭', lineage: '馆传', kind: '奇门', prof: '拙' }
       ],
       sceneTpl: '元狩二年三月初一，苍山顶上残留的早春积雪映着初升朝阳，大理府茶马古驿的青石长街早已热闹起来。成群披着粗麻鞍垫的矮脚滇马喷着白气，脖颈下的黄铜马铃叮当作响，烤饵块、陈年熟普洱与草果香料的气息弥漫在微凉的晨雾里。\n\n{P}肩扛一根包铁熟铜齐眉棍，正弯腰帮着老伙计拉紧头马背上两筐紧压的陈茶饼与三七药材。驿门石墩旁，身材壮实如熊的茶马帮主严铁山皱着浓眉核对货单，手里那杆大旱烟袋抽得噼啪作响。\n\n古驿街角人来人往、各色山民侠客混杂：两名腰悬砍山长刀、缠着黑布头帕的三十六寨汉子刚在铁匠铺买完箭簇，沉默地与三名衣裙缀满细碎银铃、背着竹药篓的五毒教年轻苗女擦肩而过，双方眼神微碰即收，谁也没有多说半句废话；街尾阴影处，一顶蒙着素青薄纱的竹轿悄无声息滑过青石板，抬轿人脚步轻得连马蹄声都压不住。\n\n就在此时，旁边早茶摊上一个跑散帮的脚夫满脸惊魂未定地跑进驿院，端起凉茶猛灌两大口，压低嗓门急切道：“严帮主！盘虬岭南坡那段白雾沟昨夜出邪门事了！前面一支从漱玉集进山的私茶马帮，连人带十二匹骡马进雾后就没了动静，今早巡山猎户只在隘口捡着半截染血的马缰和几枚没见过的暗红花瓣，官府驿卒根本不敢往深山里钻！”\n\n院子里原本说笑的马帮伙计顿时鸦雀无声，几匹性子烈的滇马似也嗅出了不安，躁动地刨着石板。严铁山把旱烟锅在鞋底重重磕了磕，转头拍了拍{P}的肩膀，沉声道：“这趟发往盘虬岭外漱玉集的茶药货耽误不得，误了交期全帮上下喝西北风。你眼尖腿快、又走熟了山道，备好避瘴草药和家伙事儿，半个时辰后头队便发拔。”'
     },
@@ -1337,16 +1374,16 @@
       locFaction: '陈仓铁马局',
       faction: '陈仓铁马局',
       role: '陈仓铁马局年轻镖师',
-      bgTpl: '{P}土生土长在秦川关中，十七岁投进陈仓铁马局当学徒趟子手，跟着总镖头雷震关押过三年风雪寒道，练出三生修为，使一杆《陈仓护镖枪》，近身亦习得《关陇开山刀》与雪地防滑的《踏冰稳桩步》。去年冬末在陈仓古道遇雪匪劫车，雷震关单刀断后硬把全队人马带回驿站，那趟回来{P}正式挂上了“镖师”名牌。这几年押车往返雍州城北、暮霜集与陈仓古道，驿道上没少跟白帝阁的剑客与暮霜雪刀会的刀客擦肩照面。',
+      bgTpl: '{P}土生土长在秦川关中，十七岁投进陈仓铁马局当学徒趟子手，跟着总镖头雷震关押过三年风雪寒道，练出三生修为，使一杆《护镖枪》，近身亦习得《关陇开山刀》与雪地防滑的《铁脚踏冰》。去年冬末在陈仓古道遇雪匪劫车，雷震关单刀断后硬把全队人马带回驿站，那趟回来{P}正式挂上了“镖师”名牌。这几年押车往返雍州城北、暮霜集与陈仓古道，驿道上没少跟白帝阁的剑客与暮霜雪刀会的刀客擦肩照面。',
       realm: 3,
       realmStage: '稳固',
       silverLiang: '5',
       weapon: '关西熟铁朴刀',
       livelihood: '镖师',
       arts: [
-        { name: '陈仓护镖枪', lineage: '馆传', kind: '枪棍', prof: '灵' },
+        { name: '护镖枪', lineage: '馆传', kind: '枪棍', prof: '灵' },
         { name: '关陇开山刀', lineage: '山传', kind: '刀', prof: '拙' },
-        { name: '踏冰稳桩步', lineage: '馆传', kind: '身法', prof: '拙' }
+        { name: '铁脚踏冰', lineage: '馆传', kind: '身法', prof: '拙' }
       ],
       sceneTpl: '元狩二年三月初一，江南早已细雨润柳，地处西北高寒的秦川却偏偏落下一场倒春寒细雪。凛冽山风卷着碎雪粒抽打在陈仓驿黄土夯筑的驿墙上，官道旁那面绣着“铁马”二字的玄黑镖旗被吹得猎猎作响。\n\n{P}裹紧羊皮短袄，将随身那柄厚背关西熟铁朴刀背紧在肩后，正和两三名镖局师兄一起往三辆大车车辕上捆扎防雪油布。远方官道上忽然传来整齐雄壮的操练喊杀声，那是雍州武庠山长秦岳带着关西武生们冒雪拉练回城，八尺白蜡杆大枪如林起伏，震得官道积雪微微发颤。\n\n驿馆门前热气腾腾的羊肉泡馍摊旁，两名身着素白滚貂边剑袍、衣襟绣着暗雪纹的年轻男女正牵马借炭盆烘手，背负寒铁长剑，陈仓驿里跑惯镖的都认得那是凌霄峰“白帝阁”下山办差的门人；摊子另一角，卖馍老汉一边掰着干馍，一边压低嗓门冲几个车夫念叨：“近半个月冻蛟岭那头邪乎得很，后半夜老听见冰谷里传出闷雷似的响动，连暮霜雪刀会那帮刀客都不敢往北坡打猎了！”\n\n正说着，镖局大门“吱呀”拉开，络腮胡挂着雪霜的总镖头雷震关大步走出来，手里扬着一张盖了鲜红火漆的急镖保单，冲校场大吼一声：“儿郎们！刚接了雍州大药商一趟加急红镖，三车御寒药材与冬衣，五日内必须稳稳送到暮霜集接货栈！眼下雪道湿滑、冻蛟岭风声又不对，暮霜雪刀会那帮家伙近来脾气冲得很，这趟镖工钱加倍，但绝不是游山玩水的差事！”\n\n雷震关铜铃大眼一转，落在拴紧车绳的{P}身上，咧嘴一笑拍了拍镖车：“你小子手脚稳、刀枪都拿得出手，这趟头车押运算你一份。卯末便要插旗起镖，趁这半炷香工夫吃口热饭、把刀绳绑紧。”'
     },
@@ -1361,14 +1398,14 @@
       locFaction: '昭武镇西军',
       faction: '昭武镇西军',
       role: '昭武镇西军游骑斥候',
-      bgTpl: '{P}生在边荒军户之家，打小在徐海戈壁的狂风黄沙里长大，十五岁投进总兵徐镇西麾下的“昭武镇西军”，因马术娴熟、识得荒原暗径被百户耿河挑进游骑斥候营。几年来跟着耿河在赤草滩、陶窑集与北元草场边缘数次与黑狼帐游骑交锋，在生死边缘磨进了四生境，一手《破朔横刀斩》专劈皮甲，背上长弓亦习得《昭武连珠箭》。边关苦寒，朝廷粮饷时常拖欠，军中弟兄多靠彼此挡刀换命攒下交情；去冬北元游骑突袭陶窑集粮道时，镇西军与关外“赤草关东刀盟”那帮刀客并肩守过一夜土堡，平日进马市喝酒却照旧各坐各桌、互相提防。',
+      bgTpl: '{P}生在边荒军户之家，打小在徐海戈壁的狂风黄沙里长大，十五岁投进总兵徐镇西麾下的“昭武镇西军”，因马术娴熟、识得荒原暗径被百户耿河挑进游骑斥候营。几年来跟着耿河在赤草滩、陶窑集与北元草场边缘数次与黑狼帐游骑交锋，在生死边缘磨进了四生境，一手《破朔横刀》专劈皮甲，背上长弓亦习得《昭武连珠箭》。边关苦寒，朝廷粮饷时常拖欠，军中弟兄多靠彼此挡刀换命攒下交情；去冬北元游骑突袭陶窑集粮道时，镇西军与关外“赤草关东刀盟”那帮刀客并肩守过一夜土堡，平日进马市喝酒却照旧各坐各桌、互相提防。',
       realm: 4,
       realmStage: '初入',
       silverLiang: '4',
       weapon: '边军制式横刀',
       livelihood: '暂不涉足',
       arts: [
-        { name: '破朔横刀斩', lineage: '朝传', kind: '刀法', prof: '灵' },
+        { name: '破朔横刀', lineage: '朝传', kind: '刀法', prof: '灵' },
         { name: '昭武连珠箭', lineage: '朝传', kind: '弓弩', prof: '拙' }
       ],
       sceneTpl: '元狩二年三月初一，残阳如血，将西北无边无际的戈壁碎石滩染成一片苍凉铁红。徐海的春风里不见半点柔意，猎猎罡风卷着枯草与砂砾扑打在昭武关斑驳的夯土城墙上，城楼角楼里的铜铃发出沙哑低鸣。\n\n{P}勒住胯下满身尘土的青鬃边马，缓步穿过昭武关西门外喧嚣粗粝的边军马市。马市里混杂着刚换防下来的镇西军卒、运送粗盐铁锅的关内驼客，以及几名袒着半边皮袄、腰挎沉重阔刀的“赤草关东刀盟”豪客，烈酒的辛辣味与烤羊肉的焦香在风沙里飘出老远。\n\n马桩边，左肩曾挨过北元弯刀、嗓音粗哑的老百户耿河正蹲在地上拿枯枝画着防区草图。听见马蹄声，他抬起那张风霜刻满沟壑的脸，随手抛过来一只沉甸甸的牛皮酒囊：“回来得刚好，喝两口暖暖胃，里头是刚从陶窑集换来的烧刀子。”\n\n待{P}仰头灌下一口辣得喉咙冒火的烈酒，耿河神色骤然沉了下来，用枯枝重重点了点草图西北角标着“赤草滩”与“残剑轩”的方向：“开春草芽刚冒头，北元黑狼帐那边便安分不住了。昨日申时，西哨岗在十里外红柳林撞见五骑黑狼帐游骑探路，见咱们放箭也不恋战，掉头就往戈壁深处溜了。徐镇西总兵刚下死令，城内戒备提至甲等，严防蛮子趁夜绕道袭扰陶窑集粮道。”\n\n远处戈壁天际线渐次沉入暮蓝，几缕不知是牧民炊烟还是探马狼烟的细烟在狂风里斜斜扯断。耿河拍掉手上黄沙站起身，按住腰间磨得发亮的战刀柄望向{P}：“咱们斥候营今晚子时前得摸一趟关外三十里。箭囊战马点齐了，酒馆里那帮赤草滩的刀客也正喝在兴头上，天彻底黑透前咱们把风声和哨位一道摸清。”'
@@ -1391,6 +1428,103 @@
       .replace(/'/g, AMP + '#39;');
   }
 
+  const START_MONTHS = [
+    { m: 1, name: '正月', term: '立春', label: '正月·立春' },
+    { m: 2, name: '二月', term: '惊蛰', label: '二月·惊蛰' },
+    { m: 3, name: '三月', term: '清明', label: '三月·清明', isDefault: true },
+    { m: 4, name: '四月', term: '立夏', label: '四月·立夏' },
+    { m: 5, name: '五月', term: '芒种', label: '五月·芒种' },
+    { m: 6, name: '六月', term: '小暑', label: '六月·小暑' },
+    { m: 7, name: '七月', term: '立秋', label: '七月·立秋' },
+    { m: 8, name: '八月', term: '白露', label: '八月·白露' },
+    { m: 9, name: '九月', term: '寒露', label: '九月·寒露' },
+    { m: 10, name: '十月', term: '立冬', label: '十月·立冬' },
+    { m: 11, name: '十一月', term: '大雪', label: '十一月·大雪' },
+    { m: 12, name: '十二月', term: '小寒', label: '十二月·小寒' }
+  ];
+  const FALLBACK_SCHEDULE = [
+    { id: 'sched_jinque_q1', m: 1, d: 1, dur: 2, span: '正月初一子夜', prov: '杭州', name: '金雀画舫孤坞大拍（春）' },
+    { id: 'sched_shuyuan_spring', m: 2, d: 1, dur: 5, span: '二月初', prov: '杭州·江南', name: '衍圣与四照书院春季入院考' },
+    { id: 'sched_yihua', m: 2, d: 12, dur: 2, span: '二月十二花朝', prov: '东越', name: '移花仙宫花朝选徒' },
+    { id: 'sched_wenke', m: 2, d: 15, dur: 5, everyYears: 3, baseYear: 2, span: '二月中旬（三年一届）', prov: '汴京', name: '大景文科春闱会试' },
+    { id: 'sched_fengyun_spring', m: 3, d: 1, dur: 2, span: '三月初一', prov: '十二州', name: '大景风云榜春季放榜' },
+    { id: 'sched_zhenwu', m: 3, d: 3, dur: 3, span: '三月初三上巳', prov: '襄州', name: '真武与玉真观开山招生' },
+    { id: 'sched_jinque_q2', m: 4, d: 1, dur: 2, span: '四月初一子夜', prov: '杭州', name: '金雀画舫孤坞大拍（夏）' },
+    { id: 'sched_yundian_yaoshi', m: 5, d: 1, dur: 10, span: '五月初一至初十', prov: '云滇', name: '云滇端午百毒药市' },
+    { id: 'sched_gaibang', m: 5, d: 5, dur: 2, span: '五月初五端午', prov: '荆州', name: '丐帮端午聚贤收徒' },
+    { id: 'sched_jinque_q3', m: 7, d: 1, dur: 2, span: '七月初一子夜', prov: '杭州', name: '金雀画舫孤坞大拍（秋）' },
+    { id: 'sched_wuju_xiangshi', m: 7, d: 25, dur: 15, span: '七月下旬投帖·八月开考', prov: '十二州', name: '大景州武举乡试' },
+    { id: 'sched_shuyuan_autumn', m: 8, d: 1, dur: 5, span: '八月初', prov: '杭州·江南', name: '衍圣与四照书院秋季入院考' },
+    { id: 'sched_wuju_huishi', m: 8, d: 28, dur: 18, everyYears: 3, baseYear: 2, span: '八月底至九月中旬（三年一届）', prov: '汴京', name: '汴京武成监秋闱会试' },
+    { id: 'sched_fengyun_autumn', m: 9, d: 1, dur: 2, span: '九月初一', prov: '十二州', name: '大景风云榜秋季放榜' },
+    { id: 'sched_baidi', m: 9, d: 9, dur: 2, span: '九月初九重阳', prov: '秦川', name: '白帝阁重阳试剑招生' },
+    { id: 'sched_jinque_q4', m: 10, d: 1, dur: 2, span: '十月初一子夜', prov: '杭州', name: '金雀画舫孤坞大拍（冬）' },
+    { id: 'sched_tangmen', m: 10, d: 20, dur: 8, span: '十月霜降前后', prov: '巴蜀', name: '蜀中唐门霜降外堂招匠' },
+    { id: 'sched_qinchuan_xueshi', m: 11, d: 10, dur: 35, span: '冬月至腊月中旬', prov: '秦川', name: '秦川暮霜雪市' },
+    { id: 'sched_sect_dabi', m: 11, d: 20, dur: 16, span: '冬月至腊月初', prov: '所入宗门', name: '宗门年终排位大比' }
+  ];
+
+  function normalizeStartMonth(val) {
+    const n = Math.round(Number(val));
+    return (Number.isFinite(n) && n >= 1 && n <= 12) ? n : 3;
+  }
+  function getStartMonthInfo(val) {
+    const m = normalizeStartMonth(val);
+    return START_MONTHS.find(x => x.m === m) || START_MONTHS[2];
+  }
+  function formatStartDateLabel(val) {
+    const info = getStartMonthInfo(val);
+    return `元狩二年${info.name}初一 · ${info.term}`;
+  }
+  function computeFallbackSchedule(curTime, curProv) {
+    const curY = Math.max(1, Number(curTime && curTime.年) || 2);
+    const curM = normalizeStartMonth(curTime && curTime.月);
+    const curD = Math.max(1, Math.min(30, Number(curTime && curTime.日) || 1));
+    const curDOY = (curM - 1) * 30 + curD;
+    const validProv = PROVINCES.includes(curProv) ? curProv : '汴京';
+    return FALLBACK_SCHEDULE.map(ev => {
+      const startDOY = (ev.m - 1) * 30 + ev.d;
+      const dur = Math.max(1, Number(ev.dur) || 2);
+      const everyYears = Number(ev.everyYears) || 1;
+      const baseYear = Number(ev.baseYear) || 2;
+      const isExamYear = everyYears <= 1 || (((curY - baseYear) % everyYears + everyYears) % everyYears === 0);
+      let sinceStart = curDOY - startDOY;
+      if (sinceStart < 0 && startDOY + dur - 1 > 360 && (curDOY + 360 - startDOY) < dur) {
+        sinceStart = curDOY + 360 - startDOY;
+      }
+      const inWindow = isExamYear && sinceStart >= 0 && sinceStart < dur;
+      let daysUntil = 0;
+      if (!inWindow) {
+        if (everyYears > 1) {
+          let nextY = curY;
+          if (!isExamYear || curDOY >= startDOY + dur) {
+            const rem = ((curY - baseYear) % everyYears + everyYears) % everyYears;
+            nextY = curY + (rem === 0 ? everyYears : (everyYears - rem));
+          }
+          daysUntil = (nextY - curY) * 360 + (startDOY - curDOY);
+          if (daysUntil <= 0) daysUntil += everyYears * 360;
+        } else {
+          daysUntil = startDOY - curDOY;
+          if (daysUntil <= 0) daysUntil += 360;
+        }
+      }
+      const rawProv = String(ev.prov || '').split('·')[0];
+      const mappedProv = (rawProv === '十二州' || rawProv === '所入宗门' || !PROVINCES.includes(rawProv)) ? validProv : rawProv;
+      return {
+        ID: ev.id,
+        名称: ev.name,
+        州: mappedProv,
+        地点: `${ev.prov}（${ev.span}）`,
+        距今天数: Math.max(0, daysUntil),
+        状态: inWindow ? '进行中' : '未至'
+      };
+    }).sort((a, b) => {
+      if (a.状态 === '进行中' && b.状态 !== '进行中') return -1;
+      if (b.状态 === '进行中' && a.状态 !== '进行中') return 1;
+      return a.距今天数 - b.距今天数;
+    }).slice(0, 4);
+  }
+
   const st = {
     pov: 'second', // 'second' | 'first' | 'third'
     presetCat: 'all', // 'all' | 'event' | 'growth' | 'jianghu'
@@ -1405,8 +1539,10 @@
     step: 1,
     prov: '襄州',
     faction: '真武',
+    startMonth: 3,
     realm: 1,
     realmStage: '初入', // '初入' | '稳固' | '圆满' (未开脉时自动为 '无')
+    fameMode: 'public', // 'public' (已显锋名世) | 'hidden' (藏拙匿迹)
     yunjin: '',
     yunjinProf: '灵',
     yunjinCustomized: false,
@@ -1523,6 +1659,70 @@
   function findYunjinEntry(name) {
     if (!name || !Array.isArray(PUBLIC_YUNJIN)) return null;
     return PUBLIC_YUNJIN.find(y => y.name === name) || null;
+  }
+
+  function renderStartMonths() {
+    const bar = document.getElementById('startMonthBar');
+    const hint = document.getElementById('startMonthHint');
+    const cur = getStartMonthInfo(st.startMonth);
+    st.startMonth = cur.m;
+    if (hint) {
+      hint.textContent = formatStartDateLabel(cur.m) + (cur.isDefault ? '（默认）' : '');
+    }
+    if (!bar) return;
+    bar.innerHTML = '';
+    START_MONTHS.forEach(item => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-sm-pill' + (cur.m === item.m ? ' sel' : '');
+      b.dataset.startMonth = String(item.m);
+      b.innerHTML = `<b>${item.name}</b><span>${item.term}${item.isDefault ? '·默认' : ''}</span>`;
+      b.addEventListener('click', () => {
+        st.startMonth = item.m;
+        renderStartMonths();
+        updatePreview();
+        scheduleDraftSave();
+      });
+      bar.appendChild(b);
+    });
+  }
+
+  function renderFameModeSec() {
+    const sec = document.getElementById('fameSec');
+    const bar = document.getElementById('fameModeBar');
+    const hint = document.getElementById('fameHint');
+    if (st.realm < 5) {
+      if (sec) sec.style.display = 'none';
+      return;
+    }
+    if (sec) sec.style.display = 'block';
+    const mode = st.fameMode === 'hidden' ? 'hidden' : 'public';
+    st.fameMode = mode;
+    if (hint) {
+      hint.textContent = mode === 'hidden'
+        ? '隐姓藏拙，未入当期风云公榜，旁人视作寻常江湖客'
+        : '依年龄与境界并入当期《潜龙榜》或《名宿榜》，首幕同步称号';
+    }
+    if (!bar) return;
+    bar.innerHTML = '';
+    [
+      { key: 'public', label: '已显锋名世', title: '开局已显锋名世，并入当期风云公榜对应梯次' },
+      { key: 'hidden', label: '藏拙匿迹', title: '平日隐姓藏拙，未入风云公榜，旁人仅视作寻常江湖客' }
+    ].forEach(opt => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-pill' + (mode === opt.key ? ' sel' : '');
+      b.dataset.fameMode = opt.key;
+      b.title = opt.title;
+      b.textContent = opt.label;
+      b.addEventListener('click', () => {
+        st.fameMode = opt.key;
+        renderFameModeSec();
+        updatePreview();
+        scheduleDraftSave();
+      });
+      bar.appendChild(b);
+    });
   }
 
   function renderHighRealmSec() {
@@ -1705,6 +1905,7 @@
     renderOfficial();
     renderProvs();
     renderFactions();
+    renderStartMonths();
     renderRealms();
     renderArts();
     renderSilverAndLiv();
@@ -1875,6 +2076,7 @@
         });
       }
     }
+    renderFameModeSec();
     renderHighRealmSec();
   }
 
@@ -1998,10 +2200,16 @@
     if (!weapon) aiFields.push({ label: '随身兵刃', path: '/主角/手持兵刃' });
     if (!scene) aiFields.push({ label: '第一幕完整开场', path: '首幕正文(≥600字)' });
     const openProv = st.customProv || st.prov;
+    const smInfo = getStartMonthInfo(st.startMonth);
+    const fameMode = st.realm >= 5 ? (st.fameMode === 'hidden' ? 'hidden' : 'public') : 'unlisted';
     return {
       pov: st.pov,
       povLabel: (POV_META[st.pov] && POV_META[st.pov].label) || POV_META.second.label,
       name, alias, gender, age, birthMonth,
+      startMonth: smInfo.m,
+      startMonthName: smInfo.name,
+      startSolarTerm: smInfo.term,
+      startDateLabel: formatStartDateLabel(smInfo.m),
       prov: openProv,
       factionProv: st.prov,
       loc: st.customLoc || PROV_STARTER_LOC[openProv] || openProv,
@@ -2009,6 +2217,7 @@
       faction: st.faction, role, bg, realm: st.realm,
       realmStage: st.realm > 0 ? (['初入', '稳固', '圆满'].includes(st.realmStage) ? st.realmStage : '初入') : '无',
       realmName: formatRealmLabel(st.realm, st.realmStage),
+      fameMode,
       yunjin, yunjinProf, zhenyi,
       silver, weapon, livelihood: st.livelihood, arts,
       look, scene, aiFields
@@ -2033,16 +2242,23 @@
     const wpnStr = p.weapon == null
       ? '【天道推演：依身世武学配发并写入 /主角/手持兵刃】'
       : (p.weapon === '无' || p.weapon === '赤手空拳' ? '无（空手未佩兵刃）' : p.weapon);
+    const fameLine = p.realm >= 5
+      ? (p.fameMode === 'hidden'
+        ? '江湖扬名口径：藏拙匿迹（主角平日隐姓藏拙，未入当期风云公榜，旁人仅视作寻常江湖客）'
+        : '江湖扬名口径：已显锋名世（主角开局已显锋名世，请按其年龄与境界自然并入当期《潜龙榜》（4～7生且≤30岁）或《名宿榜》（7～8生）对应梯次，同门与茶楼识得其名号，并于首幕同步江湖称号）')
+      : '';
     const lines = [
       `【入世卷·落印启程】`,
+      `入世时令：${p.startDateLabel}（元狩二年${p.startMonthName}初一）`,
       `首幕开场人称：${p.povLabel}（仅规范本轮开场白视角；后续正文人称交由预设负责）`,
       `名姓：${p.name || '【天道推演：依身世州府拟定名姓并写入 /主角/姓名】'}${p.alias ? '（字号：' + p.alias + '）' : ''}｜${p.gender}｜${p.age}岁（${p.birthMonth}月生）`,
       `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}｜身份：${p.role || '【天道推演：拟定并写入 /主角/职阶】'}`,
       `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}${yjStr}${zyStr}`,
+      ...(fameLine ? [fameLine] : []),
       `盘缠与器物：${silverStr}｜兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜营生：' + p.livelihood + '（初入行）' : ''}`,
       `形貌气度：${p.look || '【天道推演：依身世气度自然描摹】'}`,
       `背景来历与关系：${p.bg || '【天道推演：依所选州府与势力自然拟定来历并写入 /主角/出身】'}`,
-      `第一幕开局情景：${p.scene || '【天道推演：请依以上身世、所选州府风物、叙事人称与元狩二年三月初一时令，完整铺陈一篇不少于 600 字的古风武侠开卷首幕】'}`,
+      `第一幕开局情景：${p.scene || `【天道推演：请依以上身世、所选州府风物、叙事人称与${p.startDateLabel}时令，完整铺陈一篇不少于 600 字的古风武侠开卷首幕】`}`,
       p.aiFields.length
         ? `【天道推演与岁录同步指令】以上 ${p.aiFields.length} 项留白由天道推演补全（${p.aiFields.map(x => `${x.label}→${x.path}`).join('；')}），请于本楼正文中自然呈现，并在文末 ${'<' + 'UpdateVariable>'} 的 ${'<' + 'JSONPatch>'} 中逐项落账写入变量，不可遗漏。`
         : `【岁录同步指令】以上全部栏位已由玩家亲手定妥，请承接上述开局情景正式展开第一幕（保持古风叙事与所选人称），并在文末 ${'<' + 'UpdateVariable>'} 核实同步。`
@@ -2052,7 +2268,7 @@
 
   function updatePreview() {
     const p = collectPayload();
-    const total = 14 + (p.realm >= 7 ? 2 : (p.realm === 6 ? 1 : 0));
+    const total = 15 + (p.realm >= 5 ? 1 : 0) + (p.realm >= 7 ? 2 : (p.realm === 6 ? 1 : 0));
     const aiN = p.aiFields.length;
     document.getElementById('aiCountBar').innerHTML = aiN
       ? `<span class="cr-chop" style="margin-right:10px;">入世清点</span>开场白人称：<strong>${POV_META[p.pov].short}</strong> ｜ 已填妥 <strong>${total - aiN}</strong> 项，留白 <strong>${aiN}</strong> 项（${p.aiFields.map(x => x.label).join('、')}）；可先点<strong>一键推演全部留白</strong>现推再改，或直接封卷由首幕补全。`
@@ -2093,7 +2309,31 @@
       const gv = typeof getVariables === 'function' ? getVariables : (th.getVariables || host.getVariables);
       const rv = typeof replaceVariables === 'function' ? replaceVariables : (th.replaceVariables || host.replaceVariables);
       const applyToStatData = (sd) => {
-        sd.时序 = Object.assign(sd.时序 || {}, { 出生月: p.birthMonth });
+        const smInfo = getStartMonthInfo(p.startMonth);
+        sd.时序 = Object.assign(sd.时序 || {}, {
+          年: 2,
+          月: smInfo.m,
+          日: 1,
+          时辰: '辰',
+          刻: 1,
+          节气: smInfo.term,
+          出生月: p.birthMonth
+        });
+        const hostTime = (host && host.DJQLN_TIME) || (typeof window !== 'undefined' && window.DJQLN_TIME) || null;
+        let nextSchedule = null;
+        if (hostTime && typeof hostTime.computeCalendarState === 'function') {
+          try {
+            const cal = hostTime.computeCalendarState(sd.时序, p.prov);
+            if (cal && Array.isArray(cal.scheduleIndex) && cal.scheduleIndex.length) {
+              nextSchedule = cal.scheduleIndex;
+            }
+          } catch (_) {}
+        }
+        if (!nextSchedule) {
+          nextSchedule = computeFallbackSchedule(sd.时序, p.prov);
+        }
+        sd.江湖 = sd.江湖 || {};
+        sd.江湖.日程 = nextSchedule;
         sd.所在 = Object.assign(sd.所在 || {}, {
           州: p.prov,
           具体地点: p.loc,
@@ -2105,7 +2345,7 @@
         sd.主角.年龄 = p.age;
         sd.主角.势力 = p.faction;
         sd.主角.职阶 = p.role || '';
-        sd.主角.出身 = p.bg ? p.bg.slice(0, 120) : (p.faction === '江湖散人' ? '江湖散人' : p.faction + '弟子');
+        sd.主角.出身 = p.bg ? p.bg.slice(0, 800) : (p.faction === '江湖散人' ? '江湖散人' : p.faction + '弟子');
         if (p.silver != null) sd.主角.银两 = p.silver;
         const mainArt = pickMainCombatArt(p.arts);
         const yjName = p.realm >= 6 && p.yunjin ? String(p.yunjin).trim() : '';
@@ -2158,16 +2398,15 @@
             ];
         sd.主角.破境 = {
           下一目标: nextTarget,
-          目标条件: goals.map((内容, i) => ({ 类型: ['火候', '试锋', '契机'][i], 内容, 状态: '未完成' })),
-          已完成里程碑: []
+          目标条件: goals.map((内容, i) => ({ 类型: ['火候', '试锋', '契机'][i], 内容, 状态: '未完成' }))
         };
-        sd.主角.营生 = {};
+        sd.主角.营生 = { $meta: { extensible: true } };
         if (p.livelihood && p.livelihood !== '暂不涉足') sd.主角.营生[p.livelihood] = '初入行';
         if (p.weapon === '无' || p.weapon === '赤手空拳') {
           sd.主角.手持兵刃 = null;
         } else if (p.weapon) {
           const wCat = /刀/.test(p.weapon) ? '刀' : (/枪|棍|棒|戟/.test(p.weapon) ? '枪棍' : (/扇|鞭|笔|钩|刺|弩|弓/.test(p.weapon) ? '奇门' : '剑'));
-          sd.主角.手持兵刃 = { ID: 'starter_wpn', 名称: p.weapon, 类别: wCat, 品阶: '寻常', 伤害修正: 0, 耐久: 100 };
+          sd.主角.手持兵刃 = { ID: 'starter_wpn', 名称: p.weapon, 类别: wCat, 品阶: '寻常', 耐久: 100 };
         }
         const VALID_LINEAGES = ['馆传', '山传', '脉传', '朝传', '蕴意', '心传'];
         const normLineage = (raw) => {
@@ -2184,7 +2423,12 @@
             (yjObj && yjObj.sect && yjObj.sect.includes(p.faction))
           )
         );
-        sd.主角.武学 = { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} };
+        sd.主角.武学 = {
+          运劲与玄经: { $meta: { extensible: true } },
+          招式: { $meta: { extensible: true } },
+          身法: { $meta: { extensible: true } },
+          秘艺: { $meta: { extensible: true } },
+        };
         if (p.realm > 0) {
           if (yjName) {
             sd.主角.武学.运劲与玄经[yjName] = {
@@ -2406,16 +2650,16 @@
       const k = firstArt ? String(firstArt.kind || '') : '';
       const hint = `${facName} ${firstArt ? firstArt.name : ''} ${p.yunjin || ''}`;
       let pool = ['孤鸿寒江意', '秋水澄锋意', '沧浪归流意'];
-      if (/真武|两仪|太虚/.test(hint)) pool = ['太和守圆意', '松风化雨意', '阴阳分流意'];
-      else if (/白帝|凝霜|太白/.test(hint)) pool = ['太白凝霜意', '雪岭孤剑意', '素霜破甲意'];
-      else if (/移花|明玉/.test(hint)) pool = ['明玉回风意', '碎玉清音意', '落花返照意'];
-      else if (/五毒|化瘴/.test(hint)) pool = ['幽瘴噬骨意', '万蛊蛰伏意', '玄毒沉渊意'];
+      if (/真武|两仪|太虚|太和/.test(hint)) pool = ['太和守圆意', '松风化雨意', '阴阳分流意'];
+      else if (/白帝|飞霜|长天|太白/.test(hint)) pool = ['飞霜澄明意', '雪岭孤剑意', '素霜破甲意'];
+      else if (/移花|回风引|风华/.test(hint)) pool = ['回风碎玉意', '玉露清音意', '落花返照意'];
+      else if (/五毒|忘川|乌头/.test(hint)) pool = ['幽瘴噬骨意', '万蛊蛰伏意', '玄毒沉渊意'];
       else if (/修罗|断魄/.test(hint)) pool = ['断魄绝脉意', '幽夜孤刃意', '寒刃封喉意'];
-      else if (/玉真|冰泉/.test(hint)) pool = ['冰泉润脉意', '朝露寒萍意', '涧雪明心意'];
-      else if (/唐门|牵丝/.test(hint)) pool = ['千机牵丝意', '无声惊蛰意', '灵丝破机意'];
-      else if (/青城|青云/.test(hint)) pool = ['青云连绵意', '幽谷疾风意', '松崖惊鸿意'];
-      else if (/丐帮|叠浪/.test(hint)) pool = ['叠浪吞江意', '醉卧长风意', '浊浪拍岸意'];
-      else if (/书院|衍圣|四照/.test(hint)) pool = ['静气守心意', '春风化竹意', '文心定澜意'];
+      else if (/玉真|半夏/.test(hint)) pool = ['半夏润脉意', '朝露寒萍意', '涧雪明心意'];
+      else if (/唐门|偃师|千机/.test(hint)) pool = ['千机偃师意', '无声惊蛰意', '灵丝破机意'];
+      else if (/青城|扶摇/.test(hint)) pool = ['扶摇连绵意', '幽谷疾风意', '松崖惊鸿意'];
+      else if (/丐帮|叠浪|吞风|鲸吞/.test(hint)) pool = ['叠浪吞江意', '醉卧长风意', '浊浪拍岸意'];
+      else if (/书院|衍圣|四照|明德|青衿/.test(hint)) pool = ['青衿守心意', '春风化竹意', '文心定澜意'];
       else if (/军|镇西|玄甲|杨家|破虏/.test(hint)) pool = ['铁血破阵意', '孤枪镇关意', '朔风烈甲意'];
       else if (/刀/.test(k)) pool = ['断浪裂风意', '朔雪横刀意', '烈火斩岳意'];
       else if (/枪|棍|棒|戟|长兵|阵/.test(k)) pool = ['破阵惊雷意', '长虹贯日意', '镇岳凝锋意'];
@@ -2427,7 +2671,7 @@
       const artClause = p.realm === 0
         ? '至今尚未开脉，只凭一股韧劲打熬筋骨，正盼着寻得良师机缘正式踏入武道'
         : `历经数载苦修，已稳步踏入${p.realmName}，将${artNames || '入门架势'}练得颇为顺手`;
-      return `${pronoun}生于${p.prov}寻常人家，少时走惯州府街巷与近郊山道。机缘巧合之下，${pronoun}以“${roleStr}”之身立足${facName === '江湖散人' ? p.prov + '江湖' : facName}，${artClause}。平日里与街坊旧识、同门师长多有日常往来；元狩二年开春，大景风云榜放榜在即，${p.prov}地界风声渐紧，${pronoun}也迎来了真正踏入江湖深水的一步。`;
+      return `${pronoun}生于${p.prov}寻常人家，少时走惯州府街巷与近郊山道。机缘巧合之下，${pronoun}以“${roleStr}”之身立足${facName === '江湖散人' ? p.prov + '江湖' : facName}，${artClause}。平日里与街坊旧识、同门师长多有日常往来；元狩二年${p.startMonthName || '三月'}${p.startSolarTerm ? '（' + p.startSolarTerm + '）' : ''}，大景风云与各州岁时将至，${p.prov}地界风声渐紧，${pronoun}也迎来了真正踏入江湖深水的一步。`;
     }
     if (field === 'scene') {
       const roleStr = p.role || localDeduceField('role', p);
@@ -2444,14 +2688,16 @@
       const refChar = facChars[0] || dwRoster[0] || null;
       const dwHooks = (dwProv && Array.isArray(dwProv.hooks)) ? dwProv.hooks : [];
       const refHook = dwHooks[0] || null;
+      const smName = p.startMonthName || '三月';
+      const smTerm = p.startSolarTerm || '清明';
       const hookPara = refHook
         ? `临街茶棚里三五江湖客正压低嗓门议论本州近闻：${refHook.h}人群里不时有人朝巷口张望，神色各异。`
-        : `今日正是三月初一，大景风云榜春季放榜的风声一早便在茶楼酒肆间传开。临街茶棚里三五江湖客正压低嗓门议论各州动静，人群里不时有人朝巷口张望，神色各异。`;
+        : `今日正是${smName}初一（${smTerm}），各州岁时风声一早便在茶楼酒肆间传开。临街茶棚里三五江湖客正压低嗓门议论近况动静，人群里不时有人朝巷口张望，神色各异。`;
       const meetPara = refChar
-        ? `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的脚步声，${refChar.f ? refChar.f + '的' : ''}${refChar.n}穿过晨雾径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。早春的微风掠过檐角铜铃，${p.loc}平静了一冬的清晨，便在这一刻悄然掀开了序幕。`
-        : `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的马蹄与脚步声，一名熟面孔穿过雾气径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。早春的微风掠过檐角铜铃，${p.loc}平静了一冬的清晨，便在这一刻悄然掀开了序幕。`;
+        ? `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的脚步声，${refChar.f ? refChar.f + '的' : ''}${refChar.n}穿过晨雾径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。${smTerm}的微风掠过檐角铜铃，${p.loc}暂歇多日的清晨，便在这一刻悄然掀开了序幕。`
+        : `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的马蹄与脚步声，一名熟面孔穿过雾气径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。${smTerm}的微风掠过檐角铜铃，${p.loc}暂歇多日的清晨，便在这一刻悄然掀开了序幕。`;
       return [
-        `元狩二年三月初一，清明早春的晨雾还未从${p.prov}地界散尽。${p.loc}青石街巷湿漉漉地泛着冷光，早点摊揭开木笼，米粥与茶汤的暖香混着潮润草木气漫过屋檐。`,
+        `元狩二年${smName}初一，${smTerm}时节的晨雾还未从${p.prov}地界散尽。${p.loc}青石街巷泛着清润微光，早点摊揭开木笼，米粥与茶汤的暖香混着风气漫过屋檐。`,
         `${pronoun}作为${facName === '江湖散人' ? '行游此地的江湖散人' : facName + '的' + roleStr}，${wpnStr}，${artClause}${poem ? `远望街外山川烟色，恰应了本地人常念的那句「${poem.split('。')[0]}」。` : ''}`,
         hookPara,
         meetPara
@@ -2520,8 +2766,10 @@
 
   function sanitizeWbForDeduce(raw, maxLen) {
     if (!raw) return '';
+    // 使用转义序列构造正则，严禁在 HTML 正则替换体中出现字面量 EJS 分隔符，防止酒馆 ST-Prompt-Template 渲染器误编译 render/.../0/1 报错
+    const ejsTagRe = new RegExp('\\x3c%[\\s\\S]*?%\\x3e', 'g');
     let s = String(raw)
-      .replace(/<%[\s\S]*?%>/g, '')
+      .replace(ejsTagRe, '')
       .replace(/[（(][^）)\n]*(?:绝密|隐秘过往|蛰龙会|暗桩|严禁[^）)\n]*泄密)[^）)\n]*[）)]/g, '')
       .split(/\r?\n/)
       .filter(line => !/(?:绝密|隐秘过往|蛰龙会|暗桩|严禁向主角泄密|严禁未查实前泄密|两套面皮|冷酷棋账)/.test(line))
@@ -2719,9 +2967,10 @@
       const fac = getCurFactionObj();
       const artStr = p.realm === 0 ? '未开脉' : (p.arts || []).map(a => `${a.name}(${a.lineage}·${a.kind}·${a.prof})`).join('、');
       const contextLines = [
-        `世界观：大景朝元狩二年三月初一（清明早春），纯古风武侠江湖。`,
+        `世界观：大景朝${p.startDateLabel}，纯古风武侠江湖。`,
         `开场人称：${p.povLabel}`,
         `主角基础：性别=${p.gender}，年龄=${p.age}岁，生辰=${p.birthMonth}月，州府=${p.prov}（起手地：${p.loc}），归属势力=${p.faction}（${(fac && fac.desc) || ''}），修为=${p.realmName}（境${p.realm}），已习武学=${artStr}，营生=${p.livelihood}`,
+        p.realm >= 5 ? `江湖扬名口径：${p.fameMode === 'hidden' ? '藏拙匿迹（未入风云公榜，旁人仅视作寻常江湖客）' : '已显锋名世（按年龄境界入《潜龙榜》或《名宿榜》）'}` : '',
         p.yunjin ? `运劲法门=${p.yunjin}（${p.yunjinProf || '灵'}）` : '',
         p.zhenyi ? `已填武道真意=${p.zhenyi}` : '',
         p.name ? `已填姓名：${p.name}` : '',
@@ -2743,10 +2992,10 @@
           name: '请只输出一个贴合大景古风与性别的主角姓名（2~3个汉字，不要标点、不要解释、不要引号）。',
           look: '请只输出一段 40~75 字的古风白描外貌穿戴（发式、眉眼、衣着或手上茧疤等可见细节，不替玩家定性格，严禁现代词与“极温柔/极冷峻”等八股，不要标题）。',
           role: '请只输出一个简洁的势力内身份或职阶称谓（4~14字，如“真武内门弟子”“江陵武庠寒门武生”，不要解释）。',
-          bg: '请只输出一段 150~240 字的古风身世来历与起手渊源（贴合所选州府、势力、修为与武学）。铁律：① 凡提及具名师长、同门、掌柜或旧识，必须严格从上方【既有公开人物名录】中选用并核准其性别身份，严禁杜撰书外不存在的门派高层或同门姓名；② 只写已发生的客观经历与日常起手位置，严禁替作者概括 NPC 的性格外貌标签（如“素来古板”“嘴硬心软”），严禁替玩家锁死性格，严禁提前写死与核心江湖人物的熟络破冰或提前剧透其反差底牌（把初见与相识的乐趣留给正文）；③ 严禁现代词、不要标题。',
+          bg: '请只输出一段 150~240 字的古风身世来历与起手渊源（贴合所选州府、势力、修为与武学）。写作准则：① 凡提及具名师长、同门、掌柜或旧识，必须严格从上方【既有公开人物名录】中选用并核准其性别身份，严禁杜撰书外不存在的门派高层或同门姓名；② 只写已发生的客观经历与日常起手位置，严禁替作者概括 NPC 的性格外貌标签（如“素来古板”“嘴硬心软”），严禁替玩家锁死性格，严禁提前写死与核心江湖人物的熟络破冰或提前剧透其反差底牌（把初见与相识的乐趣留给正文）；③ 严禁现代词、不要标题。',
           weapon: '请只输出一件贴合所选武学与门派的古风随身兵刃名称（2~10字，若纯拳脚或未开脉可写“无”，不要解释）。',
           zhenyi: '请只输出一个贴合所选门派、主修武学与运劲法门的4~8字古风「武道真意」名号（如“孤鸿寒江意”“松风化雨意”，只输出名号本身，不要引号或解释）。',
-          scene: `请严格按「${p.povLabel}」与元狩二年三月初一时令，输出一篇 550~750 字的纯正古风武侠第一幕开场白（3~5个自然段，细写风物天气、当下处境与自然引子）。铁律：① 具名出场或提及的人物必须严格取自上方【既有公开人物名录】（最多 1~3 位贴合当下地点的真人物，严禁编造不存在的掌门/长老/师妹/捕头姓名）；② 若带出江湖风声或事件引子，优先自然呼应上方【本州既有主线公开风声】之一，严禁另行杜撰书外原创支线；③ 在场人物台词必须符合其视角与当下急缓，严禁借角色或路人之口替作者背诵他人性格、外貌清单或完整履历，严禁替玩家定性格，严禁现代词与结尾反问句，不要任何前后说明或标签。`
+          scene: `请严格按「${p.povLabel}」与${p.startDateLabel}时令，输出一篇 550~750 字的纯正古风武侠第一幕开场白（3~5个自然段，细写风物天气、当下处境与自然引子）。写作准则：① 具名出场或提及的人物必须严格取自上方【既有公开人物名录】（最多 1~3 位贴合当下地点的真人物，严禁编造不存在的掌门/长老/师妹/捕头姓名）；② 若带出江湖风声或事件引子，优先自然呼应上方【本州既有主线公开风声】之一，严禁另行杜撰书外原创支线；③ 在场人物台词必须符合其视角与当下急缓，严禁借角色或路人之口替作者背诵他人性格、外貌清单或完整履历，严禁替玩家定性格，严禁现代词与结尾反问句，不要任何前后说明或标签。`
         };
         sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定与公开人物名录，绝不自创书外具名 NPC 或假主线，只输出所要求的纯正文内容，绝不输出代码块、前缀说明或无关寒暄。';
         userPrompt = `${contextLines}${wbBlock}\n\n任务：${reqMap[f]}`;
@@ -2759,7 +3008,7 @@
           if (f === 'silver') return '"silver": "纯数字两数，如 4.5"';
           if (f === 'weapon') return '"weapon": "2~10字随身兵刃或无"';
           if (f === 'zhenyi') return '"zhenyi": "4~8字古风武道真意名号"';
-          if (f === 'scene') return `"scene": "550~700字按${p.povLabel}与元狩二年三月初一起幕的古风开场白，分段用\\n\\n，人物台词只说视角内该说的话、不替作者背人设，结尾严禁设问句"`;
+          if (f === 'scene') return `"scene": "550~700字按${p.povLabel}与${p.startDateLabel}起幕的古风开场白，分段用\\n\\n，人物台词只说视角内该说的话、不替作者背人设，结尾严禁设问句"`;
           return '';
         }).filter(Boolean).join(',\n  ');
         sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定与【既有公开人物名录】，所有具名师长同门与江湖人物必须严格从名录选用、严禁杜撰书外具名人物或假主线，事件引子优先呼应【本州既有主线公开风声】；只返回一个合法 JSON 对象，不要输出任何额外解释或 markdown 说明。出身与开场白严禁替作者科普 NPC 性格标签、严禁锁死主角性格或人际亲疏，文风克制古雅，不滥用“极”字，开场白结尾不留问句。';
@@ -2945,9 +3194,9 @@
       '<主角入世档案>',
       '系统指令: 本文仅锚定主角经「入世卷」封卷定下的既成身世、外貌穿戴、起手身份与入世前过往交集，纵使开场楼层滚出上下文亦须记住这些事实，严禁吃身世设定。但须严格区分“入世前起点”与“当下发展”：主角临场性情由玩家当下言行决定，与开局旧交的亲疏、态度与情感随剧情自然演变，绝不把开局状态锁死为永久关系；所有 NPC 的外貌、脾性与言行一律以其独立《人物详情》与《人物性情》为准。',
       `名姓: ${p.name || '（由首幕天道推演补全，以当前变量为准）'}${p.alias ? '（字号：' + p.alias + '）' : ''}`,
-      `性别与岁数: ${p.gender}｜开局 ${p.age} 岁（${p.birthMonth} 月生）`,
+      `性别与岁数: ${p.gender}｜开局 ${p.age} 岁（${p.birthMonth} 月生）｜入世时令：${p.startDateLabel}`,
       `起手州府与势力: ${p.prov} · ${p.loc}｜归属：${p.faction}｜身份：${p.role || '（以当前变量为准）'}`,
-      `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}${yjPart}${zyPart}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
+      `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}${yjPart}${zyPart}${p.realm >= 5 ? (p.fameMode === 'hidden' ? '｜江湖扬名：藏拙匿迹（未入公榜）' : '｜江湖扬名：已显锋名世（入当期公榜梯次）') : ''}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
     ];
     if (p.look) lines.push(`形貌气度: ${p.look}`);
     if (p.bg) lines.push(`背景来历与开局关系: ${p.bg}`);
@@ -2957,100 +3206,92 @@
 
   async function persistProtagonistArchive(p) {
     const archiveXml = buildProtagonistWorldbookXml(p);
-    const entryName = '主角入世档案';
+    const cleanName = String(p.name || '').trim();
+    const entryName = cleanName ? `主角入世档案·${cleanName}` : '主角入世档案';
     const host = safeHost();
     const th = safeTH();
-    const getChatWbName = typeof getChatWorldbookName === 'function' ? getChatWorldbookName : (th.getChatWorldbookName || host.getChatWorldbookName);
-    const getOrCreateWb = typeof getOrCreateChatWorldbook === 'function' ? getOrCreateChatWorldbook : (th.getOrCreateChatWorldbook || host.getOrCreateChatWorldbook);
-    const rebindChatWb = typeof rebindChatWorldbook === 'function' ? rebindChatWorldbook : (th.rebindChatWorldbook || host.rebindChatWorldbook);
-    const createWb = typeof createWorldbook === 'function' ? createWorldbook : (th.createWorldbook || host.createWorldbook);
+    const getCharWbNames = typeof getCharWorldbookNames === 'function' ? getCharWorldbookNames : (th.getCharWorldbookNames || host.getCharWorldbookNames);
     const getWb = typeof getWorldbook === 'function' ? getWorldbook : (th.getWorldbook || host.getWorldbook);
     const createEntries = typeof createWorldbookEntries === 'function' ? createWorldbookEntries : (th.createWorldbookEntries || host.createWorldbookEntries);
     const updateWb = typeof updateWorldbookWith === 'function' ? updateWorldbookWith : (th.updateWorldbookWith || host.updateWorldbookWith);
 
+    const isArchiveEntry = (e) => {
+      if (!e || typeof e !== 'object') return false;
+      const nm = String(e.name || e.comment || '').trim();
+      return nm === '主角入世档案' || nm.startsWith('主角入世档案·');
+    };
+    const isTargetEntry = (e) => {
+      if (!e || typeof e !== 'object') return false;
+      const nm = String(e.name || e.comment || '').trim();
+      return nm === entryName;
+    };
+
     let wbOk = false;
     let wbName = '';
 
-    // 1. 首选方案：优先复用当前聊天已绑世界书；否则生成带时间戳唯一名建书并显式核验/绑定（避免重名碰撞导致建书失败）
-    if (typeof createEntries === 'function' && (typeof getOrCreateWb === 'function' || typeof createWb === 'function')) {
+    // 1. 写入角色卡主世界书（绝不占用聊天世界书槽位，兼容数据库记忆插件与搬家换窗；按名分条、自动关旧开新）
+    if (typeof getCharWbNames === 'function' && (typeof createEntries === 'function' || typeof updateWb === 'function')) {
       try {
-        if (typeof getChatWbName === 'function') {
-          try {
-            const bound = await withTimeout(Promise.resolve(getChatWbName('current')), 1200, '');
-            if (typeof bound === 'string' && bound.trim()) wbName = bound.trim();
-          } catch (_) {}
-        }
-        if (!wbName) {
-          const now = new Date();
-          const pad = (n) => String(n).padStart(2, '0');
-          const stamp = `${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-          const uniqueName = `刀剑遣流年·${p.name || '游侠'}岁录_${stamp}`;
-          if (typeof getOrCreateWb === 'function') {
-            try {
-              const res = await withTimeout(Promise.resolve(getOrCreateWb('current', uniqueName)), 2200, '');
-              if (typeof res === 'string' && res.trim()) wbName = res.trim();
-            } catch (_) {
-              try {
-                const res2 = await withTimeout(Promise.resolve(getOrCreateWb('current')), 2200, '');
-                if (typeof res2 === 'string' && res2.trim()) wbName = res2.trim();
-              } catch (_) {}
-            }
-          }
-          if (!wbName && typeof createWb === 'function') {
-            try {
-              await withTimeout(Promise.resolve(createWb(uniqueName, [])), 2200, null);
-              wbName = uniqueName;
-            } catch (_) {}
-          }
-        }
-        // 核验当前聊天确实已绑定到 wbName；未绑上则显式调用 rebindChatWorldbook
-        if (wbName && typeof rebindChatWb === 'function') {
-          let curBound = '';
-          if (typeof getChatWbName === 'function') {
-            try { curBound = String((await withTimeout(Promise.resolve(getChatWbName('current')), 1200, '')) || '').trim(); } catch (_) {}
-          }
-          if (curBound !== wbName) {
-            try { await withTimeout(Promise.resolve(rebindChatWb('current', wbName)), 1800, null); } catch (_) {}
-          }
-        }
+        const bind = await withTimeout(Promise.resolve(getCharWbNames('current')), 1500, null);
+        wbName = (bind && typeof bind.primary === 'string' && bind.primary.trim())
+          || (bind && Array.isArray(bind.additional) && bind.additional.find(x => typeof x === 'string' && x.trim()))
+          || '';
         if (wbName) {
           let existing = [];
           if (typeof getWb === 'function') {
-            try { existing = await getWb(wbName); } catch (_) { existing = []; }
+            try { existing = await withTimeout(Promise.resolve(getWb(wbName)), 1800, []); } catch (_) { existing = []; }
           }
-          const hasEntry = Array.isArray(existing) && existing.some(e => e && (e.name === entryName || e.comment === entryName));
-          if (hasEntry && typeof updateWb === 'function') {
-            await updateWb(wbName, (entries) => {
+          const hasTarget = Array.isArray(existing) && existing.some(isTargetEntry);
+          const hasOtherArchive = Array.isArray(existing) && existing.some(e => isArchiveEntry(e) && !isTargetEntry(e));
+
+          if (hasTarget && typeof updateWb === 'function') {
+            await withTimeout(Promise.resolve(updateWb(wbName, (entries) => {
               for (const e of entries) {
-                if (e && (e.name === entryName || e.comment === entryName)) {
+                if (isTargetEntry(e)) {
                   e.content = archiveXml;
                   e.enabled = true;
+                } else if (isArchiveEntry(e)) {
+                  e.enabled = false;
                 }
               }
               return entries;
-            }, { render: 'immediate' });
+            }, { render: 'immediate' })), 2200, null);
             wbOk = true;
           } else {
-            try {
-              await createEntries(wbName, [{
-                name: entryName,
-                enabled: true,
-                strategy: { type: 'constant', keys: [], keys_secondary: { logic: 'and_any', keys: [] }, scan_depth: 'same_as_global' },
-                position: { type: 'before_character_definition', role: 'system', depth: 4, order: 120 },
-                content: archiveXml,
-                probability: 100,
-                recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
-                effect: { sticky: null, cooldown: null, delay: null }
-              }], { render: 'immediate' });
-              wbOk = true;
-            } catch (_) {
-              await createEntries(wbName, [{
-                name: entryName,
-                enabled: true,
-                strategy: { type: 'constant' },
-                content: archiveXml
-              }]);
-              wbOk = true;
+            if (hasOtherArchive && typeof updateWb === 'function') {
+              try {
+                await withTimeout(Promise.resolve(updateWb(wbName, (entries) => {
+                  for (const e of entries) {
+                    if (isArchiveEntry(e) && !isTargetEntry(e)) {
+                      e.enabled = false;
+                    }
+                  }
+                  return entries;
+                }, { render: 'immediate' })), 2200, null);
+              } catch (_) {}
+            }
+            if (typeof createEntries === 'function') {
+              try {
+                await withTimeout(Promise.resolve(createEntries(wbName, [{
+                  name: entryName,
+                  enabled: true,
+                  strategy: { type: 'constant', keys: [], keys_secondary: { logic: 'and_any', keys: [] }, scan_depth: 'same_as_global' },
+                  position: { type: 'before_character_definition', role: 'system', depth: 4, order: 120 },
+                  content: archiveXml,
+                  probability: 100,
+                  recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
+                  effect: { sticky: null, cooldown: null, delay: null }
+                }], { render: 'immediate' })), 2200, null);
+                wbOk = true;
+              } catch (_) {
+                await withTimeout(Promise.resolve(createEntries(wbName, [{
+                  name: entryName,
+                  enabled: true,
+                  strategy: { type: 'constant' },
+                  content: archiveXml
+                }])), 2200, null);
+                wbOk = true;
+              }
             }
           }
         }
@@ -3059,15 +3300,17 @@
       }
     }
 
-    // 2. 同步写入 chat 独立变量作为零丢档兜底（若聊天世界书写入成功，EJS 投影不重复输出零额外 Token；若宿主未开放聊天世界书，EJS 自动无缝接管常驻投影）
+    // 2. 同步写入 chat 变量作无世界书写入权限时的静默兜底（角色卡世界书写入成功时，EJS 端零字节输出、绝不重复占 Token）
     try {
       const gv = typeof getVariables === 'function' ? getVariables : host.getVariables;
       const rv = typeof replaceVariables === 'function' ? replaceVariables : host.replaceVariables;
       if (typeof gv === 'function' && typeof rv === 'function') {
         const vars = (await gv({ type: 'chat' })) || {};
         vars.djqln_protagonist_archive = {
+          writtenToCharWb: wbOk,
           writtenToChatWb: wbOk,
           wbName: wbName || '',
+          entryName: entryName,
           content: archiveXml,
           sealedAt: Date.now()
         };
@@ -3075,7 +3318,7 @@
       }
     } catch (e) {}
 
-    return { wbOk, wbName };
+    return { wbOk, wbName, entryName };
   }
 
   function renderSealedView(info, note, allowPreviewUnseal) {
@@ -3088,6 +3331,10 @@
     ].filter(Boolean);
     if (ledger) {
       ledger.innerHTML = tags.map(t => `<span class="cr-sealed-tag">${esc(t)}</span>`).join('');
+    }
+    const subEl = document.getElementById('crSealedSub');
+    if (subEl) {
+      subEl.textContent = `${info.startDateLabel || formatStartDateLabel(info.startMonth || 3)} · 封卷入局`;
     }
     const noteEl = document.getElementById('crSealedNote');
     if (noteEl && note) noteEl.textContent = note;
@@ -3107,7 +3354,7 @@
         const saved = JSON.parse(localStorage.getItem(key) || 'null');
         if (saved && saved.sealed) {
           const note = saved.wbOk
-            ? `已写入本局聊天世界书「${saved.wbName || '主角入世档案'}」· 封卷不可改`
+            ? `已写入角色卡世界书「${saved.wbName || '刀剑遣流年_世界书'}」· ${saved.entryName || '主角入世档案'} · 封卷不可改`
             : '岁录已缄，主角入世档案已常驻留存 · 封卷不可改';
           renderSealedView(saved, note, false);
           return;
@@ -3131,7 +3378,9 @@
                 prov: (sd.所在 && sd.所在.州) || '',
                 loc: (sd.所在 && sd.所在.具体地点) || '',
                 faction: sd.主角.势力 || '',
-                realmName: formatRealmLabel(rIdx, sd.主角.境界 && sd.主角.境界.阶段)
+                realmName: formatRealmLabel(rIdx, sd.主角.境界 && sd.主角.境界.阶段),
+                startMonth: (sd.时序 && sd.时序.月) || 3,
+                startDateLabel: formatStartDateLabel((sd.时序 && sd.时序.月) || 3)
               };
             }
           }
@@ -3194,16 +3443,19 @@
         loc: p.loc,
         faction: p.faction,
         realmName: p.realmName,
+        startMonth: p.startMonth,
+        startDateLabel: p.startDateLabel,
         ts: Date.now()
       };
 
       // 第一时间立即切入封卷视觉反馈（绝不让页面停留在原表单）
-      renderSealedView(sealInfo, isLive ? '正在落印同步岁录与本局聊天世界书……' : '【预览模式封卷演示】已生成聊天世界书铁档与启程令', !isLive);
+      renderSealedView(sealInfo, isLive ? '正在落印同步岁录与角色卡世界书……' : '【预览模式封卷演示】已生成角色卡世界书铁档与启程令', !isLive);
 
       const synced = await withTimeout(syncMvu(p), 3000, false);
-      const archRes = await withTimeout(persistProtagonistArchive(p), 3500, { wbOk: false, wbName: '' });
+      const archRes = await withTimeout(persistProtagonistArchive(p), 3500, { wbOk: false, wbName: '', entryName: '' });
       sealInfo.wbOk = Boolean(archRes && archRes.wbOk);
       sealInfo.wbName = (archRes && archRes.wbName) || '';
+      sealInfo.entryName = (archRes && archRes.entryName) || '';
 
       const key = getChatSealKey();
       if (key) {
@@ -3212,7 +3464,7 @@
 
       if (isLive) {
         const sealNote = sealInfo.wbOk
-          ? `已录入本局聊天世界书「${sealInfo.wbName}」`
+          ? `已写入角色卡世界书「${sealInfo.wbName}」· ${sealInfo.entryName || '主角入世档案'}`
           : (synced ? '岁录档案已常驻封缄' : '已落印封卷并送出启程令');
         renderSealedView(sealInfo, `${sealNote} · 第一幕正在下方展开`, false);
         // 先以 refresh:'none' 改写 0 楼原文为 <djqln_sealed>，避免提前销毁当前 iframe 导致后续 /send 中断
@@ -3284,8 +3536,10 @@
       pov: st.pov,
       prov: st.prov,
       faction: st.faction,
+      startMonth: normalizeStartMonth(st.startMonth),
       realm: st.realm,
       realmStage: st.realm > 0 ? st.realmStage : '无',
+      fameMode: st.fameMode === 'hidden' ? 'hidden' : 'public',
       yunjin: getSelectedYunjin(),
       yunjinProf: st.yunjinProf || '灵',
       yunjinCustomized: Boolean(st.yunjinCustomized),
@@ -3317,8 +3571,10 @@
     st.pov = snap.pov || 'second';
     st.prov = snap.prov || '襄州';
     st.faction = snap.faction || '真武';
+    st.startMonth = normalizeStartMonth(snap.startMonth);
     st.realm = Number.isFinite(Number(snap.realm)) ? Number(snap.realm) : 1;
     st.realmStage = st.realm > 0 ? (['初入', '稳固', '圆满'].includes(snap.realmStage) ? snap.realmStage : '初入') : '无';
+    st.fameMode = snap.fameMode === 'hidden' ? 'hidden' : 'public';
     st.yunjin = snap.yunjin || '';
     st.yunjinProf = ['拙', '灵', '意'].includes(snap.yunjinProf) ? snap.yunjinProf : '灵';
     st.yunjinCustomized = snap.yunjinCustomized !== undefined ? Boolean(snap.yunjinCustomized) : Boolean(snap.yunjin);
@@ -3355,6 +3611,7 @@
     renderOfficial();
     renderProvs();
     renderFactions();
+    renderStartMonths();
     renderRealms();
     renderArts();
     renderSilverAndLiv();
@@ -3439,9 +3696,11 @@
   function buildSlotSummary(data) {
     if (!data) return '';
     const rLabel = formatRealmLabel(Number(data.realm) || 0, data.realmStage);
+    const smInfo = getStartMonthInfo(data.startMonth);
+    const smTag = smInfo.m !== 3 ? ` · ${smInfo.name}开局` : '';
     const arts = Object.keys(data.pickedArts || {}).slice(0, 3).join('、');
     const yj = Number(data.realm) >= 6 && data.yunjin ? ` · ${data.yunjin}` : '';
-    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rLabel}${yj}${arts ? ' ｜ ' + arts : ''}`;
+    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rLabel}${smTag}${yj}${arts ? ' ｜ ' + arts : ''}`;
   }
 
   function saveToArchSlot(idx, customTitle) {
@@ -3620,6 +3879,7 @@
     renderOfficial();
     renderProvs();
     renderFactions();
+    renderStartMonths();
     renderRealms();
     renderArts();
     renderSilverAndLiv();

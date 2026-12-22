@@ -21,12 +21,13 @@ import base64
 import json
 import re
 import subprocess
+import sys
 import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "2.0.0 Hotfix#1"
-FILE_VERSION = "2.0.0_Hotfix1"
+APP_VERSION = "3.0.0"
+FILE_VERSION = "3.0.0"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -43,7 +44,7 @@ OUT_PREVIEW = ROOT / "build" / "前端视觉预览.html"
 NS_UUID = uuid.UUID("7c8b2f0e-4d1c-4c88-9b7e-1029384756ab")
 PROVINCES = ["襄州", "汴京", "江南", "杭州", "东越", "九华", "荆州", "巴蜀", "云滇", "秦川", "燕云", "徐海"]
 HIDDEN_STARTER_FACTIONS = {"蛰龙会", "大景皇室"}
-SECRET_YUNJIN = {"寒渊流毒劲"}
+SECRET_YUNJIN = {"牵机"}
 
 ART_SPECS = {
     "__ART_WELCOME_HERO__": ("welcome_hero.jpg", 1120, 630, 82),
@@ -54,6 +55,7 @@ ART_SPECS = {
     "__ART_WUJI_EPIPHANY__": ("wuji_epiphany.jpg", 860, 480, 80),
     "__ART_FESTIVAL_SCROLL__": ("festival_scroll.jpg", 960, 480, 80),
     "__ART_SECT_FOUNDING__": ("sect_founding.jpg", 960, 480, 80),
+    "__ART_STORY_TREND__": ("story_trend_banner.jpg", 960, 420, 80),
     "__ART_NOTICE_BOARD__": ("notice_board.jpg", 960, 480, 80),
     "__ART_BOND_SCROLL__": ("bond_scroll.jpg", 960, 480, 80),
     "__ART_MAP_DAJING__": ("map_dajing.jpg", 1120, 630, 84),
@@ -76,7 +78,7 @@ def stable_id(name: str) -> str:
 
 
 def _load_public_item_yunjin() -> tuple[list[dict], dict[str, dict]]:
-    """Load the 18 public 运劲详考_*.txt entries (strictly excluding secret 寒渊流毒劲 & 玄经)."""
+    """Load the 18 public 运劲详考_*.txt entries (strictly excluding secret 牵机 & 玄经)."""
     items: list[dict] = []
     by_faction: dict[str, dict] = {}
     if not ITEMS_DIR.is_dir():
@@ -113,13 +115,23 @@ def _load_public_item_yunjin() -> tuple[list[dict], dict[str, dict]]:
         entry = {"name": yname, "sect": sect_label, "trait": trait}
         items.append(entry)
         for fn in matched_factions:
-            if fn not in HIDDEN_STARTER_FACTIONS and fn not in by_faction:
+            if fn in HIDDEN_STARTER_FACTIONS:
+                continue
+            # 优先专属运劲（如 司玄阁->霜刑、四照书院->青衿、姑苏虞氏->烟波、昭武镇西军->金汤、肃王府玄甲军->铁马冰河）
+            prefer_override = (
+                (fn == "司玄阁" and yname == "霜刑")
+                or (fn == "四照书院" and yname == "青衿")
+                or (fn == "姑苏虞氏" and yname == "烟波")
+                or (fn == "昭武镇西军" and yname == "金汤")
+                or (fn == "肃王府玄甲军" and yname == "铁马冰河")
+            )
+            if fn not in by_faction or prefer_override:
                 by_faction[fn] = entry
     return items, by_faction
 
 
 def _extract_faction_yunjin_candidate(txt: str) -> tuple[str, str]:
-    """Extract a public faction's own 运劲法门 from its lore file (never 玄经 or secret 寒渊流毒劲)."""
+    """Extract a public faction's own 7-8 realm 运劲法门 from its lore file (never 玄经, 基础吐纳, or secret 牵机)."""
     yj_re = re.compile(
         r"^\s*-\s*([^\n:(（]+?)\s*[（(]([^)）]*运劲[^)）]*)[)）]\s*[:：]\s*([^\n]+)",
         re.M,
@@ -128,7 +140,13 @@ def _extract_faction_yunjin_candidate(txt: str) -> tuple[str, str]:
         yname = m.group(1).strip()
         meta = m.group(2).strip()
         ydesc = m.group(3).strip()
-        if yname in SECRET_YUNJIN or "玄经" in yname or "玄经" in meta:
+        if (
+            yname in SECRET_YUNJIN
+            or "玄经" in yname
+            or "玄经" in meta
+            or any(bad in yname for bad in ("吐纳", "调息", "养气"))
+            or any(bad in meta for bad in ("基础", "吐纳", "调息"))
+        ):
             continue
         if len(ydesc) > 72:
             ydesc = ydesc[:71] + "…"
@@ -192,12 +210,14 @@ def extract_public_factions() -> dict[str, list[dict]]:
                         if len(arts) >= 4:
                             break
 
+                cand_yj, _ = _extract_faction_yunjin_candidate(txt)
                 item_yj = item_by_faction.get(fname)
-                if item_yj:
+                if cand_yj:
+                    canonical_yj = cand_yj
+                elif item_yj:
                     canonical_yj = item_yj["name"]
                 else:
-                    cand_yj, _ = _extract_faction_yunjin_candidate(txt)
-                    canonical_yj = cand_yj
+                    canonical_yj = ""
 
                 total_fac += 1
                 total_arts += len(arts)
@@ -236,7 +256,7 @@ def extract_public_yunjin(factions_data: dict[str, list[dict]]) -> list[dict]:
             seen.add(yname)
             out.append({"name": yname, "sect": fname, "trait": trait})
 
-    print(f"[DATA] Built curated public_yunjin pool: {len(out)} entries (0 secret 寒渊流毒劲, 0 玄经)")
+    print(f"[DATA] Built curated public_yunjin pool: {len(out)} entries (0 secret 牵机, 0 玄经)")
     return out
 
 
@@ -253,6 +273,7 @@ def extract_public_chars() -> dict[str, dict]:
         "李衡岳": {"faction": "河洛李氏", "surfaceRealm": 7},
         "七时": {"faction": "杭州客栈东家", "surfaceRealm": 3},
         "李雾月": {"faction": "素月医庐", "surfaceRealm": 5},
+        "陆离": {"faction": "江湖散人", "surfaceRealm": 0},
     }
     realm_map = [
         ("天楼", 12), ("玄三", 11), ("玄二", 10), ("玄一", 9),
@@ -520,26 +541,52 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "元狩二年四月初三 · 申时六刻", "谷雨", "昼", "细雨微凉", "江南·姑苏·平江坊素月医庐", "素月看诊趣·第二幕"
     ])
     sample_combat = render_sample(cards["combat"], [
-        "襄州·伏牛山古道 · 暮色微雨",
-        "沈清舟｜三生（四脉）｜青钢剑·绕指柔云剑（灵）",
-        "黑风寨二当家·赵铁手｜四生（八脉）｜精钢虎爪",
-        "敌高一境，气势略占上风；雨地湿滑兼狭窄山道限制其重步扑杀，己方占地形之利",
-        "斜撤半步借青苔滑势避过当胸铁爪，长剑贴臂反撩其腕脉，逼退三尺抢出脱身空档",
-        "己方气血 -14、真气 -18，左肩微擦伤；敌方右腕受划轻伤，暂未敢孤身深追"
+        "汴京·慈宁宫偏阁廊下 · 烛影微动",
+        "沈清舟｜六生（稳固）｜青钢剑·绕指柔剑（意）",
+        "戚梦洲｜玄一（稳固）｜素鞘长剑《静渊》·静渊秋水剑（心）",
+        "敌高三境，气势宛如秋水压檐；永宁长公主未拔剑出鞘，仅以剑鞘试探来人根骨与心性",
+        "斜撤半步以《绕指柔剑》化开剑鞘点腕三寸之劲，旋身借廊柱卸力抢回半尺身位",
+        "己方气血 -8、真气 -14，腕脉微震；戚梦洲收鞘颔首，未再逼近"
     ])
     sample_wuji = render_sample(cards["wuji"], [
         "偶有所得",
-        "演武坪晨练《绕指柔云剑》转《真武两仪剑》真气滞涩时，得玄二掌教叶守阳真人当面点拨「先把自家门户守圆、气机留腕三分」之剑理关窍，腕底燥气归海，对两仪剑势有所触动。"
+        "演武坪晨练《绕指柔剑》转《真武两仪剑》真气滞涩时，得玄二掌教叶守阳真人当面点拨「先把自家门户守圆、气机留腕三分」之剑理关窍，腕底燥气归海，对两仪剑势有所触动。"
     ])
-    sample_story = render_sample(cards["story"], [
-        "<p>暮雨顺着乌瓦檐角连成细线，滴在青石阶上溅起淡淡水烟。医庐门帘挑开一角，药香混着微凉水汽漫进堂内。桌案后那位白发垂肩的女大夫并未抬头，只用银匙慢条斯理地刮着瓷碗里的青黛药膏。</p>"
-        "<blockquote>「伸手。脉象虚浮成这副模样还敢淋着雨赶路，江湖上的年轻人都觉着自己长了九条命不成？」</blockquote>"
+    sample_bond = render_sample(cards["bond"], [
+        "情缘既定 · 两心相知",
+        "沈清舟 × 李持盈",
+        "这慈宁宫冷夜漫长，往后你若肯留一盏灯，哀家便许你半座皇城风雨无虞。",
+        "赤金凤首玉步摇 · 情谊：定情（好感 +165）"
+    ])
+    sample_story_1 = render_sample(cards["story"], [
+        "<p>暮春细雨斜斜掠过玉华集青石长街，檐角垂落的水珠敲在茶棚油布上，沙沙作响。茶棚深处碳炉微红，一袭烟青大氅裹着月白道衫的女子正垂眸拢着铜手炉，鼻尖被山风吹得微粉。</p>"
+        "<p>{冰清颐}「外头雨势一时半刻停不了。若只是避雨，坐西边长凳便是。」</p>"
+        "<p>{冰清颐}「若是为药行那批断供的三七而来，趁早别在贫道跟前绕弯子。」</p>"
+        "<p>旁边炭火噼啪一响，柳青霜合上膝头泛黄的账册，纤指轻轻叩了两下铜算盘，嘴角噙着一抹精明笑意。</p>"
+        "<p>{柳青霜}「师姐话糙理不糙。均州百草大药行压价压了整整两月，这位少侠既从真武山下来，总不会真是专程来玉华集喝碗粗茶的吧？」</p>"
+        "<p>{沈清舟}「在下途经玉华集，听闻樊口水路近来常有封蜡药箱夜出，特来向二位道长讨教一二。」</p>"
+        "<p>灶旁提着粗陶茶壶的小道童闻言手一抖，险些把滚水浇到茶碗外头，忙缩着脖子插话。</p>"
+        "<p>{阿木}「少侠小声些！刚才药行那两个收账伙计才从街口转过去呢！」</p>"
+        "<p>冰清颐不再多言，只把铜手炉往袖里又缩了半寸，淡声补了一句。</p>"
+        "<p>{冰清颐}「天黑前若查不清樊口水路的暗船，咱们便各走各的路。」</p>"
+    ])
+    sample_story_2 = render_sample(cards["story"], [
+        "<p>三日后入夜，汴京慈宁宫暖阁内龙涎香袅袅浮动。灯影摇曳间，紫绸绣凤的长袍轻曳过金砖，崇宁太后李持盈倚在雕花紫檀榻上，指尖漫不经心转着半盏温热的安神茶。</p>"
+        "<p>{李持盈}「哀家听闻你在襄州替玉真观办了桩极漂亮的差事。如今进了汴京，外戚与清流两头都在盯着你的落脚处，今夜敢独闯慈宁宫偏阁，凭的是胆气，还是真带了能让哀家动心的筹码？」</p>"
+        "<p>廊外竹影微动，一袭素白暗纹常服的戚梦洲按着素鞘长剑立于廊柱暗影里，冷眸静静掠过阁内烛火，声线清峭如秋水。</p>"
+        "<p>{戚梦洲}「太后娘娘，武成监的密折已递至御前。今夜这盏茶，还是莫让外人喝太久为好。」</p>"
         + sample_combat.strip()
-        + "<p>你落座伸出右腕，三指冰凉搭上寸关尺，力道极轻却稳得不像寻常医女。窗外河埠传来摇橹咿呀声，远处街角茶棚里，几个挎刀汉子正压低嗓门议论钱塘衍圣书院近来的怪事。</p>"
+        + sample_bond.strip()
         + sample_wuji.strip()
     ])
+    sample_story_3 = render_sample(cards["story"], [
+        "<p>暮雨顺着乌瓦檐角连成细线，滴在青石阶上溅起淡淡水烟。平江坊素月医庐门帘挑开一角，药香混着微凉水汽漫进堂内。桌案后白发垂肩的李雾月并未抬头，只用银匙慢条斯理地刮着瓷碗里的青黛药膏。</p>"
+        "<p>{李雾月}「伸手。脉象虚浮成这副模样还敢淋着雨赶路，江湖上的年轻人都觉着自己长了九条命不成？」</p>"
+        "<p>窗外廊下撑伞走来一道月白道影，冰清颐抖落伞沿水珠，顺手将油纸包着的驱寒姜糖搁在案角。</p>"
+        "<p>{冰清颐}「顺路买的，别自作多情。再淋湿了染上风寒，药谷可没空替你煎第二副汤药。」</p>"
+    ])
     sample_prof = render_sample(cards["prof"], [
-        "绕指柔云剑（山传·剑）",
+        "绕指柔剑（山传·剑）",
         "拙 → 灵",
         "伏牛山雨夜苦战之后连日拆招复盘，又在平江坊听雨默演三百余遍，手腕一沉，原先转折滞涩之处忽然圆转如流水。",
         "冰清颐曾言：「剑势不在快，在收放由心，你这一步总算踏进门了。」",
@@ -569,7 +616,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "襄州·真武山",
         "真武",
         "四生",
-        "已录入本局聊天世界书「刀剑遣流年·戚南烛岁录」"
+        "已写入角色卡世界书「刀剑遣流年_世界书」· 主角入世档案·戚南烛"
     ])
     sample_festival = render_sample(cards["festival"], [
         "东海祭海神节 · 宁海大典",
@@ -580,7 +627,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
     sample_notice = render_sample(cards["notice"], [
         "开山立派 · 听雪剑庐门规令谕",
         "元狩二年六月初八 · 江南姑苏",
-        "今于太湖畔立匾开山，设听雪剑庐，以《绕指柔云剑》镇山。凡入门者须重信守诺、护弱不欺，每月初一演武考校，违规欺民者立逐山门。",
+        "今于太湖畔立匾开山，设听雪剑庐，以《绕指柔剑》镇山。凡入门者须重信守诺、护弱不欺，每月初一演武考校，违规欺民者立逐山门。",
         "宗门规模：草创 ｜ 驻地：江南·姑苏 ｜ 宗主：戚南烛"
     ])
     sample_sect_affair = render_sample(cards["sect_affair"], [
@@ -598,18 +645,12 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "借东南涌浪三步踏过湿滑铁锚链，反手稳稳摘下海神红旗，衣摆仅沾半寸咸水。",
         "赏银 30 两 ｜ 海客口碑大涨 ｜ 潮生帮商明珠青眼相看"
     ])
-    sample_bond = render_sample(cards["bond"], [
-        "金兰结义 · 义结同心",
-        "戚南烛 × 宋玄度",
-        "紫霄松风为证，自此患难相扶、生死不负；若违此誓，剑折山前。",
-        "半块旧松纹玉佩 ｜ 情谊：生死之交"
-    ])
     sample_vu = render_sample(cards["var_done"], [
-        "时序：推进至元狩二年四月初三·申时（谷雨）\n所在：切换至 江南·姑苏·平江坊素月医庐\n主角：银两 -120 文（诊金与金疮药），绕指柔云剑领悟度升至「灵」\n人物：李雾月在场置 true，好感 +8（当前 +42）",
+        "时序：推进至元狩二年四月初三·申时（谷雨）\n所在：切换至 江南·姑苏·平江坊素月医庐\n主角：银两 -120 文（诊金与金疮药），绕指柔剑领悟度升至「灵」\n人物：李雾月在场置 true，好感 +8（当前 +42）",
         json.dumps([
             {"op": "replace", "path": "/时序/日", "value": 3},
             {"op": "replace", "path": "/主角/银两", "value": 4880},
-            {"op": "replace", "path": "/主角/武学/招式/绕指柔云剑/领悟度", "value": "灵"},
+            {"op": "replace", "path": "/主角/武学/招式/绕指柔剑/领悟度", "value": "灵"},
             {"op": "replace", "path": "/人物/李雾月/好感", "value": 42}
         ], ensure_ascii=False, indent=2)
     ])
@@ -622,21 +663,32 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "所在": {"州": "江南", "具体地点": "姑苏府·平江坊素月医庐", "环境": "细雨微凉", "归属势力": "移花游方医庐"},
         "主角": {
             "姓名": "沈清舟", "性别": "男", "年龄": 19, "生死": "存活", "势力": "真武",
-            "境界": {"境": 6, "名称": "六生", "阶段": "稳固", "主修招式": "绕指柔云剑"},
+            "境界": {"境": 6, "名称": "六生", "阶段": "稳固", "主修招式": "绕指柔剑"},
             "气血": {"当前": 92, "上限": 100}, "真气": {"当前": 84, "上限": 100},
             "经脉": {"状态": "通畅", "受损处": []},
             "伤势": [{"名称": "左肩擦伤", "类别": "外伤", "严重度": "轻伤", "检定减益": 0, "已处理": True}],
-            "银两": 4880,
+            "银两": 350000,
             "手持兵刃": {"名称": "青钢长剑", "品阶": "精良"},
             "护具衣物": {"名称": "洗白青布袍", "品阶": "寻常"},
+            "坐骑与伴兽": {
+                "名称": "乘黄",
+                "类别": "异兽",
+                "品阶": "山海异兽",
+                "折合境界": 7,
+                "脚力减免": 60,
+                "亲近": 78,
+                "体况": "充盈",
+                "鞍甲": "",
+                "特质": "体大如骏马、修长似雪狐、背生玉角，跨州脚力减免 60%，危难负主脱身可甩开玄一"
+            },
             "武学": {
                 "招式": {
-                    "起手十式剑": {"流派": "剑", "传承": "馆传", "领悟度": "灵"},
-                    "绕指柔云剑": {"流派": "剑", "传承": "山传", "领悟度": "拙"},
+                    "十路剑": {"流派": "剑", "传承": "馆传", "领悟度": "灵"},
+                    "绕指柔剑": {"流派": "剑", "传承": "山传", "领悟度": "拙"},
                     "松风长拳": {"流派": "拳脚", "传承": "山传", "领悟度": "拙"}
                 },
                 "身法": {
-                    "踏泥行路步": {"传承": "馆传", "领悟度": "灵"}
+                    "涉泥行": {"传承": "馆传", "领悟度": "灵"}
                 },
                 "运劲与玄经": {},
                 "秘艺": {}
@@ -650,8 +702,7 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
                     {"类型": "火候", "内容": "补上贴身换位时三十二脉易滞的短处", "状态": "未完成"},
                     {"类型": "试锋", "内容": "在对手打乱换步节奏时仍能发挥贴身劲力", "状态": "已完成"},
                     {"类型": "契机", "内容": "把新解法融入自己的剑路，收势后尚有余力", "状态": "未完成"}
-                ],
-                "已完成里程碑": []
+                ]
             }
         },
         "行囊": {
@@ -660,34 +711,74 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
             "真武青铜腰牌": {"数量": 1, "效用": "真武山入室弟子信物"}
         },
         "人物": {
+            "李持盈": {
+                "在场": True, "性别": "女", "年龄": 42, "身份": "大景崇宁太后", "势力": "大景皇室",
+                "位置": "汴京·开封皇城·慈宁宫暖阁", "生死": "存活",
+                "境界": {"境": 6, "阶段": "圆满", "武道真意": ""},
+                "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 100, "上限": 100},
+                "运劲与玄经": {"紫河车": {"类别": "运劲", "领悟度": "意"}},
+                "常用招式": {
+                    "河洛素心掌": {"流派": "拳脚", "传承": "脉传", "领悟度": "意", "耗气": 12},
+                    "凤钗点穴": {"流派": "奇门", "传承": "山传", "领悟度": "灵", "耗气": 7}
+                },
+                "手持兵刃": {"名称": "赤金凤首玉步摇", "品阶": "名器"},
+                "随身物": {"凤纹密令": {"名称": "凤纹密令", "数量": 1}},
+                "客观关系": "两心相知", "好感": 165, "情谊": "定情",
+                "心声": "这傻孩子连性命都肯押在哀家榻前，往后这慈宁宫冷夜，总算有个热乎人了。"
+            },
             "李雾月": {
                 "在场": True, "性别": "女", "年龄": 24, "身份": "素月医庐游方女医", "势力": "移花仙宫（暗）",
                 "位置": "江南·姑苏·平江坊", "生死": "存活",
                 "境界": {"境": 5, "阶段": "稳固", "武道真意": ""},
                 "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 94, "上限": 100},
-                "运劲与玄经": {"名称": "明玉回风运劲法", "类别": "运劲", "领悟度": "意"},
-                "常用招式": {"名称": "落英拂袖掌", "流派": "拳脚", "传承": "脉传", "领悟度": "意"},
+                "运劲与玄经": {"回风引": {"类别": "运劲", "领悟度": "意"}},
+                "常用招式": {
+                    "落英拂袖掌": {"流派": "拳脚", "传承": "脉传", "领悟度": "意", "耗气": 10},
+                    "素问渡脉针": {"流派": "暗器", "传承": "脉传", "领悟度": "意", "耗气": 8}
+                },
                 "手持兵刃": {"名称": "青竹药针匣", "品阶": "精良"},
                 "随身物": {"青黛止血膏": {"名称": "青黛止血膏", "数量": 2}, "玉露银针": {"名称": "玉露银针", "数量": 1}},
                 "客观关系": "医庐熟客", "好感": 42, "情谊": "萌芽",
                 "心声": "这小子脉象倒是干净，比姑苏城里那群满嘴客套的世家子弟顺眼几分，只是别查到我药匣最底那层才好。"
             },
             "冰清颐": {
-                "在场": False, "性别": "女", "年龄": 23, "身份": "玉真观大师姐", "势力": "玉真观",
+                "在场": True, "性别": "女", "年龄": 23, "身份": "玉真观大师姐", "势力": "玉真观",
                 "位置": "襄州·朝阳岭", "生死": "存活",
-                "境界": {"境": 5, "阶段": "稳固", "武道真意": ""},
+                "境界": {"境": 6, "阶段": "稳固", "武道真意": ""},
                 "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 100, "上限": 100},
-                "运劲与玄经": {"名称": "冰泉运劲法", "类别": "运劲", "领悟度": "灵"},
-                "常用招式": {"名称": "青萍软剑", "流派": "剑", "传承": "脉传", "领悟度": "意"},
+                "运劲与玄经": {"半夏": {"类别": "运劲", "领悟度": "灵"}},
+                "常用招式": {
+                    "雪霁绕云剑": {"流派": "剑", "传承": "脉传", "领悟度": "意", "耗气": 12},
+                    "踏雪寻梅步": {"流派": "身法", "传承": "脉传", "领悟度": "灵", "耗气": 8}
+                },
                 "手持兵刃": {"名称": "青萍软剑", "品阶": "名器"},
                 "随身物": {"暖手铜炉": {"名称": "暖手铜炉", "数量": 1}},
                 "客观关系": "邻峰道脉同道", "好感": 65, "情谊": "倾心",
                 "心声": "山风又冷了，也不知他下山这几日有没有好好添衣，上次茶摊的事还没来得及郑重谢过。"
             },
-            "苏绛雪": {
-                "在场": False, "性别": "女", "年龄": 21, "身份": "红玉簪寄魂旧主", "势力": "独行灵体",
-                "位置": "江南·枫林古宅", "生死": "已死", "客观关系": "友邻",
-                "好感": 58, "情谊": "萌芽"
+            "戚梦洲": {
+                "在场": True, "性别": "女", "年龄": 29, "身份": "大景永宁长公主", "势力": "大景皇室",
+                "位置": "汴京·永宁长公主府", "生死": "存活",
+                "境界": {"境": 9, "阶段": "稳固", "武道真意": "秋水断尘意"},
+                "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 100, "上限": 100},
+                "运劲与玄经": {"紫微垣": {"类别": "玄经", "领悟度": "意"}},
+                "常用招式": {
+                    "静渊秋水剑": {"流派": "剑", "传承": "心传", "领悟度": "心", "耗气": 28},
+                    "六合游身": {"流派": "身法", "传承": "脉传", "领悟度": "意", "耗气": 10}
+                },
+                "手持兵刃": {"名称": "长剑《静渊》", "品阶": "名器"},
+                "随身物": {}, "客观关系": "暗中试探", "好感": 24, "情谊": "无",
+                "心声": "根骨倒还端正，且看他面对慈宁宫那位时守不守得住本心。"
+            },
+            "柳青霜": {
+                "在场": False, "性别": "女", "年龄": 24, "身份": "玉真观外务执事", "势力": "玉真观",
+                "位置": "襄州·玉华集药市", "生死": "存活",
+                "境界": {"境": 4, "阶段": "稳固", "武道真意": ""},
+                "气血": {"当前": 100, "上限": 100}, "真气": {"当前": 100, "上限": 100},
+                "运劲与玄经": {},
+                "常用招式": {"青锋截脉剑": {"流派": "剑", "传承": "山传", "领悟度": "灵", "耗气": 6}},
+                "手持兵刃": {"名称": "青钢细剑", "品阶": "精良"},
+                "随身物": {}, "客观关系": "同道", "好感": 32, "情谊": "无"
             },
             "姜无断": {
                 "在场": False, "性别": "男", "年龄": 46, "身份": "江南高义儒侠", "势力": "独行大侠（明）",
@@ -703,89 +794,49 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
                 "已触发": ["玉华集风波", "素月看诊趣"],
                 "已完成": ["玉华集风波"],
                 "结局记录": {"玉华集风波": "仗义解围"},
-                "节点状态": {"素月看诊趣": {"当前幕": "第二幕", "关键选择": ["替医庐挡下地痞赖账"]}}
+                "节点状态": {"素月看诊趣": {"当前幕": "第二幕"}}
             }
-        },
-        "牵挂与恩怨": {
-            "当前牵挂": ["查清平江坊假药来路", "研习绕指柔云剑至纯熟"],
-            "恩怨": {}
         }
     }
 
-    def make_demo_cg_svg(title: str, sub: str, bg1: str, bg2: str, accent: str) -> str:
-        svg = (
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1216">'
-            f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
-            f'<stop offset="0%" stop-color="{bg1}"/><stop offset="100%" stop-color="{bg2}"/></linearGradient></defs>'
-            f'<rect width="832" height="1216" fill="url(#g)"/>'
-            f'<rect x="34" y="34" width="764" height="1148" fill="none" stroke="{accent}" stroke-opacity="0.45" stroke-width="3"/>'
-            f'<circle cx="416" cy="400" r="190" fill="{accent}" fill-opacity="0.16"/>'
-            f'<path d="M160 1120 C220 790, 310 660, 416 640 C522 660, 612 790, 672 1120 Z" fill="#1e2a30" fill-opacity="0.72"/>'
-            f'<circle cx="416" cy="420" r="110" fill="#efe6d6" fill-opacity="0.92"/>'
-            f'<path d="M300 410 C310 270, 522 270, 532 410 C500 340, 332 340, 300 410 Z" fill="#1a2228"/>'
-            f'<rect x="650" y="96" width="84" height="196" rx="6" fill="none" stroke="#a5342e" stroke-width="4"/>'
-            f'<text x="692" y="156" text-anchor="middle" fill="#a5342e" font-size="38" font-family="serif">{title[0]}</text>'
-            f'<text x="692" y="210" text-anchor="middle" fill="#a5342e" font-size="38" font-family="serif">{title[1] if len(title)>1 else "侠"}</text>'
-            f'<text x="692" y="264" text-anchor="middle" fill="#a5342e" font-size="38" font-family="serif">{title[2] if len(title)>2 else "印"}</text>'
-            f'<text x="416" y="1080" text-anchor="middle" fill="#f7f1e3" font-size="44" letter-spacing="12" font-family="serif">{title}</text>'
-            f'<text x="416" y="1136" text-anchor="middle" fill="#dfd2b8" font-size="24" letter-spacing="4" font-family="serif">{sub} · 832×1216 预览占位</text>'
-            f'</svg>'
-        )
-        return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
-
-    demo_portraits = {
-        "李雾月": {
-            "urls": [
-                make_demo_cg_svg("李雾月", "素月医庐 · 江南烟雨（壹）", "#dbe4e0", "#3a5558", "#b8944f"),
-                make_demo_cg_svg("李雾月", "素月医庐 · 寒渊碎月（贰）", "#d2dce2", "#2c4650", "#a5342e"),
-                make_demo_cg_svg("李雾月", "素月医庐 · 伞底孤灯（叁）", "#e4ded4", "#36464a", "#c8a45c"),
-            ],
-            "focusY": 20,
-            "caption": "江南 · 素月医庐游方女医",
-        },
-        "冰清颐": {
-            "urls": [
-                make_demo_cg_svg("冰清颐", "玉真观 · 寒梅青萍（壹）", "#e4e8ec", "#415463", "#8ea7b5"),
-                make_demo_cg_svg("冰清颐", "玉真观 · 折雪烤炉（贰）", "#dce6e8", "#354e56", "#b8944f"),
-                make_demo_cg_svg("冰清颐", "玉真观 · 晨雪道袍（叁）", "#eae6de", "#3e525c", "#a5342e"),
-            ],
-            "focusY": 20,
-            "caption": "襄州 · 玉真观真传大师姐",
-        },
-        "宋玄度": {
-            "urls": [
-                make_demo_cg_svg("宋玄度", "真武剑峰 · 紫霄松风", "#e6dfd1", "#3e4640", "#b08a47"),
-            ],
-            "focusY": 20,
-            "caption": "襄州 · 真武大师兄",
-        },
-    }
+    safe_hud_js = hud_js.replace("</script>", "<\\/script>")
+    safe_engines_html = "".join(
+        f"<script>\n{s.replace('</script>', '<\\/script>')}\n</script>\n" for s in engine_scripts
+    )
 
     preview = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>刀剑遣流年 v{APP_VERSION} · 宋韵前端全模块视觉预览</title>
+<title>刀剑遣流年 v{APP_VERSION} · 宋韵前端全模块视觉预览（Cloudflare R2 实图）</title>
 <style>
   body {{
     margin: 0; padding: 24px 14px 110px;
     background: #e7dfd0;
     color: #1a242b;
     font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    transition: background .25s ease, color .25s ease;
   }}
+  html[data-dj-tone="warm"] body {{ background: #e2d2ae; color: #261d12; }}
+  html[data-dj-tone="night"] body {{ background: #0a0f14; color: #e9e2d4; }}
   .pv-top {{
     max-width: 860px; margin: 0 auto 22px;
     padding: 16px 22px; border-radius: 8px;
-    background: #f7f3e8; border: 1px solid rgba(184,148,79,.4);
+    background: var(--dj-card-bg, #f7f3e8); border: 1px solid var(--dj-card-line, rgba(184,148,79,.4));
     box-shadow: 0 10px 28px rgba(16,24,30,.08);
+    color: var(--dj-card-ink, #1a242b);
   }}
   .pv-top h1 {{ margin: 0; font-size: 19px; letter-spacing: .18em; }}
-  .pv-top p {{ margin: 6px 0 0; font-size: 12.5px; color: #546067; line-height: 1.7; }}
+  .pv-top p {{ margin: 6px 0 0; font-size: 12.5px; color: var(--dj-card-soft, #546067); line-height: 1.7; }}
   .pv-sec {{ max-width: 860px; margin: 0 auto 28px; }}
   .pv-lbl {{
-    font-size: 12px; letter-spacing: .22em; color: #2f5e62; font-weight: 600;
+    font-size: 12px; letter-spacing: .22em; color: var(--dj-card-cel, #2f5e62); font-weight: 600;
     margin: 0 0 8px 4px;
+  }}
+  .pv-floor-tag {{
+    font-size: 11px; letter-spacing: .14em; color: var(--dj-card-mute, #6c777d);
+    margin: 14px 6px 4px;
   }}
   iframe.pv-frame {{ width: 100%; border: none; background: transparent; display: block; }}
 </style>
@@ -793,45 +844,70 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
 <body>
   <div class="pv-top">
     <h1>刀剑遣流年 v{APP_VERSION} · 宋韵前端视觉预览</h1>
-    <p><strong>双界面分离架构：</strong>点击底部细条「岁录状态」可自底部滑出<strong>档案抽屉（人物详情 / 人物志含隐藏心声 / 剧情与 41 项大景岁时历 / 行囊装备）</strong>；点击可拖拽悬浮圆印「流年匣」可打开<strong>江湖工坊（研武破招与自创武学 / 开宗立派与堂口经营 / 十二州舆图 / 坊市买卖与瓦市骰宝）</strong>。</p>
+    <p><strong>卷面与丹青调校：</strong>点任意正文卷右上角「⚙ 阅读设置」或底部岁录/流年匣里的「阅读」，即可切三套皮肤、字体字号、正文丹青显示档位、在场团扇与私密秘卷（本预览已为李持盈设定情 +165，开启秘卷后点其小像即可切看 7 幅秘卷；默认配 350 两银子与山海异兽「乘黄」，可在流年匣测试坊市购马、养护与撤回）。</p>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span style="font-size:12px;color:#747f84;">驭兽预览态一键切换：</span>
+      <button type="button" onclick="__pvSetMount('beast')" style="padding:4px 10px;border:1px solid #2f5e62;background:#2f5e62;color:#f6f2e8;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">山海异兽 · 乘黄</button>
+      <button type="button" onclick="__pvSetMount('horse')" style="padding:4px 10px;border:1px solid rgba(184,148,79,.55);background:#f6f2e8;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">良驹 · 塞外名驹（疲惫态）</button>
+      <button type="button" onclick="__pvSetMount('none')" style="padding:4px 10px;border:1px solid rgba(184,148,79,.55);background:#f6f2e8;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">无坐骑（空态）</button>
+    </div>
+  </div>
+
+  <div class="pv-sec" id="chat">
+    <div class="pv-lbl">壹 · 宋韵剧场正文美化（显式 &#123;角色名&#125;「对白」协议 · 108×108 玉框方像 + 无立绘篆印 + 主角右对齐 + 同人续言合并）</div>
+
+    <div class="pv-floor-tag">第 1 楼 · 襄州玉华集雨廊（冰清颐连续两句自动合并气泡 + 柳青霜 + 沈清舟右对齐主角笺 + 阿木无立绘宋版篆印 + 冰清颐隔段续言笺）</div>
+    <div class="mes"><div class="mes_text">{sample_scene}{sample_story_1}</div></div>
+
+    <div class="pv-floor-tag">第 2 楼 · 汴京慈宁宫暖阁（李持盈/戚梦洲宫廷绛金剧场卡 + 演武笺 + 情缘卷立绘 + 悟机笺）</div>
+    <div class="mes"><div class="mes_text">{sample_story_2}</div></div>
+
+    <div class="pv-floor-tag">第 3 楼 · 江南素月医庐重逢（李雾月烟雨苍碧剧场卡；冰清颐再次登场不再落「初逢」印）</div>
+    <div class="mes"><div class="mes_text">{sample_story_3}</div></div>
+
+    <div class="pv-lbl" style="margin-top:26px;">贰 · 其余宋画场景卡与岁录校验抽屉</div>
+    <div class="mes"><div class="mes_text">
+      {sample_sealed}
+      {sample_festival}
+      {sample_notice}
+      {sample_sect_affair}
+      {sample_livelihood}
+      {sample_rumor}
+      {sample_prof}
+      {sample_bt}
+      {sample_gazette}
+      {sample_vu}
+    </div></div>
   </div>
 
   <div class="pv-sec">
-    <div class="pv-lbl">壹 · 开卷欢迎页（三段式古卷留白 · first_mes）</div>
+    <div class="pv-lbl">叁 · 开卷欢迎页（三段式古卷留白 · first_mes）</div>
     <iframe class="pv-frame" style="height:820px;" srcdoc="{welcome_srcdoc}"></iframe>
   </div>
 
   <div class="pv-sec">
-    <div class="pv-lbl">贰 · 入世卷（官方身世/自行造册 · 12州44势力261真武学 · 实时天道推演可二次修改）</div>
+    <div class="pv-lbl">肆 · 入世卷（官方身世/自行造册 · 12州44势力261真武学 · 实时天道推演可二次修改）</div>
     <iframe class="pv-frame" style="height:860px;" srcdoc="{creator_srcdoc}"></iframe>
-  </div>
-
-  <div class="pv-sec">
-    <div class="pv-lbl">叁 · 正文宣纸卷（右上角「⚙ 阅读设置」云端字体大窗）+ 十张专属宋画水墨场景卡 + 岁录校验抽屉</div>
-    {sample_sealed}
-    {sample_scene}
-    {sample_story}
-    {sample_festival}
-    {sample_notice}
-    {sample_sect_affair}
-    {sample_livelihood}
-    {sample_bond}
-    {sample_rumor}
-    {sample_prof}
-    {sample_combat}
-    {sample_bt}
-    {sample_gazette}
-    {sample_wuji}
-    {sample_vu}
   </div>
 
   <script>
     window.__DJQLN_DEMO_STATE__ = {json.dumps(demo_state, ensure_ascii=False)};
-    window.__DJQLN_DEMO_PORTRAITS__ = {json.dumps(demo_portraits, ensure_ascii=False)};
+    window.__pvSetMount = function(mode) {{
+      var st = window.__DJQLN_DEMO_STATE__;
+      if (!st || !st.主角) return;
+      if (mode === 'beast') {{
+        st.主角.坐骑与伴兽 = {{ 名称: '乘黄', 类别: '异兽', 品阶: '山海异兽', 折合境界: 7, 脚力减免: 60, 亲近: 78, 体况: '充盈', 鞍甲: '', 特质: '体大如骏马、修长似雪狐、背生玉角，跨州脚力减免 60%，危难负主脱身可甩开玄一' }};
+      }} else if (mode === 'horse') {{
+        st.主角.坐骑与伴兽 = {{ 名称: '塞外名驹', 类别: '良驹', 品阶: '名驹', 折合境界: 0, 脚力减免: 45, 亲近: 64, 体况: '疲惫', 鞍甲: '', 特质: '日行五百里，险途极速脱身（当前疲惫，可点延医调理或草料照料）' }};
+      }} else {{
+        st.主角.坐骑与伴兽 = null;
+      }}
+      window.dispatchEvent(new CustomEvent('djqln:preview-refresh'));
+    }};
   </script>
-  {"".join(f"<script>\n{s}\n</script>\n" for s in engine_scripts)}
+  {safe_engines_html}
   <script>
-{hud_js}
+{safe_hud_js}
   </script>
 </body>
 </html>
@@ -1076,6 +1152,14 @@ def main() -> None:
             cards["bond"],
         ),
         make_regex(
+            "[净化]剥除草稿前孤立content开标签",
+            r"/<content>\s*(?=<erii_draft>)/gi",
+            "",
+            placement=[2],
+            markdown_only=True,
+            prompt_only=False,
+        ),
+        make_regex(
             "[美化]刀剑遣流年正文宣纸卷",
             r"/(?<!`)<content>\s*((?:(?!<content>)[\s\S])*?)\s*<\/content>(?!`)/gs",
             cards["story"],
@@ -1087,8 +1171,16 @@ def main() -> None:
         ),
         make_regex(
             "[美化]岁录校验·已落账",
-            r"/<UpdateVariable>\s*<(?:[Aa]nalysis|[Aa]nalyze)>\s*([\s\S]*?)\s*<\/(?:[Aa]nalysis|[Aa]nalyze)>\s*<JSONPatch>\s*(\[[\s\S]*?\])\s*<\/JSONPatch>\s*<\/UpdateVariable>/g",
+            r"/<UpdateVariable>\s*(?:<(?:[Aa]nalysis|[Aa]nalyze)>\s*([\s\S]*?)\s*<\/(?:[Aa]nalysis|[Aa]nalyze)>\s*)?<JSONPatch>\s*(\[[\s\S]*?\])\s*<\/JSONPatch>\s*<\/UpdateVariable>/g",
             cards["var_done"],
+        ),
+        make_regex(
+            "[净化]古风语感轻润·墨菲定律",
+            r"/墨菲定律/g",
+            "怕什么来什么",
+            placement=[2],
+            markdown_only=True,
+            prompt_only=False,
         ),
     ]
 
@@ -1115,7 +1207,11 @@ def main() -> None:
         + "    } catch (e) {}\n"
         + "  }\n"
         + "  if (typeof registerMvuSchema === 'function' && typeof z !== 'undefined') {\n"
-        + "    registerMvuSchema(createStatDataSchema(z));\n"
+        + "    try {\n"
+        + "      registerMvuSchema(createStatDataSchema(z));\n"
+        + "    } catch (err) {\n"
+        + "      console.error('[刀剑遣流年 ZOD] registerMvuSchema failed:', err);\n"
+        + "    }\n"
         + "  }\n"
         + "})();\n"
     )
@@ -1187,6 +1283,11 @@ def main() -> None:
             "character_book": char_book,
         },
     }
+
+    preview_only = "--preview-only" in sys.argv
+    if preview_only:
+        build_preview_html(cards, welcome_html, creator_html, [static_truth_js, world_sit_js, cult_engine_js, econ_engine_js, rumor_guard_js], hud_js)
+        return
 
     OUT_CARD.parent.mkdir(parents=True, exist_ok=True)
     OUT_CARD.write_text(json.dumps(card, ensure_ascii=False, indent=2), encoding="utf-8")

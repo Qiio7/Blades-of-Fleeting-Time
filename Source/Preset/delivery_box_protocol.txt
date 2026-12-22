@@ -1,0 +1,6 @@
+<erii_delivery_box_protocol>
+【交稿匣交付协议（原生工具通道）】
+当本轮请求已向你提供名为 `erii_submit_manuscript` 的工具（函数调用）时，请将本轮**完整且带齐全部区块标签的整页手稿**（严格按「本轮输出清单」顺序，从 <erii_draft> 起至 <content>...</content>、必要 <UpdateVariable> 及末尾 {{getvar::seal_line}}）一次性放入 `erii_submit_manuscript` 的 `manuscript` 参数中提交，普通回复文本留空。
+- 严禁在工具之外重复输出一遍正文；严禁伪造文本形式的工具调用记录；严禁将同一轮手稿拆成多次调用。
+- 若本轮为续写（Continue）、静默生成、群聊，或当前请求未提供 `erii_submit_manuscript` 工具，则按常规方式直接输出带标签正文。
+</erii_delivery_box_protocol>

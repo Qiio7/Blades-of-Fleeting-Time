@@ -90,10 +90,49 @@
     ],
   });
 
-  // Multi-volume dependency gate (never tease part 2 if part 1 failed or not completed!)
-  const STORY_DEPS = Object.freeze({
-    '沧海焚舶_下': { prev: '沧海焚舶_上', blockedEndings: ['失手断线', '袖手旁观'] },
+  // 41-storyline hard realm & prerequisite gates (synchronized with scripts/build_worldbook.py)
+  const STORY_GATES = Object.freeze({
+    '无头驼铃驿': { min: 0, max: 5 },
+    '玉华血药劫': { min: 1 }, '陈仓雪镖劫': { min: 1 }, '聚贤楚风会': { min: 1 },
+    '雨夜空戏楼': { min: 1 }, '红轿冥婚夜': { min: 1 }, '金雀错牌': { min: 1 },
+    '素月看诊趣': { min: 1 },
+    '秋坪会剑趣': { min: 1, req: ['玉华血药劫'] },
+    '万花洁癖劫': { min: 1, any: ['嵊溪残碑', '百花琴劫'] },
+    '锦官火锅局': { min: 1, any: ['天门千机试', '断丝画眉'] },
+    '樊楼微服趣': { min: 1, any: ['慈宁丹案', '武成秋闱大比'] },
+    '凌霄偷雪酿': { min: 1, any: ['残剑问天', '冻蛟开匣', '凌霄问梅'] },
+    '潜龙清修辩': { min: 4 }, '孤剑折沙': { min: 4 }, '鬼啸断粮案': { min: 4 },
+    '巴丘夜航录': { min: 4 }, '盘虬茶马劫': { min: 4 }, '沧海焚舶_上': { min: 4 },
+    '潮生沉珠录': { min: 4 }, '烟柳叠翠劫': { min: 4 }, '惊雷残图': { min: 4 },
+    '断魄夜账': { min: 4 }, '武成秋闱大比': { min: 4 }, '青螺净污局': { min: 4 },
+    '断丝画眉': { min: 4 }, '凌霄问梅': { min: 4 },
+    '百花琴劫': { min: 6 }, '绝壁僧楼案': { min: 6 }, '瘴海花影录': { min: 6 },
+    '天门千机试': { min: 6 },
+    '沧海焚舶_下': { min: 6, req: ['沧海焚舶_上'], notFailed: '沧海焚舶_上' },
+    '毒蛊天心': { min: 6 }, '冻蛟开匣': { min: 6 }, '御街弹藩录': { min: 6 },
+    '慈宁丹案': { min: 6 }, '残剑问天': { min: 6 }, '嵊溪残碑': { min: 6 },
+    '赤草狼烟': { min: 7 }, '瀚海焚香劫': { min: 7 },
+    '龙首开面局': { min: 7, clues: 2 },
   });
+  const CLUE_PLOTS = ['断魄夜账', '金雀错牌', '冻蛟开匣', '惊雷残图', '沧海焚舶_下', '毒蛊天心', '御街弹藩录', '慈宁丹案'];
+
+  function isStoryGatePassed(storyName, realm, doneStories, endRecs) {
+    const g = STORY_GATES[storyName];
+    if (!g) return true;
+    if (typeof g.min === 'number' && realm < g.min) return false;
+    if (typeof g.max === 'number' && realm > g.max) return false;
+    if (Array.isArray(g.req) && !g.req.every(x => doneStories.has(x))) return false;
+    if (Array.isArray(g.any) && !g.any.some(x => doneStories.has(x))) return false;
+    if (typeof g.clues === 'number') {
+      const cnt = CLUE_PLOTS.filter(x => doneStories.has(x)).length;
+      if (cnt < g.clues) return false;
+    }
+    if (g.notFailed) {
+      const prevEnd = String(endRecs[g.notFailed] || '');
+      if (prevEnd.includes('失手') || prevEnd.includes('断线') || prevEnd.includes('旁观')) return false;
+    }
+    return true;
+  }
 
   function defaultRng() {
     try {
@@ -202,6 +241,7 @@
     cooldownTurns = null,
     leanMode = false,
     customPool = null,
+    chatPauseAutoPlot = null,
   } = {}) {
     if (!statData || typeof statData !== 'object') return null;
     if (leanMode) return null;
@@ -256,17 +296,17 @@
       });
     }
 
-    // Pool C: 【奇闻 · 本州未完成且未断线的剧情线暗钩】（玩家开启「暂停自动接入」时彻底跳过）
-    if (!pl.暂停自动接入) {
+    // Pool C: 【奇闻 · 本州未完成且满足硬境界与前置门禁的剧情线暗钩】（玩家开启「暂停自动接入」或 chat 级防重摇锁时彻底跳过）
+    const effectivePause = (chatPauseAutoPlot === true || chatPauseAutoPlot === false)
+      ? chatPauseAutoPlot
+      : Boolean(pl.暂停自动接入);
+    if (!effectivePause) {
+      const rawR = statData && statData.主角 && statData.主角.境界 && statData.主角.境界.境;
+      const curRealm = Number.isFinite(Number(rawR)) ? Number(rawR) : 1;
       for (const s of (pool.stories || [])) {
         if (s.prov !== curProv) continue;
         if (doneStories.has(s.name)) continue;
-        const dep = STORY_DEPS[s.name];
-        if (dep) {
-          if (!doneStories.has(dep.prev)) continue;
-          const prevEnd = String(endRecs[dep.prev] || '');
-          if (dep.blockedEndings.some(b => prevEnd.includes(b))) continue;
-        }
+        if (!isStoryGatePassed(s.name, curRealm, doneStories, endRecs)) continue;
         const rid = `story_${s.name}`;
         if (snapshotStore.seenRumorIds.has(rid)) continue;
         candidates.push({
@@ -316,6 +356,55 @@
 
   function getRecentRumors() {
     return snapshotStore.rumorLog.slice();
+  }
+
+  /**
+   * 岁录瘦身：清理历史楼层（早于最近 keepTail 楼，且永不动第 0 楼与当前状态）的冗余旧快照与非活动分页变量
+   */
+  function compactHistoricalSnapshots(chat, keepTail = 30) {
+    const list = Array.isArray(chat) ? chat : [];
+    const safeKeep = Math.max(10, Number(keepTail) || 30);
+    const cutoff = Math.max(1, list.length - safeKeep);
+    const report = {
+      scannedFloors: 0,
+      cleanedFloors: 0,
+      freedSwipes: 0,
+      removedKeys: 0,
+      estimatedBytesSaved: 0,
+      keptTail: safeKeep,
+    };
+    if (list.length <= safeKeep + 1) return report;
+
+    const REDUNDANT_KEYS = ['stat_data', 'display_data', 'delta_data', 'initialized_variables', '__djqln_cache'];
+    for (let i = 1; i < cutoff; i++) {
+      const m = list[i];
+      if (!m || m.is_system || !Array.isArray(m.variables) || !m.variables.length) continue;
+      report.scannedFloors += 1;
+      const activeSwipe = Number.isInteger(m.swipe_id) ? m.swipe_id : 0;
+      let floorTouched = false;
+
+      for (let sw = 0; sw < m.variables.length; sw++) {
+        const slot = m.variables[sw];
+        if (!slot || typeof slot !== 'object') continue;
+        if (sw !== activeSwipe) {
+          try { report.estimatedBytesSaved += JSON.stringify(slot).length; } catch (_) {}
+          m.variables[sw] = {};
+          report.freedSwipes += 1;
+          floorTouched = true;
+          continue;
+        }
+        for (const k of REDUNDANT_KEYS) {
+          if (Object.hasOwn(slot, k)) {
+            try { report.estimatedBytesSaved += JSON.stringify(slot[k]).length; } catch (_) {}
+            delete slot[k];
+            report.removedKeys += 1;
+            floorTouched = true;
+          }
+        }
+      }
+      if (floorTouched) report.cleanedFloors += 1;
+    }
+    return report;
   }
 
   function resetRuntimeState() {
@@ -378,7 +467,14 @@
           const budget = evaluateContextBudget(allMsgs);
           leanMode = budget.leanMode;
         }
-        const fact = buildPreTurnRumorFact(vars.stat_data, { leanMode });
+        let chatPauseAutoPlot = null;
+        try {
+          const cv = await gv({ type: 'chat' });
+          if (cv && (cv.djqln_pause_auto_plot === true || cv.djqln_pause_auto_plot === false)) {
+            chatPauseAutoPlot = cv.djqln_pause_auto_plot;
+          }
+        } catch (_) {}
+        const fact = buildPreTurnRumorFact(vars.stat_data, { leanMode, chatPauseAutoPlot });
         if (fact && typeof inject === 'function') {
           await inject([{ id: 'djqln_rumor_fact', position: 'in_chat', depth: 1, role: 'system', content: fact }]);
         }
@@ -500,6 +596,7 @@
     saveFloorSnapshot,
     restoreFloorSnapshot,
     listSnapshots,
+    compactHistoricalSnapshots,
     pickEligibleRumor,
     buildPreTurnRumorFact,
     getRecentRumors,

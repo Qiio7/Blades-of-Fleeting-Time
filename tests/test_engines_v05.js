@@ -169,4 +169,49 @@ for (const text of ['她说：「现在拔剑迎战！」', '我打算明日拔�
   assert.strictEqual(combatAuto.buildPreTurnCombatFact(st, text), '');
 }
 
-console.log('[PASS] engines v0.5.0: Custom Art (5/12/20/36 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/Livelihoods all passed!');
+// 4. Economy 1.0: 3-tier market, blackmarket, mounts, beast care, bag equip/elixir/manual
+{
+  const sd = {
+    时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰', 刻: 1, 节气: '清明', 出生月: 3 },
+    所在: { 州: '襄州', 具体地点: '均州城内坊市', 环境: '晴', 归属势力: '均州官府' },
+    主角: {
+      姓名: '测试侠', 性别: '男', 银两: 800000,
+      气血: { 当前: 50, 上限: 100 }, 真气: { 当前: 40, 上限: 100 },
+      境界: { 境: 6, 阶段: '圆满' },
+      武学: { 运劲与玄经: {}, 招式: {}, 身法: {}, 秘艺: {} },
+      经脉: { 状态: '虚浮岔脉', 受损处: ['督脉'] },
+      手持兵刃: null, 护具衣物: null, 坐骑与伴兽: null,
+    },
+    行囊: {}, 交锋: { 是否交锋: false },
+  };
+  const mkt = econEng.getMarketQuotes(sd);
+  assert.strictEqual(mkt.mounts.length, 3);
+  assert.strictEqual(mkt.blackMarket.length, 4);
+  assert.strictEqual(econEng.SHANHAI_BEAST_CODEX.length, 10);
+
+  const bmRes = econEng.buyMount(sd, 'mt_guanzhong');
+  assert.ok(bmRes.ok && sd.主角.坐骑与伴兽.名称 === '关中骏马' && sd.主角.坐骑与伴兽.脚力减免 === 30);
+
+  sd.主角.坐骑与伴兽.体况 = '疲惫';
+  const cr1 = econEng.careMountOrBeast(sd, 'feed');
+  assert.ok(cr1.ok && sd.主角.坐骑与伴兽.体况 === '充盈' && sd.主角.坐骑与伴兽.亲近 === 61);
+  const cr2 = econEng.careMountOrBeast(sd, 'armor');
+  assert.ok(cr2.ok && sd.主角.坐骑与伴兽.鞍甲 === '精钢护马铠');
+
+  const buyPill = econEng.buyMarketItem(sd, '清脉稳气丸', 35000, 1, '化虚浮岔脉');
+  assert.ok(buyPill.ok);
+  const usePill = econEng.useBagItem(sd, '清脉稳气丸');
+  assert.ok(usePill.ok && sd.主角.经脉.状态 === '通畅' && sd.主角.真气.当前 === 90);
+
+  const buyMan = econEng.buyMarketItem(sd, '《金汤运劲抄本》', 135000, 1, '运劲抄本');
+  assert.ok(buyMan.ok);
+  const useMan = econEng.useBagItem(sd, '《金汤运劲抄本》');
+  assert.ok(useMan.ok && sd.主角.武学.运劲与玄经['金汤'] && sd.主角.武学.运劲与玄经.$meta.extensible === true);
+
+  const buyWpn = econEng.buyMarketItem(sd, '名器·青霜长剑', 260000, 1, '名器长剑');
+  assert.ok(buyWpn.ok);
+  const useWpn = econEng.useBagItem(sd, '名器·青霜长剑');
+  assert.ok(useWpn.ok && sd.主角.手持兵刃.品阶 === '名器' && sd.主角.手持兵刃.伤害修正 === undefined);
+}
+
+console.log('[PASS] engines v0.5.0: Custom Art (5/12/20/36 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/BlackMarket/Mounts/BeastCare/BagUse all passed!');

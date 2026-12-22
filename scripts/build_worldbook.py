@@ -101,6 +101,8 @@ CHAR_NATIVE_ALIASES: dict[str, list[str]] = {
     "乔三娘": ["乔掌柜"],
     "戚明玉": ["明玉郡主"],
     "孙铁砧": ["铁砧老爹"],
+    "陆离": ["血观音", "陆大夫"],
+    "照影": ["萧令微", "隔雨轩"],
 }
 
 # Faction extra short aliases (safe, specific)
@@ -135,6 +137,7 @@ CONSTANT_OVERVIEWS = {
 }
 CONSTANT_RULES = {
     "规则_扮演与文风",
+    "前端规范_正文输出格式",
     "规则_反全知与隐匿",
     "规则_时序与剧情",
     "规则_人情与相处",
@@ -145,35 +148,35 @@ CONSTANT_RULES = {
 GREEN_OVERVIEW_KEYS: dict[str, list[str]] = {
     "世界观_境界表现_下中段": [],
     "世界观_境界表现_上段与玄门": [],
-    "世界观_大景行政与科举": ["三省六部", "科举", "春闱", "会试", "进士", "知府", "按察使", "布政使", "行政区划"],
+    "世界观_大景行政与科举": ["三省六部", "科举", "春闱", "会试", "进士", "按察使", "布政使", "行政区划", "州县官制", "府衙审案"],
     "世界观_大景朝廷与官场": ["朝堂", "官场", "御史台", "内侍省", "外戚", "弹劾", "司玄阁", "慈宁宫", "福宁殿"],
-    "世界观_戚氏皇室谱系": ["皇室", "戚氏", "先帝", "景武宗", "宗室", "肃王", "长公主", "崇宁太后", "元狩天子"],
+    "世界观_戚氏皇室谱系": ["皇室", "戚氏", "先帝", "景武宗", "宗室", "肃王", "长公主", "崇宁太后", "元狩天子", "皇室谱系", "皇室辈分", "皇室排行"],
     "世界观_大景武制与武庠": ["武庠", "武成监", "武举", "边军", "卫所", "军制", "秋闱会试"],
-    "世界观_大景百年编年史": ["编年史", "开国", "景太祖", "十年前", "二十年前", "惊雷堡血案", "赤阳魔宗", "先帝暴崩", "旧朝"],
+    "世界观_大景百年编年史": ["编年史", "开国", "景太祖", "十年前", "二十年前", "惊雷堡血案", "赤阳魔宗", "先帝暴崩", "旧朝", "大景历史", "景朝历史", "前朝旧事"],
     "世界观_大景周边与塞外势力总览": ["塞外", "域外", "北元", "黑狼帐", "娑罗教", "天风流", "鬼哭屿", "倭寇", "茶马互市", "边防", "海防"],
-    "世界观_大景武道现状与名兵玄经归属": ["传世神兵", "神兵谱", "玄经归属", "镇宗玄经", "上五门", "武道现状", "天下神兵"],
+    "世界观_大景武道现状与名兵玄经归属": ["传世神兵", "神兵谱", "神兵归属", "玄经归属", "镇宗玄经", "上五门", "武道现状", "武道格局", "天下神兵", "天下名兵"],
 }
 
 # Precision native keywords for green Rules & Frontend specs (zero noisy 1-char words!)
 GREEN_RULE_KEYS: dict[str, list[str]] = {
-    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "拔刃", "出招", "出掌", "劈向", "刺向", "抢攻", "过招", "动手", "偷袭", "暗器", "围攻", "合围", "切磋", "擂台", "死斗", "格挡", "厮杀", "搏杀", "迎战", "截杀", "破壁", "对招"],
-    "规则_境界与破境": ["突破", "破境", "破关", "冲关", "冲脉", "破芽", "幕间", "闭关", "岔脉", "洗脉", "走火入魔", "运劲", "玄经", "吐纳", "练功", "调息", "圆满", "真试锋"],
-    "规则_伤病与救治": ["受伤", "内伤", "重伤", "轻伤", "中伤", "中毒", "解毒", "疗伤", "止血", "包扎", "金疮药", "医馆", "抓药", "大夫", "郎中", "针灸", "正骨", "洗脉", "辟瘴", "暗疾", "吐血", "经脉受损"],
-    "规则_经济与生计": ["物价", "盘缠", "赊账", "赏银", "银子", "碎银", "铜钱", "房钱", "诊金", "酬银", "赌坊", "押大", "押小", "行市", "当铺", "钱庄", "打尖", "雇车", "雇船", "买药", "跑镖", "走镖", "行商", "海客", "游医", "文士", "乐伶", "猎户"],
-    "规则_谈婚论嫁与深层情谊": ["提亲", "成亲", "拜堂", "婚约", "结发", "定情", "倾心", "纳妾", "私定终身", "道侣", "修罗场", "聘礼", "六礼", "心悦", "表白", "吃醋", "嫁娶"],
-    "规则_门派内部与师承": ["拜师", "入门", "门规", "掌门", "长老", "俸禄", "月俸", "真传", "叛门", "退门", "门派大比", "宗门任务", "藏经阁", "执法堂"],
-    "规则_通缉与追杀": ["通缉", "海捕", "州捕", "县缉", "衙门拿人", "捕快", "杀官", "劫狱", "追杀", "司玄阁拿人", "玄字勘合", "画影图形", "销案"],
-    "规则_势力与外交": ["结盟", "敌对", "灭门", "火并", "宣战", "谈判", "外交", "地盘", "抢地盘", "截货", "拜山", "递帖", "调停", "血海深仇", "势同水火", "守望相助", "同气连枝"],
-    "规则_江湖声望与风云榜": ["风云榜", "潜龙榜", "名宿榜", "玄门谱", "江湖绰号", "说书人", "说书", "评书", "扬名", "上榜", "邸报", "江湖录", "凶名录", "恶人榜", "名号"],
-    "规则_奇遇险地与天材地宝": ["奇遇", "险地", "秘境", "古洞", "遗迹", "天材地宝", "老参", "异草", "雪莲", "挖宝", "暗窟", "沉船", "碑林"],
-    "规则_随机人物与小势力生成": ["客栈", "酒楼", "茶馆", "掌柜", "店小二", "官差", "船夫", "镖头", "脚夫", "乡民", "无名小卒", "山贼", "土匪", "散人", "江湖客", "小帮派", "小武馆", "黑店", "路边打听"],
-    "规则_NPC动态成长与传闻": ["传闻", "风声", "江湖风声", "打听消息", "听风", "近况", "长进", "重逢", "数月后", "半年后"],
-    "规则_招式领悟与悟机": ["悟机", "领悟度", "招式领悟", "破招", "研武", "拆招", "磨招", "练功", "演练", "对练", "顿悟", "悟道", "自创武学", "自创招式", "武道真意"],
-    "规则_玄经运劲推演与自创": ["自创运劲", "自创玄经", "推演运劲", "推演玄经", "运劲法门", "叩玄鼎炉", "重编经脉", "拆经下放", "破笼之路", "开山证经", "玄经来历", "玄经起源", "百廿八脉", "128脉", "束气导刃"],
-    "规则_开宗立派与堂口经营": ["开宗立派", "开山立派", "自立门户", "建派", "立宗", "堂口", "招收弟子", "掌门议事", "立匾", "踢馆", "束脩"],
-    "规则_江湖盛会与节庆运作": ["灯会", "庙会", "祭海", "万寿大典", "浴佛", "诗剑会", "潜龙会", "论剑会", "秋猎", "机巧会", "大拍", "武举", "盛会"],
-    "规则_匪患与剿匪悬赏": ["匪患", "剿匪", "山匪", "水匪", "水寇", "沙盗", "海寇", "匪寨", "揭榜", "缉盗", "赏银", "海捕", "土匪寨"],
-    "前端规范_节庆盛会卷轴": ["灯会", "庙会", "祭海大典", "诗剑会", "潜龙会", "论剑会", "秋猎", "机巧会", "佳节", "盛会"],
+    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "拔刃", "挥剑", "挥刀", "抽刀", "出枪", "飞镖", "出招", "出掌", "扑来", "杀向", "刺去", "劈落", "劈向", "刺向", "格开", "抢攻", "过招", "试手", "拆招", "动手", "偷袭", "暗器", "围攻", "合围", "围杀", "混战", "突围", "约战", "对决", "切磋", "擂台", "死斗", "格挡", "厮杀", "搏杀", "迎战", "截杀", "破壁", "对招"],
+    "规则_境界与破境": ["突破", "破境", "破关", "冲关", "冲脉", "压实", "走火", "破芽", "幕间", "闭关", "岔脉", "洗脉", "走火入魔", "运劲", "玄经", "练功", "吐纳", "调息", "丹田", "经脉", "叩玄", "真试锋"],
+    "规则_伤病与救治": ["受伤", "内伤", "重伤", "轻伤", "中伤", "中毒", "解毒", "疗伤", "止血", "包扎", "流血", "跌打", "金疮药", "医馆", "抓药", "大夫", "郎中", "针灸", "正骨", "洗脉", "辟瘴", "暗疾", "吐血", "经脉受损"],
+    "规则_经济与生计": ["银子", "银两", "白银", "碎银", "铜钱", "盘缠", "赏银", "酬银", "物价", "赊账", "房钱", "诊金", "工钱", "结账", "赌坊", "押大", "押小", "行市", "当铺", "钱庄", "打尖", "雇车", "雇船", "买药", "跑镖", "走镖", "行商", "游医", "文士", "猎户", "海客", "乐伶", "营生", "委托榜", "暗市"],
+    "规则_谈婚论嫁与深层情谊": ["提亲", "成亲", "拜堂", "婚约", "婚嫁", "婚姻", "明媒正娶", "媒人", "结发", "定情", "倾心", "纳妾", "私定终身", "道侣", "修罗场", "聘礼", "六礼", "喜酒", "心悦", "表白", "吃醋", "嫁娶"],
+    "规则_门派内部与师承": ["拜师", "入门", "门规", "掌门", "长老", "首席", "俸禄", "月俸", "真传", "升职", "考核", "传功", "叛门", "退门", "逐出师门", "门派大比", "宗门任务", "藏经阁", "执法堂"],
+    "规则_通缉与追杀": ["通缉", "海捕", "海捕文书", "州捕", "县缉", "衙门拿人", "捕快", "杀官", "劫狱", "追杀", "追兵", "逃亡", "仇家", "司玄阁拿人", "玄字勘合", "画影图形", "销案"],
+    "规则_势力与外交": ["结盟", "同盟", "联姻", "敌对", "灭门", "火并", "宣战", "谈判", "和谈", "议和", "外交", "地盘", "抢地盘", "截货", "拜山", "递帖", "调停", "约战", "势力关系", "势力演变", "血海深仇", "势同水火", "守望相助", "同气连枝"],
+    "规则_江湖声望与风云榜": ["风云榜", "潜龙榜", "名宿榜", "玄门谱", "榜单", "排名", "开榜", "查榜", "评榜", "榜首", "榜上", "江湖绰号", "说书人", "说书", "评书", "声望", "名气", "名声", "名震一方", "扬名", "上榜", "邸报", "江湖录", "名号"],
+    "规则_奇遇险地与天材地宝": ["奇遇", "险地", "秘境", "古洞", "洞府", "遗迹", "试炼", "传承", "宝藏", "天材地宝", "老参", "异草", "雪莲", "挖宝", "暗窟", "沉船", "碑林"],
+    "规则_随机人物与小势力生成": ["随机人物", "路人", "过客", "无名小卒", "山贼", "土匪", "散人", "散修", "喽啰", "遭遇战", "江湖客", "陌生武者", "小帮派", "新帮派", "小门派", "江湖小派", "无名小派", "小武馆", "黑店", "路边打听"],
+    "规则_NPC动态成长与传闻": ["传闻", "风声", "打听", "听说", "听风", "茶楼", "酒肆", "说书", "说书人", "近况", "重逢", "数月后", "半年后"],
+    "规则_招式领悟与悟机": ["悟机", "领悟度", "招式领悟", "破招", "研武", "拆招", "磨招", "切磋", "喂招", "指点", "试剑", "演武", "练功", "演练", "对练", "感悟", "剑意", "刀意", "拳意", "枪意", "掌意", "招意", "顿悟", "悟道", "自创武学", "自创招式", "武道真意"],
+    "规则_玄经运劲推演与自创": ["自创运劲", "自创玄经", "推演运劲", "推演玄经", "运劲法门", "叩玄鼎炉", "重编经脉", "拆经下放", "破笼之路", "开山证经", "玄经来历", "玄经起源", "百廿八脉", "128脉", "束气导刃", "无名功法", "无名秘籍", "补全残篇"],
+    "规则_开宗立派与堂口经营": ["开宗立派", "开山立派", "自立门户", "建派", "立宗", "立派", "创派", "开宗", "门派成立", "招收弟子", "招徒", "掌门议事", "立匾", "踢馆", "束脩"],
+    "规则_江湖盛会与节庆运作": ["灯会", "庙会", "祭海", "万寿大典", "浴佛", "诗剑会", "潜龙会", "论剑会", "论武", "比武", "试剑", "大比", "秋猎", "机巧会", "大拍", "武举", "盛会"],
+    "规则_匪患与剿匪悬赏": ["匪患", "剿匪", "匪徒", "山匪", "水匪", "水寇", "盗匪", "马匪", "沙盗", "海寇", "海盗", "匪寨", "匪首", "劫镖", "拔寨", "揭榜", "缉盗", "赏银", "海捕", "土匪寨"],
+    "前端规范_节庆盛会卷轴": ["灯会", "庙会", "祭海大典", "诗剑会", "潜龙会", "论剑会", "论武", "比武", "试剑", "大比", "秋猎", "机巧会", "佳节", "盛会"],
     "前端规范_令谕悬赏告示": ["告示", "悬赏", "榜文", "放榜", "皇榜", "令谕", "海捕", "通缉", "招生", "招匠", "开山立派"],
     "前端规范_门派事务令喻": ["晋升", "授职", "升任", "收徒", "门规处置", "逐出山门", "清理门户", "执法堂", "宗门大会", "门派议事", "掌门令", "长老任免"],
     "前端规范_营生雅艺牌": ["走镖", "押镖", "润笔", "评弹", "弹唱", "打猎", "采药", "出海", "海客", "缉盗", "游医", "坐堂", "行商", "贩货"],
@@ -204,17 +207,43 @@ ITEM_NATIVE_KEY_OVERRIDES: dict[str, list[str]] = {
     "传世奇珍_清心戒": ["清心戒"],
     "世情秘闻_北患与天下大势": ["天下大势", "北元南下", "肃王谋反", "北疆告急", "烽火南燃"],
     "世情秘闻_国运与军煞大势": ["国运", "军煞", "望气", "龙气", "皇城压玄"],
-    "世情秘闻_天地异兽考": ["天地异兽", "冻蛟", "金蚕蛊王", "赤鳞兽", "异兽"],
+    "世情秘闻_天地异兽考": ["天地异兽", "山海异兽", "异兽录", "山海异兽录", "天下异兽", "异兽", "坐骑与伴兽"],
+    "异兽详考_螭吻": ["螭吻", "古冻蛟", "冻蛟冰渊", "寒渊古螭", "镇渊异兽"],
+    "异兽详考_驺吾": ["驺吾", "镇国仁兽", "琼华禁苑", "皇城禁苑", "皇家瑞兽", "宫变护驾"],
+    "异兽详考_驳": ["山海驳", "独角白驳", "白驳", "岑清昼坐骑", "白帝阁异兽"],
+    "异兽详考_旋龟": ["旋龟", "紫霄古潭", "真武古兽", "镇山古龟"],
+    "异兽详考_夫诸": ["夫诸", "四角白鹿", "万花溪神鹿", "移花宫灵鹿"],
+    "异兽详考_天狗": ["山海天狗", "御凶天狗", "白首天狗", "白首老犬", "丐帮老犬"],
+    "异兽详考_钦原": ["钦原", "毒樟树巅", "五毒毒蜂", "山海毒蜂"],
+    "异兽详考_毕方": ["毕方", "衔火奇禽", "一足赤鹤", "炎谷奇禽"],
+    "异兽详考_狰": ["山海狰", "五尾一角", "章莪赤豹", "塞外赤豹", "石击异兽"],
+    "异兽详考_乘黄": ["乘黄", "白狐神骏", "背角神骏", "荒原神骏"],
     "世情秘闻_教坊司与烟花雅坊": ["教坊司", "樊楼", "云想雅院", "醉月楼", "听雪坊", "花魁", "清倌", "勾栏"],
     "世情秘闻_阴灵鬼煞考": ["阴灵", "鬼煞", "冥婚", "红轿", "鬼新娘", "中元鬼市"],
+    "玄经详考_落花辞": ["落花辞", "惜梦旧主"],
+    "玄经详考_修罗": ["《修罗》", "修罗玄经"],
+    "玄经详考_潜渊": ["《潜渊》", "潜渊玄功"],
+    "玄经详考_无明剑录": ["无明剑录", "扶桑古剑道"],
+    "武学详考_孤峰断云十三剑": ["孤峰断云十三剑", "孤峰十三剑"],
+    "武学详考_龙骧铁骑冲阵势": ["龙骧铁骑冲阵势", "龙骧冲阵势"],
+    "运劲详考_太和": ["《太和》", "真武太和"],
+    "运劲详考_飞霜": ["《飞霜》", "白帝飞霜"],
+    "运劲详考_霜刑": ["《霜刑》", "诏狱霜刑"],
+    "传世奇珍_冻蛟寒鳞护心甲": ["冻蛟寒鳞护心甲", "寒鳞护心甲"],
+    "传世奇珍_沉香精钢无面素偶雏形": ["沉香精钢无面素偶雏形", "无面素偶", "沉香素偶"],
+    "传世奇珍_蛰龙会双鱼总令": ["蛰龙会双鱼总令", "双鱼总令", "玄铁双鱼总令"],
+    "传世奇珍_五毒圣坛避瘴玉坠": ["五毒圣坛避瘴玉坠", "避瘴玉坠"],
+    "奇珍异药_东海全屿暗礁海图": ["东海全屿暗礁海图", "暗礁海图"],
+    "奇珍异药_吴中水轮机括图残页": ["吴中水轮机括图残页", "水轮机括图"],
+    "奇珍异药_前朝破甲机括残图": ["前朝破甲机括残图", "破甲机括残图"],
+    "奇珍异药_青萍古剑": ["青萍古剑", "青萍剑", "崩口青萍"],
 }
 
 # Precision native keywords for Rankings & Villain Board
 RANKING_KEYS: dict[str, list[str]] = {
-    "大景风云榜_潜龙榜": ["潜龙榜", "风云榜", "放榜", "发榜", "上榜", "排榜", "榜首"],
-    "大景风云榜_名宿榜": ["名宿榜", "风云榜", "放榜", "发榜"],
-    "大景风云榜_玄门谱": ["玄门谱", "玄门榜", "风云榜", "放榜"],
-    "大景江湖凶名录_十大恶人": ["十大恶人", "凶名录", "恶人榜", "十凶", "海捕大恶", "司玄阁海捕"],
+    "大景风云榜_潜龙榜": ["潜龙榜", "风云榜", "放榜", "发榜", "开榜", "查榜", "评榜", "上榜", "排榜", "榜首", "榜上", "榜单", "排名", "江湖录"],
+    "大景风云榜_名宿榜": ["名宿榜", "风云榜", "放榜", "发榜", "开榜", "查榜", "评榜", "榜首", "榜上", "榜单", "排名", "江湖录"],
+    "大景风云榜_玄门谱": ["玄门谱", "玄门榜", "风云榜", "放榜", "开榜", "查榜", "评榜", "榜首", "榜上", "榜单", "排名", "江湖录"],
 }
 
 # Precision native keywords for 8 standalone Secret Realms (never bare province names!)
@@ -227,6 +256,7 @@ SECRET_REALM_KEYS: dict[str, list[str]] = {
     "秘境_燕云黑沙古烽燧": ["黑沙古烽燧", "古烽燧", "前朝军备窖", "燕云秘境"],
     "秘境_云滇盘虬古药窟": ["盘虬古药窟", "古苗药窟", "古药窟", "云滇秘境"],
     "秘境_东越鬼哭沉舟崖": ["鬼哭沉舟崖", "沉舟崖", "前朝海图", "东越秘境"],
+    "秘境_杭州西湖残花沉舫": ["残花沉舫", "西湖沉舫", "残花水坞", "荒荷深浦", "杭州秘境"],
 }
 
 # Precision native keywords for 21 Schedules
@@ -238,20 +268,20 @@ SCHEDULE_KEYS: dict[str, list[str]] = {
     "日程_唐门霜降外堂招匠": ["外堂招匠", "唐门招匠", "霜降招匠"],
     "日程_大景文科春闱": ["文科春闱", "春闱", "礼部会试"],
     "日程_大景武举乡试": ["武举乡试", "武举", "州武试"],
-    "日程_大景风云榜放榜": ["风云榜放榜", "风云榜", "放榜", "春榜", "秋榜"],
-    "日程_少年潜龙会": ["少年潜龙会", "潜龙会"],
-    "日程_春水诗剑会": ["春水诗剑会", "诗剑会"],
+    "日程_大景风云榜放榜": ["风云榜放榜", "风云榜", "放榜", "发榜", "开榜", "榜单", "排榜", "春榜", "秋榜"],
+    "日程_少年潜龙会": ["少年潜龙会", "潜龙会", "潜龙试剑"],
+    "日程_春水诗剑会": ["春水诗剑会", "诗剑会", "诗剑大会"],
     "日程_汴京武成监秋闱会试": ["武成监秋闱", "武会试", "秋闱会试"],
-    "日程_白帝阁重阳试剑招生": ["白帝阁招生", "重阳试剑", "论剑台招生"],
+    "日程_白帝阁重阳试剑招生": ["白帝阁招生", "重阳试剑", "论剑台招生", "白帝阁试剑"],
     "日程_百工机巧会": ["百工机巧会", "机巧会"],
     "日程_真武玉真开山招生": ["开山招生", "真武招生", "玉真招生"],
     "日程_祭海大典": ["祭海大典", "祭海神"],
     "日程_秦川暮霜雪市": ["暮霜雪市", "雪市"],
     "日程_移花仙宫花朝选徒": ["花朝选徒", "移花选徒"],
-    "日程_群侠论剑会": ["群侠论剑会", "论剑会"],
+    "日程_群侠论剑会": ["群侠论剑会", "论剑会", "论剑大会"],
     "日程_边军秋猎": ["边军秋猎", "秋猎大演"],
     "日程_金雀画舫孤坞大拍": ["孤坞大拍", "金雀大拍", "暗拍"],
-    "日程_门派年终大比": ["年终大比", "门派大比", "岁末大比"],
+    "日程_门派年终大比": ["年终大比", "门派大比", "宗门大比", "岁末大比"],
 }
 
 # Precision native keywords for 14 Festivals
@@ -464,13 +494,23 @@ def build_dispatcher_factions_items_livelihoods(
     if (_facHaystack.includes(f)) await _on('势力详情_' + f);
   }}
 
-  const _equipText = JSON.stringify([_hero.武学, _hero.手持兵刃, _hero.护具衣物, _bag]);
+  const _npcEquip = [];
+  for (const npc of Object.values(_npcs)) {{
+    if (npc && typeof npc === 'object' && npc.在场 !== false && npc.生死 !== '已死') {{
+      _npcEquip.push(npc.运劲与玄经, npc.常用招式, npc.手持兵刃);
+    }}
+  }}
+  const _equipText = JSON.stringify([_hero.武学, _hero.手持兵刃, _hero.护具衣物, _bag, _npcEquip]);
   for (const [entryName, kw] of _items) {{
     if (entryName === '世情秘闻_北患与天下大势') {{
       if (_trend !== '承平暗涌') await _on(entryName);
       continue;
     }}
-    if (kw && kw.length >= 2 && _equipText.includes(kw)) await _on(entryName);
+    if (!kw || kw.length < 2) continue;
+    const _hit = kw.length <= 2
+      ? (_equipText.includes('"' + kw + '"') || _equipText.includes('《' + kw + '》'))
+      : _equipText.includes(kw);
+    if (_hit) await _on(entryName);
   }}
 
   const _myLives = _hero.营生 || {{}};
@@ -480,58 +520,141 @@ def build_dispatcher_factions_items_livelihoods(
 }} _%>"""
 
 
+STORY_GATES = {
+    # 0~5 生专属（低境上限锁死，防止高境/玄门一剑破局）
+    "无头驼铃驿": {"min": 0, "max": 5},
+    # 1 生及以上（新手友好 A 级 + 6 条 B 级轻趣线）
+    "玉华血药劫": {"min": 1},
+    "陈仓雪镖劫": {"min": 1},
+    "聚贤楚风会": {"min": 1},
+    "雨夜空戏楼": {"min": 1},
+    "红轿冥婚夜": {"min": 1},
+    "金雀错牌": {"min": 1},
+    "素月看诊趣": {"min": 1},
+    "秋坪会剑趣": {"min": 1, "req": ["玉华血药劫"]},
+    "万花洁癖劫": {"min": 1, "any": ["嵊溪残碑", "百花琴劫"]},
+    "锦官火锅局": {"min": 1, "any": ["天门千机试", "断丝画眉"]},
+    "樊楼微服趣": {"min": 1, "any": ["慈宁丹案", "武成秋闱大比"]},
+    "凌霄偷雪酿": {"min": 1, "any": ["残剑问天", "冻蛟开匣", "凌霄问梅"]},
+    # 4 生及以上（中阶江湖线）
+    "潜龙清修辩": {"min": 4},
+    "孤剑折沙": {"min": 4},
+    "鬼啸断粮案": {"min": 4},
+    "巴丘夜航录": {"min": 4},
+    "盘虬茶马劫": {"min": 4},
+    "沧海焚舶_上": {"min": 4},
+    "潮生沉珠录": {"min": 4},
+    "烟柳叠翠劫": {"min": 4},
+    "惊雷残图": {"min": 4},
+    "断魄夜账": {"min": 4},
+    "武成秋闱大比": {"min": 4},
+    "青螺净污局": {"min": 4},
+    "断丝画眉": {"min": 4},
+    "凌霄问梅": {"min": 4},
+    # 6 生及以上（重磅高烈度线，软联动为主、少数硬前置）
+    "百花琴劫": {"min": 6},
+    "绝壁僧楼案": {"min": 6},
+    "瘴海花影录": {"min": 6},
+    "天门千机试": {"min": 6},
+    "沧海焚舶_下": {"min": 6, "req": ["沧海焚舶_上"], "notFailed": "沧海焚舶_上"},
+    "毒蛊天心": {"min": 6},
+    "冻蛟开匣": {"min": 6},
+    "御街弹藩录": {"min": 6},
+    "慈宁丹案": {"min": 6},
+    "残剑问天": {"min": 6},
+    "嵊溪残碑": {"min": 6},
+    # 7 生及以上（北疆决战与全卡终局）
+    "赤草狼烟": {"min": 7},
+    "瀚海焚香劫": {"min": 7},
+    "龙首开面局": {"min": 7, "clues": 2},
+}
+
+STORY_COOLDOWN_DAYS = 14
+
+
 def build_dispatcher_storylines_schedules_festivals(
     story_by_prov: dict[str, list[str]],
     schedules: list[str],
     festivals: list[str],
 ) -> str:
     story_json = json.dumps(story_by_prov, ensure_ascii=False, separators=(",", ":"))
+    gates_json = json.dumps(STORY_GATES, ensure_ascii=False, separators=(",", ":"))
     sched_json = json.dumps(schedules, ensure_ascii=False, separators=(",", ":"))
     fest_json = json.dumps(festivals, ensure_ascii=False, separators=(",", ":"))
     return f"""@@generate_before
 <%_
-{{ /* 叶调度_剧情日程与节日：方案A 自动抽签起线（单线互斥锁 + 暂停自动接入总闸 + 冷却间隔 + 前置/境界硬门槛）并点亮当令日程、节日与放榜三榜，本条自身不出一个字 */
+{{ /* 叶调度_剧情日程与节日：41 线硬境界门禁 + 结线后 {STORY_COOLDOWN_DAYS} 日冷却 + 单线互斥锁 + 暂停自动接入总闸 + 未起线不盲开条目，本条自身不出一个字 */
   let _curPlot = String(getvar('stat_data.江湖.剧情线.当前', {{ defaults: '' }}) || '').trim();
-  const _pauseAutoPlot = !!getvar('stat_data.江湖.剧情线.暂停自动接入', {{ defaults: false }});
+  const _chatPauseRaw = getvar('djqln_pause_auto_plot', {{ defaults: null }});
+  const _statPauseRaw = !!getvar('stat_data.江湖.剧情线.暂停自动接入', {{ defaults: false }});
+  const _pauseAutoPlot = (_chatPauseRaw === true || _chatPauseRaw === false) ? _chatPauseRaw : _statPauseRaw;
   const _inCombat = !!getvar('stat_data.交锋.是否交锋', {{ defaults: false }});
-  const _donePlots = Array.isArray(getvar('stat_data.江湖.剧情线.已完成', {{ defaults: [] }}))
-    ? getvar('stat_data.江湖.剧情线.已完成', {{ defaults: [] }}) : [];
-  const _trigPlots = Array.isArray(getvar('stat_data.江湖.剧情线.已触发', {{ defaults: [] }}))
-    ? getvar('stat_data.江湖.剧情线.已触发', {{ defaults: [] }}) : [];
+  const _rawDone = getvar('stat_data.江湖.剧情线.已完成', {{ defaults: [] }});
+  const _donePlots = (Array.isArray(_rawDone) ? _rawDone : []).filter((x) => x && x !== '$__META_EXTENSIBLE__$');
+  const _rawTrig = getvar('stat_data.江湖.剧情线.已触发', {{ defaults: [] }});
+  const _trigPlots = (Array.isArray(_rawTrig) ? _rawTrig : []).filter((x) => x && x !== '$__META_EXTENSIBLE__$');
+  const _rawCooled = getvar('stat_data.江湖.剧情线.已计冷却线', {{ defaults: [] }});
+  const _cooledPlots = (Array.isArray(_rawCooled) ? _rawCooled : []).filter((x) => x && x !== '$__META_EXTENSIBLE__$');
   const _endings = getvar('stat_data.江湖.剧情线.结局记录', {{ defaults: {{}} }}) || {{}};
-  const _realm = Number(getvar('stat_data.主角.境界.境', {{ defaults: 1 }})) || 1;
+  const _rawRealm = getvar('stat_data.主角.境界.境', {{ defaults: 1 }});
+  const _realm = Number.isFinite(Number(_rawRealm)) ? Number(_rawRealm) : 1;
   const _st = String(getvar('stat_data.所在.州', {{ defaults: '' }}) || '');
-  const _mNow = Number(getvar('stat_data.时序.月', {{ defaults: 0 }}));
-  const _dNow = Number(getvar('stat_data.时序.日', {{ defaults: 0 }}));
+  const _yNow = Number(getvar('stat_data.时序.年', {{ defaults: 2 }})) || 2;
+  const _mNow = Number(getvar('stat_data.时序.月', {{ defaults: 3 }})) || 3;
+  const _dNow = Number(getvar('stat_data.时序.日', {{ defaults: 1 }})) || 1;
+  const _absDay = (_yNow - 1) * 360 + (_mNow - 1) * 30 + _dNow;
+  let _lastEndDay = Number(getvar('stat_data.江湖.剧情线.上次结线日', {{ defaults: -999 }}));
+  if (!Number.isFinite(_lastEndDay)) _lastEndDay = -999;
+
   const _storyByProv = {story_json};
+  const _storyGates = {gates_json};
   const _schedules = {sched_json};
   const _festivals = {fest_json};
   const _on = async (name) => {{ try {{ await activewi(name, true); }} catch (e) {{}} }};
   const _set = (k, v) => {{ try {{ setvar('stat_data.' + k, v); }} catch (e) {{}} }};
 
+  // 重摇自愈：若 chat 级防重摇开关与楼层 stat_data 不一致，先同步回 stat_data
+  if ((_chatPauseRaw === true || _chatPauseRaw === false) && _statPauseRaw !== _pauseAutoPlot) {{
+    _set('江湖.剧情线.暂停自动接入', _pauseAutoPlot);
+  }}
+
   // 自动兜底：若当前线已记入已完成却忘了清空「当前」，自动归空
+  let _justFinished = false;
   if (_curPlot && _donePlots.includes(_curPlot)) {{
     _curPlot = '';
     _set('江湖.剧情线.当前', '');
     _set('江湖.剧情线.空闲计数', 0);
+    _justFinished = true;
   }}
 
-  const _cluePlots = ['断魄夜账', '金雀错牌', '冻蛟开匣', '惊雷残图', '沧海焚舶_下', '毒蛊天心', '御街弹藩录'];
+  // 监测已完成列表新增项，实时落印 {STORY_COOLDOWN_DAYS} 日结线冷却起点（兼容旧存档）
+  const _hasNewDone = _donePlots.some((p) => !_cooledPlots.includes(p));
+  if (_hasNewDone || _justFinished) {{
+    _lastEndDay = _absDay;
+    _set('江湖.剧情线.上次结线日', _absDay);
+    _set('江湖.剧情线.已计冷却线', _donePlots.slice());
+    _set('江湖.剧情线.空闲计数', 0);
+  }}
+
+  const _daysSinceLast = _lastEndDay > -900 ? (_absDay - _lastEndDay) : 999;
+  const _inCooldown = _daysSinceLast >= 0 && _daysSinceLast < {STORY_COOLDOWN_DAYS};
+
+  const _cluePlots = ['断魄夜账', '金雀错牌', '冻蛟开匣', '惊雷残图', '沧海焚舶_下', '毒蛊天心', '御街弹藩录', '慈宁丹案'];
   const _clueCount = _cluePlots.filter((p) => _donePlots.includes(p)).length;
-  const _prevChEnd = String(_endings['沧海焚舶_上'] || '');
-  const _prevChFailed = _prevChEnd.includes('失手') || _prevChEnd.includes('断线') || _prevChEnd.includes('旁观');
 
   const _isStoryEligible = (sName) => {{
     if (_donePlots.includes(sName)) return false;
-    if (sName === '万花洁癖劫') return _donePlots.includes('嵊溪残碑') || _donePlots.includes('百花琴劫');
-    if (sName === '锦官火锅局') return _donePlots.includes('天门千机试') || _donePlots.includes('断丝画眉');
-    if (sName === '樊楼微服趣') return _donePlots.includes('慈宁丹案') || _donePlots.includes('武成秋闱大比');
-    if (sName === '凌霄偷雪酿') return _donePlots.includes('冻蛟开匣') || _donePlots.includes('凌霄问梅');
-    if (sName === '秋坪会剑趣') return _donePlots.includes('玉华血药劫');
-    if (sName === '毒蛊天心') return _realm >= 6;
-    if (sName === '冻蛟开匣') return _realm >= 6 && _donePlots.includes('断魄夜账') && _donePlots.includes('金雀错牌');
-    if (sName === '沧海焚舶_下') return _donePlots.includes('沧海焚舶_上') && !_prevChFailed;
-    if (sName === '龙首开面局') return _realm >= 7 && _clueCount >= 2;
+    const g = _storyGates[sName];
+    if (!g) return false;
+    if (typeof g.min === 'number' && _realm < g.min) return false;
+    if (typeof g.max === 'number' && _realm > g.max) return false;
+    if (Array.isArray(g.req) && !g.req.every((x) => _donePlots.includes(x))) return false;
+    if (Array.isArray(g.any) && !g.any.some((x) => _donePlots.includes(x))) return false;
+    if (typeof g.clues === 'number' && _clueCount < g.clues) return false;
+    if (g.notFailed) {{
+      const _pe = String(_endings[g.notFailed] || '');
+      if (_pe.includes('失手') || _pe.includes('断线') || _pe.includes('旁观')) return false;
+    }}
     return true;
   }};
 
@@ -540,7 +663,7 @@ def build_dispatcher_storylines_schedules_festivals(
     if (Number(getvar('stat_data.江湖.剧情线.空闲计数', {{ defaults: 0 }})) !== 0) {{
       _set('江湖.剧情线.空闲计数', 0);
     }}
-  }} else if (!_pauseAutoPlot && !_inCombat) {{
+  }} else if (!_pauseAutoPlot && !_inCombat && !_inCooldown) {{
     const _rawCands = [...(_storyByProv[_st] || [])];
     if (_st === '江南') {{
       if (!_rawCands.includes('沧海焚舶_下')) _rawCands.push('沧海焚舶_下');
@@ -551,8 +674,8 @@ def build_dispatcher_storylines_schedules_festivals(
     _set('江湖.剧情线.空闲计数', _idle);
 
     let _picked = '';
-    if (_eligible.length > 0 && _idle >= 2) {{
-      const _prob = _idle === 2 ? 0.55 : (_idle === 3 ? 0.80 : 1.0);
+    if (_eligible.length > 0 && _idle >= 3) {{
+      const _prob = _idle === 3 ? 0.45 : (_idle === 4 ? 0.75 : 1.0);
       if (Math.random() < _prob) {{
         _picked = _eligible[Math.floor(Math.random() * _eligible.length)];
       }}
@@ -563,26 +686,42 @@ def build_dispatcher_storylines_schedules_festivals(
       _set('江湖.剧情线.当前', _picked);
       _set('江湖.剧情线.空闲计数', 0);
       if (!_trigPlots.includes(_picked)) {{
-        const _nextTrig = _trigPlots.filter((x) => x && x !== '$__META_EXTENSIBLE__$');
+        const _nextTrig = _trigPlots.slice();
         _nextTrig.push(_picked);
         _set('江湖.剧情线.已触发', _nextTrig);
       }}
       await _on('剧情线_' + _picked);
-    }} else {{
-      for (const sName of _eligible) {{
-        await _on('剧情线_' + sName);
-      }}
     }}
   }}
 
-  for (const sc of _schedules) await _on(sc);
-  for (const fe of _festivals) await _on(fe);
-
-  if ((_mNow === 3 || _mNow === 9) && _dNow <= 5) {{
-    await _on('规则_江湖声望与风云榜');
-    await _on('大景风云榜_潜龙榜');
-    await _on('大景风云榜_名宿榜');
-    await _on('大景风云榜_玄门谱');
+  const _liveScheds = getvar('stat_data.江湖.日程', {{ defaults: [] }}) || [];
+  const _hotSchedNames = (Array.isArray(_liveScheds) ? _liveScheds : [])
+    .filter((s) => s && typeof s === 'object' && (s.状态 === '进行中' || (Number.isFinite(Number(s.距今天数)) && Number(s.距今天数) <= 3)) && (!s.州 || s.州 === _st || s.州 === '十二州'))
+    .map((s) => String(s.名称 || ''));
+  for (const sc of _schedules) {{
+    const _base = sc.replace(/^日程_/, '');
+    if (_hotSchedNames.some((nm) => nm.includes(_base.slice(0, 3)) || _base.includes(nm.slice(0, 3)))) {{
+      await _on(sc);
+    }}
+  }}
+  const _festWindows = {{
+    '节日_上元灯会': _mNow === 1 && _dNow >= 12 && _dNow <= 18,
+    '节日_花朝与清明': (_mNow === 2 && _dNow >= 13 && _dNow <= 17) || (_mNow === 3 && _dNow >= 1 && _dNow <= 8),
+    '节日_祭海神节': _mNow === 2 && _dNow >= 16 && _dNow <= 22,
+    '节日_浴佛法会': _mNow === 4 && _dNow >= 6 && _dNow <= 10,
+    '节日_万寿节': _mNow === 4 && _dNow >= 16 && _dNow <= 21,
+    '节日_端午节': _mNow === 5 && _dNow >= 2 && _dNow <= 8,
+    '节日_七夕节': _mNow === 7 && _dNow >= 5 && _dNow <= 9,
+    '节日_中元鬼节': _mNow === 7 && _dNow >= 13 && _dNow <= 17,
+    '节日_中秋节': _mNow === 8 && _dNow >= 12 && _dNow <= 18,
+    '节日_重阳节': _mNow === 9 && _dNow >= 7 && _dNow <= 12,
+    '节日_寒衣节': _mNow === 10 && _dNow >= 1 && _dNow <= 4,
+    '节日_冬至祭典': _mNow === 11 && _dNow >= 18 && _dNow <= 25,
+    '节日_腊八封剑': _mNow === 12 && _dNow >= 6 && _dNow <= 25,
+    '节日_除夕与春节': (_mNow === 12 && _dNow >= 27) || (_mNow === 1 && _dNow <= 6)
+  }};
+  for (const fe of _festivals) {{
+    if (_festWindows[fe]) await _on(fe);
   }}
 }} _%>"""
 
@@ -590,7 +729,7 @@ def build_dispatcher_storylines_schedules_festivals(
 def build_dispatcher_rules() -> str:
     return """@@generate_before
 <%_
-{ /* 叶调度_规则路由：按实时变量状态（交锋/伤势/门派/通缉/待报突破/自建宗门/营生/岁时节庆）精准点亮专项规则与前端规范，本条自身不出一个字 */
+{ /* 叶调度_规则路由：按实时变量状态（交锋/伤势/破境条件/门派/通缉/待报突破/自建宗门/营生/进行中日程/结线余波/岁时节庆）精准点亮专项规则与前端规范，本条自身不出一个字 */
   const _inCombat = !!getvar('stat_data.交锋.是否交锋', { defaults: false });
   const _sect = String(getvar('stat_data.主角.势力', { defaults: '江湖散人' }) || '江湖散人');
   const _wanted = String(getvar('stat_data.主角.名号与通缉.通缉.等级', { defaults: '无' }) || '无');
@@ -598,35 +737,48 @@ def build_dispatcher_rules() -> str:
   const _meridian = String(getvar('stat_data.主角.经脉.状态', { defaults: '通畅' }) || '通畅');
   const _realm = Number(getvar('stat_data.主角.境界.境', { defaults: 1 }));
   const _stage = String(getvar('stat_data.主角.境界.阶段', { defaults: '无' }) || '无');
+  const _rawGoals = getvar('stat_data.主角.破境.目标条件', { defaults: [] });
+  const _goals = (Array.isArray(_rawGoals) ? _rawGoals : []).filter((x) => x && x !== '$__META_EXTENSIBLE__$');
   const _npcs = getvar('stat_data.人物', { defaults: {} }) || {};
   const _pendingBt = Array.isArray(getvar('stat_data.主角.待报突破', { defaults: [] }))
     ? getvar('stat_data.主角.待报突破', { defaults: [] }) : [];
   const _selfSect = getvar('stat_data.主角.自建宗门', { defaults: null });
   const _myLives = getvar('stat_data.主角.营生', { defaults: {} }) || {};
+  const _yNow = Number(getvar('stat_data.时序.年', { defaults: 2 })) || 2;
   const _mNow = Number(getvar('stat_data.时序.月', { defaults: 0 }));
   const _dNow = Number(getvar('stat_data.时序.日', { defaults: 0 }));
+  const _title = String(getvar('stat_data.主角.名号与通缉.称号', { defaults: '' }) || '').trim();
+  const _schedules = getvar('stat_data.江湖.日程', { defaults: [] }) || [];
+  const _lastEndDayRaw = Number(getvar('stat_data.江湖.剧情线.上次结线日', { defaults: -999 }));
+  const _lastEndDay = Number.isFinite(_lastEndDayRaw) ? _lastEndDayRaw : -999;
+  const _provNow = String(getvar('stat_data.所在.州', { defaults: '' }) || '');
+  const _locNow = String(getvar('stat_data.所在.具体地点', { defaults: '' }) || '');
+  const _ownerSect = String(getvar('stat_data.所在.归属势力', { defaults: '' }) || '');
+  const _hasLocalActiveSched = Array.isArray(_schedules) && _schedules.some(x => x && typeof x === 'object' && x.状态 === '进行中' && (!x.州 || x.州 === _provNow || x.州 === '十二州'));
+  const _absDay = (_yNow - 1) * 360 + ((_mNow >= 1 ? _mNow : 3) - 1) * 30 + (_dNow >= 1 ? _dNow : 1);
+  const _daysSincePlotEnd = _lastEndDay > -900 ? (_absDay - _lastEndDay) : 999;
+  const _inPlotAftermath = _daysSincePlotEnd >= 0 && _daysSincePlotEnd <= 2;
+  const _hasFameTitle = _title !== '' && _title !== '无名之辈';
+  const _inSect = !['', '江湖散人', '散人', '独行'].includes(_sect);
   const _on = async (name) => { try { await activewi(name, true); } catch (e) {} };
 
   if (_inCombat) await _on('规则_战力与交锋');
   if (_injuries.length > 0 || _meridian !== '通畅') await _on('规则_伤病与救治');
-  if (_realm < 12 || _stage !== '圆满') await _on('规则_境界与破境');
-  if (!['', '江湖散人', '散人', '独行'].includes(_sect)) {
+  if (_inCombat || _realm === 0 || _stage === '圆满' || _meridian !== '通畅' || _goals.length > 0) await _on('规则_境界与破境');
+  if (_inSect) {
     await _on('规则_门派内部与师承');
-    await _on('前端规范_门派事务令喻');
   }
   if (_wanted !== '无') {
     await _on('规则_通缉与追杀');
     await _on('前端规范_令谕悬赏告示');
   }
-  if (_pendingBt.length > 0) await _on('规则_招式领悟与悟机');
+  if (_inCombat || _pendingBt.length > 0 || _hasLocalActiveSched) await _on('规则_招式领悟与悟机');
   const _hasCustomDeep = _pendingBt.some(s => /运劲|玄经|证经/.test(String(s || '')));
-  if (_hasCustomDeep || (_realm === 6 && _stage === '圆满') || (_realm === 8 && _stage === '圆满')) {
+  if (_hasCustomDeep || ((_realm === 6 || _realm === 8) && (_stage === '圆满' || _goals.length > 0))) {
     await _on('规则_玄经运劲推演与自创');
   }
   if (_selfSect) {
     await _on('规则_开宗立派与堂口经营');
-    await _on('前端规范_令谕悬赏告示');
-    await _on('前端规范_门派事务令喻');
   }
   let _hasDeepBond = false;
   let _hasBondScrollNeed = false;
@@ -645,24 +797,45 @@ def build_dispatcher_rules() -> str:
     await _on('前端规范_营生雅艺牌');
     if (Object.hasOwn(_myLives, '缉盗')) {
       await _on('规则_匪患与剿匪悬赏');
-      await _on('大景江湖凶名录_十大恶人');
     }
   }
-  const _isFestDay = (_mNow === 1 && (_dNow <= 6 || (_dNow >= 12 && _dNow <= 18)))
-    || (_mNow === 2 && _dNow >= 13 && _dNow <= 22)
-    || (_mNow === 3 && (_dNow <= 7 || (_dNow >= 17 && _dNow <= 23)))
-    || (_mNow === 4 && ((_dNow >= 6 && _dNow <= 10) || (_dNow >= 16 && _dNow <= 21)))
-    || (_mNow === 5 && _dNow >= 2 && _dNow <= 8)
-    || (_mNow === 6 && _dNow >= 5 && _dNow <= 10)
-    || (_mNow === 7 && (_dNow >= 5 && _dNow <= 17))
-    || (_mNow === 8 && _dNow >= 12 && _dNow <= 18)
-    || (_mNow === 9 && ((_dNow >= 7 && _dNow <= 12) || (_dNow >= 15 && _dNow <= 20)))
-    || (_mNow === 10 && _dNow <= 4)
-    || (_mNow === 11 && _dNow >= 18 && _dNow <= 25)
-    || (_mNow === 12 && _dNow >= 6);
-  if (_isFestDay) {
+  if (!_inCombat && (_hasLocalActiveSched || _inPlotAftermath)) {
+    await _on('规则_江湖声望与风云榜');
+    await _on('规则_NPC动态成长与传闻');
+  }
+  if (_hasLocalActiveSched) {
     await _on('规则_江湖盛会与节庆运作');
     await _on('前端规范_节庆盛会卷轴');
+  }
+
+  // 十全山海异兽双通道精准唤醒（人物在场 / 皇城禁苑与大典宫变 / 栖息地与剧情线 / 主角自持伴兽）
+  const _plotNow = String(getvar('stat_data.江湖.剧情线.当前', { defaults: '' }) || '');
+  const _trendNow = String(getvar('stat_data.江湖.天下大势', { defaults: '' }) || '');
+  const _mountObj = getvar('stat_data.主角.坐骑与伴兽', { defaults: null });
+  const _mountName = (_mountObj && typeof _mountObj === 'object') ? String(_mountObj.名称 || '') : '';
+  const _isHere = (nm) => {
+    const o = _npcs && _npcs[nm];
+    return !!(o && typeof o === 'object' && o.在场 !== false && o.生死 !== '已死');
+  };
+  let _hitBeast = false;
+  if (_isHere('岑清昼') || _mountName.includes('驳')) { await _on('异兽详考_驳'); _hitBeast = true; }
+  if (_isHere('纪流徽') || _locNow.includes('万花溪') || _mountName.includes('夫诸')) { await _on('异兽详考_夫诸'); _hitBeast = true; }
+  if (_isHere('白云裳') || _locNow.includes('五毒圣坛') || _mountName.includes('钦原')) { await _on('异兽详考_钦原'); _hitBeast = true; }
+  if (_isHere('鲁川') || _locNow.includes('聚贤围') || _mountName.includes('天狗')) { await _on('异兽详考_天狗'); _hitBeast = true; }
+  if (_isHere('叶守阳') || /紫霄古潭|紫霄宫|真武山/.test(_locNow) || _mountName.includes('旋龟')) { await _on('异兽详考_旋龟'); _hitBeast = true; }
+  if (
+    (_provNow === '汴京' && (/皇城|禁苑|琼华|福宁殿|慈宁宫|大内|宫城/.test(_locNow) || _isHere('戚晏') || _isHere('李持盈') || _isHere('曹寂') || _trendNow === '烽火南燃'))
+    || _mountName.includes('驺吾')
+  ) {
+    await _on('异兽详考_驺吾');
+    _hitBeast = true;
+  }
+  if (_plotNow === '冻蛟开匣' || /冻蛟|冰渊|洞庭深水|归墟/.test(_locNow) || _mountName.includes('螭吻')) { await _on('异兽详考_螭吻'); _hitBeast = true; }
+  if (/炎谷|火谷|熔岩/.test(_locNow) || _mountName.includes('毕方')) { await _on('异兽详考_毕方'); _hitBeast = true; }
+  if (((_provNow === '燕云' || _provNow === '秦川') && /荒原|大漠|绝岭|塞外|黑沙/.test(_locNow)) || _mountName.includes('狰')) { await _on('异兽详考_狰'); _hitBeast = true; }
+  if ((_provNow === '徐海' && /赤草|荒原|荒坡|昭武关|大漠|绝岭|塞外|雪原/.test(_locNow)) || _mountName.includes('乘黄')) { await _on('异兽详考_乘黄'); _hitBeast = true; }
+  if (_hitBeast || (_mountObj && _mountObj.类别 === '异兽')) {
+    await _on('世情秘闻_天地异兽考');
   }
 } _%>"""
 
@@ -682,12 +855,27 @@ def main() -> int:
         ks = [] if is_const else GREEN_OVERVIEW_KEYS.get(p.stem, [p.stem.split("_", 1)[-1]])
         add(p.stem, p.read_text(encoding="utf-8"), constant=is_const, order=20 if is_const else 40, keys=ks)
 
-    # 2. Rules & Frontend Specs (25: 4 constant + 21 green)
+    # 2. Rules & Frontend Specs (26: 5 active constant + 1 default-off fallback CoT + 20 green)
     for p in sorted((SOURCE / "Rules").glob("*.txt")):
         is_const = p.stem in CONSTANT_RULES
-        ord_val = 10 if p.stem == "规则_扮演与文风" else (999 if "后台思维链" in p.stem else (15 if is_const else 60))
+        is_fallback_cot = "后台思维链" in p.stem
+        if p.stem == "规则_扮演与文风":
+            ord_val = 10
+        elif p.stem == "前端规范_正文输出格式":
+            ord_val = 11
+        elif is_fallback_cot:
+            ord_val = 999
+        else:
+            ord_val = 15 if is_const else 60
         ks = [] if is_const else GREEN_RULE_KEYS.get(p.stem, [p.stem.split("_", 1)[-1]])
-        add(p.stem, p.read_text(encoding="utf-8"), constant=is_const, order=ord_val, keys=ks)
+        add(
+            p.stem,
+            p.read_text(encoding="utf-8"),
+            constant=is_const,
+            disable=is_fallback_cot,
+            order=ord_val,
+            keys=ks,
+        )
 
     # 3. Regions + Overview + Lean Rosters (25)
     for p in sorted((SOURCE / "World Lore" / "Region").glob("*.txt")):
@@ -727,13 +915,19 @@ def main() -> int:
             all_personas.add(p.stem.replace("人物性情_", "", 1))
             add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=115, keys=[])
 
-    # 6. Atomic Items / Xuanjing / Weapons / Relics / Yunjin (64)
+    # 6. Atomic Items / Xuanjing / Weapons / Relics / Yunjin
     items_meta: list[tuple[str, str]] = []
     for p in sorted((SOURCE / "World Lore" / "Items").glob("*.txt")):
         raw_kw = p.stem.split("_", 1)[1] if "_" in p.stem else p.stem
-        ks = ITEM_NATIVE_KEY_OVERRIDES.get(p.stem, [raw_kw])
-        # Use safe override's first key (or raw_kw for unique 4+ char names) for equip-state lookup
-        state_kw = raw_kw if p.stem not in ITEM_NATIVE_KEY_OVERRIDES else ks[0]
+        if p.stem in ITEM_NATIVE_KEY_OVERRIDES:
+            ks = ITEM_NATIVE_KEY_OVERRIDES[p.stem]
+        elif p.stem.startswith(("玄经详考_", "运劲详考_")) and len(raw_kw) <= 2:
+            # 2-char poetic 玄经/运劲 names use 《名》 for green key to prevent casual-prose false triggers;
+            # held/on-scene wakeup is guaranteed via 叶调度_势力与器物营生 exact key matching.
+            ks = [f"《{raw_kw}》"]
+        else:
+            ks = [raw_kw]
+        state_kw = raw_kw if p.stem.startswith(("玄经详考_", "运劲详考_", "武学详考_")) else (raw_kw if p.stem not in ITEM_NATIVE_KEY_OVERRIDES else ks[0])
         items_meta.append((p.stem, state_kw))
         add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=120, keys=ks)
 

@@ -160,10 +160,11 @@
     return { reachable: true, path, daysFoot, daysHorse, segments, estCostWen };
   }
 
+  const FALLBACK_REALM_BASES = [10, 20, 32, 48, 72, 105, 155, 250, 350, 600, 850, 1150, 2000];
   function getRealmInfo(realmNum) {
     const n = Math.max(0, Math.min(12, Number(realmNum) || 0));
     const found = (DATA.realms || []).find(r => Number(r.realm) === n);
-    return found || { realm: n, name: n === 0 ? '未开脉' : `${n}境`, combat_base: n * 3, has_barrier_qi: n >= 7 };
+    return found || { realm: n, name: n === 0 ? '未开脉' : `${n}境`, combat_base: FALLBACK_REALM_BASES[n] || 10, has_barrier_qi: n >= 7 };
   }
 
   function getSolarTerm(month, day) {

@@ -24,15 +24,15 @@ const REAL_PATCH = [
     op: 'replace',
     path: '/主角/破境/目标条件',
     value: [
-      { 类型: '火候', 内容: '将《真武两仪剑》或《缩地移星步》打磨入灵，稳固八脉周流', 状态: '未完成' },
+      { 类型: '火候', 内容: '将《真武两仪剑》或《移星踏斗》打磨入灵，稳固八脉周流', 状态: '未完成' },
       { 类型: '试锋', 内容: '与四生及以上江湖好手实打实交锋并破敌制胜', 状态: '未完成' },
       { 类型: '契机', 内容: '查明均州山道失踪风波或于上巳开山大典显露峥嵘', 状态: '未完成' },
     ],
   },
   { op: 'replace', path: '/主角/破境/已完成里程碑', value: ['一生', '二生', '三生', '四生'] },
-  { op: 'add', path: '/主角/武学/招式/绕指柔云剑', value: { 名称: '绕指柔云剑', 传承: '山传', 类别: '剑', 领悟度: '灵' } },
+  { op: 'add', path: '/主角/武学/招式/绕指柔剑', value: { 名称: '绕指柔剑', 传承: '山传', 类别: '剑', 领悟度: '灵' } },
   { op: 'add', path: '/主角/武学/招式/真武两仪剑', value: { 名称: '真武两仪剑', 传承: '脉传', 类别: '剑', 领悟度: '拙' } },
-  { op: 'add', path: '/主角/武学/身法/缩地移星步', value: { 名称: '缩地移星步', 传承: '脉传', 类别: '步法', 领悟度: '拙' } },
+  { op: 'add', path: '/主角/武学/身法/移星踏斗', value: { 名称: '移星踏斗', 传承: '脉传', 类别: '步法', 领悟度: '拙' } },
   { op: 'replace', path: '/主角/手持兵刃', value: '真武制式松纹青钢剑' },
   { op: 'replace', path: '/主角/护具衣物', value: '藏青真武云纹道袍' },
   { op: 'replace', path: '/主角/名号与通缉/称号', value: '真武内门弟子' },
@@ -58,10 +58,10 @@ assert.strictEqual(ms.length, 4);
 assert.strictEqual(ms[3].目标, '四生');
 assert.strictEqual(ms[3].后境, '四生');
 
-const zs = zodMod.coerceZhaoshi({ 名称: '绕指柔云剑', 传承: '山传', 类别: '剑', 领悟度: '灵' });
+const zs = zodMod.coerceZhaoshi({ 名称: '绕指柔剑', 传承: '山传', 类别: '剑', 领悟度: '灵' });
 assert.deepStrictEqual(zs, { 流派: '剑', 传承: '山传', 领悟度: '灵', 耗气: 0, 路数: '稳健', 配套同源: false });
 
-const sf = zodMod.coerceShenfa({ 名称: '缩地移星步', 传承: '脉传', 类别: '步法', 领悟度: '拙' });
+const sf = zodMod.coerceShenfa({ 名称: '移星踏斗', 传承: '脉传', 类别: '步法', 领悟度: '拙' });
 assert.deepStrictEqual(sf, { 传承: '脉传', 领悟度: '拙', 耗气: 0, 专长: '脱身' });
 
 const wpn = zodMod.coerceWeaponObj('真武制式松纹青钢剑');
@@ -93,15 +93,19 @@ function makeMiniZod() {
     boolean: () => new Schema((v) => { if (typeof v !== 'boolean') throw new Error(`expected boolean, got ${typeof v}`); return v; }),
     enum: (vals) => new Schema((v) => { if (!vals.includes(v)) throw new Error(`invalid enum "${v}" not in [${vals.join(',')}]`); return v; }),
     array: (itemS) => new Schema((v) => { if (!Array.isArray(v)) throw new Error(`expected array, got ${typeof v}`); return v.map((x) => itemS.parse(x)); }),
-    record: (valS) => new Schema((v) => {
-      if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(`expected record`);
-      const o = {};
-      for (const [k, val] of Object.entries(v)) {
-        if (k === '$meta') continue;
-        o[k] = valS.parse(val);
-      }
-      return o;
-    }),
+    record: (keyS, valS) => {
+      if (!valS) throw new Error('Zod v4 requires 2 arguments for z.record(keySchema, valueSchema)');
+      return new Schema((v) => {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(`expected record`);
+        const o = {};
+        for (const [k, val] of Object.entries(v)) {
+          if (k === '$meta') continue;
+          const pk = keyS.parse(k);
+          o[pk] = valS.parse(val);
+        }
+        return o;
+      });
+    },
     object: (shape) => new Schema((v) => {
       if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(`expected object, got ${typeof v}`);
       const o = {};
@@ -161,9 +165,11 @@ const parsed = schema.parse(patched);
 assert.strictEqual(parsed.主角.姓名, '戚南烛');
 assert.strictEqual(parsed.主角.手持兵刃.名称, '真武制式松纹青钢剑');
 assert.strictEqual(parsed.主角.护具衣物.名称, '藏青真武云纹道袍');
-assert.strictEqual(parsed.主角.武学.招式['绕指柔云剑'].领悟度, '灵');
-assert.strictEqual(parsed.主角.武学.身法['缩地移星步'].传承, '脉传');
-assert.strictEqual(parsed.主角.破境.已完成里程碑.length, 4);
+assert.strictEqual(parsed.主角.武学.招式['绕指柔剑'].领悟度, '灵');
+assert.strictEqual(parsed.主角.武学.身法['移星踏斗'].传承, '脉传');
+assert.strictEqual(parsed.主角.破境.已完成里程碑, undefined, 'Legacy 已完成里程碑 should be stripped cleanly without Zod errors');
+assert.strictEqual(parsed.牵挂与恩怨, undefined, 'Legacy 牵挂与恩怨 should be stripped cleanly without Zod errors');
+assert.strictEqual(parsed.交锋.上次检定, undefined, 'Legacy 上次检定 should be stripped cleanly without Zod errors');
 assert.strictEqual(parsed.行囊['真武制式松纹青钢剑'].类别, '兵器');
 assert.strictEqual(parsed.人物['叶守阳'].客观关系, '掌教师尊与内门弟子');
 assert.strictEqual(parsed.主角.自建宗门, null);
@@ -173,7 +179,7 @@ const withSect = JSON.parse(JSON.stringify(patched));
 withSect.主角.自建宗门 = {
   名称: '听雪剑庐', 定位: '江湖山门', 驻地州: '江南', 驻地名: '太湖畔',
   规模: '草创', 声望: 15, 弟子数: 3, 资金: 10000, 门规: '重信守诺',
-  镇山武学: '绕指柔云剑', 核心堂主: [], 设施: ['议事正堂', '演武坪']
+  镇山武学: '绕指柔剑', 核心堂主: [], 设施: ['议事正堂', '演武坪']
 };
 const parsedSect = schema.parse(withSect);
 assert.strictEqual(parsedSect.主角.自建宗门.名称, '听雪剑庐');
@@ -189,8 +195,8 @@ const liveTurnPatch = [
       位置: '汴京·慈宁宫暖阁池畔', 生死: '存活',
       境界: { 境: 6, 阶段: '无', 武道真意: '' },
       气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
-      运劲与玄经: '河洛归元运劲法',
-      常用招式: '河洛素心掌、凤钗点穴手',
+      运劲与玄经: '紫河车',
+      常用招式: '河洛素心掌、凤钗点穴',
       手持兵刃: '赤金凤首玉步摇',
       随身物: '慈宁宫凤纹关防印、半块大内禁军调兵玄铁鱼符',
       心声: '这孩子倒是个眼睛亮的。',
@@ -205,7 +211,7 @@ const liveTurnPatch = [
       位置: '汴京·慈宁宫暖阁池畔', 生死: '存活',
       境界: { 境: 2, 阶段: '无', 武道真意: '' },
       气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
-      运劲与玄经: '', 常用招式: '李氏擒龙手', 手持兵刃: '无',
+      运劲与玄经: '', 常用招式: '擒龙手', 手持兵刃: '无',
       随身物: '茶房描金腰牌',
       心声: '且看他在太后面前怎么出丑。',
       客观关系: '同族旁支管事', 好感: -25, 情谊: '无',
@@ -220,7 +226,7 @@ const liveTurnPatch = [
       境界: { 境: 4, 阶段: '无', 武道真意: '' },
       气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
       运劲与玄经: ['宫廷护卫吐纳'],
-      常用招式: ['点梅护身指', '李氏擒龙手'],
+      常用招式: ['点梅指', '擒龙手'],
       手持兵刃: '无',
       随身物: ['慈宁宫内院钥牌'],
       客观关系: '宫廷管事与近侍', 好感: 0, 情谊: '无',
@@ -256,17 +262,89 @@ assert.throws(() => realmSchema.parse(applyPatch(initState, [
 ])), /invalid enum/);
 assert.strictEqual(zodMod.coerceLifeStatus('濒死'), '重伤垂危');
 assert.strictEqual(zodMod.coerceLifeStatus('已死'), '已死');
-assert.strictEqual(parsedLive.人物['李持盈'].运劲与玄经.名称, '河洛归元运劲法');
-assert.strictEqual(parsedLive.人物['李持盈'].运劲与玄经.类别, '运劲');
-assert.strictEqual(parsedLive.人物['李顺'].运劲与玄经.类别, '无');
+assert.deepStrictEqual(parsedLive.人物['李持盈'].运劲与玄经['紫河车'], { 类别: '运劲', 领悟度: '拙' });
+assert.deepStrictEqual(parsedLive.人物['李顺'].运劲与玄经, {});
+assert.ok(parsedLive.人物['李持盈'].常用招式['河洛素心掌'], 'Multi-skill string 常用招式 must split into dictionary!');
+assert.ok(parsedLive.人物['李持盈'].常用招式['凤钗点穴'], 'Second skill from string 常用招式 must exist in dictionary!');
 assert.strictEqual(parsedLive.人物['李持盈'].手持兵刃.名称, '赤金凤首玉步摇');
 assert.ok(parsedLive.人物['李持盈'].随身物['慈宁宫凤纹关防印'], 'String 随身物 must coerce to BagItem map!');
 assert.ok(parsedLive.人物['李持盈'].随身物['半块大内禁军调兵玄铁鱼符'], 'Multi-item string 随身物 must split cleanly!');
 assert.strictEqual(parsedLive.人物['李顺'].手持兵刃, null, '"无" weapon must coerce to null');
 assert.ok(parsedLive.人物['李顺'].随身物['茶房描金腰牌'], 'Single-item string 随身物 must coerce to BagItem map!');
-assert.strictEqual(parsedLive.人物['常嬷嬷'].常用招式.名称, '点梅护身指、李氏擒龙手', 'Array 常用招式 must coerce cleanly!');
-assert.strictEqual(parsedLive.人物['常嬷嬷'].运劲与玄经.名称, '宫廷护卫吐纳', 'Array 运劲与玄经 must coerce cleanly!');
+assert.ok(parsedLive.人物['常嬷嬷'].常用招式['点梅指'] && parsedLive.人物['常嬷嬷'].常用招式['擒龙手'], 'Array 常用招式 must coerce into multi-entry dictionary!');
+assert.ok(parsedLive.人物['常嬷嬷'].运劲与玄经['宫廷护卫吐纳'], 'Array 运劲与玄经 must coerce into dictionary!');
 assert.ok(parsedLive.人物['常嬷嬷'].随身物['慈宁宫内院钥牌'], 'Array 随身物 must coerce cleanly!');
 assert.strictEqual(parsedLive.人物['常嬷嬷'].手持兵刃, null);
 
-console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (incl. 常嬷嬷 array 常用招式/随身物 + 运劲与玄经 + 领悟度 + 自建宗门) validated cleanly with ZERO ZOD errors!');
+// Verify new multi-entry NPC dictionary + legacy single-object backward compatibility + incremental JSONPatch add
+const multiNpcState = schema.parse(applyPatch(parsedLive, [
+  {
+    op: 'add',
+    path: '/人物/岳山河',
+    value: {
+      在场: true, 性别: '男', 年龄: 66, 身份: '武成监藏兵阁总教习', 势力: '大景武成监',
+      位置: '汴京·大景武成监藏兵阁', 生死: '存活',
+      境界: { 境: 10, 阶段: '初入', 武道真意: '破阵定岳意' },
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+      运劲与玄经: {
+        紫微垣: { 类别: '玄经', 领悟度: '意' },
+        金汤: { 类别: '运劲', 领悟度: '意' },
+      },
+      常用招式: {
+        破军戟: { 流派: '枪棍', 传承: '朝传', 领悟度: '心', 耗气: 16 },
+        太学正气剑: { 流派: '剑', 传承: '脉传', 领悟度: '意', 耗气: 12 },
+        六合游身: { 流派: '身法', 传承: '脉传', 领悟度: '灵', 耗气: 8 },
+      },
+      手持兵刃: { 名称: '百战玄铁戟', 品阶: '名器', 伤害修正: 5 },
+      随身物: {}, 伤势: [], 客观关系: '长辈教习', 好感: 20, 情谊: '无',
+      心声: '这小辈筋骨倒还端正，且看能接几合。',
+    },
+  },
+  {
+    op: 'add',
+    path: '/人物/旧档来客',
+    value: {
+      在场: true, 性别: '男', 年龄: 30, 身份: '旧存档测试', 势力: '独行',
+      位置: '襄州·玉华集', 生死: '存活',
+      境界: { 境: 4, 阶段: '稳固', 武道真意: '' },
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+      运劲与玄经: { 名称: '旧版单槽运劲', 类别: '运劲', 领悟度: '灵' },
+      常用招式: { 名称: '旧版单槽刀法', 流派: '刀', 传承: '山传', 领悟度: '意', 耗气: 7 },
+      手持兵刃: null, 随身物: {}, 伤势: [], 客观关系: '陌路', 好感: 0, 情谊: '无', 心声: '试剑而来。',
+    },
+  },
+]));
+assert.strictEqual(Object.keys(multiNpcState.人物['岳山河'].运劲与玄经).length, 2, 'NPC 运劲与玄经 must retain multiple entries');
+assert.strictEqual(Object.keys(multiNpcState.人物['岳山河'].常用招式).length, 3, 'NPC 常用招式 must retain multiple entries');
+assert.strictEqual(multiNpcState.人物['岳山河'].常用招式['破军戟'].领悟度, '心');
+assert.deepStrictEqual(multiNpcState.人物['旧档来客'].运劲与玄经['旧版单槽运劲'], { 类别: '运劲', 领悟度: '灵' });
+assert.deepStrictEqual(multiNpcState.人物['旧档来客'].常用招式['旧版单槽刀法'], { 流派: '刀', 传承: '山传', 领悟度: '意', 耗气: 7 });
+
+const patchedNpc = schema.parse(applyPatch(multiNpcState, [
+  { op: 'add', path: '/人物/岳山河/常用招式/镇关单臂枪', value: { 流派: '枪棍', 传承: '朝传', 领悟度: '意', 耗气: 14 } },
+]));
+assert.strictEqual(Object.keys(patchedNpc.人物['岳山河'].常用招式).length, 4, 'Incremental JSONPatch add on NPC 常用招式 must work cleanly');
+
+// Verify combat_auto_engine selects highest-power or mentioned skill from multi-entry NPC dictionary
+const combatEng = require('../src/engine/combat_auto_engine.js');
+const heroSample = { 姓名: '测试侠', 境界: { 境: 6, 阶段: '稳固' }, 武学: { 招式: { 绕指柔剑: { 传承: '脉传', 领悟度: '灵' } } } };
+const exBest = combatEng.resolveExchange(heroSample, patchedNpc.人物['岳山河'], { userText: '我拔剑迎战岳山河', d20Fn: () => 10 });
+assert.ok(exBest.foeSkill.includes('破军戟'), `Combat engine should pick strongest NPC skill 破军戟, got ${exBest.foeSkill}`);
+const exMention = combatEng.resolveExchange(heroSample, patchedNpc.人物['岳山河'], { userText: '他使出太学正气剑压来', d20Fn: () => 10 });
+assert.ok(exMention.foeSkill.includes('太学正气剑'), `Combat engine should pick mentioned NPC skill 太学正气剑, got ${exMention.foeSkill}`);
+
+// Verify combat_resolver.js supports multi-entry NPC 运劲与玄经 dict (no legacy .名称 required)
+const combatRes = require('../src/combat/combat_resolver.js');
+const atkDict = combatRes.computeAttackModifier(patchedNpc.人物['岳山河'], heroSample, patchedNpc.人物['岳山河'].常用招式['破军戟'], '正常对招');
+const atkLegacy = combatRes.computeAttackModifier({
+  ...patchedNpc.人物['岳山河'],
+  运劲与玄经: { 名称: '紫微垣', 类别: '玄经', 领悟度: '意' },
+}, heroSample, patchedNpc.人物['岳山河'].常用招式['破军戟'], '正常对招');
+const atkNone = combatRes.computeAttackModifier({
+  ...patchedNpc.人物['岳山河'],
+  运劲与玄经: {},
+}, heroSample, patchedNpc.人物['岳山河'].常用招式['破军戟'], '正常对招');
+assert.strictEqual(atkDict.totalMod, atkLegacy.totalMod, 'Multi-entry NPC 运劲与玄经 dict must grant same totalMod as legacy single object');
+assert.ok(atkDict.totalMod - atkNone.totalMod >= 5, `Expected Xuanjing 意 bonus >= 5, got ${atkDict.totalMod - atkNone.totalMod}`);
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + combat engines) validated cleanly with ZERO ZOD errors!');

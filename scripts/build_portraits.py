@@ -12,10 +12,14 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "Source" / "Portraits"
@@ -24,6 +28,7 @@ CFG_PATH = ROOT / "data" / "人物立绘配置.json"
 PROMPTS_CFG_PATH = ROOT / "data" / "nai_portrait_prompts.json"
 MANIFEST_PATH = OUT_DIR / "manifest.json"
 
+R2_BASE_URL = "https://img.qiioseven7.kdns.fr"
 GITHUB_OWNER = "Qiio7"
 GITHUB_REPO = "Blades-of-Fleeting-Time"
 GITHUB_BRANCH = "main"
@@ -57,6 +62,7 @@ PREFIX_META: dict[str, tuple[str, str, int]] = {
     "lisy": ("李舒窈", "汴京 · 河洛李氏嫡脉二小姐", 20),
     "liuqs": ("柳青霜", "襄州 · 玉真观外务执事女冠", 20),
     "liwy": ("李雾月", "江南 · 素月医庐游方女医", 20),
+    "lul": ("陆离", "九华 · 栖凤集游方女医", 20),
     "meisl": ("梅素兰", "江南 · 姑苏平江坊听雪坊坊主", 20),
     "miaoy": ("妙音", "汴京 · 慈云别庵药堂女尼", 20),
     "mingx": ("明心", "汴京 · 慈云别庵当代庵主", 20),
@@ -72,11 +78,12 @@ PREFIX_META: dict[str, tuple[str, str, int]] = {
     "saren": ("萨仁", "徐海 · 北元黑狼帐年轻女萨满祭司", 20),
     "shangmz": ("商明珠", "东越 · 闽海潮生帮少帮主", 20),
     "shuqs": ("舒青商", "东越 · 移花仙宫年轻真传兼桃源医庐执事", 20),
-    "sujx": ("苏绛雪", "江南 · 红枫荒渡阴灵故魂", 20),
+    "sujx": ("苏绛雪", "江南 · 红枫荒渡雾夜素衣女", 20),
     "sumy": ("苏暮烟", "杭州 · 西湖醉月楼首席花魁", 20),
     "suxy": ("苏小芸", "襄州 · 玉真观记名采药女徒", 20),
     "tangxt": ("唐锦棠", "巴蜀 · 蜀中唐门嫡脉小师妹", 20),
     "tangyx": ("唐映雪", "巴蜀 · 蜀中唐门内楼毒药房女执事", 20),
+    "wangxt": ("王小桃", "杭州 · 清河坊流动奇门小卦师", 20),
     "wudaoy": ("雾岛萤", "东越 · 天风流影忍暗组中坚女忍者", 20),
     "xiaoj": ("小觉", "汴京 · 慈云别庵守门小沙弥尼", 20),
     "xiaoqx": ("萧清雪", "秦川 · 白帝阁雪宫冰弦师姐", 20),
@@ -86,11 +93,29 @@ PREFIX_META: dict[str, tuple[str, str, int]] = {
     "xuyq": ("许云栖", "襄州 · 玉真观现任观主", 20),
     "yangqy": ("杨青缨", "燕云 · 杨家峡旧部少主", 20),
     "yeqx": ("叶清弦", "襄州 · 真武内门大师姐", 20),
-    "yinch": ("阴重华", "云滇 · 蛰龙会南路高层散人", 20),
+    "yinch": ("阴重华", "云滇 · 孤行神秘散人", 20),
     "youne": ("尤奴儿", "云滇 · 五毒教毒蛛使", 20),
     "yucw": ("虞采薇", "江南 · 叠翠茶庄少东家", 20),
+    "zhaoy": ("照影", "杭州 · 西湖金雀画舫隔雨轩清音女客", 20),
 }
 
+# Alias short / variant filename prefixes -> canonical prefix in PREFIX_META / nai_portrait_prompts.json
+PREFIX_ALIASES: dict[str, str] = {
+    "ac": "acai",
+    "arn": "aruna",
+    "aygl": "ayiguli",
+    "baiyniang": "baiyuen",
+    "daoad": "daoard",
+    "jings": "jingsh",
+    "liyz": "lirz",
+    "qimg": "qimuge",
+    "sar": "saren",
+    "tangjt": "tangxt",
+    "wudy": "wudaoy",
+    "yinzh": "yinch",
+}
+
+SLOTS_OVERRIDE_PATH = ROOT / "data" / "portrait_slots.json"
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
@@ -119,75 +144,138 @@ def load_prefix_meta() -> dict[str, tuple[str, str, int]]:
 
 
 def natural_num(path: Path) -> tuple[int, str]:
-    m = re.search(r"(\d+)$", path.stem)
+    m = re.search(r"_(\d+)(?:[a-z]*)?$", path.stem, re.IGNORECASE)
+    if not m:
+        m = re.search(r"(\d+)", path.stem)
     return (int(m.group(1)) if m else 0, path.name.lower())
 
 
+def is_nsfw_file(path: Path) -> bool:
+    s = path.stem.lower()
+    return "_nsfw_" in s or s.endswith("_nsfw")
+
+
+def load_slot_overrides() -> dict[str, dict[str, int]]:
+    if not SLOTS_OVERRIDE_PATH.is_file():
+        return {}
+    try:
+        raw = json.loads(SLOTS_OVERRIDE_PATH.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else {}
+    except Exception:
+        return {}
+
+
 def main() -> None:
+    metadata_only = "--metadata-only" in sys.argv
+    if not metadata_only and Image is None:
+        raise RuntimeError("Pillow (PIL) is required for WebP conversion; pass --metadata-only to update JSON metadata only.")
     if not SRC_DIR.is_dir():
         raise FileNotFoundError(f"Missing portrait source dir: {SRC_DIR}")
 
     prefix_meta = load_prefix_meta()
+    slot_overrides = load_slot_overrides()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    grouped: dict[str, list[Path]] = defaultdict(list)
+    grouped_sfw: dict[str, list[Path]] = defaultdict(list)
+    grouped_nsfw: dict[str, list[Path]] = defaultdict(list)
     unknown: list[str] = []
 
     for fp in sorted(SRC_DIR.iterdir()):
         if not fp.is_file() or fp.suffix.lower() not in IMG_EXTS:
             continue
-        prefix = fp.stem.split("_")[0].lower()
+        raw_prefix = fp.stem.split("_")[0].lower()
+        prefix = PREFIX_ALIASES.get(raw_prefix, raw_prefix)
         if prefix not in prefix_meta:
             unknown.append(fp.name)
             continue
-        grouped[prefix].append(fp)
+        if is_nsfw_file(fp):
+            grouped_nsfw[prefix].append(fp)
+        else:
+            grouped_sfw[prefix].append(fp)
 
     if unknown:
         raise ValueError(f"Unmapped portrait filenames in {SRC_DIR}: {unknown}")
 
+    all_prefixes = sorted(set(grouped_sfw.keys()) | set(grouped_nsfw.keys()), key=lambda k: prefix_meta[k][0])
     characters: dict[str, dict] = {}
     total_raw = 0
     total_webp = 0
-    total_imgs = 0
+    total_sfw = 0
+    total_nsfw = 0
     expected_webps: set[str] = set()
 
-    for prefix in sorted(grouped.keys(), key=lambda k: prefix_meta[k][0]):
-        char_name, caption, focus_y = prefix_meta[prefix]
-        files_sorted = sorted(grouped[prefix], key=natural_num)
-        out_files: list[str] = []
-        for idx, src_fp in enumerate(files_sorted, 1):
-            out_name = f"{prefix}_{idx:02d}.webp"
-            out_fp = OUT_DIR / out_name
-            expected_webps.add(out_name)
-            total_raw += src_fp.stat().st_size
-
+    def convert_one(src_fp: Path, out_name: str) -> None:
+        nonlocal total_raw, total_webp
+        out_fp = OUT_DIR / out_name
+        expected_webps.add(out_name)
+        total_raw += src_fp.stat().st_size
+        if not metadata_only:
             with Image.open(src_fp) as im:
                 if im.mode not in ("RGB", "RGBA"):
                     im = im.convert("RGB")
                 elif im.mode == "RGBA":
-                    # Flatten opaque RGBA to RGB for smaller crisp WebP
                     alpha = im.getchannel("A")
                     if alpha.getextrema() == (255, 255):
                         im = im.convert("RGB")
                 im.save(out_fp, format="WEBP", quality=86, method=6)
-
+        if out_fp.is_file():
             total_webp += out_fp.stat().st_size
-            total_imgs += 1
-            out_files.append(out_name)
 
-        characters[char_name] = {
-            "files": out_files,
+    for prefix in all_prefixes:
+        char_name, caption, focus_y = prefix_meta[prefix]
+        sfw_sorted = sorted(grouped_sfw[prefix], key=natural_num)
+        nsfw_sorted = sorted(grouped_nsfw[prefix], key=natural_num)
+
+        out_sfw: list[str] = []
+        for idx, src_fp in enumerate(sfw_sorted, 1):
+            out_name = f"{prefix}_{idx:02d}.webp"
+            convert_one(src_fp, out_name)
+            total_sfw += 1
+            out_sfw.append(out_name)
+
+        out_nsfw: list[str] = []
+        for idx, src_fp in enumerate(nsfw_sorted, 1):
+            out_name = f"{prefix}_nsfw_{idx:02d}.webp"
+            convert_one(src_fp, out_name)
+            total_nsfw += 1
+            out_nsfw.append(out_name)
+
+        # Default role slots for standard 5-image SFW layout:
+        # 0=中景展示, 1=微擦边, 2=闲暇/战斗, 3=近景(团扇外), 4=角色+场景(风物志)
+        n_sfw = len(out_sfw)
+        default_slots = {
+            "card": 0,
+            "closeup": min(3, max(0, n_sfw - 1)),
+            "scene": max(0, n_sfw - 1),
+        }
+        ov = slot_overrides.get(char_name)
+        if isinstance(ov, dict):
+            for k in ("card", "closeup", "scene"):
+                if isinstance(ov.get(k), int) and 0 <= ov[k] < n_sfw:
+                    default_slots[k] = ov[k]
+
+        entry: dict = {
+            "files": out_sfw,
             "focusY": focus_y,
             "caption": caption,
+            "slots": default_slots,
         }
+        avatar_fp = OUT_DIR / "avatars" / f"{prefix}.jpg"
+        if avatar_fp.is_file():
+            entry["avatar"] = f"avatars/{prefix}.jpg"
+        if out_nsfw:
+            entry["nsfwFiles"] = out_nsfw
+        characters[char_name] = entry
 
     # Remove stale webp files not in current set
-    for old in OUT_DIR.glob("*.webp"):
-        if old.name not in expected_webps:
-            old.unlink()
+    if not metadata_only:
+        for old in OUT_DIR.glob("*.webp"):
+            if old.name not in expected_webps:
+                old.unlink()
 
     manifest = {
-        "version": 2,
+        "version": 3,
+        "r2BaseUrl": R2_BASE_URL,
         "aspectRatio": "832 / 1216",
         "defaultFocusY": 20,
         "aliases": {},
@@ -196,7 +284,8 @@ def main() -> None:
     MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     cfg = {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
+        "r2BaseUrl": R2_BASE_URL,
         "githubOwner": GITHUB_OWNER,
         "githubRepo": GITHUB_REPO,
         "branch": GITHUB_BRANCH,
@@ -215,8 +304,10 @@ def main() -> None:
     }
     CFG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    total_imgs = total_sfw + total_nsfw
+    mode_tag = "Metadata updated" if metadata_only else "Converted"
     print(
-        f"[PASS] Converted {total_imgs} portraits across {len(characters)} characters -> {OUT_DIR.relative_to(ROOT)}/\n"
+        f"[PASS] {mode_tag} {total_imgs} portraits ({total_sfw} SFW + {total_nsfw} NSFW) across {len(characters)} characters -> {OUT_DIR.relative_to(ROOT)}/\n"
         f"       Raw PNGs: {total_raw / 1024 / 1024:.2f} MB -> WebP: {total_webp / 1024 / 1024:.2f} MB "
         f"(avg {total_webp / max(1, total_imgs) / 1024:.1f} KB/img)\n"
         f"       Wrote {MANIFEST_PATH.relative_to(ROOT)} and {CFG_PATH.relative_to(ROOT)}"
