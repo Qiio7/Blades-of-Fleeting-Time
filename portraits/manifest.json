@@ -1,5 +1,6 @@
 {
-  "version": 2,
+  "version": 3,
+  "r2BaseUrl": "https://img.qiioseven7.kdns.fr",
   "aspectRatio": "832 / 1216",
   "defaultFocusY": 20,
   "aliases": {},
@@ -8,1010 +9,2315 @@
       "files": [
         "qis_01.webp",
         "qis_02.webp",
-        "qis_03.webp"
+        "qis_03.webp",
+        "qis_04.webp",
+        "qis_05.webp",
+        "qis_06.webp",
+        "qis_07.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 市井滑头女贼"
+      "caption": "杭州 · 市井滑头女贼",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 6
+      },
+      "nsfwFiles": [
+        "qis_nsfw_01.webp",
+        "qis_nsfw_02.webp",
+        "qis_nsfw_03.webp"
+      ],
+      "avatar": "avatars/qis.jpg"
     },
     "严青鸾": {
       "files": [
         "yanql_01.webp",
         "yanql_02.webp",
-        "yanql_03.webp"
+        "yanql_03.webp",
+        "yanql_04.webp",
+        "yanql_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 茶马帮大理女少帮主"
+      "caption": "云滇 · 茶马帮大理女少帮主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yanql_nsfw_01.webp",
+        "yanql_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yanql.jpg"
     },
     "云疏影": {
       "files": [
         "yunsy_01.webp",
         "yunsy_02.webp",
-        "yunsy_03.webp"
+        "yunsy_03.webp",
+        "yunsy_04.webp",
+        "yunsy_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 移花仙宫万花溪接引弟子"
+      "caption": "东越 · 移花仙宫万花溪接引弟子",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yunsy_nsfw_01.webp",
+        "yunsy_nsfw_02.webp",
+        "yunsy_nsfw_03.webp"
+      ],
+      "avatar": "avatars/yunsy.jpg"
     },
     "关红药": {
       "files": [
         "guanhy_01.webp",
         "guanhy_02.webp",
-        "guanhy_03.webp"
+        "guanhy_03.webp",
+        "guanhy_04.webp",
+        "guanhy_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 赤草关东刀盟少盟主"
+      "caption": "徐海 · 赤草关东刀盟少盟主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "guanhy_nsfw_01.webp",
+        "guanhy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/guanhy.jpg"
     },
     "其木格": {
       "files": [
         "qimuge_01.webp",
         "qimuge_02.webp",
-        "qimuge_03.webp"
+        "qimuge_03.webp",
+        "qimuge_04.webp",
+        "qimuge_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 北元黑狼帐金雕骑女箭手"
+      "caption": "徐海 · 北元黑狼帐金雕骑女箭手",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "qimuge_nsfw_01.webp",
+        "qimuge_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qimuge.jpg"
     },
     "冰清颐": {
       "files": [
         "bingqy_01.webp",
         "bingqy_02.webp",
-        "bingqy_03.webp"
+        "bingqy_03.webp",
+        "bingqy_04.webp",
+        "bingqy_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 玉真观真传大师姐"
+      "caption": "襄州 · 玉真观真传大师姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "bingqy_nsfw_01.webp",
+        "bingqy_nsfw_02.webp",
+        "bingqy_nsfw_03.webp",
+        "bingqy_nsfw_04.webp"
+      ],
+      "avatar": "avatars/bingqy.jpg"
     },
     "冷月": {
       "files": [
         "lengy_01.webp",
         "lengy_02.webp",
-        "lengy_03.webp"
+        "lengy_03.webp",
+        "lengy_04.webp",
+        "lengy_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 幽月楼刺客头领"
+      "caption": "云滇 · 幽月楼刺客头领",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lengy_nsfw_01.webp",
+        "lengy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lengy.jpg"
     },
     "凌霜华": {
       "files": [
         "lingsh_01.webp",
         "lingsh_02.webp",
-        "lingsh_03.webp"
+        "lingsh_03.webp",
+        "lingsh_04.webp",
+        "lingsh_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 移花仙宫护溪女执事"
+      "caption": "东越 · 移花仙宫护溪女执事",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lingsh_nsfw_01.webp",
+        "lingsh_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lingsh.jpg"
     },
     "刀阿朵": {
       "files": [
         "daoard_01.webp",
         "daoard_02.webp",
-        "daoard_03.webp"
+        "daoard_03.webp",
+        "daoard_04.webp",
+        "daoard_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 三十六寨野性少寨主"
+      "caption": "云滇 · 三十六寨野性少寨主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "daoard_nsfw_01.webp",
+        "daoard_nsfw_02.webp"
+      ],
+      "avatar": "avatars/daoard.jpg"
     },
     "千鹤子": {
       "files": [
         "qianhz_01.webp",
         "qianhz_02.webp",
-        "qianhz_03.webp"
+        "qianhz_03.webp",
+        "qianhz_04.webp",
+        "qianhz_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 天风流东瀛草药女医"
+      "caption": "东越 · 天风流东瀛草药女医",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "qianhz_nsfw_01.webp",
+        "qianhz_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qianhz.jpg"
     },
     "叶小茶": {
       "files": [
         "yexc_01.webp",
         "yexc_02.webp",
-        "yexc_03.webp"
+        "yexc_03.webp",
+        "yexc_04.webp",
+        "yexc_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 真武外门守亭女冠"
+      "caption": "襄州 · 真武外门守亭女冠",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/yexc.jpg"
     },
     "叶清弦": {
       "files": [
         "yeqx_01.webp",
         "yeqx_02.webp",
-        "yeqx_03.webp"
+        "yeqx_03.webp",
+        "yeqx_04.webp",
+        "yeqx_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 真武内门大师姐"
+      "caption": "襄州 · 真武内门大师姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yeqx_nsfw_01.webp",
+        "yeqx_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yeqx.jpg"
     },
     "叶灵犀": {
       "files": [
         "yelx_01.webp",
         "yelx_02.webp",
-        "yelx_03.webp"
+        "yelx_03.webp",
+        "yelx_04.webp",
+        "yelx_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 四照书院外舍女客卿"
+      "caption": "江南 · 四照书院外舍女客卿",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yelx_nsfw_01.webp",
+        "yelx_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yelx.jpg"
     },
     "周红袖": {
       "files": [
         "zhouhx_01.webp",
         "zhouhx_02.webp",
-        "zhouhx_03.webp"
+        "zhouhx_03.webp",
+        "zhouhx_04.webp",
+        "zhouhx_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 伏牛黑旗女头领"
+      "caption": "襄州 · 伏牛黑旗女头领",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "zhouhx_nsfw_01.webp",
+        "zhouhx_nsfw_02.webp"
+      ],
+      "avatar": "avatars/zhouhx.jpg"
     },
     "呼延铃": {
       "files": [
         "huyl_01.webp",
         "huyl_02.webp",
-        "huyl_03.webp"
+        "huyl_03.webp",
+        "huyl_04.webp",
+        "huyl_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 黑狼帐草原女骑手"
-    },
-    "唐无漪": {
-      "files": [
-        "tangwy_01.webp",
-        "tangwy_02.webp",
-        "tangwy_03.webp"
-      ],
-      "focusY": 20,
-      "caption": "巴蜀 · 蜀中唐门镇堡老祖宗"
+      "caption": "徐海 · 黑狼帐草原女骑手",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/huyl.jpg"
     },
     "唐映雪": {
       "files": [
         "tangyx_01.webp",
         "tangyx_02.webp",
-        "tangyx_03.webp"
+        "tangyx_03.webp",
+        "tangyx_04.webp",
+        "tangyx_05.webp"
       ],
       "focusY": 20,
-      "caption": "巴蜀 · 蜀中唐门内楼毒药房女执事"
+      "caption": "巴蜀 · 蜀中唐门内楼毒药房女执事",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "tangyx_nsfw_01.webp",
+        "tangyx_nsfw_02.webp"
+      ],
+      "avatar": "avatars/tangyx.jpg"
     },
     "唐豆豆": {
       "files": [
         "tangdd_01.webp",
         "tangdd_02.webp",
-        "tangdd_03.webp"
+        "tangdd_03.webp",
+        "tangdd_04.webp",
+        "tangdd_05.webp"
       ],
       "focusY": 20,
-      "caption": "巴蜀 · 唐门外楼木工小匠徒"
+      "caption": "巴蜀 · 唐门外楼木工小匠徒",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/tangdd.jpg"
     },
     "唐锦棠": {
       "files": [
         "tangxt_01.webp",
         "tangxt_02.webp",
-        "tangxt_03.webp"
+        "tangxt_03.webp",
+        "tangxt_04.webp",
+        "tangxt_05.webp"
       ],
       "focusY": 20,
-      "caption": "巴蜀 · 蜀中唐门嫡脉小师妹"
+      "caption": "巴蜀 · 蜀中唐门嫡脉小师妹",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "tangxt_nsfw_01.webp",
+        "tangxt_nsfw_02.webp"
+      ],
+      "avatar": "avatars/tangxt.jpg"
     },
     "商明珠": {
       "files": [
         "shangmz_01.webp",
         "shangmz_02.webp",
-        "shangmz_03.webp"
+        "shangmz_03.webp",
+        "shangmz_04.webp",
+        "shangmz_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 闽海潮生帮少帮主"
+      "caption": "东越 · 闽海潮生帮少帮主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "shangmz_nsfw_01.webp",
+        "shangmz_nsfw_02.webp"
+      ],
+      "avatar": "avatars/shangmz.jpg"
     },
     "夏知秋": {
       "files": [
         "xiazq_01.webp",
         "xiazq_02.webp",
-        "xiazq_03.webp"
+        "xiazq_03.webp",
+        "xiazq_04.webp",
+        "xiazq_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 真武内门小师妹"
+      "caption": "襄州 · 真武内门小师妹",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xiazq_nsfw_01.webp",
+        "xiazq_nsfw_02.webp"
+      ],
+      "avatar": "avatars/xiazq.jpg"
     },
     "妙音": {
       "files": [
         "miaoy_01.webp",
         "miaoy_02.webp",
-        "miaoy_03.webp"
+        "miaoy_03.webp",
+        "miaoy_04.webp",
+        "miaoy_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 慈云别庵药堂女尼"
+      "caption": "汴京 · 慈云别庵药堂女尼",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "miaoy_nsfw_01.webp",
+        "miaoy_nsfw_02.webp",
+        "miaoy_nsfw_03.webp"
+      ],
+      "avatar": "avatars/miaoy.jpg"
     },
     "宁孤鸿": {
       "files": [
         "ninggh_01.webp",
         "ninggh_02.webp",
-        "ninggh_03.webp"
+        "ninggh_03.webp",
+        "ninggh_04.webp",
+        "ninggh_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 残剑轩独行女剑客"
+      "caption": "徐海 · 残剑轩独行女剑客",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "ninggh_nsfw_01.webp",
+        "ninggh_nsfw_02.webp"
+      ],
+      "avatar": "avatars/ninggh.jpg"
     },
     "安锦娘": {
       "files": [
         "anjn_01.webp",
         "anjn_02.webp",
-        "anjn_03.webp"
+        "anjn_03.webp",
+        "anjn_04.webp",
+        "anjn_05.webp"
       ],
       "focusY": 20,
-      "caption": "燕云 · 绝尘镇一碗水客栈女东家"
+      "caption": "燕云 · 绝尘镇一碗水客栈女东家",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "anjn_nsfw_01.webp",
+        "anjn_nsfw_02.webp"
+      ],
+      "avatar": "avatars/anjn.jpg"
     },
     "宋知微": {
       "files": [
         "songzw_01.webp",
         "songzw_02.webp",
-        "songzw_03.webp"
+        "songzw_03.webp",
+        "songzw_04.webp",
+        "songzw_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 衍圣书院女典籍"
+      "caption": "杭州 · 衍圣书院女典籍",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "songzw_nsfw_01.webp",
+        "songzw_nsfw_02.webp"
+      ],
+      "avatar": "avatars/songzw.jpg"
     },
     "容素弦": {
       "files": [
         "rongsx_01.webp",
         "rongsx_02.webp",
-        "rongsx_03.webp"
+        "rongsx_03.webp",
+        "rongsx_04.webp",
+        "rongsx_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 移花仙宫药阁兼音律大长老"
+      "caption": "东越 · 移花仙宫药阁兼音律大长老",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "rongsx_nsfw_01.webp",
+        "rongsx_nsfw_02.webp"
+      ],
+      "avatar": "avatars/rongsx.jpg"
     },
     "小茴": {
       "files": [
         "xiaoh_01.webp",
         "xiaoh_02.webp",
-        "xiaoh_03.webp"
+        "xiaoh_03.webp",
+        "xiaoh_04.webp",
+        "xiaoh_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 素月医庐采药女童"
+      "caption": "江南 · 素月医庐采药女童",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/xiaoh.jpg"
     },
     "小觉": {
       "files": [
         "xiaoj_01.webp",
         "xiaoj_02.webp",
-        "xiaoj_03.webp"
+        "xiaoj_03.webp",
+        "xiaoj_04.webp",
+        "xiaoj_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 慈云别庵守门小沙弥尼"
+      "caption": "汴京 · 慈云别庵守门小沙弥尼",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/xiaoj.jpg"
     },
     "尤奴儿": {
       "files": [
         "youne_01.webp",
         "youne_02.webp",
-        "youne_03.webp"
+        "youne_03.webp",
+        "youne_04.webp",
+        "youne_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 五毒教毒蛛使"
+      "caption": "云滇 · 五毒教毒蛛使",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "youne_nsfw_01.webp",
+        "youne_nsfw_02.webp"
+      ],
+      "avatar": "avatars/youne.jpg"
     },
     "岑清昼": {
       "files": [
         "cenqz_01.webp",
         "cenqz_02.webp",
-        "cenqz_03.webp"
+        "cenqz_03.webp",
+        "cenqz_04.webp",
+        "cenqz_05.webp",
+        "cenqz_06.webp"
       ],
       "focusY": 20,
-      "caption": "秦川 · 白帝阁首席大弟子"
+      "caption": "秦川 · 白帝阁首席大弟子",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "cenqz_nsfw_01.webp",
+        "cenqz_nsfw_02.webp"
+      ],
+      "avatar": "avatars/cenqz.jpg"
+    },
+    "崔佩玖": {
+      "files": [
+        "cuipj_01.webp",
+        "cuipj_02.webp",
+        "cuipj_03.webp",
+        "cuipj_04.webp",
+        "cuipj_05.webp"
+      ],
+      "focusY": 20,
+      "caption": "燕云 · 肃王正妃（听梅小院）",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/cuipj.jpg",
+      "nsfwFiles": [
+        "cuipj_nsfw_01.webp",
+        "cuipj_nsfw_02.webp"
+      ]
     },
     "巴红椒": {
       "files": [
         "bahj_01.webp",
         "bahj_02.webp",
-        "bahj_03.webp"
+        "bahj_03.webp",
+        "bahj_04.webp",
+        "bahj_05.webp"
       ],
       "focusY": 20,
-      "caption": "巴蜀 · 自贡井盐帮大小姐"
+      "caption": "巴蜀 · 自贡井盐帮大小姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "bahj_nsfw_01.webp",
+        "bahj_nsfw_02.webp"
+      ],
+      "avatar": "avatars/bahj.jpg"
     },
     "徐令仪": {
       "files": [
         "xuly_01.webp",
         "xuly_02.webp",
-        "xuly_03.webp"
+        "xuly_03.webp",
+        "xuly_04.webp",
+        "xuly_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 昭武镇西军女参军兼轻骑校尉"
+      "caption": "徐海 · 昭武镇西军女参军兼轻骑校尉",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xuly_nsfw_01.webp",
+        "xuly_nsfw_02.webp"
+      ],
+      "avatar": "avatars/xuly.jpg"
     },
     "徐小禾": {
       "files": [
         "xuxh_01.webp",
         "xuxh_02.webp",
-        "xuxh_03.webp"
+        "xuxh_03.webp",
+        "xuxh_04.webp",
+        "xuxh_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 镇西军城防小哨卒"
+      "caption": "徐海 · 镇西军城防小哨卒",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/xuxh.jpg"
     },
     "戚明玉": {
       "files": [
         "qimy_01.webp",
         "qimy_02.webp",
-        "qimy_03.webp"
+        "qimy_03.webp",
+        "qimy_04.webp",
+        "qimy_05.webp",
+        "qimy_06.webp"
       ],
       "focusY": 20,
-      "caption": "燕云 · 肃王府明玉郡主"
+      "caption": "燕云 · 肃王府明玉郡主",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "qimy_nsfw_01.webp",
+        "qimy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qimy.jpg"
     },
     "戚昭仪": {
       "files": [
         "qizy_01.webp",
         "qizy_02.webp",
-        "qizy_03.webp"
+        "qizy_03.webp",
+        "qizy_04.webp",
+        "qizy_05.webp",
+        "qizy_06.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 静海大长公主"
+      "caption": "江南 · 静海大长公主",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "qizy_nsfw_01.webp",
+        "qizy_nsfw_02.webp",
+        "qizy_nsfw_03.webp"
+      ],
+      "avatar": "avatars/qizy.jpg"
     },
     "戚梦洲": {
       "files": [
         "qimz_01.webp",
         "qimz_02.webp",
-        "qimz_03.webp"
+        "qimz_03.webp",
+        "qimz_04.webp",
+        "qimz_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 大景永宁长公主"
+      "caption": "汴京 · 大景永宁长公主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "qimz_nsfw_01.webp",
+        "qimz_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qimz.jpg"
     },
     "方知意": {
       "files": [
         "fangzy_01.webp",
         "fangzy_02.webp",
-        "fangzy_03.webp"
+        "fangzy_03.webp",
+        "fangzy_04.webp",
+        "fangzy_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 池州武庠温婉女武生"
-    },
-    "明心": {
-      "files": [
-        "mingx_01.webp",
-        "mingx_02.webp",
-        "mingx_03.webp"
+      "caption": "九华 · 池州武庠温婉女武生",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "fangzy_nsfw_01.webp",
+        "fangzy_nsfw_02.webp",
+        "fangzy_nsfw_03.webp"
       ],
-      "focusY": 20,
-      "caption": "汴京 · 慈云别庵当代庵主"
+      "avatar": "avatars/fangzy.jpg"
     },
     "晏明月": {
       "files": [
         "yanmy_01.webp",
         "yanmy_02.webp",
-        "yanmy_03.webp"
+        "yanmy_03.webp",
+        "yanmy_04.webp",
+        "yanmy_05.webp"
       ],
       "focusY": 20,
-      "caption": "巴蜀 · 青城剑派碑林小剑痴"
+      "caption": "巴蜀 · 青城剑派碑林小剑痴",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yanmy_nsfw_01.webp",
+        "yanmy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yanmy.jpg"
     },
     "李持盈": {
       "files": [
         "licy_01.webp",
         "licy_02.webp",
-        "licy_03.webp"
+        "licy_03.webp",
+        "licy_04.webp",
+        "licy_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 大景崇宁太后"
+      "caption": "汴京 · 大景崇宁太后",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "licy_nsfw_01.webp",
+        "licy_nsfw_02.webp",
+        "licy_nsfw_03.webp",
+        "licy_nsfw_04.webp",
+        "licy_nsfw_05.webp",
+        "licy_nsfw_06.webp",
+        "licy_nsfw_07.webp"
+      ],
+      "avatar": "avatars/licy.jpg"
     },
     "李舒窈": {
       "files": [
         "lisy_01.webp",
         "lisy_02.webp",
-        "lisy_03.webp"
+        "lisy_03.webp",
+        "lisy_04.webp",
+        "lisy_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 河洛李氏嫡脉二小姐"
+      "caption": "汴京 · 河洛李氏嫡脉二小姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lisy_nsfw_01.webp",
+        "lisy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lisy.jpg"
     },
     "李雾月": {
       "files": [
         "liwy_01.webp",
         "liwy_02.webp",
-        "liwy_03.webp"
+        "liwy_03.webp",
+        "liwy_04.webp",
+        "liwy_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 素月医庐游方女医"
+      "caption": "江南 · 素月医庐游方女医",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "liwy_nsfw_01.webp",
+        "liwy_nsfw_02.webp",
+        "liwy_nsfw_03.webp"
+      ],
+      "avatar": "avatars/liwy.jpg"
     },
     "杜若兰": {
       "files": [
         "durl_01.webp",
         "durl_02.webp",
-        "durl_03.webp"
+        "durl_03.webp",
+        "durl_04.webp",
+        "durl_05.webp"
       ],
       "focusY": 20,
-      "caption": "巴蜀 · 青城剑派三代大师姐"
+      "caption": "巴蜀 · 青城剑派三代大师姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "durl_nsfw_01.webp",
+        "durl_nsfw_02.webp"
+      ],
+      "avatar": "avatars/durl.jpg"
     },
     "杨灵霜": {
       "files": [
         "yangls_01.webp",
         "yangls_02.webp",
-        "yangls_03.webp"
+        "yangls_03.webp",
+        "yangls_04.webp",
+        "yangls_05.webp"
       ],
       "focusY": 20,
-      "caption": "燕云 · 杨家峡旧部女军医兼女枪手"
+      "caption": "燕云 · 杨家峡旧部女军医兼女枪手",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yangls_nsfw_01.webp",
+        "yangls_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yangls.jpg"
     },
     "杨青缨": {
       "files": [
         "yangqy_01.webp",
         "yangqy_02.webp",
-        "yangqy_03.webp"
+        "yangqy_03.webp",
+        "yangqy_04.webp",
+        "yangqy_05.webp"
       ],
       "focusY": 20,
-      "caption": "燕云 · 杨家峡旧部少主"
+      "caption": "燕云 · 杨家峡旧部少主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yangqy_nsfw_01.webp",
+        "yangqy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yangqy.jpg"
     },
     "林青栀": {
       "files": [
         "linqz_01.webp",
         "linqz_02.webp",
-        "linqz_03.webp"
+        "linqz_03.webp",
+        "linqz_04.webp",
+        "linqz_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 玉真观巡诊女冠"
+      "caption": "襄州 · 玉真观巡诊女冠",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "linqz_nsfw_01.webp",
+        "linqz_nsfw_02.webp",
+        "linqz_nsfw_03.webp",
+        "linqz_nsfw_04.webp"
+      ],
+      "avatar": "avatars/linqz.jpg"
     },
     "柳三娘": {
       "files": [
         "liusn_01.webp",
         "liusn_02.webp",
-        "liusn_03.webp"
+        "liusn_03.webp",
+        "liusn_04.webp",
+        "liusn_05.webp",
+        "liusn_06.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 樊楼云想雅院掌事"
+      "caption": "汴京 · 樊楼云想雅院掌事",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "liusn_nsfw_01.webp",
+        "liusn_nsfw_02.webp",
+        "liusn_nsfw_03.webp"
+      ],
+      "avatar": "avatars/liusn.jpg"
     },
     "柳青霜": {
       "files": [
         "liuqs_01.webp",
         "liuqs_02.webp",
-        "liuqs_03.webp"
+        "liuqs_03.webp",
+        "liuqs_04.webp",
+        "liuqs_05.webp",
+        "liuqs_06.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 玉真观外务执事女冠"
+      "caption": "襄州 · 玉真观外务执事女冠",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "liuqs_nsfw_01.webp",
+        "liuqs_nsfw_02.webp",
+        "liuqs_nsfw_03.webp"
+      ],
+      "avatar": "avatars/liuqs.jpg"
     },
     "桑吉玛": {
       "files": [
         "sangjm_01.webp",
         "sangjm_02.webp",
-        "sangjm_03.webp"
+        "sangjm_03.webp",
+        "sangjm_04.webp",
+        "sangjm_05.webp"
       ],
       "focusY": 20,
-      "caption": "燕云 · 绝尘镇驼货铺掌柜"
+      "caption": "燕云 · 绝尘镇驼货铺掌柜",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/sangjm.jpg"
     },
     "梅素兰": {
       "files": [
         "meisl_01.webp",
         "meisl_02.webp",
-        "meisl_03.webp"
+        "meisl_03.webp",
+        "meisl_04.webp",
+        "meisl_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 姑苏平江坊听雪坊坊主"
+      "caption": "江南 · 姑苏平江坊听雪坊坊主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "meisl_nsfw_01.webp",
+        "meisl_nsfw_02.webp"
+      ],
+      "avatar": "avatars/meisl.jpg"
     },
     "楚寒枝": {
       "files": [
         "chuhz_01.webp",
         "chuhz_02.webp",
-        "chuhz_03.webp"
+        "chuhz_03.webp",
+        "chuhz_04.webp",
+        "chuhz_05.webp"
       ],
       "focusY": 20,
-      "caption": "秦川 · 白帝阁剑律女首座"
+      "caption": "秦川 · 白帝阁剑律女首座",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "chuhz_nsfw_01.webp",
+        "chuhz_nsfw_02.webp"
+      ],
+      "avatar": "avatars/chuhz.jpg"
     },
     "楚灵儿": {
       "files": [
         "chule_01.webp",
         "chule_02.webp",
-        "chule_03.webp"
+        "chule_03.webp",
+        "chule_04.webp",
+        "chule_05.webp"
       ],
       "focusY": 20,
-      "caption": "荆州 · 荆楚武庠寒门女武生"
+      "caption": "荆州 · 荆楚武庠寒门女武生",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "chule_nsfw_01.webp",
+        "chule_nsfw_02.webp"
+      ],
+      "avatar": "avatars/chule.jpg"
     },
     "殷赤练": {
       "files": [
         "yincl_01.webp",
         "yincl_02.webp",
-        "yincl_03.webp"
+        "yincl_03.webp",
+        "yincl_04.webp",
+        "yincl_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 修罗楼紫衣试毒副使"
+      "caption": "九华 · 修罗楼紫衣试毒副使",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yincl_nsfw_01.webp",
+        "yincl_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yincl.jpg"
     },
     "沈微凉": {
       "files": [
         "shenwl_01.webp",
         "shenwl_02.webp",
-        "shenwl_03.webp"
+        "shenwl_03.webp",
+        "shenwl_04.webp",
+        "shenwl_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 司玄阁池州分司女暗探"
+      "caption": "九华 · 司玄阁池州分司女暗探",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "shenwl_nsfw_01.webp",
+        "shenwl_nsfw_02.webp"
+      ],
+      "avatar": "avatars/shenwl.jpg"
     },
     "涂绯烟": {
       "files": [
         "tufy_01.webp",
         "tufy_02.webp",
-        "tufy_03.webp"
+        "tufy_03.webp",
+        "tufy_04.webp",
+        "tufy_05.webp"
       ],
       "focusY": 20,
-      "caption": "荆州 · 洞庭芦花水寨二当家"
+      "caption": "荆州 · 洞庭芦花水寨二当家",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "tufy_nsfw_01.webp",
+        "tufy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/tufy.jpg"
     },
     "温如画": {
       "files": [
         "wenrh_01.webp",
         "wenrh_02.webp",
-        "wenrh_03.webp"
+        "wenrh_03.webp",
+        "wenrh_04.webp",
+        "wenrh_05.webp",
+        "wenrh_06.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 余杭温氏二房千金"
+      "caption": "杭州 · 余杭温氏二房千金",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "avatar": "avatars/wenrh.jpg"
     },
     "温婉仪": {
       "files": [
         "wenwy_01.webp",
         "wenwy_02.webp",
-        "wenwy_03.webp"
+        "wenwy_03.webp",
+        "wenwy_04.webp",
+        "wenwy_05.webp",
+        "wenwy_06.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 余杭温氏嫡小姐"
+      "caption": "杭州 · 余杭温氏嫡小姐",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "wenwy_nsfw_01.webp",
+        "wenwy_nsfw_02.webp",
+        "wenwy_nsfw_03.webp"
+      ],
+      "avatar": "avatars/wenwy.jpg"
     },
     "温小雪": {
       "files": [
         "wenxx_01.webp",
         "wenxx_02.webp",
-        "wenxx_03.webp"
+        "wenxx_03.webp",
+        "wenxx_04.webp",
+        "wenxx_05.webp"
       ],
       "focusY": 20,
-      "caption": "秦川 · 白帝阁捧剑小师妹"
+      "caption": "秦川 · 白帝阁捧剑小师妹",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/wenxx.jpg"
     },
     "澄霜": {
       "files": [
         "chengs_01.webp",
         "chengs_02.webp",
-        "chengs_03.webp"
+        "chengs_03.webp",
+        "chengs_04.webp",
+        "chengs_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 慈云别庵戒律大师姐"
+      "caption": "汴京 · 慈云别庵戒律大师姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "chengs_nsfw_01.webp",
+        "chengs_nsfw_02.webp",
+        "chengs_nsfw_03.webp"
+      ],
+      "avatar": "avatars/chengs.jpg"
     },
     "照影": {
       "files": [
         "zhaoy_01.webp",
         "zhaoy_02.webp",
-        "zhaoy_03.webp"
+        "zhaoy_03.webp",
+        "zhaoy_04.webp",
+        "zhaoy_05.webp",
+        "zhaoy_06.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 西湖金雀画舫隔雨轩清音女客"
+      "caption": "杭州 · 西湖金雀画舫隔雨轩清音女客",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "zhaoy_nsfw_01.webp",
+        "zhaoy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/zhaoy.jpg"
     },
     "王小桃": {
       "files": [
         "wangxt_01.webp",
         "wangxt_02.webp",
-        "wangxt_03.webp"
+        "wangxt_03.webp",
+        "wangxt_04.webp",
+        "wangxt_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 清河坊流动奇门小卦师"
+      "caption": "杭州 · 清河坊流动奇门小卦师",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "wangxt_nsfw_01.webp",
+        "wangxt_nsfw_02.webp"
+      ],
+      "avatar": "avatars/wangxt.jpg"
     },
     "白云裳": {
       "files": [
         "baiys_01.webp",
         "baiys_02.webp",
-        "baiys_03.webp"
+        "baiys_03.webp",
+        "baiys_04.webp",
+        "baiys_05.webp",
+        "baiys_06.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 五毒教当代教主"
+      "caption": "云滇 · 五毒教当代教主",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "baiys_nsfw_01.webp",
+        "baiys_nsfw_02.webp",
+        "baiys_nsfw_03.webp"
+      ],
+      "avatar": "avatars/baiys.jpg"
     },
     "白月娘": {
       "files": [
         "baiyuen_01.webp",
         "baiyuen_02.webp",
-        "baiyuen_03.webp"
+        "baiyuen_03.webp",
+        "baiyuen_04.webp",
+        "baiyuen_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 三十六寨药寨寨主"
+      "caption": "云滇 · 三十六寨药寨寨主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "baiyuen_nsfw_01.webp",
+        "baiyuen_nsfw_02.webp",
+        "baiyuen_nsfw_03.webp"
+      ],
+      "avatar": "avatars/baiyuen.jpg"
     },
     "白玉奴": {
       "files": [
         "baiyn_01.webp",
         "baiyn_02.webp",
-        "baiyn_03.webp"
+        "baiyn_03.webp",
+        "baiyn_04.webp",
+        "baiyn_05.webp",
+        "baiyn_06.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 樊楼云想雅院二牌舞伎"
+      "caption": "汴京 · 樊楼云想雅院二牌舞伎",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "baiyn_nsfw_01.webp",
+        "baiyn_nsfw_02.webp"
+      ],
+      "avatar": "avatars/baiyn.jpg"
     },
     "祁小霜": {
       "files": [
         "qixs_01.webp",
         "qixs_02.webp",
-        "qixs_03.webp"
+        "qixs_03.webp",
+        "qixs_04.webp",
+        "qixs_05.webp"
       ],
       "focusY": 20,
-      "caption": "秦川 · 白帝阁雪宫外门守碑弟子"
+      "caption": "秦川 · 白帝阁雪宫外门守碑弟子",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "qixs_nsfw_01.webp",
+        "qixs_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qixs.jpg"
     },
     "秦折玉": {
       "files": [
         "qinzy_01.webp",
         "qinzy_02.webp",
-        "qinzy_03.webp"
+        "qinzy_03.webp",
+        "qinzy_04.webp",
+        "qinzy_05.webp",
+        "qinzy_06.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 残剑轩当代轩主"
+      "caption": "徐海 · 残剑轩当代轩主",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "qinzy_nsfw_01.webp",
+        "qinzy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qinzy.jpg"
     },
     "秦红缨": {
       "files": [
         "qinhy_01.webp",
         "qinhy_02.webp",
-        "qinhy_03.webp"
+        "qinhy_03.webp",
+        "qinhy_04.webp",
+        "qinhy_05.webp"
       ],
       "focusY": 20,
-      "caption": "秦川 · 雍州武庠女枪手兼骑射助教"
+      "caption": "秦川 · 雍州武庠女枪手兼骑射助教",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "qinhy_nsfw_01.webp",
+        "qinhy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qinhy.jpg"
     },
     "秦绾": {
       "files": [
         "qinw_01.webp",
         "qinw_02.webp",
-        "qinw_03.webp"
+        "qinw_03.webp",
+        "qinw_04.webp",
+        "qinw_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 姑苏平江坊听雪坊头牌琴姬"
+      "caption": "江南 · 姑苏平江坊听雪坊头牌琴姬",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "qinw_nsfw_01.webp",
+        "qinw_nsfw_02.webp",
+        "qinw_nsfw_03.webp"
+      ],
+      "avatar": "avatars/qinw.jpg"
     },
     "糖芽儿": {
       "files": [
         "tangye_01.webp",
         "tangye_02.webp",
-        "tangye_03.webp"
+        "tangye_03.webp",
+        "tangye_04.webp",
+        "tangye_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 甜水巷焦糖摊小丫"
+      "caption": "汴京 · 甜水巷焦糖摊小丫",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/tangye.jpg"
     },
     "红菱": {
       "files": [
         "hongl_01.webp",
         "hongl_02.webp",
-        "hongl_03.webp"
+        "hongl_03.webp",
+        "hongl_04.webp",
+        "hongl_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 金雀画舫二层总管事"
+      "caption": "杭州 · 金雀画舫二层总管事",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "hongl_nsfw_01.webp",
+        "hongl_nsfw_02.webp",
+        "hongl_nsfw_03.webp"
+      ],
+      "avatar": "avatars/hongl.jpg"
     },
     "纪流徽": {
       "files": [
         "jilh_01.webp",
         "jilh_02.webp",
-        "jilh_03.webp"
+        "jilh_03.webp",
+        "jilh_04.webp",
+        "jilh_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 移花仙宫宫主"
+      "caption": "东越 · 移花仙宫宫主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "jilh_nsfw_01.webp",
+        "jilh_nsfw_02.webp"
+      ],
+      "avatar": "avatars/jilh.jpg"
     },
     "舒青商": {
       "files": [
         "shuqs_01.webp",
         "shuqs_02.webp",
-        "shuqs_03.webp"
+        "shuqs_03.webp",
+        "shuqs_04.webp",
+        "shuqs_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 移花仙宫年轻真传兼桃源医庐执事"
+      "caption": "东越 · 移花仙宫年轻真传兼桃源医庐执事",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "shuqs_nsfw_01.webp",
+        "shuqs_nsfw_02.webp"
+      ],
+      "avatar": "avatars/shuqs.jpg"
     },
     "花无夜": {
       "files": [
         "huawy_01.webp",
         "huawy_02.webp",
-        "huawy_03.webp"
+        "huawy_03.webp",
+        "huawy_04.webp",
+        "huawy_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 幽月楼当代楼主"
+      "caption": "云滇 · 幽月楼当代楼主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "huawy_nsfw_01.webp",
+        "huawy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/huawy.jpg"
     },
     "花映溪": {
       "files": [
         "huayx_01.webp",
         "huayx_02.webp",
-        "huayx_03.webp"
+        "huayx_03.webp",
+        "huayx_04.webp",
+        "huayx_05.webp",
+        "huayx_06.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 移花外园分药小弟子"
+      "caption": "东越 · 移花外园分药小弟子",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "avatar": "avatars/huayx.jpg"
     },
     "花梦璃": {
       "files": [
         "huaml_01.webp",
         "huaml_02.webp",
-        "huaml_03.webp"
+        "huaml_03.webp",
+        "huaml_04.webp",
+        "huaml_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 幽月楼劫花海曼陀使"
+      "caption": "云滇 · 幽月楼劫花海曼陀使",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "huaml_nsfw_01.webp",
+        "huaml_nsfw_02.webp",
+        "huaml_nsfw_03.webp",
+        "huaml_nsfw_04.webp"
+      ],
+      "avatar": "avatars/huaml.jpg"
     },
     "花满枝": {
       "files": [
         "huamz_01.webp",
         "huamz_02.webp",
-        "huamz_03.webp"
+        "huamz_03.webp",
+        "huamz_04.webp",
+        "huamz_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 醉月楼东家花妈妈"
+      "caption": "杭州 · 醉月楼东家花妈妈",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "huamz_nsfw_01.webp",
+        "huamz_nsfw_02.webp",
+        "huamz_nsfw_03.webp",
+        "huamz_nsfw_04.webp"
+      ],
+      "avatar": "avatars/huamz.jpg"
     },
     "苏小芸": {
       "files": [
         "suxy_01.webp",
         "suxy_02.webp",
-        "suxy_03.webp"
+        "suxy_03.webp",
+        "suxy_04.webp",
+        "suxy_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 玉真观记名采药女徒"
+      "caption": "襄州 · 玉真观记名采药女徒",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/suxy.jpg"
     },
     "苏暮烟": {
       "files": [
         "sumy_01.webp",
         "sumy_02.webp",
-        "sumy_03.webp"
+        "sumy_03.webp",
+        "sumy_04.webp",
+        "sumy_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 西湖醉月楼首席花魁"
+      "caption": "杭州 · 西湖醉月楼首席花魁",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "sumy_nsfw_01.webp",
+        "sumy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/sumy.jpg"
     },
     "苏绛雪": {
       "files": [
         "sujx_01.webp",
         "sujx_02.webp",
-        "sujx_03.webp"
+        "sujx_03.webp",
+        "sujx_04.webp",
+        "sujx_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 红枫荒渡阴灵故魂"
+      "caption": "江南 · 红枫荒渡雾夜素衣女",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "sujx_nsfw_01.webp",
+        "sujx_nsfw_02.webp",
+        "sujx_nsfw_03.webp"
+      ],
+      "avatar": "avatars/sujx.jpg"
     },
     "范云舒": {
       "files": [
         "fanys_01.webp",
         "fanys_02.webp",
-        "fanys_03.webp"
+        "fanys_03.webp",
+        "fanys_04.webp",
+        "fanys_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 云帆水帮大小姐"
+      "caption": "江南 · 云帆水帮大小姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "fanys_nsfw_01.webp",
+        "fanys_nsfw_02.webp"
+      ],
+      "avatar": "avatars/fanys.jpg"
     },
     "莫小鱼": {
       "files": [
         "moxy_01.webp",
         "moxy_02.webp",
-        "moxy_03.webp"
+        "moxy_03.webp",
+        "moxy_04.webp",
+        "moxy_05.webp"
       ],
       "focusY": 20,
-      "caption": "荆州 · 丐帮污衣派年轻探子"
+      "caption": "荆州 · 丐帮污衣派年轻探子",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "moxy_nsfw_01.webp",
+        "moxy_nsfw_02.webp",
+        "moxy_nsfw_03.webp"
+      ],
+      "avatar": "avatars/moxy.jpg"
     },
     "菱角儿": {
       "files": [
         "lingje_01.webp",
         "lingje_02.webp",
-        "lingje_03.webp"
+        "lingje_03.webp",
+        "lingje_04.webp",
+        "lingje_05.webp"
       ],
       "focusY": 20,
-      "caption": "荆州 · 青螺泽采菱小船娘"
+      "caption": "荆州 · 青螺泽采菱小船娘",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/lingje.jpg"
     },
     "萧清雪": {
       "files": [
         "xiaoqx_01.webp",
         "xiaoqx_02.webp",
-        "xiaoqx_03.webp"
+        "xiaoqx_03.webp",
+        "xiaoqx_04.webp",
+        "xiaoqx_05.webp"
       ],
       "focusY": 20,
-      "caption": "秦川 · 白帝阁雪宫冰弦师姐"
+      "caption": "秦川 · 白帝阁雪宫冰弦师姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xiaoqx_nsfw_01.webp",
+        "xiaoqx_nsfw_02.webp"
+      ],
+      "avatar": "avatars/xiaoqx.jpg"
     },
     "萨仁": {
       "files": [
         "saren_01.webp",
         "saren_02.webp",
-        "saren_03.webp"
+        "saren_03.webp",
+        "saren_04.webp",
+        "saren_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 北元黑狼帐年轻女萨满祭司"
+      "caption": "徐海 · 北元黑狼帐年轻女萨满祭司",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "saren_nsfw_01.webp",
+        "saren_nsfw_02.webp"
+      ],
+      "avatar": "avatars/saren.jpg"
     },
     "蓝彩蝶": {
       "files": [
         "lancd_01.webp",
         "lancd_02.webp",
         "lancd_03.webp",
-        "lancd_04.webp"
+        "lancd_04.webp",
+        "lancd_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 修罗楼当代女楼主"
+      "caption": "九华 · 修罗楼当代女楼主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lancd_nsfw_01.webp",
+        "lancd_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lancd.jpg"
     },
     "蓝玉蜓": {
       "files": [
         "lanyt_01.webp",
         "lanyt_02.webp",
-        "lanyt_03.webp"
+        "lanyt_03.webp",
+        "lanyt_04.webp",
+        "lanyt_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 五毒教灵蛇使"
+      "caption": "云滇 · 五毒教灵蛇使",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lanyt_nsfw_01.webp",
+        "lanyt_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lanyt.jpg"
     },
     "蓝素素": {
       "files": [
         "lanss_01.webp",
         "lanss_02.webp",
-        "lanss_03.webp"
+        "lanss_03.webp",
+        "lanss_04.webp",
+        "lanss_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 五毒教尤奴儿关门弟子"
+      "caption": "云滇 · 五毒教尤奴儿关门弟子",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lanss_nsfw_01.webp",
+        "lanss_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lanss.jpg"
     },
     "蓝萤儿": {
       "files": [
         "lanye_01.webp",
         "lanye_02.webp",
-        "lanye_03.webp"
+        "lanye_03.webp",
+        "lanye_04.webp",
+        "lanye_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 五毒教百蛊坛饲蛊少女"
+      "caption": "云滇 · 五毒教百蛊坛饲蛊少女",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lanye_nsfw_01.webp",
+        "lanye_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lanye.jpg"
     },
     "蓝阿糯": {
       "files": [
         "lanan_01.webp",
         "lanan_02.webp",
-        "lanan_03.webp"
+        "lanan_03.webp",
+        "lanan_04.webp",
+        "lanan_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 五毒教外坛饲蛾女徒"
+      "caption": "云滇 · 五毒教外坛饲蛾女徒",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/lanan.jpg"
     },
     "虞采薇": {
       "files": [
         "yucw_01.webp",
         "yucw_02.webp",
-        "yucw_03.webp"
+        "yucw_03.webp",
+        "yucw_04.webp",
+        "yucw_05.webp",
+        "yucw_06.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 叠翠茶庄少东家"
+      "caption": "江南 · 叠翠茶庄少东家",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "yucw_nsfw_01.webp",
+        "yucw_nsfw_02.webp",
+        "yucw_nsfw_03.webp"
+      ],
+      "avatar": "avatars/yucw.jpg"
     },
     "虞青黛": {
       "files": [
         "yuqd_01.webp",
         "yuqd_02.webp",
-        "yuqd_03.webp"
+        "yuqd_03.webp",
+        "yuqd_04.webp",
+        "yuqd_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 姑苏虞氏旁支小姐"
+      "caption": "江南 · 姑苏虞氏旁支小姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yuqd_nsfw_01.webp",
+        "yuqd_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yuqd.jpg"
     },
     "袁英": {
       "files": [
         "yuany_01.webp",
         "yuany_02.webp",
-        "yuany_03.webp"
+        "yuany_03.webp",
+        "yuany_04.webp",
+        "yuany_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 襄阳武庠女助教"
+      "caption": "襄州 · 襄阳武庠女助教",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yuany_nsfw_01.webp",
+        "yuany_nsfw_02.webp",
+        "yuany_nsfw_03.webp"
+      ],
+      "avatar": "avatars/yuany.jpg"
     },
     "裴青霓": {
       "files": [
         "peiqn_01.webp",
         "peiqn_02.webp",
-        "peiqn_03.webp"
+        "peiqn_03.webp",
+        "peiqn_04.webp",
+        "peiqn_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 司玄阁汴京总阁女缉事"
+      "caption": "汴京 · 司玄阁汴京总阁女缉事",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "peiqn_nsfw_01.webp",
+        "peiqn_nsfw_02.webp"
+      ],
+      "avatar": "avatars/peiqn.jpg"
     },
     "许云栖": {
       "files": [
         "xuyq_01.webp",
         "xuyq_02.webp",
-        "xuyq_03.webp"
+        "xuyq_03.webp",
+        "xuyq_04.webp",
+        "xuyq_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 玉真观现任观主"
+      "caption": "襄州 · 玉真观现任观主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xuyq_nsfw_01.webp",
+        "xuyq_nsfw_02.webp",
+        "xuyq_nsfw_03.webp"
+      ],
+      "avatar": "avatars/xuyq.jpg"
     },
     "许清露": {
       "files": [
         "xuql_01.webp",
         "xuql_02.webp",
-        "xuql_03.webp"
+        "xuql_03.webp",
+        "xuql_04.webp",
+        "xuql_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 钱塘武庠女武生"
+      "caption": "杭州 · 钱塘武庠女武生",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xuql_nsfw_01.webp",
+        "xuql_nsfw_02.webp"
+      ],
+      "avatar": "avatars/xuql.jpg"
     },
     "谢晚棠": {
       "files": [
         "xiewt_01.webp",
         "xiewt_02.webp",
-        "xiewt_03.webp"
+        "xiewt_03.webp",
+        "xiewt_04.webp",
+        "xiewt_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 教坊司录籍头牌清倌"
+      "caption": "汴京 · 教坊司录籍头牌清倌",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xiewt_nsfw_01.webp",
+        "xiewt_nsfw_02.webp",
+        "xiewt_nsfw_03.webp"
+      ],
+      "avatar": "avatars/xiewt.jpg"
     },
     "谢琼枝": {
       "files": [
         "xieqz_01.webp",
         "xieqz_02.webp",
-        "xieqz_03.webp"
+        "xieqz_03.webp",
+        "xieqz_04.webp",
+        "xieqz_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 宁海谢氏海行少年东家"
+      "caption": "东越 · 宁海谢氏海行少年东家",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/xieqz.jpg"
     },
     "谢素蘅": {
       "files": [
         "xiesh_01.webp",
         "xiesh_02.webp",
-        "xiesh_03.webp"
+        "xiesh_03.webp",
+        "xiesh_04.webp",
+        "xiesh_05.webp"
       ],
       "focusY": 20,
-      "caption": "襄州 · 玉真观主事师叔"
+      "caption": "襄州 · 玉真观主事师叔",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xiesh_nsfw_01.webp",
+        "xiesh_nsfw_02.webp",
+        "xiesh_nsfw_03.webp"
+      ],
+      "avatar": "avatars/xiesh.jpg"
     },
     "赵姝宁": {
       "files": [
         "zhaosn_01.webp",
         "zhaosn_02.webp",
-        "zhaosn_03.webp"
+        "zhaosn_03.webp",
+        "zhaosn_04.webp",
+        "zhaosn_05.webp",
+        "zhaosn_06.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 永安郡王府独女"
+      "caption": "汴京 · 永安郡王府独女",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "avatar": "avatars/zhaosn.jpg"
     },
     "辛小满": {
       "files": [
         "xinxm_01.webp",
         "xinxm_02.webp",
-        "xinxm_03.webp"
+        "xinxm_03.webp",
+        "xinxm_04.webp",
+        "xinxm_05.webp"
       ],
       "focusY": 20,
-      "caption": "荆州 · 丐帮八袋女龙头"
+      "caption": "荆州 · 丐帮八袋女龙头",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "xinxm_nsfw_01.webp",
+        "xinxm_nsfw_02.webp"
+      ],
+      "avatar": "avatars/xinxm.jpg"
     },
     "迦兰": {
       "files": [
         "jial_01.webp",
         "jial_02.webp",
-        "jial_03.webp"
+        "jial_03.webp",
+        "jial_04.webp",
+        "jial_05.webp"
       ],
       "focusY": 20,
-      "caption": "巴蜀 · 西域娑罗教当代圣女"
+      "caption": "巴蜀 · 西域娑罗教当代圣女",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "jial_nsfw_01.webp",
+        "jial_nsfw_02.webp"
+      ],
+      "avatar": "avatars/jial.jpg"
     },
     "邵清荷": {
       "files": [
         "shaoqh_01.webp",
         "shaoqh_02.webp",
-        "shaoqh_03.webp"
+        "shaoqh_03.webp",
+        "shaoqh_04.webp",
+        "shaoqh_05.webp"
       ],
       "focusY": 20,
-      "caption": "荆州 · 巴丘楚商船行大小姐"
+      "caption": "荆州 · 巴丘楚商船行大小姐",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "shaoqh_nsfw_01.webp",
+        "shaoqh_nsfw_02.webp"
+      ],
+      "avatar": "avatars/shaoqh.jpg"
     },
     "郑清婉": {
       "files": [
         "zhengqw_01.webp",
         "zhengqw_02.webp",
-        "zhengqw_03.webp"
+        "zhengqw_03.webp",
+        "zhengqw_04.webp",
+        "zhengqw_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 宁海市舶司海图抄录吏"
+      "caption": "东越 · 宁海市舶司海图抄录吏",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "zhengqw_nsfw_01.webp",
+        "zhengqw_nsfw_02.webp"
+      ],
+      "avatar": "avatars/zhengqw.jpg"
     },
     "金铃儿": {
       "files": [
         "jinle_01.webp",
         "jinle_02.webp",
-        "jinle_03.webp"
+        "jinle_03.webp",
+        "jinle_04.webp",
+        "jinle_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 金雀画舫二层荷官"
+      "caption": "杭州 · 金雀画舫二层荷官",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "jinle_nsfw_01.webp",
+        "jinle_nsfw_02.webp",
+        "jinle_nsfw_03.webp"
+      ],
+      "avatar": "avatars/jinle.jpg"
     },
     "阮夭夭": {
       "files": [
         "ruanyy_01.webp",
         "ruanyy_02.webp",
-        "ruanyy_03.webp"
+        "ruanyy_03.webp",
+        "ruanyy_04.webp",
+        "ruanyy_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 栖凤集独行市井女贼"
+      "caption": "九华 · 栖凤集独行市井女贼",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/ruanyy.jpg"
     },
     "阮惊秋": {
       "files": [
         "ruanjq_01.webp",
         "ruanjq_02.webp",
-        "ruanjq_03.webp"
+        "ruanjq_03.webp",
+        "ruanjq_04.webp",
+        "ruanjq_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 听雨扇铺巧匠传人"
+      "caption": "江南 · 听雨扇铺巧匠传人",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "ruanjq_nsfw_01.webp",
+        "ruanjq_nsfw_02.webp"
+      ],
+      "avatar": "avatars/ruanjq.jpg"
     },
     "阴重华": {
       "files": [
         "yinch_01.webp",
         "yinch_02.webp",
-        "yinch_03.webp"
+        "yinch_03.webp",
+        "yinch_04.webp",
+        "yinch_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 蛰龙会南路高层散人"
+      "caption": "云滇 · 孤行神秘散人",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "yinch_nsfw_01.webp",
+        "yinch_nsfw_02.webp"
+      ],
+      "avatar": "avatars/yinch.jpg"
     },
     "阿依古丽": {
       "files": [
         "ayiguli_01.webp",
         "ayiguli_02.webp",
-        "ayiguli_03.webp"
+        "ayiguli_03.webp",
+        "ayiguli_04.webp",
+        "ayiguli_05.webp"
       ],
       "focusY": 20,
-      "caption": "燕云 · 西域娑罗教赤莲香姬"
+      "caption": "燕云 · 西域娑罗教赤莲香姬",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "ayiguli_nsfw_01.webp",
+        "ayiguli_nsfw_02.webp"
+      ],
+      "avatar": "avatars/ayiguli.jpg"
     },
     "阿史那昭月": {
       "files": [
         "asnzy_01.webp",
         "asnzy_02.webp",
-        "asnzy_03.webp"
+        "asnzy_03.webp",
+        "asnzy_04.webp",
+        "asnzy_05.webp"
       ],
       "focusY": 20,
-      "caption": "徐海 · 北元黑狼帐草原郡主"
+      "caption": "徐海 · 北元黑狼帐草原郡主",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "asnzy_nsfw_01.webp",
+        "asnzy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/asnzy.jpg"
     },
     "阿彩": {
       "files": [
         "acai_01.webp",
         "acai_02.webp",
-        "acai_03.webp"
+        "acai_03.webp",
+        "acai_04.webp",
+        "acai_05.webp"
       ],
       "focusY": 20,
-      "caption": "云滇 · 漱玉集百草香坊苗族女药商"
+      "caption": "云滇 · 漱玉集百草香坊苗族女药商",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "acai_nsfw_01.webp",
+        "acai_nsfw_02.webp"
+      ],
+      "avatar": "avatars/acai.jpg"
     },
     "阿茹娜": {
       "files": [
         "aruna_01.webp",
         "aruna_02.webp",
-        "aruna_03.webp"
+        "aruna_03.webp",
+        "aruna_04.webp",
+        "aruna_05.webp"
       ],
       "focusY": 20,
-      "caption": "燕云 · 瀚海沙帮年轻女驼导"
+      "caption": "燕云 · 瀚海沙帮年轻女驼导",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "aruna_nsfw_01.webp",
+        "aruna_nsfw_02.webp"
+      ],
+      "avatar": "avatars/aruna.jpg"
     },
     "陆明薇": {
       "files": [
         "lumw_01.webp",
         "lumw_02.webp",
-        "lumw_03.webp"
+        "lumw_03.webp",
+        "lumw_04.webp",
+        "lumw_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 池州陆氏端方女剑修"
+      "caption": "九华 · 池州陆氏端方女剑修",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lumw_nsfw_01.webp",
+        "lumw_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lumw.jpg"
     },
     "陆离": {
       "files": [
@@ -1022,79 +2328,187 @@
         "lul_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 栖凤集游方女医"
+      "caption": "九华 · 栖凤集游方女医",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "lul_nsfw_01.webp",
+        "lul_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lul.jpg"
     },
     "陆缨": {
       "files": [
         "luy_01.webp",
         "luy_02.webp",
-        "luy_03.webp"
+        "luy_03.webp",
+        "luy_04.webp",
+        "luy_05.webp",
+        "luy_06.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 大景武成监女武生"
+      "caption": "汴京 · 大景武成监女武生",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "luy_nsfw_01.webp",
+        "luy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/luy.jpg"
     },
     "陈阿蛮": {
       "files": [
         "chenam_01.webp",
         "chenam_02.webp",
-        "chenam_03.webp"
+        "chenam_03.webp",
+        "chenam_04.webp",
+        "chenam_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 闽海潮生帮小女水手"
+      "caption": "东越 · 闽海潮生帮小女水手",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "chenam_nsfw_01.webp",
+        "chenam_nsfw_02.webp"
+      ],
+      "avatar": "avatars/chenam.jpg"
     },
     "雷小宛": {
       "files": [
         "leixw_01.webp",
         "leixw_02.webp",
-        "leixw_03.webp"
+        "leixw_03.webp",
+        "leixw_04.webp",
+        "leixw_05.webp"
       ],
       "focusY": 20,
-      "caption": "秦川 · 陈仓铁马局少镖头"
+      "caption": "秦川 · 陈仓铁马局少镖头",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "leixw_nsfw_01.webp",
+        "leixw_nsfw_02.webp"
+      ],
+      "avatar": "avatars/leixw.jpg"
     },
     "雾岛萤": {
       "files": [
         "wudaoy_01.webp",
         "wudaoy_02.webp",
-        "wudaoy_03.webp"
+        "wudaoy_03.webp",
+        "wudaoy_04.webp",
+        "wudaoy_05.webp"
       ],
       "focusY": 20,
-      "caption": "东越 · 天风流影忍暗组中坚女忍者"
+      "caption": "东越 · 天风流影忍暗组中坚女忍者",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "wudaoy_nsfw_01.webp",
+        "wudaoy_nsfw_02.webp"
+      ],
+      "avatar": "avatars/wudaoy.jpg"
     },
     "青禾": {
       "files": [
         "qingh_01.webp",
         "qingh_02.webp",
-        "qingh_03.webp"
+        "qingh_03.webp",
+        "qingh_04.webp",
+        "qingh_05.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 西湖醉月楼侍女兼小账房"
+      "caption": "杭州 · 西湖醉月楼侍女兼小账房",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "qingh_nsfw_01.webp",
+        "qingh_nsfw_02.webp"
+      ],
+      "avatar": "avatars/qingh.jpg"
     },
     "静姝": {
       "files": [
         "jingsh_01.webp",
         "jingsh_02.webp",
-        "jingsh_03.webp"
+        "jingsh_03.webp",
+        "jingsh_04.webp",
+        "jingsh_05.webp"
       ],
       "focusY": 20,
-      "caption": "汴京 · 慈云别庵带发遗妃"
+      "caption": "汴京 · 慈云别庵带发遗妃",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "jingsh_nsfw_01.webp",
+        "jingsh_nsfw_02.webp"
+      ],
+      "avatar": "avatars/jingsh.jpg"
     },
     "顾青篙": {
       "files": [
         "guqg_01.webp",
         "guqg_02.webp",
-        "guqg_03.webp"
+        "guqg_03.webp",
+        "guqg_04.webp",
+        "guqg_05.webp"
       ],
       "focusY": 20,
-      "caption": "九华 · 飞鸥帮渡口少当家"
+      "caption": "九华 · 飞鸥帮渡口少当家",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "nsfwFiles": [
+        "guqg_nsfw_01.webp",
+        "guqg_nsfw_02.webp"
+      ],
+      "avatar": "avatars/guqg.jpg"
     },
     "黎沅芷": {
       "files": [
         "lirz_01.webp",
         "lirz_02.webp",
-        "lirz_03.webp"
+        "lirz_03.webp",
+        "lirz_04.webp",
+        "lirz_05.webp",
+        "lirz_06.webp"
       ],
       "focusY": 20,
-      "caption": "荆州 · 荆楚武庠主事女教习"
+      "caption": "荆州 · 荆楚武庠主事女教习",
+      "slots": {
+        "card": 0,
+        "closeup": 4,
+        "scene": 5
+      },
+      "nsfwFiles": [
+        "lirz_nsfw_01.webp",
+        "lirz_nsfw_02.webp"
+      ],
+      "avatar": "avatars/lirz.jpg"
     }
   }
 }

@@ -613,6 +613,27 @@
       ],
       "avatar": "avatars/cenqz.jpg"
     },
+    "崔佩玖": {
+      "files": [
+        "cuipj_01.webp",
+        "cuipj_02.webp",
+        "cuipj_03.webp",
+        "cuipj_04.webp",
+        "cuipj_05.webp"
+      ],
+      "focusY": 20,
+      "caption": "燕云 · 肃王正妃（听梅小院）",
+      "slots": {
+        "card": 0,
+        "closeup": 3,
+        "scene": 4
+      },
+      "avatar": "avatars/cuipj.jpg",
+      "nsfwFiles": [
+        "cuipj_nsfw_01.webp",
+        "cuipj_nsfw_02.webp"
+      ]
+    },
     "巴红椒": {
       "files": [
         "bahj_01.webp",
