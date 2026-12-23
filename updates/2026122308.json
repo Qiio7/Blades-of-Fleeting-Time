@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122308,\"to\":2026122308,\"toVersion\":\"3.3.0\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.3.0 正式版（DLC 1《山精鬼怪》上线）：1) 新增志怪总纲《山精鬼魅考》及四条独立聊斋武侠剧情线（九华《青灯醉狐录》、徐海《画中绛衣魅》、荆州《楚泽山鬼谣》、巴蜀双入口《悬棺古僵录》）；2) 新增三位志怪核心角色及配套全套丹青立绘与头像（九华双形态狐妖小雀/涂山小雀、徐海百年画魅冯卿卿、荆州洞庭山鬼蘅芜）；3) 修复开局表单选择「自拟运劲法门」自动跳回暂留空白及领悟度按钮未实时点亮的 Bug；4) 移除主角岁录常驻「旧艺封存」显示、去掉人物志名字后多余小点，并清理全库剧情线结算中无对应变量的声望字样。\",\"publishedAt\":\"2026-12-23T15:10:22.183Z\"}",
+  "signature": "pIQtqDkgjNdi1dgRlGDBNakyH66A5opzNIMQpEWp9yXSg5XPwkqeRxx7knEUxXfw/SHKDgrqx1bSIre3ucxXaA=="
+}

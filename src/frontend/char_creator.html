@@ -1711,6 +1711,7 @@
     yunjin: '',
     yunjinProf: '灵',
     yunjinCustomized: false,
+    yunjinCustomMode: false,
     pickedArts: {}, // name -> { art, prof: '拙'|'灵'|'意' }
     livelihood: '暂不涉足',
     traitPool: [],
@@ -1938,15 +1939,19 @@
       addOpt('__custom__', '✎ 自拟 / 师门另授运劲法门…');
 
       const cur = String(st.yunjin || '').trim();
-      if (!cur) {
+      if (st.yunjinCustomMode || (cur && !optValues.has(cur))) {
+        st.yunjinCustomMode = true;
+        sel.value = '__custom__';
+        if (cus) {
+          if (cus.value.trim() !== cur) cus.value = cur;
+          cus.style.display = 'block';
+        }
+      } else if (!cur) {
         sel.value = '';
         if (cus) { cus.style.display = 'none'; cus.value = ''; }
-      } else if (optValues.has(cur)) {
+      } else {
         sel.value = cur;
         if (cus) cus.style.display = 'none';
-      } else {
-        sel.value = '__custom__';
-        if (cus) { cus.value = cur; cus.style.display = 'block'; }
       }
     }
 
@@ -2029,6 +2034,7 @@
       st.yunjin = '';
       st.yunjinProf = '灵';
       st.yunjinCustomized = false;
+      st.yunjinCustomMode = false;
       const zyIn = document.getElementById('fZhenyi');
       if (zyIn) zyIn.value = '';
       st.livelihood = pre.livelihood || '暂不涉足';
@@ -3578,15 +3584,20 @@
       const fac = getCurFactionObj();
       const facYj = (fac && fac.yunjin) || '';
       if (val === '__custom__') {
+        st.yunjinCustomMode = true;
         st.yunjin = (cus && cus.value.trim()) || '';
         st.yunjinCustomized = true;
         if (cus) cus.style.display = 'block';
       } else {
+        st.yunjinCustomMode = false;
         st.yunjin = val;
         st.yunjinCustomized = (val !== facYj);
         if (cus) { cus.style.display = 'none'; cus.value = ''; }
       }
       renderHighRealmSec();
+      if (val === '__custom__' && cus) {
+        try { cus.focus(); } catch (_) {}
+      }
       updatePreview();
       scheduleDraftSave();
     });
@@ -3594,8 +3605,22 @@
   const fYjCusEl = document.getElementById('fYunjinCustom');
   if (fYjCusEl) {
     const yjCusHandler = () => {
+      st.yunjinCustomMode = true;
       st.yunjin = fYjCusEl.value.trim();
       st.yunjinCustomized = true;
+      const curYj = getSelectedYunjin();
+      const traitEl = document.getElementById('yunjinTraitHint');
+      if (traitEl) {
+        const item = findYunjinEntry(curYj);
+        traitEl.textContent = curYj
+          ? (item && item.trait ? `运劲特质：${item.trait}` : '运劲特质：自拟运劲法门，凝气行脉（七八生与同源招式配合尤佳）。')
+          : '请在上方输入框填写自拟运劲法门名（如：松风、回雪、听竹）。';
+      }
+      const profBox = document.getElementById('fYunjinProf');
+      if (profBox) {
+        profBox.style.opacity = curYj ? '1' : '.35';
+        profBox.style.pointerEvents = curYj ? 'auto' : 'none';
+      }
       updatePreview();
     };
     fYjCusEl.addEventListener('input', yjCusHandler);

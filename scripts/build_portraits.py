@@ -47,6 +47,8 @@ PREFIX_META: dict[str, tuple[str, str, int]] = {
     "chenam": ("陈阿蛮", "东越 · 闽海潮生帮小女水手", 20),
     "chuhz": ("楚寒枝", "秦川 · 白帝阁剑律女首座", 20),
     "cuipj": ("崔佩玖", "燕云 · 肃王正妃（听梅小院）", 20),
+    "fengqq": ("冯卿卿", "徐海 · 《绛衣牡丹图》百年画魅艳鬼", 22),
+    "hengw": ("蘅芜", "荆州 · 洞庭雾隐孤岛山鬼少女", 20),
     "huawy": ("花无夜", "云滇 · 幽月楼当代楼主", 20),
     "jial": ("迦兰", "巴蜀 · 西域娑罗教当代圣女", 20),
     "jilh": ("纪流徽", "东越 · 移花仙宫宫主", 20),
@@ -84,9 +86,11 @@ PREFIX_META: dict[str, tuple[str, str, int]] = {
     "suxy": ("苏小芸", "襄州 · 玉真观记名采药女徒", 20),
     "tangxt": ("唐锦棠", "巴蜀 · 蜀中唐门嫡脉小师妹", 20),
     "tangyx": ("唐映雪", "巴蜀 · 蜀中唐门内楼毒药房女执事", 20),
+    "tushanxq": ("涂山小雀", "九华 · 三百岁嗜酒老狐（真形）", 18),
     "wangxt": ("王小桃", "杭州 · 清河坊流动奇门小卦师", 20),
     "wudaoy": ("雾岛萤", "东越 · 天风流影忍暗组中坚女忍者", 20),
     "xiaoj": ("小觉", "汴京 · 慈云别庵守门小沙弥尼", 20),
+    "xiaoq": ("小雀", "九华 · 栖凤集爱蹭酒的红衣野丫头", 20),
     "xiaoqx": ("萧清雪", "秦川 · 白帝阁雪宫冰弦师姐", 20),
     "xiazq": ("夏知秋", "襄州 · 真武内门小师妹", 20),
     "xiesh": ("谢素蘅", "襄州 · 玉真观主事师叔", 20),
@@ -168,6 +172,7 @@ def load_slot_overrides() -> dict[str, dict[str, int]]:
 
 def main() -> None:
     metadata_only = "--metadata-only" in sys.argv
+    incremental = "--incremental" in sys.argv
     if not metadata_only and Image is None:
         raise RuntimeError("Pillow (PIL) is required for WebP conversion; pass --metadata-only to update JSON metadata only.")
     if not SRC_DIR.is_dir():
@@ -183,6 +188,8 @@ def main() -> None:
 
     for fp in sorted(SRC_DIR.iterdir()):
         if not fp.is_file() or fp.suffix.lower() not in IMG_EXTS:
+            continue
+        if fp.stem.startswith("刀剑遣流年"):
             continue
         raw_prefix = fp.stem.split("_")[0].lower()
         prefix = PREFIX_ALIASES.get(raw_prefix, raw_prefix)
@@ -210,7 +217,7 @@ def main() -> None:
         out_fp = OUT_DIR / out_name
         expected_webps.add(out_name)
         total_raw += src_fp.stat().st_size
-        if not metadata_only:
+        if not metadata_only and not (incremental and out_fp.is_file() and out_fp.stat().st_mtime >= src_fp.stat().st_mtime):
             with Image.open(src_fp) as im:
                 if im.mode not in ("RGB", "RGBA"):
                     im = im.convert("RGB")

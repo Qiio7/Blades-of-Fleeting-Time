@@ -8377,10 +8377,6 @@
 
       <div class="djh-sec-h">已习武学（${arts.length} 门）与江湖营生</div>
       ${arts.length ? arts.map(a => `<div class="djh-row"><span><strong>${esc(a.name)}</strong> <span style="font-size:11.5px;color:var(--f-mute);margin-left:6px;">${esc(a.displayCat || a.cat)} · ${esc(a.lineage)}</span></span><span class="djh-chop">${esc(a.prof)}</span></div>`).join('') : '<div style="font-size:12.5px;color:var(--f-mute);padding:6px 0;">暂未习得武学。</div>'}
-      ${(() => {
-        const forgotten = loadForgottenArts(p.姓名);
-        return forgotten.length ? `<div style="font-size:11.5px;color:var(--f-mute);padding:6px 0 8px;border-bottom:1px solid var(--f-line);letter-spacing:.08em;">旧艺封存（已散去，不入当前武学）：${forgotten.map(esc).join('、')}</div>` : '';
-      })()}
       <div class="djh-row"><span>江湖营生</span><span>${livs.length ? livs.map(([k, v]) => `${esc(k)}（${esc(v)}）`).join('、') : '尚未涉足'}</span></div>
       <div class="djh-row"><span>手持兵刃</span><span>${esc(wpn)}</span></div>
       ${sect ? `<div class="djh-note-bar" style="margin-top:12px;"><strong>自建宗门</strong>${esc(sect.名称)}（${esc(sect.规模 || '草创')} · ${esc(sect.定位 || '江湖山门')} · ${esc(sect.驻地州 || '')}${sect.驻地名 ? '·' + esc(sect.驻地名) : ''}）｜弟子 ${sect.弟子数 || 0} 人｜堂口资金 ${formatSilver(sect.资金 || 0)}｜镇山武学：${esc(sect.镇山武学 || '待定')}</div>` : ''}
@@ -9535,7 +9531,7 @@
           return `<button type="button" class="djh-npc-chip ${isCur ? 'on' : ''}" data-npc-select="${esc(nm)}" data-npc-toggle="${esc(nm)}">
             <span class="djh-npc-chip-ava">${sp ? portraitImgTag(sp, nm) : esc(Array.from(nm)[0] || '印')}</span>
             <span class="djh-npc-chip-meta">
-              <span class="djh-npc-chip-name">${esc(nm)}${item.在场 ? ' ·' : ''}</span>
+              <span class="djh-npc-chip-name">${esc(nm)}</span>
               <span class="djh-npc-chip-sub">${esc(rTxt || item.势力 || '江湖')}</span>
             </span>
           </button>`;

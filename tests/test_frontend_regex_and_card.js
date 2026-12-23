@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.2.1';
-const FILE_VERSION = '3.2.1';
+const VERSION = '3.3.0';
+const FILE_VERSION = '3.3.0';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -21,10 +21,18 @@ assert.strictEqual(card.spec_version, '3.0');
 assert.strictEqual(card.data.character_version, VERSION);
 assert.strictEqual(card.data.first_mes, '</djqln_welcome>');
 assert.ok(Array.isArray(card.data.character_book.entries));
-assert.strictEqual(card.data.character_book.entries.length, 791);
-for (const expectedNew of ['人物详情_崔佩玖', '人物性情_崔佩玖', '人物详情_崔廷砚', '势力详情_雍州崔氏', '运劲详考_寒圭']) {
-  assert.ok(card.data.character_book.entries.some(e => e.comment === expectedNew), `Missing new v3.1.1 entry: ${expectedNew}`);
+assert.strictEqual(card.data.character_book.entries.length, 801);
+for (const expectedNew of [
+  '人物详情_崔佩玖', '人物性情_崔佩玖', '人物详情_崔廷砚', '势力详情_雍州崔氏', '运劲详考_寒圭',
+  '世情秘闻_山精鬼魅考',
+  '人物详情_涂山小雀', '人物性情_涂山小雀',
+  '人物详情_冯卿卿', '人物性情_冯卿卿',
+  '人物详情_蘅芜', '人物性情_蘅芜',
+  '剧情线_青灯醉狐录', '剧情线_画中绛衣魅', '剧情线_楚泽山鬼谣', '剧情线_悬棺古僵录',
+]) {
+  assert.ok(card.data.character_book.entries.some(e => e.comment === expectedNew), `Missing expected entry: ${expectedNew}`);
 }
+assert.strictEqual(card.data.character_book.entries.some(e => e.comment === '世情秘闻_阴灵鬼煞考'), false, 'Old 世情秘闻_阴灵鬼煞考 must be replaced by 世情秘闻_山精鬼魅考');
 const fallbackCot = card.data.character_book.entries.find(e => e.comment === '规则_后台思维链与自检准则');
 assert.ok(fallbackCot && fallbackCot.constant === true && fallbackCot.enabled === false, 'Card fallback CoT must default to disabled (Daliang pattern)');
 for (const bName of ['螭吻', '驺吾', '驳', '旋龟', '夫诸', '天狗', '钦原', '毕方', '狰', '乘黄']) {
@@ -58,7 +66,7 @@ for (const d of dispatchers) {
   assert.strictEqual(d.enabled, false, `${d.comment} must be disabled so only @@generate_before runs`);
 }
 const personas = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('人物性情_'));
-assert.strictEqual(personas.length, 134, 'Expected 134 人物性情 entries');
+assert.strictEqual(personas.length, 137, 'Expected 137 人物性情 entries');
 for (const p of personas) {
   assert.strictEqual((p.keys || []).length, 0, `${p.comment} must have empty native keys (dispatcher-only)`);
 }
@@ -310,7 +318,8 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
     assert.ok(s.content.includes("attachShadow({ mode: 'open' })"), 'HUD must isolate styles inside Shadow DOM');
     assert.ok(s.content.includes('djqln-hud-host'), 'HUD must mount via #djqln-hud-host');
     assert.ok(s.content.includes('djh-orb-diamond') && s.content.includes('djh-orb-cord'), 'HUD floating orb must render 3A jade-gold rhombus talisman');
-    assert.ok(s.content.includes('data-forget-name') && s.content.includes('旧艺封存'), 'HUD must support martial-art forgetting with archive caption');
+    assert.ok(s.content.includes('data-forget-name') && !s.content.includes('旧艺封存（已散去，不入当前武学）'), 'HUD must support martial-art forgetting without permanent 旧艺封存 clutter in 岁录');
+    assert.strictEqual(s.content.includes("${esc(nm)}${item.在场 ? ' ·' : ''}"), false, 'NPC chip name must not append stray · dot');
     assert.ok(s.content.includes('djhToggleAutoPlot') && s.content.includes('暂停自动接入'), 'HUD story tab must expose auto-storyline pause toggle');
     assert.ok(s.content.includes('djhDrawerRise') && !s.content.includes('id="djhDrRefresh"') && !s.content.includes('id="djhRefresh"'), 'HUD drawer must rise from bottom and omit legacy refresh buttons');
     assert.ok(s.content.includes('皖南灵秀山岳'), 'HUD map metadata must place Jiuhua in Southern Anhui');

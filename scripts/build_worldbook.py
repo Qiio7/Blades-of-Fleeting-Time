@@ -105,6 +105,9 @@ CHAR_NATIVE_ALIASES: dict[str, list[str]] = {
     "照影": ["萧令微", "隔雨轩"],
     "崔佩玖": ["肃王妃", "听梅小院"],
     "崔廷砚": ["清河居士"],
+    "涂山小雀": ["小雀", "小雀姑娘", "酒蒙子狐妖"],
+    "冯卿卿": ["绛衣牡丹图", "画中美人", "画魅"],
+    "蘅芜": ["洞庭山鬼", "雾隐孤岛", "孤岛幽兰"],
 }
 
 # High-collision 2-char everyday-word character names: do NOT use bare everyday words as green keys!
@@ -231,7 +234,7 @@ ITEM_NATIVE_KEY_OVERRIDES: dict[str, list[str]] = {
     "异兽详考_狰": ["山海狰", "五尾一角", "章莪赤豹", "塞外赤豹", "石击异兽"],
     "异兽详考_乘黄": ["乘黄", "白狐神骏", "背角神骏", "荒原神骏"],
     "世情秘闻_教坊司与烟花雅坊": ["教坊司", "樊楼", "云想雅院", "醉月楼", "听雪坊", "花魁", "清倌", "勾栏"],
-    "世情秘闻_阴灵鬼煞考": ["阴灵", "鬼煞", "冥婚", "红轿", "鬼新娘", "中元鬼市"],
+    "世情秘闻_山精鬼魅考": ["山精", "鬼魅", "狐妖", "画魅", "艳鬼", "僵尸", "古僵", "悬棺", "阴灵", "鬼煞", "冥婚", "红轿", "鬼新娘", "中元鬼市"],
     "玄经详考_落花辞": ["落花辞", "惜梦旧主"],
     "玄经详考_修罗": ["《修罗》", "修罗玄经"],
     "玄经详考_潜渊": ["《潜渊》", "潜渊玄功"],
@@ -459,12 +462,14 @@ def build_dispatcher_characters(all_bios: list[str], all_personas: set[str]) -> 
   const _npcs = getvar('stat_data.人物', {{ defaults: {{}} }}) || {{}};
   const _allBios = new Set({bios_json});
   const _allPersonas = new Set({personas_json});
+  const _aliasToCanon = {{ '沈知白': '戚梦洲', '小雀': '涂山小雀', '萧令微': '照影' }};
   const _on = async (name) => {{ try {{ await activewi(name, true); }} catch (e) {{}} }};
   for (const [name, npc] of Object.entries(_npcs)) {{
     if (!npc || typeof npc !== 'object') continue;
     if (npc.在场 !== false && npc.生死 !== '已死') {{
-      if (_allBios.has(name)) await _on('人物详情_' + name);
-      if (_allPersonas.has(name)) await _on('人物性情_' + name);
+      const canon = _aliasToCanon[name] || name;
+      if (_allBios.has(canon)) await _on('人物详情_' + canon);
+      if (_allPersonas.has(canon)) await _on('人物性情_' + canon);
     }}
   }}
 }} _%>"""
@@ -541,6 +546,8 @@ STORY_GATES = {
     "聚贤楚风会": {"min": 1},
     "雨夜空戏楼": {"min": 1},
     "红轿冥婚夜": {"min": 1},
+    "青灯醉狐录": {"min": 1},
+    "画中绛衣魅": {"min": 1},
     "金雀错牌": {"min": 1},
     "素月看诊趣": {"min": 1},
     "秋坪会剑趣": {"min": 1, "req": ["玉华血药劫"]},
@@ -561,7 +568,9 @@ STORY_GATES = {
     "断魄夜账": {"min": 4},
     "武成秋闱大比": {"min": 4},
     "青螺净污局": {"min": 4},
+    "楚泽山鬼谣": {"min": 4},
     "断丝画眉": {"min": 4},
+    "悬棺古僵录": {"min": 4},
     "凌霄问梅": {"min": 4},
     # 6 生及以上（重磅高烈度线，软联动为主、少数硬前置）
     "百花琴劫": {"min": 6},
@@ -670,8 +679,10 @@ def build_dispatcher_storylines_schedules_festivals(
     return true;
   }};
 
+  const _folklorePlots = new Set(['红轿冥婚夜', '青灯醉狐录', '画中绛衣魅', '楚泽山鬼谣', '悬棺古僵录']);
   if (_curPlot) {{
     await _on('剧情线_' + _curPlot);
+    if (_folklorePlots.has(_curPlot)) await _on('世情秘闻_山精鬼魅考');
     if (Number(getvar('stat_data.江湖.剧情线.空闲计数', {{ defaults: 0 }})) !== 0) {{
       _set('江湖.剧情线.空闲计数', 0);
     }}
@@ -703,6 +714,7 @@ def build_dispatcher_storylines_schedules_festivals(
         _set('江湖.剧情线.已触发', _nextTrig);
       }}
       await _on('剧情线_' + _picked);
+      if (_folklorePlots.has(_picked)) await _on('世情秘闻_山精鬼魅考');
     }}
   }}
 
