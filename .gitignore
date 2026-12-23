@@ -6,6 +6,7 @@
 /assets/art/optimized/
 /Source/Portraits/
 /Source/Portraits_Temp/
+portraits/*_nsfw_*.webp
 
 # 本地 NovelAI / R2 API 密钥、在线更新签名私钥与历史整卡快照，严禁提交到版本库
 .env.nai
