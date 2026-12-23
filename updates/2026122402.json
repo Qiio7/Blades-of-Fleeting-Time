@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122402,\"to\":2026122402,\"toVersion\":\"3.3.2\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.3.2 正式版（前端美化精修）：1) 重做岁录补录命格入口与补录弹窗视觉：清理冗长灰字说明与括号，统一改为宋韵鎏金/朱砂按钮族（去荧光青色块、去冲突图标），「已定命格」升级为严格左对齐的品阶小印签牌；2) 同步精修《入世卷》第三页先天命格与手机窄屏标题排版，修复窄屏标题竖排挤压问题；3) 重做首次「入世须知」与更新中心弹窗为宋韵帖笺样式，并在更新中心右上角提供「入世须知」随时重看入口。\",\"publishedAt\":\"2026-12-23T17:19:38.815Z\"}",
+  "signature": "zaqNNtFpsCnbO4Nr8yOedh+IKf61yzY5GObARDo/GzbquxncGjlUQdsbln0n1Fm06bqkGqNXMk09CfCH27u0fw=="
+}

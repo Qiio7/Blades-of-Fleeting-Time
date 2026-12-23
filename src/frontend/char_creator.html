@@ -699,31 +699,74 @@
     100% { transform: translateX(260%) skewX(-22deg); }
   }
   .cr-trait-stage {
-    margin-top: 18px; padding: 16px 18px 18px; border-radius: 6px;
+    margin-top: 12px; padding: 14px 16px 16px; border-radius: 4px;
     border: 1px solid var(--c-line); background: var(--c-surface);
   }
   .cr-trait-top {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px;
-    border-bottom: 1px dashed var(--c-line);
+    flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--c-line);
   }
-  .cr-trait-meters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--c-soft); }
+  .cr-trait-meters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--c-soft); }
   .cr-trait-pts {
-    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 3px;
-    border: 1px solid var(--c-gold); background: rgba(173,138,75,.10); color: var(--c-ink); font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 2px;
+    border: 1px solid rgba(173,138,75,.55); background: rgba(173,138,75,.10); color: var(--c-ink); font-weight: 600;
   }
-  .cr-trait-pts b { font-size: 15px; color: var(--c-red); font-variant-numeric: tabular-nums; }
-  .cr-trait-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cr-trait-pts b { font-size: 14.5px; color: var(--c-red); font-variant-numeric: tabular-nums; }
+  .cr-trait-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cr-tbtn {
+    appearance: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-family: var(--c-serif); font-size: 12px; letter-spacing: .12em; line-height: 1.2;
+    padding: 6px 12px; border-radius: 2px; white-space: nowrap; transition: all .16s ease;
+    border: 1px solid var(--c-line); background: transparent; color: var(--c-soft);
+  }
+  .cr-tbtn:hover:not(:disabled) { border-color: var(--c-gold); color: var(--c-ink); background: rgba(173,138,75,.09); }
+  .cr-tbtn.gold {
+    border-color: #b48a42; color: #634614; font-weight: 600;
+    background: linear-gradient(180deg, rgba(235,213,166,.46) 0%, rgba(214,182,118,.24) 100%);
+  }
+  .cr-tbtn.gold:hover:not(:disabled) {
+    border-color: #9b722b; color: #47300a;
+    background: linear-gradient(180deg, rgba(235,213,166,.65) 0%, rgba(214,182,118,.38) 100%);
+  }
+  body[data-theme="dark"] .cr-tbtn.gold {
+    border-color: rgba(214,182,118,.58); color: #f5dfb0;
+    background: linear-gradient(180deg, rgba(214,182,118,.18) 0%, rgba(214,182,118,.08) 100%);
+  }
+  body[data-theme="dark"] .cr-tbtn.gold:hover:not(:disabled) {
+    border-color: #e4c686; color: #fff2d2;
+    background: linear-gradient(180deg, rgba(214,182,118,.28) 0%, rgba(214,182,118,.14) 100%);
+  }
   .cr-trait-picked {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
-    min-height: 28px; font-size: 12px; color: var(--c-mute);
+    display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px;
+    padding: 9px 11px; border-radius: 3px; border: 1px solid var(--c-line);
+    background: rgba(173,138,75,.04); font-size: 12px; color: var(--c-mute);
   }
+  .cr-trait-picked:empty { display: none; }
+  .cr-trait-picked-lbl { font-size: 11px; letter-spacing: .16em; color: var(--c-mute); }
+  .cr-trait-picked-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
   .cr-trait-chip {
-    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 3px;
-    font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--c-line);
-    transition: transform .15s, opacity .15s;
+    appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 28px;
+    padding: 0 9px 0 5px; border-radius: 3px; font-family: var(--c-serif);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--c-line); background: var(--c-paper); color: var(--c-ink);
+    transition: transform .15s, border-color .15s;
   }
-  .cr-trait-chip:hover { transform: translateY(-1px); opacity: .88; }
+  .cr-trait-chip .cr-tcard-seal { width: 18px; height: 18px; font-size: 10px; }
+  .cr-trait-chip small { font-size: 10.5px; color: var(--c-mute); font-weight: 400; }
+  .cr-trait-chip .cr-chip-x { font-size: 12px; color: var(--c-mute); line-height: 1; }
+  .cr-trait-chip:hover { transform: translateY(-1px); border-color: var(--c-gold); }
+  .cr-trait-chip:hover .cr-chip-x { color: var(--c-red); }
+  .cr-trait-chip.is-red { border-color: rgba(194,142,60,.62); }
+  .cr-trait-chip.is-gold { border-color: rgba(196,150,66,.54); }
+  .cr-trait-chip.is-purple { border-color: rgba(154,116,176,.50); }
+  .cr-trait-chip.is-blue { border-color: rgba(84,136,148,.48); }
+  .cr-trait-chip.is-flaw { border-style: dashed; border-color: rgba(150,144,134,.48); }
+  @media (max-width: 640px) {
+    .cr-trait-stage { padding: 12px; }
+    .cr-trait-top { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .cr-trait-acts { width: 100%; }
+  }
   .cr-trait-grid {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
   }
@@ -1049,19 +1092,19 @@
 
     <!-- Step 3: Standalone Innate Traits Gacha -->
     <section class="cr-sec" data-sec="3">
-      <h2 class="cr-h" style="margin-top:4px;">先天命格 · 掷签问命 <span class="cr-sub">初始 7 点命格（红4·金3·紫2·蓝1），最多选 4 条（至多 1 条瑕癖换点），可锁签重掷；不选则凡胎素骨开局</span></h2>
-      <div class="cr-trait-stage" id="traitStage" style="margin-top:8px;">
+      <h2 class="cr-h" style="margin-top:4px;white-space:nowrap;">先天命格 · 掷签问命</h2>
+      <div class="cr-trait-stage" id="traitStage">
         <div class="cr-trait-top">
           <div class="cr-trait-meters">
             <span class="cr-trait-pts" id="traitPtsBadge" style="user-select:none;">余点 <b id="traitRemainPts">7</b> / <span id="traitBudgetPts">7</span></span>
-            <span id="traitSlotStat">已择 0 / 4 签</span>
-            <span id="traitPityStat" style="color:var(--c-mute);">第 1 签 · 每 5 签保底现朱金绝品</span>
+            <span id="traitSlotStat">0 / 4 签</span>
+            <span id="traitPityStat" style="color:var(--c-mute);font-size:11.5px;">第 1 签 · 每 5 签保底绝品</span>
           </div>
           <div class="cr-trait-acts">
-            <button class="cr-deduce-btn" id="btnToggleAllTraits" type="button" style="display:none;">✦ 全池暗库</button>
-            <button class="cr-clear-btn" id="btnCloseTraitCheat" type="button" style="display:none;">关闭暗敕</button>
-            <button class="cr-deduce-btn" id="btnRerollTraits" type="button">✦ 重掷命签</button>
-            <button class="cr-clear-btn" id="btnClearTraits" type="button">清空重择</button>
+            <button class="cr-tbtn gold" id="btnToggleAllTraits" type="button" style="display:none;">全池暗库</button>
+            <button class="cr-tbtn" id="btnCloseTraitCheat" type="button" style="display:none;">关闭暗敕</button>
+            <button class="cr-tbtn gold" id="btnRerollTraits" type="button">重掷命签</button>
+            <button class="cr-tbtn" id="btnClearTraits" type="button">清空</button>
           </div>
         </div>
         <div class="cr-trait-picked" id="traitPickedBar"></div>
@@ -2271,34 +2314,34 @@
     const clsCheatBtn = document.getElementById('btnCloseTraitCheat');
     if (allBtn) {
       allBtn.style.display = st.traitCheat ? '' : 'none';
-      allBtn.textContent = st.traitShowAll ? '切回六签抽卡' : '✦ 全池暗库';
+      allBtn.textContent = st.traitShowAll ? '六签抽卡' : '全池暗库';
     }
     if (clsCheatBtn) clsCheatBtn.style.display = st.traitCheat ? '' : 'none';
     if (remEl) remEl.textContent = st.traitCheat ? '∞' : String(calc.remain);
     if (budEl) budEl.textContent = st.traitCheat ? '∞' : String(calc.budget);
     if (slEl) slEl.textContent = st.traitCheat
-      ? `已择 ${calc.count} 签（天道暗敕 · 无上限）`
-      : `已择 ${calc.count} / ${calc.rules.maxTotal} 签（瑕癖 ${calc.flaws}/${calc.rules.maxFlaws}）`;
+      ? `已择 ${calc.count} 签`
+      : `${calc.count} / ${calc.rules.maxTotal} 签 · 瑕癖 ${calc.flaws}/${calc.rules.maxFlaws}`;
     if (ptEl) {
       if (st.traitCheat) {
-        ptEl.textContent = '「天道暗敕 · 命格解禁」无限命格点，可自由切换全池直选';
+        ptEl.textContent = '天道暗敕 · 全池解禁';
       } else {
         const every = calc.rules.pityRedEvery || 5;
         const toNext = every - (st.traitRolls % every);
         ptEl.textContent = st.traitRolls > 0 && st.traitRolls % every === 0
-          ? `第 ${st.traitRolls} 签 · 本签已触朱金绝品保底`
-          : `第 ${st.traitRolls} 签 · 再掷 ${toNext} 签必现朱金绝品`;
+          ? `第 ${st.traitRolls} 签 · 绝品保底`
+          : `第 ${st.traitRolls} 签 · 再掷 ${toNext} 签必现绝品`;
       }
     }
     if (pkBar) {
       if (!calc.objs.length) {
-        pkBar.innerHTML = '<span>当前未择命格：可直接以「凡胎素骨」开局，或在下方点击命签落选。</span>';
+        pkBar.innerHTML = '';
       } else {
-        pkBar.innerHTML = '<span>已定命格：</span>' + calc.objs.map(t => {
+        pkBar.innerHTML = `<div class="cr-trait-picked-lbl">已定命格</div><div class="cr-trait-picked-chips">${calc.objs.map(t => {
           const tm = getTraitTierMeta(t.tier);
-          const costLbl = t.cost < 0 ? `+${Math.abs(t.cost)}点` : `-${t.cost}点`;
-          return `<button type="button" class="cr-trait-chip is-${t.tier}" data-unpick-trait="${t.id}"><span>[${tm.seal}] ${getTraitDisplayName(t)}</span><small>${costLbl} ×</small></button>`;
-        }).join('');
+          const costLbl = t.cost < 0 ? `+${Math.abs(t.cost)}` : `-${t.cost}`;
+          return `<button type="button" class="cr-trait-chip is-${t.tier}" data-unpick-trait="${t.id}"><span class="cr-tcard-seal">${tm.seal}</span><span>${getTraitDisplayName(t)}</span><small>${costLbl}</small><span class="cr-chip-x">×</span></button>`;
+        }).join('')}</div>`;
         pkBar.querySelectorAll('[data-unpick-trait]').forEach(b => {
           b.addEventListener('click', () => toggleTraitPick(b.dataset.unpickTrait));
         });
@@ -2331,7 +2374,7 @@
           </span>
         </div>
         <div class="cr-tcard-lore">${t.lore}</div>
-        <div class="cr-tcard-foot"><span>${tm.short} · ${t.cat}</span><span>${isSel ? '✦ 已择入命格' : '点此择选'}</span></div>
+        <div class="cr-tcard-foot"><span>${tm.short} · ${t.cat}</span><span>${isSel ? '已入命格' : '点此择选'}</span></div>
       `;
       card.addEventListener('click', (ev) => {
         if (ev.target && ev.target.closest && ev.target.closest('[data-lock-trait]')) return;

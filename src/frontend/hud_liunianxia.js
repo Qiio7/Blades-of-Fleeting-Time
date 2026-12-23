@@ -3582,8 +3582,134 @@
     .djh-trait-sheet {
       width: 100%; max-width: 820px; max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
       background: var(--f-panel); color: var(--f-ink); border: 1px solid var(--f-gold-l);
-      border-radius: 6px; padding: 18px 22px 20px; box-shadow: 0 22px 54px rgba(0,0,0,.38);
+      border-radius: 4px; padding: 18px 20px 18px; box-shadow: 0 22px 54px rgba(0,0,0,.42);
       display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; pointer-events: auto;
+    }
+    .djh-trait-entry {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin: 10px 0 14px; padding: 10px 14px; border-radius: 3px;
+      border: 1px solid rgba(173,138,75,.34);
+      background: linear-gradient(90deg, rgba(201,168,106,.09) 0%, rgba(201,168,106,.02) 100%);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-trait-entry {
+      border-color: rgba(214,182,118,.26);
+      background: linear-gradient(90deg, rgba(214,182,118,.08) 0%, rgba(18,17,15,.55) 100%);
+    }
+    .djh-trait-entry-lbl {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13.5px; font-weight: 600; letter-spacing: .16em; color: var(--f-ink);
+    }
+    .djh-trait-entry-lbl::before {
+      content: ""; width: 6px; height: 6px; transform: rotate(45deg);
+      background: var(--f-gold); flex-shrink: 0;
+    }
+    /* 宋韵鎏金 / 朱砂按钮族（取代突兀荧光青色块） */
+    .djh-tbtn {
+      appearance: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      font-family: var(--f-serif); font-size: 12px; letter-spacing: .12em; line-height: 1.2;
+      padding: 6px 13px; border-radius: 2px; white-space: nowrap; transition: all .16s ease;
+      border: 1px solid var(--f-line); background: transparent; color: var(--f-soft);
+    }
+    .djh-tbtn:hover:not(:disabled) {
+      border-color: var(--f-gold); color: var(--f-ink); background: rgba(201,168,106,.09);
+    }
+    .djh-tbtn.gold {
+      border-color: #b48a42; color: #634614; font-weight: 600;
+      background: linear-gradient(180deg, rgba(235,213,166,.46) 0%, rgba(214,182,118,.24) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,248,232,.55);
+    }
+    .djh-tbtn.gold:hover:not(:disabled) {
+      border-color: #9b722b; color: #47300a;
+      background: linear-gradient(180deg, rgba(235,213,166,.65) 0%, rgba(214,182,118,.38) 100%);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-tbtn.gold {
+      border-color: rgba(214,182,118,.58); color: #f5dfb0;
+      background: linear-gradient(180deg, rgba(214,182,118,.18) 0%, rgba(214,182,118,.08) 100%);
+      box-shadow: inset 0 0 12px rgba(214,182,118,.10);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-tbtn.gold:hover:not(:disabled) {
+      border-color: #e4c686; color: #fff2d2;
+      background: linear-gradient(180deg, rgba(214,182,118,.28) 0%, rgba(214,182,118,.14) 100%);
+    }
+    .djh-tbtn.seal {
+      border-color: #a53c32; color: #fbf2e3; font-weight: 600;
+      background: linear-gradient(180deg, #9a3028 0%, #7d231d 100%);
+      box-shadow: inset 0 1px 0 rgba(255,220,190,.24);
+    }
+    .djh-tbtn.seal:hover:not(:disabled) {
+      border-color: #c24b40; background: linear-gradient(180deg, #ad372e 0%, #8c2821 100%);
+    }
+    .djh-tbtn:disabled { opacity: .42; cursor: not-allowed; }
+    .djh-trait-pts {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 2px;
+      border: 1px solid rgba(173,138,75,.52); background: rgba(201,168,106,.10);
+      font-size: 12px; letter-spacing: .06em; color: var(--f-ink); user-select: none;
+    }
+    .djh-trait-pts b { font-size: 14px; color: var(--f-red); font-variant-numeric: tabular-nums; }
+    #djqln-hud-root[data-theme="dark"] .djh-trait-pts b { color: #e8776a; }
+    .djh-tpicked-box {
+      display: flex; flex-direction: column; gap: 7px; padding: 9px 11px; border-radius: 3px;
+      border: 1px solid var(--f-line); background: rgba(201,168,106,.04);
+    }
+    .djh-tpicked-lbl {
+      font-size: 11px; letter-spacing: .16em; color: var(--f-mute);
+    }
+    .djh-tpicked-chips {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+    }
+    .djh-tpick-chip {
+      appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      height: 28px; padding: 0 9px 0 5px; border-radius: 3px; font-family: var(--f-serif);
+      font-size: 12px; color: var(--f-ink); border: 1px solid var(--f-line); background: var(--f-paper2);
+      transition: all .15s ease;
+    }
+    .djh-tpick-chip:hover { border-color: var(--f-gold); transform: translateY(-1px); }
+    .djh-tpick-chip .djh-t-seal { width: 18px; height: 18px; font-size: 10px; }
+    .djh-tpick-chip .djh-tpick-cost { font-size: 10.5px; color: var(--f-mute); }
+    .djh-tpick-chip .djh-tpick-x { font-size: 12px; color: var(--f-mute); margin-left: 2px; line-height: 1; }
+    .djh-tpick-chip:hover .djh-tpick-x { color: var(--f-red); }
+    .djh-tpick-chip.is-red { border-color: rgba(194,142,60,.62); }
+    .djh-tpick-chip.is-gold { border-color: rgba(196,150,66,.54); }
+    .djh-tpick-chip.is-purple { border-color: rgba(154,116,176,.50); }
+    .djh-tpick-chip.is-blue { border-color: rgba(84,136,148,.48); }
+    .djh-tpick-chip.is-flaw { border-style: dashed; border-color: rgba(150,144,134,.48); }
+    /* 宋韵首次入世须知弹窗 */
+    .djh-ob-sheet {
+      position: relative; padding: 20px 22px 18px; gap: 14px;
+      border: 1px solid var(--f-gold-l); border-radius: 4px;
+      background: var(--f-panel); color: var(--f-ink);
+    }
+    .djh-ob-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--f-line);
+    }
+    .djh-ob-brand { display: flex; align-items: center; gap: 10px; }
+    .djh-ob-chop {
+      writing-mode: vertical-rl; font-size: 10px; letter-spacing: .16em; line-height: 1.15;
+      padding: 4px 3px; border-radius: 2px; font-weight: 700;
+      background: linear-gradient(180deg, #9a3028 0%, #7d231d 100%); color: #fbf0dc;
+      border: 1px solid rgba(226,188,114,.45);
+    }
+    .djh-ob-title { font-size: 16px; font-weight: 600; letter-spacing: .2em; color: var(--f-ink); }
+    .djh-ob-sub { font-size: 11px; letter-spacing: .1em; color: var(--f-mute); margin-top: 2px; }
+    .djh-ob-steps { display: flex; flex-direction: column; gap: 10px; }
+    .djh-ob-step {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 3px;
+      border: 1px solid rgba(173,138,75,.24); background: rgba(201,168,106,.06);
+      font-size: 12.5px; line-height: 1.75; color: var(--f-ink);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-ob-step {
+      border-color: rgba(214,182,118,.18); background: rgba(214,182,118,.05);
+    }
+    .djh-ob-num {
+      flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; margin-top: 2px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: var(--f-gold);
+      border: 1px solid var(--f-gold-l); background: rgba(201,168,106,.10);
+    }
+    .djh-ob-foot {
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+      padding-top: 12px; border-top: 1px solid var(--f-line);
     }
     .djh-trait-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
     @media (max-width: 740px) { .djh-trait-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -3760,7 +3886,7 @@
       <div class="djh-ava-sheet" id="djhUpdSheet" style="width:min(480px,calc(100% - 12px));"></div>
     </div>
     <div class="djh-ava-back" id="djhOnboardBack" style="z-index:2147483015;">
-      <div class="djh-ava-sheet" id="djhOnboardSheet" style="width:min(480px,calc(100% - 12px));"></div>
+      <div class="djh-ava-sheet djh-ob-sheet" id="djhOnboardSheet" style="width:min(460px,calc(100% - 16px));"></div>
     </div>
   `;
   hudShadow.appendChild(root);
@@ -7492,7 +7618,10 @@
       sheet.innerHTML = `
         <div class="djh-ava-head">
           <h3>${esc(title)}</h3>
-          <span class="djh-chop mute" style="font-size:10.5px;">v${esc(VERSION)} · ${BUILD}${ch === 'test' ? ' · Test' : ''}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <button type="button" class="djh-tbtn" id="djhUpdOpenGuide" style="padding:2px 8px;font-size:10.5px;">入世须知</button>
+            <span class="djh-ver-pill" style="cursor:default;">v${esc(VERSION)} · ${BUILD}${ch === 'test' ? ' · Test' : ''}</span>
+          </span>
         </div>
         ${chBarHtml}
         <div style="font-size:13px;line-height:1.85;color:var(--f-ink);white-space:pre-wrap;word-break:break-word;">${esc(bodyLines)}</div>
@@ -7510,12 +7639,20 @@
           });
         });
       }
+      const guideBtn = $id('djhUpdOpenGuide');
+      if (guideBtn) {
+        guideBtn.addEventListener('click', () => {
+          if (writing) return;
+          closeModal();
+          openOnboardGuide(true);
+        });
+      }
       const box = $id('djhUpdBtns');
       if (box) {
         btns.forEach(b => {
           const el = hostDoc.createElement('button');
           el.type = 'button';
-          el.className = 'djh-btn' + (b.primary ? ' on' : '') + (b.red ? ' red' : '');
+          el.className = 'djh-tbtn' + (b.primary ? ' gold' : '') + (b.red ? ' seal' : '');
           el.textContent = b.label;
           el.addEventListener('click', b.onClick);
           box.appendChild(el);
@@ -7696,7 +7833,70 @@
     return { open, sha256Js, getChannel, setChannel, syncVersionPills };
   })();
 
-  // 首次打开入世须知弹窗（提示先展开岁录/流年匣 → 点击顶栏版本号在线热更新，倒计时后点「我知道了」永久不再打扰）
+  // 首次打开入世须知弹窗（宋韵帖笺风；支持从更新中心随时再次查看）
+  function openOnboardGuide(forceShow) {
+    if (destroyed) return;
+    const ACK_KEY = 'djqln_upd_guide_ack_v1';
+    const bk = $id('djhOnboardBack');
+    const sh = $id('djhOnboardSheet');
+    if (!bk || !sh) return;
+    const ver = esc((LIVE_UPD_CFG && LIVE_UPD_CFG.version) || '3.3.1');
+    syncOverlaysViewport();
+    sh.innerHTML = `
+      <div class="djh-ob-head">
+        <div class="djh-ob-brand">
+          <span class="djh-ob-chop">入世须知</span>
+          <div>
+            <div class="djh-ob-title">刀剑遣流年</div>
+            <div class="djh-ob-sub">在线差分热更新指引</div>
+          </div>
+        </div>
+        <span class="djh-ver-pill" style="cursor:default;">v${ver}</span>
+      </div>
+      <div class="djh-ob-steps">
+        <div class="djh-ob-step">
+          <span class="djh-ob-num">壹</span>
+          <div>打开本卡第一件事：点悬浮菱印展开<strong>「岁录」</strong>或打开<strong>「流年匣」</strong>，点击顶栏<strong>「刀剑遣流年」</strong>旁的版本号徽章，即可一键同步官方最新剧情、立绘与修复。</div>
+        </div>
+        <div class="djh-ob-step">
+          <span class="djh-ob-num">贰</span>
+          <div>热更新永久保留聊天记录与个人「主角入世档案」。若此前曾在酒馆<strong>全局世界书</strong>中手动勾过旧版《刀剑遣流年》，请先取消勾选，仅保留角色卡自带绑定世界书。</div>
+        </div>
+      </div>
+      <div class="djh-ob-foot">
+        <button type="button" class="djh-tbtn seal" id="djhOnboardCheckBtn">立即检查更新</button>
+        <button type="button" class="djh-tbtn gold" id="djhOnboardAckBtn" ${forceShow ? '' : 'disabled'}>${forceShow ? '我知道了' : '我知道了（3s）'}</button>
+      </div>
+    `;
+    bk.classList.add('open');
+
+    const ackBtn = $id('djhOnboardAckBtn');
+    const chkBtn = $id('djhOnboardCheckBtn');
+    const markAckAndClose = () => {
+      try { localStorage.setItem(ACK_KEY, '1'); } catch (_) {}
+      bk.classList.remove('open');
+    };
+    let iv = null;
+    if (!forceShow) {
+      let left = 3;
+      iv = setInterval(() => {
+        if (destroyed || !bk.classList.contains('open')) { clearInterval(iv); return; }
+        left--;
+        if (ackBtn) {
+          if (left <= 0) {
+            clearInterval(iv);
+            ackBtn.disabled = false;
+            ackBtn.textContent = '我知道了';
+          } else {
+            ackBtn.textContent = `我知道了（${left}s）`;
+          }
+        }
+      }, 1000);
+      disposers.push(() => clearInterval(iv));
+    }
+    if (ackBtn) ackBtn.addEventListener('click', () => { if (iv) clearInterval(iv); markAckAndClose(); });
+    if (chkBtn) chkBtn.addEventListener('click', () => { if (iv) clearInterval(iv); markAckAndClose(); liveUpdater.open(); });
+  }
   (function setupFirstOpenUpdateGuide() {
     const ACK_KEY = 'djqln_upd_guide_ack_v1';
     const isRealStHost = Boolean(hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function');
@@ -7704,60 +7904,7 @@
     try {
       if (localStorage.getItem(ACK_KEY) === '1') return;
     } catch (_) {}
-
-    const ver = esc((LIVE_UPD_CFG && LIVE_UPD_CFG.version) || '3.3.1');
-    const openTimer = setTimeout(() => {
-      if (destroyed) return;
-      const bk = $id('djhOnboardBack');
-      const sh = $id('djhOnboardSheet');
-      if (!bk || !sh) return;
-      syncOverlaysViewport();
-      sh.innerHTML = `
-        <div class="djh-ava-head">
-          <h3>《刀剑遣流年》入世须知 · 在线热更新</h3>
-          <span class="djh-chop mute" style="font-size:10.5px;">v${ver}</span>
-        </div>
-        <div style="font-size:13px;line-height:1.85;color:var(--f-ink);">
-          <div style="padding:10px 12px;margin-bottom:10px;border-left:2.5px solid var(--f-gold);background:rgba(201,168,106,.10);border-radius:2px;">
-            <strong style="color:var(--f-ink);">打开本卡第一件事：先查在线热更新</strong><br>
-            点击悬浮菱印展开<strong>「岁录」</strong>或打开<strong>「流年匣」</strong>，再点顶栏「刀剑遣流年」旁的版本号徽章（<strong>v${ver}</strong>），即可一键同步官方最新剧情、立绘配置与 Bug 修复。
-          </div>
-          <div style="font-size:12px;color:var(--f-soft);line-height:1.75;">
-            · 在线热更新永久保留原聊天记录、个人「主角入世档案」与条目开关，不会丢档。<br>
-            · 若此前曾在酒馆「全局世界书」中手动勾选过旧版《刀剑遣流年》，请先取消勾选，只保留角色卡自带绑定世界书，避免旧条目报错冲突。
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--f-line);">
-          <button type="button" class="djh-btn on" id="djhOnboardCheckBtn">立即检查更新</button>
-          <button type="button" class="djh-btn" id="djhOnboardAckBtn" disabled>我知道了（3s）</button>
-        </div>
-      `;
-      bk.classList.add('open');
-
-      let left = 3;
-      const ackBtn = $id('djhOnboardAckBtn');
-      const chkBtn = $id('djhOnboardCheckBtn');
-      const markAckAndClose = () => {
-        try { localStorage.setItem(ACK_KEY, '1'); } catch (_) {}
-        bk.classList.remove('open');
-      };
-      const iv = setInterval(() => {
-        if (destroyed || !bk.classList.contains('open')) { clearInterval(iv); return; }
-        left--;
-        if (ackBtn) {
-          if (left <= 0) {
-            clearInterval(iv);
-            ackBtn.disabled = false;
-            ackBtn.textContent = '我知道了，先去游玩';
-          } else {
-            ackBtn.textContent = `我知道了（${left}s）`;
-          }
-        }
-      }, 1000);
-      disposers.push(() => clearInterval(iv));
-      if (ackBtn) ackBtn.addEventListener('click', () => { clearInterval(iv); markAckAndClose(); });
-      if (chkBtn) chkBtn.addEventListener('click', () => { clearInterval(iv); markAckAndClose(); liveUpdater.open(); });
-    }, 900);
+    const openTimer = setTimeout(() => openOnboardGuide(false), 900);
     disposers.push(() => clearTimeout(openTimer));
   })();
 
@@ -7879,42 +8026,42 @@
     const every = calc.rules.pityRedEvery || 5;
     const toNext = every - (ui.traitRolls % every);
     const pityTxt = ui.traitCheat
-      ? '「天道暗敕 · 命格解禁」无限命格点，可自由切换全池直选'
+      ? '天道暗敕 · 全池解禁'
       : (ui.traitRolls > 0 && ui.traitRolls % every === 0
-        ? `第 ${ui.traitRolls} 签 · 本签已触朱金绝品保底`
-        : `第 ${ui.traitRolls} 签 · 再掷 ${toNext} 签必现朱金绝品`);
+        ? `第 ${ui.traitRolls} 签 · 绝品保底`
+        : `第 ${ui.traitRolls} 签 · 再掷 ${toNext} 签必现绝品`);
     const renderList = (ui.traitCheat && ui.traitShowAll)
       ? getHudTraitCatalog().slice().sort((a, b) => getHudTierMeta(a.tier).order - getHudTierMeta(b.tier).order)
       : (ui.traitPool || []);
     sheet.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--f-line);">
-        <div>
-          <strong style="font-size:16px;letter-spacing:.16em;color:var(--f-ink);">补录先天命格 · 仅此一次</strong>
-          <div style="font-size:11.5px;color:var(--f-mute);margin-top:3px;">初始 7 点命格（红4·金3·紫2·蓝1），最多择 4 条（至多 1 条瑕癖换点），选定落印或跳过后，此入口将永久消失。</div>
-        </div>
-        <button type="button" class="djh-btn" id="djhTraitClose">暂缓关闭</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--f-line);">
+        <strong style="font-size:15.5px;letter-spacing:.18em;color:var(--f-ink);">先天命格 · 掷签补录</strong>
+        <button type="button" class="djh-tbtn" id="djhTraitClose" style="padding:4px 10px;font-size:11.5px;">暂缓</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--f-soft);">
-          <span class="djh-chop" id="djhTraitPtsBadge" style="font-size:12px;user-select:none;">余点 <b>${ui.traitCheat ? '∞' : calc.remain}</b> / ${ui.traitCheat ? '∞' : calc.budget}</span>
-          <span>${ui.traitCheat ? `已择 ${calc.count} 签（天道暗敕 · 无上限）` : `已择 ${calc.count} / ${calc.rules.maxTotal} 签（瑕癖 ${calc.flaws}/${calc.rules.maxFlaws}）`}</span>
-          <span style="color:var(--f-mute);">${esc(pityTxt)}</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--f-soft);">
+          <span class="djh-trait-pts" id="djhTraitPtsBadge">余点 <b>${ui.traitCheat ? '∞' : calc.remain}</b> / ${ui.traitCheat ? '∞' : calc.budget}</span>
+          <span>${ui.traitCheat ? `已择 ${calc.count} 签` : `${calc.count} / ${calc.rules.maxTotal} 签 · 瑕癖 ${calc.flaws}/${calc.rules.maxFlaws}`}</span>
+          <span style="color:var(--f-mute);font-size:11.5px;">${esc(pityTxt)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${ui.traitCheat ? `<button type="button" class="djh-btn on" id="djhTraitShowAll">${ui.traitShowAll ? '切回六签抽卡' : '✦ 全池暗库'}</button><button type="button" class="djh-btn" id="djhTraitCheatOff">关闭暗敕</button>` : ''}
-          <button type="button" class="djh-btn on" id="djhTraitReroll">✦ 重掷命签</button>
-          <button type="button" class="djh-btn" id="djhTraitClear">清空重择</button>
+          ${ui.traitCheat ? `<button type="button" class="djh-tbtn gold" id="djhTraitShowAll">${ui.traitShowAll ? '六签抽卡' : '全池暗库'}</button><button type="button" class="djh-tbtn" id="djhTraitCheatOff">关闭暗敕</button>` : ''}
+          <button type="button" class="djh-tbtn gold" id="djhTraitReroll">重掷命签</button>
+          <button type="button" class="djh-tbtn" id="djhTraitClear">清空</button>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--f-mute);min-height:24px;">
-        ${calc.objs.length
-          ? '<span>已定命格：</span>' + calc.objs.map(t => {
+      ${calc.objs.length ? `
+        <div class="djh-tpicked-box">
+          <div class="djh-tpicked-lbl">已定命格</div>
+          <div class="djh-tpicked-chips">
+            ${calc.objs.map(t => {
               const tm = getHudTierMeta(t.tier);
-              const cStr = t.cost < 0 ? `+${Math.abs(t.cost)}点` : `-${t.cost}点`;
-              return `<button type="button" class="djh-btn" data-ht-unpick="${esc(t.id)}" style="padding:2px 8px;font-size:11.5px;">[${esc(tm.seal)}] ${esc(getHudTraitDisplayName(t, sd))} (${cStr}) ×</button>`;
-            }).join('')
-          : '<span>尚未落签：可点下方四色命签择选，或直接以「凡胎素骨」收束。</span>'}
-      </div>
+              const cStr = t.cost < 0 ? `+${Math.abs(t.cost)}` : `-${t.cost}`;
+              return `<button type="button" class="djh-tpick-chip is-${esc(t.tier)}" data-ht-unpick="${esc(t.id)}"><span class="djh-t-seal">${esc(tm.seal)}</span><span>${esc(getHudTraitDisplayName(t, sd))}</span><span class="djh-tpick-cost">${cStr}</span><span class="djh-tpick-x">×</span></button>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
       ${ui.traitWarn ? `<div class="djh-note-bar red" style="margin:0;">${esc(ui.traitWarn)}</div>` : ''}
       <div class="djh-trait-grid">
         ${renderList.map(t => {
@@ -7935,14 +8082,14 @@
                 </span>
               </div>
               <div class="djh-t-lore">${esc(t.lore)}</div>
-              <div class="djh-tcard-foot"><span>${esc(tm.short)} · ${esc(t.cat)}</span><span>${isSel ? '✦ 已择入命格' : '点此择选'}</span></div>
+              <div class="djh-tcard-foot"><span>${esc(tm.short)} · ${esc(t.cat)}</span><span>${isSel ? '已入命格' : '点此择选'}</span></div>
             </div>
           `;
         }).join('')}
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--f-line);">
-        <button type="button" class="djh-btn" id="djhTraitSkip">凡胎素骨 · 不带特质（并永久隐藏入口）</button>
-        <button type="button" class="djh-btn on" id="djhTraitConfirm" ${calc.objs.length ? '' : 'disabled'}>确认落印（${calc.objs.length} 条 · 入口永久隐藏）</button>
+        <button type="button" class="djh-tbtn" id="djhTraitSkip">凡胎素骨</button>
+        <button type="button" class="djh-tbtn seal" id="djhTraitConfirm" ${calc.objs.length ? '' : 'disabled'}>确认落印${calc.objs.length ? `（${calc.objs.length}）` : ''}</button>
       </div>
     `;
     const cls = $id('djhTraitClose');
@@ -8412,12 +8559,9 @@
           }).join('')}</div>`;
         }
         if (!ui.traitsLocked) {
-          return `<div class="djh-row" style="margin:10px 0 14px;padding:10px 13px;border:1px solid var(--f-gold-l);border-radius:4px;background:var(--f-paper2);">
-            <span class="djh-sched-main">
-              <strong>补录 · 先天命格</strong>
-              <span class="djh-sched-sub">本档尚未落定先天命格；可一次性掷签择选（7 点命格 + 瑕癖换点，最多 4 条），选定落印或跳过后此入口将永久消失。</span>
-            </span>
-            <button type="button" class="djh-btn on" id="djhOpenTraitBackfill" style="flex-shrink:0;">✦ 补录命格（仅此一次）</button>
+          return `<div class="djh-trait-entry">
+            <span class="djh-trait-entry-lbl">先天命格</span>
+            <button type="button" class="djh-tbtn gold" id="djhOpenTraitBackfill">补录命格</button>
           </div>`;
         }
         return '';
