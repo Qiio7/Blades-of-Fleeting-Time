@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122303,\"to\":2026122305,\"toVersion\":\"3.1.1\",\"sha256\":\"4ed72f62c79b4f9d8c680281c3e6d4eb4b0694d611abd0fa5b658e89ef5c7bdd\",\"patchSize\":4592053,\"opCount\":315,\"notes\":\"v3.1.1 热更：修复先天命格丢失（三路持久化+自愈防丢+凡胎素骨防误弹），三榜重制为《流年鉴》龑/鸷/虬三榜并全库校准人物修为与天下千玄门体量\",\"publishedAt\":\"2026-12-22T23:14:31.955Z\"}",
-  "signature": "DGueOIgI4z5cZY4ZcgCzNPaWyW4+4Sk+MIl4ieKjK1cktiTtpfd/gyzQSWgLstIcQskXnDownFjpWMdpl54pnw=="
+  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122303,\"to\":2026122306,\"toVersion\":\"3.2.0\",\"sha256\":\"34487b9b110b995f8627bd386f36c548e019d27a6244f7b96d89349dfa28b4b8\",\"patchSize\":4921390,\"opCount\":456,\"notes\":\"v3.2.0：三榜重制为《流年鉴》龑/鸷/虬三榜并全库校准人物修为，世界书关键词全面精修与叶调度日程修复，21份日程支持提前打听放行，剧情线/日程/势力按单一事实源剥离具名NPC静态境界\",\"publishedAt\":\"2026-12-23T00:11:45.105Z\"}",
+  "signature": "ukdStkd0GWM+qzHz7k5igYhNFkhPw53GJFQHgLNQ4bp/AB09+MXU35bV7MiW8mEQb5tnT/IQSZUDLBxmI6xV2Q=="
 }

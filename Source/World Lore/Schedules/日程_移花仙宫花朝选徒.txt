@@ -2,7 +2,8 @@
 <%_
 const _m = Number(getvar('stat_data.时序.月', { defaults: 0 }));
 const _st = getvar('stat_data.所在.州', { defaults: '' });
-if ((_m === 2 && _st === '东越') || (getvar('stat_data.江湖.日程', { defaults: [] }) || []).some(s => (s?.状态 === '进行中' || (Number.isFinite(Number(s?.距今天数)) && Number(s?.距今天数) <= 3)) && String(s?.名称 || '').includes('移花'))) {
+const _asked = typeof lastUserMessage === 'string' && /花朝选徒|移花选徒/u.test(lastUserMessage);
+if (_asked || ((_m === 2 && _st === '东越') || (getvar('stat_data.江湖.日程', { defaults: [] }) || []).some(s => (s?.状态 === '进行中' || (Number.isFinite(Number(s?.距今天数)) && Number(s?.距今天数) <= 3)) && String(s?.名称 || '').includes('移花')))) {
 _%>
 <日程_移花仙宫花朝选徒>
 移花仙宫二月花朝选徒:

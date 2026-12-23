@@ -3,7 +3,8 @@
 const _m = Number(getvar('stat_data.时序.月', { defaults: 0 }));
 const _d = Number(getvar('stat_data.时序.日', { defaults: 0 }));
 const _scheds = getvar('stat_data.江湖.日程', { defaults: [] }) || [];
-if (((_m === 3 || _m === 6 || _m === 9 || _m === 12) && _d === 1) || _scheds.some(s => (s?.状态 === '进行中' || (Number.isFinite(Number(s?.距今天数)) && Number(s?.距今天数) <= 3)) && (String(s?.名称 || '').includes('流年鉴') || String(s?.名称 || '').includes('龑榜') || String(s?.名称 || '').includes('鸷榜') || String(s?.名称 || '').includes('虬榜') || String(s?.名称 || '').includes('放榜')))) {
+const _asked = typeof lastUserMessage === 'string' && /流年鉴放榜|春季放榜|秋季放榜|季末补录|春榜|秋榜|放榜/u.test(lastUserMessage);
+if (_asked || (((_m === 3 || _m === 6 || _m === 9 || _m === 12) && _d === 1) || _scheds.some(s => (s?.状态 === '进行中' || (Number.isFinite(Number(s?.距今天数)) && Number(s?.距今天数) <= 3)) && (String(s?.名称 || '').includes('流年鉴') || String(s?.名称 || '').includes('龑榜') || String(s?.名称 || '').includes('鸷榜') || String(s?.名称 || '').includes('虬榜') || String(s?.名称 || '').includes('放榜') || String(s?.名称 || '').includes('季末补录') || String(s?.名称 || '').includes('江湖录'))))) {
 _%>
 <日程_流年鉴放榜>
 《流年鉴》春秋总榜与季末补录:

@@ -2,7 +2,8 @@
 <%_
 const _m = Number(getvar('stat_data.时序.月', { defaults: 0 }));
 const _st = getvar('stat_data.所在.州', { defaults: '' });
-if ((_m === 5 && _st === '荆州') || (getvar('stat_data.江湖.日程', { defaults: [] }) || []).some(s => (s?.状态 === '进行中' || (Number.isFinite(Number(s?.距今天数)) && Number(s?.距今天数) <= 3)) && String(s?.名称 || '').includes('丐帮'))) {
+const _asked = typeof lastUserMessage === 'string' && /聚贤收徒|丐帮收徒|聚贤围大典/u.test(lastUserMessage);
+if (_asked || ((_m === 5 && _st === '荆州') || (getvar('stat_data.江湖.日程', { defaults: [] }) || []).some(s => (s?.状态 === '进行中' || (Number.isFinite(Number(s?.距今天数)) && Number(s?.距今天数) <= 3)) && String(s?.名称 || '').includes('丐帮')))) {
 _%>
 <日程_丐帮端午聚贤收徒>
 丐帮五月初五端午聚贤收徒:

@@ -43,9 +43,9 @@ PROVINCE_LOC_KEYS: dict[str, list[str]] = {
     "襄州": ["襄州", "襄阳", "均州", "樊口", "伏牛关", "真武山", "玉华集", "潜龙峡", "朝阳岭", "伏牛山"],
     "云滇": ["云滇", "大理", "漱玉集", "罗梭关", "罗霄山", "劫花海", "盘虬岭", "茶马古驿"],
     "九华": ["九华", "池州", "栖凤集", "青阳村", "石佛禅寺", "紫云水榭", "修罗楼"],
-    "杭州": ["杭州", "余杭", "钱塘", "衍圣书院", "临渊演武台", "西湖", "金雀画舫", "钱塘武庠", "醉月楼"],
+    "杭州": ["杭州", "余杭", "钱塘", "清河坊", "衍圣书院", "临渊演武台", "西湖", "金雀画舫", "钱塘武庠", "醉月楼"],
     "汴京": ["汴京", "开封", "皇城", "朱仙镇", "通济渠", "相国寺", "琼华苑", "武成监", "司玄阁", "慈宁宫", "福宁殿", "樊楼", "教坊司", "云想雅院"],
-    "秦川": ["秦川", "雍州", "清河坊", "崔氏", "陈仓", "暮霜集", "凌霄峰", "埋锋池", "论剑台", "苍雪林", "冻蛟岭", "白帝阁"],
+    "秦川": ["秦川", "雍州", "崔氏", "陈仓", "暮霜集", "凌霄峰", "埋锋池", "论剑台", "苍雪林", "冻蛟岭", "白帝阁"],
     "巴蜀": ["巴蜀", "锦官城", "成都", "夔州", "自贡井", "剑门关", "天门山", "青城山", "断魂谷", "锦江", "冲霄峡", "苍葭村"],
     "东越": ["东越", "福州", "宁海", "桃源古集", "万花溪", "移花仙宫", "移花宫", "嵊溪", "鬼哭屿"],
     "燕云": ["燕云", "苍梧", "龙骧堡", "杨家峡", "绝尘镇", "风鸣碧洲", "荒沙古刹", "黑石村"],
@@ -107,6 +107,15 @@ CHAR_NATIVE_ALIASES: dict[str, list[str]] = {
     "崔廷砚": ["清河居士"],
 }
 
+# High-collision 2-char everyday-word character names: do NOT use bare everyday words as green keys!
+# (When on-scene, 叶调度_人物与性情 ALWAYS activates them accurately via activewi.)
+CHAR_KEY_OVERRIDES: dict[str, list[str]] = {
+    "厉声": ["血影使厉声", "厉声使", "修罗楼厉声"],
+    "枯枝": ["暗卫枯枝", "枯枝头领", "幽月楼枯枝"],
+    "冷月": ["杀手冷月", "冷月头领", "幽月楼冷月"],
+    "鲁莽": ["铁匠鲁莽", "关氏鲁莽", "刀盟鲁莽"],
+}
+
 # Faction extra short aliases (safe, specific)
 FACTION_EXTRA_KEYS: dict[str, list[str]] = {
     "真武": ["真武山", "真武派", "紫霄宫"],
@@ -129,7 +138,7 @@ FACTION_EXTRA_KEYS: dict[str, list[str]] = {
     "闽海潮生帮": ["潮生帮"],
     "自贡井盐帮": ["井盐帮"],
     "赤草关东刀盟": ["关东刀盟"],
-    "雍州崔氏": ["关中崔氏", "清河坊"],
+    "雍州崔氏": ["关中崔氏", "关陇崔氏", "雍州崔府"],
 }
 
 # Core constant overview & rules (lightweight backbone always active)
@@ -162,18 +171,18 @@ GREEN_OVERVIEW_KEYS: dict[str, list[str]] = {
 
 # Precision native keywords for green Rules & Frontend specs (zero noisy 1-char words!)
 GREEN_RULE_KEYS: dict[str, list[str]] = {
-    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "拔刃", "挥剑", "挥刀", "抽刀", "出枪", "飞镖", "出招", "出掌", "扑来", "杀向", "刺去", "劈落", "劈向", "刺向", "格开", "抢攻", "过招", "试手", "拆招", "动手", "偷袭", "暗器", "围攻", "合围", "围杀", "混战", "突围", "约战", "对决", "切磋", "擂台", "死斗", "格挡", "厮杀", "搏杀", "迎战", "截杀", "破壁", "对招"],
+    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "拔刃", "挥剑", "挥刀", "抽刀", "出枪", "飞镖", "出招", "出掌", "扑来", "杀向", "刺去", "劈落", "劈向", "刺向", "格开", "抢攻", "过招", "拆招", "偷袭", "围攻", "合围", "围杀", "混战", "突围", "约战", "对决", "/切磋(?!(?:一下|一番|下)?(?:琴|棋|书|画|医|药|毒|算|茶|诗|词))/u", "擂台", "死斗", "格挡", "厮杀", "搏杀", "迎战", "截杀", "破壁", "对招"],
     "规则_境界与破境": ["突破", "破境", "破关", "冲关", "冲脉", "压实", "走火", "破芽", "幕间", "闭关", "岔脉", "洗脉", "走火入魔", "运劲", "玄经", "练功", "吐纳", "调息", "丹田", "经脉", "叩玄", "真试锋"],
     "规则_伤病与救治": ["受伤", "内伤", "重伤", "轻伤", "中伤", "中毒", "解毒", "疗伤", "止血", "包扎", "流血", "跌打", "金疮药", "医馆", "抓药", "大夫", "郎中", "针灸", "正骨", "洗脉", "辟瘴", "暗疾", "吐血", "经脉受损"],
-    "规则_经济与生计": ["银子", "银两", "白银", "碎银", "铜钱", "盘缠", "赏银", "酬银", "物价", "赊账", "房钱", "诊金", "工钱", "结账", "赌坊", "押大", "押小", "行市", "当铺", "钱庄", "打尖", "雇车", "雇船", "买药", "跑镖", "走镖", "行商", "游医", "文士", "猎户", "海客", "乐伶", "营生", "委托榜", "暗市"],
+    "规则_经济与生计": ["银子", "银两", "白银", "碎银", "铜钱", "盘缠", "赏银", "酬银", "物价", "赊账", "房钱", "诊金", "工钱", "结账", "赌坊", "押大", "押小", "行市", "当铺", "钱庄", "打尖", "雇车", "雇船", "买药", "跑镖", "营生", "委托榜", "暗市"],
     "规则_谈婚论嫁与深层情谊": ["提亲", "成亲", "拜堂", "婚约", "婚嫁", "婚姻", "明媒正娶", "媒人", "结发", "定情", "倾心", "纳妾", "私定终身", "道侣", "修罗场", "聘礼", "六礼", "喜酒", "心悦", "表白", "吃醋", "嫁娶"],
-    "规则_门派内部与师承": ["拜师", "入门", "门规", "掌门", "长老", "首席", "俸禄", "月俸", "真传", "升职", "考核", "传功", "叛门", "退门", "逐出师门", "门派大比", "宗门任务", "藏经阁", "执法堂"],
+    "规则_门派内部与师承": ["拜师", "拜入师门", "入宗", "门规", "俸禄", "月俸", "真传考核", "升职", "门内考核", "传功", "叛门", "退门", "逐出师门", "门派大比", "宗门任务", "藏经阁", "执法堂"],
     "规则_通缉与追杀": ["通缉", "海捕", "海捕文书", "州捕", "县缉", "衙门拿人", "捕快", "杀官", "劫狱", "追杀", "追兵", "逃亡", "仇家", "司玄阁拿人", "玄字勘合", "画影图形", "销案"],
-    "规则_势力与外交": ["结盟", "同盟", "联姻", "敌对", "灭门", "火并", "宣战", "谈判", "和谈", "议和", "外交", "地盘", "抢地盘", "截货", "拜山", "递帖", "调停", "约战", "势力关系", "势力演变", "血海深仇", "势同水火", "守望相助", "同气连枝"],
-    "规则_江湖声望与流年鉴": ["流年鉴", "龑榜", "鸷榜", "虬榜", "修册", "风云榜", "潜龙榜", "名宿榜", "玄门谱", "榜单", "排名", "开榜", "查榜", "评榜", "榜首", "榜上", "江湖绰号", "说书人", "说书", "评书", "声望", "名气", "名声", "名震一方", "扬名", "上榜", "邸报", "江湖录", "名号"],
+    "规则_势力与外交": ["结盟", "同盟", "联姻", "敌对", "灭门", "火并", "宣战", "谈判", "和谈", "议和", "外交", "抢地盘", "截货", "拜山", "递帖", "调停", "势力约战", "势力关系", "势力演变", "血海深仇", "势同水火", "守望相助", "同气连枝"],
+    "规则_江湖声望与流年鉴": ["流年鉴", "龑榜", "鸷榜", "虬榜", "修册", "风云榜", "潜龙榜", "名宿榜", "玄门谱", "榜单", "开榜", "查榜", "评榜", "榜首", "榜上", "江湖绰号", "说书人", "评书", "声望", "名气", "名声", "名震一方", "扬名", "上榜", "邸报", "江湖录", "名号"],
     "规则_奇遇险地与天材地宝": ["奇遇", "险地", "秘境", "古洞", "洞府", "遗迹", "试炼", "传承", "宝藏", "天材地宝", "老参", "异草", "雪莲", "挖宝", "暗窟", "沉船", "碑林"],
-    "规则_随机人物与小势力生成": ["随机人物", "路人", "过客", "无名小卒", "山贼", "土匪", "散人", "散修", "喽啰", "遭遇战", "江湖客", "陌生武者", "小帮派", "新帮派", "小门派", "江湖小派", "无名小派", "小武馆", "黑店", "路边打听"],
-    "规则_NPC动态成长与传闻": ["传闻", "风声", "打听", "听说", "听风", "茶楼", "酒肆", "说书", "说书人", "近况", "重逢", "数月后", "半年后"],
+    "规则_随机人物与小势力生成": ["随机人物", "路人", "过客", "无名小卒", "山贼", "土匪", "散人", "喽啰", "遭遇战", "江湖客", "陌生武者", "小帮派", "新帮派", "小门派", "江湖小派", "无名小派", "小武馆", "黑店", "路边打听"],
+    "规则_NPC动态成长与传闻": ["传闻", "听风", "茶楼打听", "打听消息", "打听近况", "江湖风声", "江湖近况", "故人近况", "重逢", "数月后", "半年后", "一年后", "说书人"],
     "规则_招式领悟与悟机": ["悟机", "领悟度", "招式领悟", "破招", "研武", "拆招", "磨招", "切磋", "喂招", "指点", "试剑", "演武", "练功", "演练", "对练", "感悟", "剑意", "刀意", "拳意", "枪意", "掌意", "招意", "顿悟", "悟道", "自创武学", "自创招式", "武道真意"],
     "规则_玄经运劲推演与自创": ["自创运劲", "自创玄经", "推演运劲", "推演玄经", "运劲法门", "叩玄鼎炉", "重编经脉", "拆经下放", "破笼之路", "开山证经", "玄经来历", "玄经起源", "百廿八脉", "128脉", "束气导刃", "无名功法", "无名秘籍", "补全残篇"],
     "规则_开宗立派与堂口经营": ["开宗立派", "开山立派", "自立门户", "建派", "立宗", "立派", "创派", "开宗", "门派成立", "招收弟子", "招徒", "掌门议事", "立匾", "踢馆", "束脩"],
@@ -189,7 +198,7 @@ GREEN_RULE_KEYS: dict[str, list[str]] = {
 # Precision native keywords for Items that could otherwise collide with everyday words (e.g. 元狩/雪霁/玉露/素弦/龙骧/归尘)
 ITEM_NATIVE_KEY_OVERRIDES: dict[str, list[str]] = {
     "传世神兵_元狩": ["元狩剑", "元狩御剑", "天子御剑"],
-    "传世神兵_太白": ["太白剑", "神兵太白", "莫寒江佩剑"],
+    "传世神兵_太白": ["太白剑", "神兵太白", "岑清昼佩剑", "《太白》"],
     "传世神兵_归尘": ["乌木玉尺", "归尘尺", "神兵归尘"],
     "传世神兵_斩胡": ["斩胡刀", "重陌刀", "斩胡陌刀"],
     "传世神兵_断魄": ["断魄刃", "断魄短刃", "修罗断魄"],
@@ -242,11 +251,11 @@ ITEM_NATIVE_KEY_OVERRIDES: dict[str, list[str]] = {
     "奇珍异药_青萍古剑": ["青萍古剑", "青萍剑", "崩口青萍"],
 }
 
-# Precision native keywords for Rankings & Villain Board
+# Precision native keywords for Rankings (single-board queries wake ONLY that board; generic 排名/江湖录 never detonate all 3 boards)
 RANKING_KEYS: dict[str, list[str]] = {
-    "流年鉴_虬榜": ["虬榜", "流年鉴", "修册", "潜龙榜", "风云榜", "放榜", "发榜", "开榜", "查榜", "评榜", "上榜", "排榜", "榜首", "榜上", "榜单", "排名", "江湖录"],
-    "流年鉴_鸷榜": ["鸷榜", "流年鉴", "修册", "名宿榜", "风云榜", "放榜", "发榜", "开榜", "查榜", "评榜", "榜首", "榜上", "榜单", "排名", "江湖录"],
-    "流年鉴_龑榜": ["龑榜", "流年鉴", "修册", "玄门谱", "玄门榜", "风云榜", "放榜", "开榜", "查榜", "评榜", "榜首", "榜上", "榜单", "排名", "江湖录"],
+    "流年鉴_虬榜": ["虬榜", "流年鉴", "三榜", "查榜", "评榜", "潜龙榜", "风云榜"],
+    "流年鉴_鸷榜": ["鸷榜", "流年鉴", "三榜", "查榜", "评榜", "名宿榜", "风云榜"],
+    "流年鉴_龑榜": ["龑榜", "流年鉴", "三榜", "查榜", "评榜", "玄门谱", "玄门榜", "风云榜"],
 }
 
 # Precision native keywords for 8 standalone Secret Realms (never bare province names!)
@@ -271,7 +280,7 @@ SCHEDULE_KEYS: dict[str, list[str]] = {
     "日程_唐门霜降外堂招匠": ["外堂招匠", "唐门招匠", "霜降招匠"],
     "日程_大景文科春闱": ["文科春闱", "春闱", "礼部会试"],
     "日程_大景武举乡试": ["武举乡试", "武举", "州武试"],
-    "日程_流年鉴放榜": ["流年鉴放榜", "流年鉴", "修册", "龑榜", "鸷榜", "虬榜", "风云榜放榜", "风云榜", "潜龙榜", "名宿榜", "玄门谱", "放榜", "发榜", "开榜", "榜单", "排榜", "春榜", "秋榜"],
+    "日程_流年鉴放榜": ["流年鉴放榜", "春季放榜", "秋季放榜", "季末补录", "风云榜放榜", "放榜", "发榜", "开榜", "春榜", "秋榜", "三月初一", "九月初一"],
     "日程_少年潜龙会": ["少年潜龙会", "潜龙会", "潜龙试剑"],
     "日程_春水诗剑会": ["春水诗剑会", "诗剑会", "诗剑大会"],
     "日程_汴京武成监秋闱会试": ["武成监秋闱", "武会试", "秋闱会试"],
@@ -698,13 +707,52 @@ def build_dispatcher_storylines_schedules_festivals(
   }}
 
   const _liveScheds = getvar('stat_data.江湖.日程', {{ defaults: [] }}) || [];
-  const _hotSchedNames = (Array.isArray(_liveScheds) ? _liveScheds : [])
-    .filter((s) => s && typeof s === 'object' && (s.状态 === '进行中' || (Number.isFinite(Number(s.距今天数)) && Number(s.距今天数) <= 3)) && (!s.州 || s.州 === _st || s.州 === '十二州'))
-    .map((s) => String(s.名称 || ''));
-  for (const sc of _schedules) {{
-    const _base = sc.replace(/^日程_/, '');
-    if (_hotSchedNames.some((nm) => nm.includes(_base.slice(0, 3)) || _base.includes(nm.slice(0, 3)))) {{
-      await _on(sc);
+  const _schedIdMap = {{
+    'sched_jinque_q1': '日程_金雀画舫孤坞大拍',
+    'sched_jinque_q2': '日程_金雀画舫孤坞大拍',
+    'sched_jinque_q3': '日程_金雀画舫孤坞大拍',
+    'sched_jinque_q4': '日程_金雀画舫孤坞大拍',
+    'sched_shuyuan_spring': '日程_书院春秋入院考',
+    'sched_shuyuan_autumn': '日程_书院春秋入院考',
+    'sched_yihua': '日程_移花仙宫花朝选徒',
+    'sched_wenke': '日程_大景文科春闱',
+    'sched_fengyun_spring': '日程_流年鉴放榜',
+    'sched_fengyun_autumn': '日程_流年鉴放榜',
+    'sched_fengyun_summer_supp': '日程_流年鉴放榜',
+    'sched_fengyun_winter_supp': '日程_流年鉴放榜',
+    'sched_zhenwu': '日程_真武玉真开山招生',
+    'sched_yundian_yaoshi': '日程_云滇端午百毒药市',
+    'sched_gaibang': '日程_丐帮端午聚贤收徒',
+    'sched_wuju_xiangshi': '日程_大景武举乡试',
+    'sched_wuju_huishi': '日程_汴京武成监秋闱会试',
+    'sched_baidi': '日程_白帝阁重阳试剑招生',
+    'sched_tangmen': '日程_唐门霜降外堂招匠',
+    'sched_qinchuan_xueshi': '日程_秦川暮霜雪市',
+    'sched_sect_dabi': '日程_门派年终大比',
+    'sched_wanshou': '日程_万寿大典',
+    'sched_qianlonghui': '日程_少年潜龙会',
+    'sched_shijianhui': '日程_春水诗剑会',
+    'sched_jiqiaohui': '日程_百工机巧会',
+    'sched_jihai': '日程_祭海大典',
+    'sched_lunjianhui': '日程_群侠论剑会',
+    'sched_qiulie': '日程_边军秋猎'
+  }};
+  const _hotScheds = (Array.isArray(_liveScheds) ? _liveScheds : [])
+    .filter((s) => s && typeof s === 'object' && (s.状态 === '进行中' || (Number.isFinite(Number(s.距今天数)) && Number(s.距今天数) <= 3)) && (!s.州 || s.州 === '十二州' || s.州 === '所入宗门' || String(s.州).includes(_st)));
+  const _schedSet = new Set(_schedules);
+  for (const s of _hotScheds) {{
+    const _sid = String(s.ID || s.id || '');
+    const _nm = String(s.名称 || '');
+    const _mapped = _schedIdMap[_sid];
+    if (_mapped && _schedSet.has(_mapped)) {{
+      await _on(_mapped);
+      continue;
+    }}
+    for (const sc of _schedules) {{
+      const _base = sc.replace(/^日程_/, '');
+      if (_nm && (_nm.includes(_base.slice(0, 3)) || _base.includes(_nm.slice(0, 3)))) {{
+        await _on(sc);
+      }}
     }}
   }}
   const _festWindows = {{
@@ -757,7 +805,7 @@ def build_dispatcher_rules() -> str:
   const _provNow = String(getvar('stat_data.所在.州', { defaults: '' }) || '');
   const _locNow = String(getvar('stat_data.所在.具体地点', { defaults: '' }) || '');
   const _ownerSect = String(getvar('stat_data.所在.归属势力', { defaults: '' }) || '');
-  const _hasLocalActiveSched = Array.isArray(_schedules) && _schedules.some(x => x && typeof x === 'object' && x.状态 === '进行中' && (!x.州 || x.州 === _provNow || x.州 === '十二州'));
+  const _hasLocalActiveSched = Array.isArray(_schedules) && _schedules.some(x => x && typeof x === 'object' && x.状态 === '进行中' && (!x.州 || x.州 === '十二州' || x.州 === '所入宗门' || String(x.州).includes(_provNow)));
   const _absDay = (_yNow - 1) * 360 + ((_mNow >= 1 ? _mNow : 3) - 1) * 30 + (_dNow >= 1 ? _dNow : 1);
   const _daysSincePlotEnd = _lastEndDay > -900 ? (_absDay - _lastEndDay) : 999;
   const _inPlotAftermath = _daysSincePlotEnd >= 0 && _daysSincePlotEnd <= 2;
@@ -912,7 +960,7 @@ def main() -> int:
         for p in sorted(cdir.glob("人物详情_*.txt")):
             cname = p.stem.replace("人物详情_", "", 1)
             all_bios.append(cname)
-            ks = [cname] + CHAR_NATIVE_ALIASES.get(cname, [])
+            ks = CHAR_KEY_OVERRIDES.get(cname, [cname] + CHAR_NATIVE_ALIASES.get(cname, []))
             add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=110, keys=ks)
         for p in sorted(cdir.glob("人物性情_*.txt")):
             all_personas.add(p.stem.replace("人物性情_", "", 1))
@@ -924,10 +972,12 @@ def main() -> int:
         raw_kw = p.stem.split("_", 1)[1] if "_" in p.stem else p.stem
         if p.stem in ITEM_NATIVE_KEY_OVERRIDES:
             ks = ITEM_NATIVE_KEY_OVERRIDES[p.stem]
-        elif p.stem.startswith(("玄经详考_", "运劲详考_")) and len(raw_kw) <= 2:
-            # 2-char poetic 玄经/运劲 names use 《名》 for green key to prevent casual-prose false triggers;
-            # held/on-scene wakeup is guaranteed via 叶调度_势力与器物营生 exact key matching.
-            ks = [f"《{raw_kw}》"]
+        elif p.stem.startswith("玄经详考_") and len(raw_kw) <= 2:
+            # 2-char poetic 玄经 names use 《名》 + 名玄经 to prevent casual-prose false triggers while supporting manual queries
+            ks = [f"《{raw_kw}》", f"{raw_kw}玄经"]
+        elif p.stem.startswith("运劲详考_") and len(raw_kw) <= 2:
+            # 2-char poetic 运劲 names use 《名》 + 名运劲 to prevent casual-prose false triggers while supporting manual queries
+            ks = [f"《{raw_kw}》", f"{raw_kw}运劲"]
         else:
             ks = [raw_kw]
         state_kw = raw_kw if p.stem.startswith(("玄经详考_", "运劲详考_", "武学详考_")) else (raw_kw if p.stem not in ITEM_NATIVE_KEY_OVERRIDES else ks[0])
