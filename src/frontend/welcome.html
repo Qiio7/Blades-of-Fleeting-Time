@@ -325,6 +325,9 @@
       谢谢你喜欢这张卡。<br>
       愿你在这里遇见想见的人，写下属于你的江湖故事。
     </p>
+    <p style="margin-bottom:14px;font-size:12.5px;color:var(--gold);letter-spacing:.08em;">
+      首次导入或回归游玩，请先点悬浮菱印展开「岁录 / 流年匣」→ 点击顶栏版本号检查在线热更新
+    </p>
     <button class="dj-enter-btn" id="btnEnterCreator" type="button">展卷入世</button>
     <div class="dj-tip" id="djToast"></div>
   </section>
@@ -360,14 +363,26 @@
 
   document.getElementById('btnEnterCreator').addEventListener('click', () => {
     try {
-      const slash = typeof triggerSlash === 'function' ? triggerSlash : (window.parent && window.parent.triggerSlash);
-      if (typeof slash === 'function') {
-        slash('/swipe 1');
+      const pWin = window.parent || window;
+      const pDoc = pWin && pWin.document;
+      if (pDoc) {
+        const mes0 = pDoc.querySelector('#chat .mes[mesid="0"]') || pDoc.querySelector('#chat .mes');
+        const btn = (mes0 && mes0.querySelector('.swipe_right')) || pDoc.querySelector('#chat .swipe_right');
+        if (btn && typeof btn.click === 'function') {
+          btn.click();
+          toast.textContent = '正在展开「入世卷」……';
+          return;
+        }
+      }
+      const st = pWin && pWin.SillyTavern;
+      const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+      if (ctx && ctx.swipe && typeof ctx.swipe.right === 'function') {
+        ctx.swipe.right();
         toast.textContent = '正在展开「入世卷」……';
         return;
       }
     } catch (e) {}
-    toast.textContent = '请向右滑动至第 2 条开场白，即可展开「入世卷」定制身世。';
+    toast.textContent = '请点击本条消息右下角的右翻页箭头「>」，即可展开「入世卷」定制身世。';
   });
 })();
 </script>

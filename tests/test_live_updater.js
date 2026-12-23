@@ -33,6 +33,9 @@ async function main() {
   assert.ok(hud.content.includes(`"build":${cfg.build}`), 'HUD missing current build number');
   assert.ok(hud.content.includes('djhCheckUpdateBtn') && hud.content.includes('djhUpdBack'), 'HUD missing update button/modal');
   assert.ok(hud.content.includes('djqln_update_channel_v1') && hud.content.includes('Test 抢先版'), 'HUD missing dual-channel (stable/test) toggle');
+  assert.ok(hud.content.includes('djhOnboardBack') && hud.content.includes('djqln_upd_guide_ack_v1'), 'HUD missing first-open update guide modal');
+  const welcomeRx = card.data.extensions.regex_scripts.find((r) => r.scriptName && r.scriptName.includes('卷首'));
+  assert.ok(welcomeRx && !welcomeRx.replaceString.includes("slash('/swipe 1')"), 'Welcome page must NOT invoke unsupported /swipe 1 slash command');
   const rdToolsMatch = hud.content.match(/<div class="djh-rd-tools">[\s\S]*?<\/div>/);
   assert.ok(rdToolsMatch && !rdToolsMatch[0].includes('djhCheckUpdateBtn'), 'djhCheckUpdateBtn should be moved OUT of Reading Settings (.djh-rd-tools)');
   const brandMatch = hud.content.match(/<div class="djh-f-brand">[\s\S]*?<\/div>/);

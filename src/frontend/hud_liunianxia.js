@@ -3759,6 +3759,9 @@
     <div class="djh-ava-back" id="djhUpdBack" style="z-index:2147483014;">
       <div class="djh-ava-sheet" id="djhUpdSheet" style="width:min(480px,calc(100% - 12px));"></div>
     </div>
+    <div class="djh-ava-back" id="djhOnboardBack" style="z-index:2147483015;">
+      <div class="djh-ava-sheet" id="djhOnboardSheet" style="width:min(480px,calc(100% - 12px));"></div>
+    </div>
   `;
   hudShadow.appendChild(root);
   (hostDoc.documentElement || hostDoc.body).appendChild(hudHost);
@@ -3954,6 +3957,17 @@
       us.style.width = `${uw}px`;
       us.style.maxWidth = `${uw}px`;
       us.style.maxHeight = `${Math.round(h * 0.86)}px`;
+    }
+
+    // 3e. 首次打开入世更新须知弹窗
+    const ob = $id('djhOnboardBack');
+    lockBackdrop(ob, 0);
+    const os = $id('djhOnboardSheet');
+    if (os) {
+      const ow = narrow ? Math.max(280, w - 16) : Math.min(480, Math.max(320, w - 32));
+      os.style.width = `${ow}px`;
+      os.style.maxWidth = `${ow}px`;
+      os.style.maxHeight = `${Math.round(h * 0.86)}px`;
     }
 
     // 4. 丹青人物鉴赏窗（832×1216 竖幅全屏像素锁）
@@ -7680,6 +7694,71 @@
     }
     syncVersionPills();
     return { open, sha256Js, getChannel, setChannel, syncVersionPills };
+  })();
+
+  // 首次打开入世须知弹窗（提示先展开岁录/流年匣 → 点击顶栏版本号在线热更新，倒计时后点「我知道了」永久不再打扰）
+  (function setupFirstOpenUpdateGuide() {
+    const ACK_KEY = 'djqln_upd_guide_ack_v1';
+    const isRealStHost = Boolean(hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function');
+    if (!isRealStHost) return;
+    try {
+      if (localStorage.getItem(ACK_KEY) === '1') return;
+    } catch (_) {}
+
+    const ver = esc((LIVE_UPD_CFG && LIVE_UPD_CFG.version) || '3.3.1');
+    const openTimer = setTimeout(() => {
+      if (destroyed) return;
+      const bk = $id('djhOnboardBack');
+      const sh = $id('djhOnboardSheet');
+      if (!bk || !sh) return;
+      syncOverlaysViewport();
+      sh.innerHTML = `
+        <div class="djh-ava-head">
+          <h3>《刀剑遣流年》入世须知 · 在线热更新</h3>
+          <span class="djh-chop mute" style="font-size:10.5px;">v${ver}</span>
+        </div>
+        <div style="font-size:13px;line-height:1.85;color:var(--f-ink);">
+          <div style="padding:10px 12px;margin-bottom:10px;border-left:2.5px solid var(--f-gold);background:rgba(201,168,106,.10);border-radius:2px;">
+            <strong style="color:var(--f-ink);">打开本卡第一件事：先查在线热更新</strong><br>
+            点击悬浮菱印展开<strong>「岁录」</strong>或打开<strong>「流年匣」</strong>，再点顶栏「刀剑遣流年」旁的版本号徽章（<strong>v${ver}</strong>），即可一键同步官方最新剧情、立绘配置与 Bug 修复。
+          </div>
+          <div style="font-size:12px;color:var(--f-soft);line-height:1.75;">
+            · 在线热更新永久保留原聊天记录、个人「主角入世档案」与条目开关，不会丢档。<br>
+            · 若此前曾在酒馆「全局世界书」中手动勾选过旧版《刀剑遣流年》，请先取消勾选，只保留角色卡自带绑定世界书，避免旧条目报错冲突。
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--f-line);">
+          <button type="button" class="djh-btn on" id="djhOnboardCheckBtn">立即检查更新</button>
+          <button type="button" class="djh-btn" id="djhOnboardAckBtn" disabled>我知道了（3s）</button>
+        </div>
+      `;
+      bk.classList.add('open');
+
+      let left = 3;
+      const ackBtn = $id('djhOnboardAckBtn');
+      const chkBtn = $id('djhOnboardCheckBtn');
+      const markAckAndClose = () => {
+        try { localStorage.setItem(ACK_KEY, '1'); } catch (_) {}
+        bk.classList.remove('open');
+      };
+      const iv = setInterval(() => {
+        if (destroyed || !bk.classList.contains('open')) { clearInterval(iv); return; }
+        left--;
+        if (ackBtn) {
+          if (left <= 0) {
+            clearInterval(iv);
+            ackBtn.disabled = false;
+            ackBtn.textContent = '我知道了，先去游玩';
+          } else {
+            ackBtn.textContent = `我知道了（${left}s）`;
+          }
+        }
+      }, 1000);
+      disposers.push(() => clearInterval(iv));
+      if (ackBtn) ackBtn.addEventListener('click', () => { clearInterval(iv); markAckAndClose(); });
+      if (chkBtn) chkBtn.addEventListener('click', () => { clearInterval(iv); markAckAndClose(); liveUpdater.open(); });
+    }, 900);
+    disposers.push(() => clearTimeout(openTimer));
   })();
 
   function openReaderModal() {
