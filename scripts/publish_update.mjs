@@ -6,9 +6,10 @@
  *   1. 首次建立种子版本（v3.1.0 建档并生成「已是最新版」签名清单）：
  *        node scripts/publish_update.mjs --init --notes "v3.1.0 首发 Live 底座"
  *   2. 以后每次发布热更新（自动递增 build、重新构建整卡、生成所有历史批次→最新版的签名差分补丁）：
- *        node scripts/publish_update.mjs --notes "修复xxx，新增xxx"
+ *        正式版通道：node scripts/publish_update.mjs --notes "修复xxx，新增xxx"
+ *        Test 抢先版通道：node scripts/publish_update.mjs --channel test --notes "Test 抢先体验：xxx"
  *      若已手动构建好 build/刀剑遣流年_v*.json，可加 --no-build 跳过重新构建。
- *   3. 校验所有 updates/*.json 签名与差分补丁往返完整性（含主角入世档案防覆盖测试）：
+ *   3. 校验所有 updates/*.json 与 updates/test/*.json 签名与差分补丁往返完整性（含主角入世档案防覆盖测试）：
  *        node scripts/publish_update.mjs --verify
  */
 import fs from 'node:fs';
@@ -389,31 +390,26 @@ function runPythonBuild() {
   execFileSync(pyBin, ['-X', 'utf8', path.join(ROOT, 'scripts', 'build_card_v3.py')], { cwd: ROOT, stdio: 'inherit' });
 }
 
-function verifyAll() {
-  const cfg = loadConfig();
-  if (!fs.existsSync(UPDATES_DIR)) throw new Error('updates/ directory not found');
-  const relFiles = fs.existsSync(RELEASES_DIR)
-    ? fs.readdirSync(RELEASES_DIR).map(parseReleaseFileName).filter(Boolean)
-    : [];
-  const relByBuild = new Map(relFiles.map((r) => [r.build, JSON.parse(fs.readFileSync(path.join(RELEASES_DIR, r.file), 'utf8'))]));
-  const manifests = fs.readdirSync(UPDATES_DIR).filter((f) => /^\d{10}\.json$/.test(f));
-  if (!manifests.length) throw new Error('No signed manifests in updates/');
+function verifyChannelDir(dir, channelName, cfg, relByBuild) {
+  const manifests = fs.readdirSync(dir).filter((f) => /^\d{10}\.json$/.test(f));
+  if (!manifests.length) return { manifests: 0, checkedPatches: 0 };
 
   let checkedPatches = 0;
   for (const mf of manifests) {
-    const man = JSON.parse(fs.readFileSync(path.join(UPDATES_DIR, mf), 'utf8'));
+    const man = JSON.parse(fs.readFileSync(path.join(dir, mf), 'utf8'));
     if (!verifyManifestSignature(man, cfg.publicKeySpki)) {
-      throw new Error(`Invalid ECDSA signature in updates/${mf}`);
+      throw new Error(`Invalid ECDSA signature in ${path.relative(ROOT, path.join(dir, mf))}`);
     }
     const p = JSON.parse(man.payload);
-    if (p.product !== cfg.product || p.key !== cfg.publicKeySpki) {
-      throw new Error(`Manifest metadata mismatch in updates/${mf}`);
+    const actualCh = p.channel || 'stable';
+    if (p.product !== cfg.product || p.key !== cfg.publicKeySpki || actualCh !== channelName) {
+      throw new Error(`Manifest metadata/channel mismatch in ${path.relative(ROOT, path.join(dir, mf))}`);
     }
     if (p.to > p.from) {
-      const patchFile = path.join(UPDATES_DIR, `${p.from}-${p.to}.json`);
+      const patchFile = path.join(dir, `${p.from}-${p.to}.json`);
       const patchText = fs.readFileSync(patchFile, 'utf8');
       if (sha256Hex(patchText) !== p.sha256) {
-        throw new Error(`SHA-256 mismatch for updates/${p.from}-${p.to}.json`);
+        throw new Error(`SHA-256 mismatch for ${path.relative(ROOT, patchFile)}`);
       }
       const ops = JSON.parse(patchText);
       const oldCard = relByBuild.get(p.from);
@@ -444,13 +440,11 @@ function verifyAll() {
         };
         const { next, conflicts } = applyDiffPatch(snap, ops);
         if (conflicts.length) {
-          throw new Error(`Unexpected conflicts applying ${p.from}->${p.to}: ${conflicts.join(', ')}`);
+          throw new Error(`Unexpected conflicts applying [${channelName}] ${p.from}->${p.to}: ${conflicts.join(', ')}`);
         }
-        // Verify sentinel player archive is 100% intact
         if (stableStringify(next.book.entries['9999']) !== stableStringify(sentinelArchive)) {
-          throw new Error(`Personal archive sentinel was modified during ${p.from}->${p.to}!`);
+          throw new Error(`Personal archive sentinel was modified during [${channelName}] ${p.from}->${p.to}!`);
         }
-        // Verify HUD updater anti-brick presence
         const hud = next.card.extensions.tavern_helper.scripts.find((x) => x.name === HUD_SCRIPT_NAME);
         if (!hud || !hud.content.includes(cfg.publicKeySpki) || !hud.content.includes(`"build":${p.to}`)) {
           throw new Error(`Anti-brick check failed for target build ${p.to}`);
@@ -462,7 +456,30 @@ function verifyAll() {
       }
     }
   }
-  console.log(`[PASS] Verified ${manifests.length} signed manifests & ${checkedPatches} round-trip differential patches (personal archive shield intact).`);
+  return { manifests: manifests.length, checkedPatches };
+}
+
+function verifyAll() {
+  const cfg = loadConfig();
+  if (!fs.existsSync(UPDATES_DIR)) throw new Error('updates/ directory not found');
+  const relFiles = fs.existsSync(RELEASES_DIR)
+    ? fs.readdirSync(RELEASES_DIR).map(parseReleaseFileName).filter(Boolean)
+    : [];
+  const relByBuild = new Map(relFiles.map((r) => [r.build, JSON.parse(fs.readFileSync(path.join(RELEASES_DIR, r.file), 'utf8'))]));
+
+  const stableRes = verifyChannelDir(UPDATES_DIR, 'stable', cfg, relByBuild);
+  if (!stableRes.manifests) throw new Error('No signed manifests in updates/');
+
+  const testDir = path.join(UPDATES_DIR, 'test');
+  const testRes = fs.existsSync(testDir)
+    ? verifyChannelDir(testDir, 'test', cfg, relByBuild)
+    : { manifests: 0, checkedPatches: 0 };
+
+  console.log(
+    `[PASS] Verified stable(${stableRes.manifests} manifests, ${stableRes.checkedPatches} patches)`
+    + (testRes.manifests ? ` + test(${testRes.manifests} manifests, ${testRes.checkedPatches} patches)` : '')
+    + ' — personal archive shield & anti-brick checks intact.',
+  );
 }
 
 function main() {
@@ -476,6 +493,12 @@ function main() {
   const noBuild = args.includes('--no-build');
   const notesIdx = args.indexOf('--notes');
   const notes = notesIdx >= 0 && args[notesIdx + 1] ? args[notesIdx + 1] : '';
+  const chIdx = args.indexOf('--channel');
+  const channel = chIdx >= 0 && args[chIdx + 1] ? String(args[chIdx + 1]).trim().toLowerCase() : 'stable';
+  if (channel !== 'stable' && channel !== 'test') {
+    throw new Error(`Unsupported --channel "${channel}". Allowed values: stable, test`);
+  }
+  const targetDir = channel === 'test' ? path.join(UPDATES_DIR, 'test') : UPDATES_DIR;
 
   const cfg = loadConfig();
   const privPem = loadPrivateKey();
@@ -483,7 +506,7 @@ function main() {
   if (!isInit) {
     cfg.build = nextBuildNumber(cfg.build);
     fs.writeFileSync(CFG_PATH, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
-    console.log(`[BUMP] live_update_config.json build -> ${cfg.build}`);
+    console.log(`[BUMP] live_update_config.json build -> ${cfg.build} (channel=${channel})`);
   }
 
   if (!noBuild) {
@@ -505,7 +528,7 @@ function main() {
   }
 
   fs.mkdirSync(RELEASES_DIR, { recursive: true });
-  fs.mkdirSync(UPDATES_DIR, { recursive: true });
+  fs.mkdirSync(targetDir, { recursive: true });
 
   const relDest = path.join(RELEASES_DIR, `${cfg.build}_v${cfg.version}.json`);
   fs.writeFileSync(relDest, JSON.stringify(newCard, null, 2), 'utf8');
@@ -514,16 +537,17 @@ function main() {
   const nowIso = new Date().toISOString();
   const selfPayload = {
     product: cfg.product,
+    channel,
     key: cfg.publicKeySpki,
     from: cfg.build,
     to: cfg.build,
     toVersion: cfg.version,
     sha256: sha256Hex('[]'),
-    notes: notes || `当前已是最新版 v${cfg.version}`,
+    notes: notes || `当前已是${channel === 'test' ? 'Test 抢先版' : '正式版'}最新 v${cfg.version}`,
     publishedAt: nowIso,
   };
   const selfMan = signManifest(selfPayload, privPem);
-  fs.writeFileSync(path.join(UPDATES_DIR, `${cfg.build}.json`), JSON.stringify(selfMan, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(path.join(targetDir, `${cfg.build}.json`), JSON.stringify(selfMan, null, 2) + '\n', 'utf8');
 
   const allReleases = fs.readdirSync(RELEASES_DIR)
     .map(parseReleaseFileName)
@@ -538,10 +562,11 @@ function main() {
     const patchText = JSON.stringify(ops);
     const patchSha = sha256Hex(patchText);
     const patchName = `${rel.build}-${cfg.build}.json`;
-    fs.writeFileSync(path.join(UPDATES_DIR, patchName), patchText, 'utf8');
+    fs.writeFileSync(path.join(targetDir, patchName), patchText, 'utf8');
 
     const manPayload = {
       product: cfg.product,
+      channel,
       key: cfg.publicKeySpki,
       from: rel.build,
       to: cfg.build,
@@ -549,23 +574,23 @@ function main() {
       sha256: patchSha,
       patchSize: Buffer.byteLength(patchText, 'utf8'),
       opCount: ops.length,
-      notes: notes || `升级至 v${cfg.version}（批次 ${cfg.build}）`,
+      notes: notes || `升级至${channel === 'test' ? ' Test 抢先版' : ''} v${cfg.version}（批次 ${cfg.build}）`,
       publishedAt: nowIso,
     };
     const signed = signManifest(manPayload, privPem);
-    fs.writeFileSync(path.join(UPDATES_DIR, `${rel.build}.json`), JSON.stringify(signed, null, 2) + '\n', 'utf8');
-    console.log(`[PATCH] ${rel.build} (v${rel.version}) -> ${cfg.build} (v${cfg.version}): ${ops.length} ops, ${(Buffer.byteLength(patchText) / 1024).toFixed(1)} KB`);
+    fs.writeFileSync(path.join(targetDir, `${rel.build}.json`), JSON.stringify(signed, null, 2) + '\n', 'utf8');
+    console.log(`[PATCH:${channel}] ${rel.build} (v${rel.version}) -> ${cfg.build} (v${cfg.version}): ${ops.length} ops, ${(Buffer.byteLength(patchText) / 1024).toFixed(1)} KB`);
     generated++;
   }
 
   fs.writeFileSync(
-    path.join(UPDATES_DIR, 'latest.json'),
-    JSON.stringify({ product: cfg.product, build: cfg.build, version: cfg.version, notes, publishedAt: nowIso }, null, 2) + '\n',
+    path.join(targetDir, 'latest.json'),
+    JSON.stringify({ product: cfg.product, channel, build: cfg.build, version: cfg.version, notes, publishedAt: nowIso }, null, 2) + '\n',
     'utf8',
   );
 
   verifyAll();
-  console.log(`\n[DONE] Live update build=${cfg.build} (v${cfg.version}) ready (${generated} diff patches generated).`);
+  console.log(`\n[DONE] Live update [${channel}] build=${cfg.build} (v${cfg.version}) ready (${generated} diff patches generated in ${path.relative(ROOT, targetDir)}/).`);
   console.log('Upload `updates/` folder to Cloudflare R2 (`https://img.qiioseven7.kdns.fr/updates/`) and/or push `updates/` to GitHub.');
 }
 

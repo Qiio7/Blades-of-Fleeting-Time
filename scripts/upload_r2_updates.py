@@ -131,12 +131,10 @@ def main() -> int:
         print(f"[ERROR] Missing directory: {UPDATES_DIR}", file=sys.stderr)
         return 1
 
-    all_files = sorted(UPDATES_DIR.glob("*.json"))
-    # Upload versioned manifests & patches FIRST, and latest.json LAST so clients never see a dangling pointer!
+    all_files = sorted(UPDATES_DIR.rglob("*.json"))
+    # Upload versioned patches & manifests FIRST, and latest.json files LAST so clients never see a dangling pointer!
     ordered = [f for f in all_files if f.name != "latest.json"]
-    latest_fp = UPDATES_DIR / "latest.json"
-    if latest_fp.is_file():
-        ordered.append(latest_fp)
+    ordered.extend([f for f in all_files if f.name == "latest.json"])
 
     session = requests.Session()
     session.headers["Authorization"] = f"Bearer {token}"
@@ -145,7 +143,8 @@ def main() -> int:
     queue: list[tuple[Path, str]] = []
     skipped = 0
     for fp in ordered:
-        key = f"{KEY_PREFIX}/{fp.name}"
+        rel_posix = fp.relative_to(UPDATES_DIR).as_posix()
+        key = f"{KEY_PREFIX}/{rel_posix}"
         if not args.force and is_immutable_patch(fp) and existing.get(key) == fp.stat().st_size:
             skipped += 1
             continue
@@ -162,17 +161,23 @@ def main() -> int:
             return 1
         print(f"  [OK] {key} ({fp.stat().st_size:,} bytes)")
 
-    verify_url = f"{PUBLIC_BASE}/{KEY_PREFIX}/latest.json?t={int(time.time())}"
-    try:
-        vr = requests.get(verify_url, timeout=15)
-        if vr.ok:
-            j = vr.json()
-            print(f"[PASS] Uploaded {len(queue)} files in {time.time() - t0:.1f}s!")
-            print(f"       Public check OK: {PUBLIC_BASE}/{KEY_PREFIX}/latest.json -> build={j.get('build')} version={j.get('version')}")
-        else:
-            print(f"[WARN] Upload succeeded, but public check returned HTTP {vr.status_code}: {verify_url}")
-    except Exception as exc:
-        print(f"[WARN] Upload succeeded, but public check failed: {exc}")
+    latest_targets = [f for f in all_files if f.name == "latest.json"]
+    print(f"[PASS] Uploaded {len(queue)} files in {time.time() - t0:.1f}s!")
+    for lfp in latest_targets:
+        rel_posix = lfp.relative_to(UPDATES_DIR).as_posix()
+        verify_url = f"{PUBLIC_BASE}/{KEY_PREFIX}/{rel_posix}?t={int(time.time())}"
+        try:
+            vr = requests.get(verify_url, timeout=15)
+            if vr.ok:
+                j = vr.json()
+                print(
+                    f"       Public check OK: {PUBLIC_BASE}/{KEY_PREFIX}/{rel_posix}"
+                    f" -> channel={j.get('channel', 'stable')} build={j.get('build')} version={j.get('version')}"
+                )
+            else:
+                print(f"[WARN] Public check returned HTTP {vr.status_code}: {verify_url}")
+        except Exception as exc:
+            print(f"[WARN] Public check failed for {rel_posix}: {exc}")
     return 0
 
 

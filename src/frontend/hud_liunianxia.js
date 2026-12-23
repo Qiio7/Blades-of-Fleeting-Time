@@ -926,11 +926,62 @@
     }
     #djqln-hud-root[data-tone="warm"] .djh-f-top { background: rgba(243,231,204,.56); }
     #djqln-hud-root[data-theme="dark"] .djh-f-top { background: rgba(10,14,19,.46); }
-    .djh-f-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .djh-f-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .djh-f-brand-title {
       font-size: 13.5px; letter-spacing: .24em; font-weight: 600; color: var(--f-ink);
-      padding-bottom: 3px; border-bottom: 1.5px solid var(--f-gold);
+      padding-bottom: 3px; border-bottom: 1.5px solid var(--f-gold); white-space: nowrap;
     }
+    .djh-ver-pill {
+      appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      font-family: var(--f-serif); font-size: 10.5px; letter-spacing: .06em; line-height: 1.2;
+      padding: 2px 8px; border-radius: 99px; white-space: nowrap; flex-shrink: 0;
+      border: 1px solid var(--f-gold-l); color: var(--f-gold);
+      background: rgba(201,168,106,.08); transition: all .16s ease;
+    }
+    .djh-ver-pill:hover {
+      border-color: var(--f-gold); color: var(--f-ink); background: rgba(201,168,106,.18);
+    }
+    .djh-ver-pill.is-test {
+      border-color: var(--f-cel); color: var(--f-cel); background: rgba(65,126,130,.10);
+    }
+    .djh-ver-pill.is-test:hover {
+      background: rgba(65,126,130,.18); color: var(--f-ink);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-ver-pill {
+      border-color: rgba(214,182,118,.34); color: #e2c484; background: rgba(214,182,118,.10);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-ver-pill:hover {
+      border-color: #e2c484; color: #fff0cd; background: rgba(214,182,118,.20);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-ver-pill.is-test {
+      border-color: rgba(126,201,203,.42); color: #8ad4d6; background: rgba(71,158,163,.16);
+    }
+    .djh-upd-ch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 8px 10px; border: 1px solid var(--f-line); border-radius: 2px;
+      background: rgba(201,168,106,.05);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-upd-ch-row {
+      background: rgba(214,182,118,.06);
+    }
+    .djh-upd-ch-lbl { font-size: 11.5px; color: var(--f-soft); letter-spacing: .08em; }
+    .djh-upd-ch-seg { display: inline-flex; gap: 4px; }
+    .djh-upd-ch-btn {
+      appearance: none; cursor: pointer; font-family: var(--f-serif); font-size: 11px;
+      letter-spacing: .08em; padding: 3px 10px; border-radius: 2px;
+      border: 1px solid var(--f-line); background: transparent; color: var(--f-mute);
+      transition: all .15s ease;
+    }
+    .djh-upd-ch-btn:hover:not(:disabled) { border-color: var(--f-gold); color: var(--f-ink); }
+    .djh-upd-ch-btn.on {
+      border-color: var(--f-gold); background: rgba(201,168,106,.16); color: var(--f-ink); font-weight: 600;
+    }
+    .djh-upd-ch-btn.on.is-test {
+      border-color: var(--f-cel); background: rgba(65,126,130,.15); color: var(--f-cel);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-upd-ch-btn.on { color: #f5dfb0; }
+    #djqln-hud-root[data-theme="dark"] .djh-upd-ch-btn.on.is-test { color: #8ad4d6; border-color: #7ec9cb; }
+    .djh-upd-ch-btn:disabled { opacity: .45; cursor: not-allowed; }
     .djh-f-brand-sep { width: 1px; height: 13px; background: var(--f-hair); }
     .djh-f-brand-sub { font-size: 13px; letter-spacing: .18em; color: var(--f-soft); white-space: nowrap; }
     .djh-f-brand-date { font-size: 11px; letter-spacing: .1em; color: var(--f-mute); margin-left: 4px; white-space: nowrap; }
@@ -3622,7 +3673,10 @@
       <div class="djh-drawer">
         <div class="djh-dr-grab" id="djhDrGrab" title="点击合起岁录"><i></i></div>
         <div class="djh-dr-head">
-          <div class="djh-dr-brand">刀剑遣流年</div>
+          <div class="djh-dr-brand" style="display:flex;align-items:center;gap:8px;">
+            <span>刀剑遣流年</span>
+            <button type="button" class="djh-ver-pill" id="djhDrCheckUpdateBtn" title="在线热更新中心（正式版 / Test 抢先通道）">v${esc((LIVE_UPD_CFG && LIVE_UPD_CFG.version) || '3.2.0')}</button>
+          </div>
           <div class="djh-dr-tabs">
             <button type="button" class="djh-dr-tab active" data-drtab="self">主角岁录<i class="djh-tab-dot"></i></button>
             <button type="button" class="djh-dr-tab" data-drtab="npcs">人物志<i class="djh-tab-dot"></i></button>
@@ -3649,6 +3703,7 @@
         <header class="djh-f-top">
           <div class="djh-f-brand">
             <span class="djh-f-brand-title">刀剑遣流年</span>
+            <button type="button" class="djh-ver-pill" id="djhCheckUpdateBtn" title="在线热更新中心（正式版 / Test 抢先通道）">v${esc((LIVE_UPD_CFG && LIVE_UPD_CFG.version) || '3.2.0')}</button>
             <span class="djh-f-brand-sep"></span>
             <span class="djh-f-brand-sub" id="djhForgeTitle">流年匣 · 武学研习</span>
             <span class="djh-f-brand-date" id="djhSpineDate">元狩二年 · 三月</span>
@@ -4082,6 +4137,8 @@
     selArtKey: '',
     forgetPendingKey: '',
     trainReceipt: '',
+    trainReceiptSendable: false,
+    trainReceiptTimer: null,
     sectReceipt: '',
     sectName: '',
     sectType: '江湖山门',
@@ -6898,7 +6955,6 @@
       <div class="djh-rd-tools">
         <button type="button" class="djh-rd-tool" id="djhCgShuffleBtn">↻ 随机换一轮丹青</button>
         <button type="button" class="djh-rd-tool ${ui.trimPending ? 'red' : ''}" id="djhTrimArchiveBtn">${ui.trimPending ? '再点确认清理旧快照' : '岁录瘦身（30楼前）'}</button>
-        <button type="button" class="djh-rd-tool" id="djhCheckUpdateBtn" title="检查并安装官方在线差分热更新（保留原聊天与主角入世档案）">✦ 检查更新（v${esc((LIVE_UPD_CFG && LIVE_UPD_CFG.version) || '3.1.0')}）</button>
       </div>
       <div class="djh-rd-note">${esc(ui.trimStatusMsg || ui.cgStatusMsg || `丹青画卷已收录 ${stats.charCount} 位人物 · 点击正文任意小像皆可展开全卷赏画`)}</div>
     `;
@@ -7019,14 +7075,6 @@
         renderReaderSheet();
       });
     }
-    const chkUpd = $id('djhCheckUpdateBtn');
-    if (chkUpd) {
-      chkUpd.addEventListener('click', () => {
-        const rb = $id('djhReaderBack');
-        if (rb) rb.classList.remove('open');
-        liveUpdater.open();
-      });
-    }
   }
 
   /* ── __DJQLN_LIVE_UPDATER__：卡内安全差分在线热更新（ECDSA-P256 验签 + R2/GitHub 双源容灾 + IndexedDB 自动备份回退 + 永久保护主角入世档案与原聊天）── */
@@ -7038,6 +7086,38 @@
     const PRODUCT = String(CFG.product || 'djqln-live');
     const SELF_ID = String(CFG.hudScriptId || '');
     const MIRRORS = Array.isArray(CFG.updateMirrors) && CFG.updateMirrors.length ? CFG.updateMirrors : [];
+    const CHANNEL_KEY = 'djqln_update_channel_v1';
+
+    function getChannel() {
+      try {
+        return localStorage.getItem(CHANNEL_KEY) === 'test' ? 'test' : 'stable';
+      } catch (_) {
+        return 'stable';
+      }
+    }
+    function setChannel(ch) {
+      const next = ch === 'test' ? 'test' : 'stable';
+      try { localStorage.setItem(CHANNEL_KEY, next); } catch (_) {}
+      syncVersionPills();
+      return next;
+    }
+    function channelPrefix(ch) {
+      return ch === 'test' ? 'test/' : '';
+    }
+    function syncVersionPills() {
+      const ch = getChannel();
+      const label = ch === 'test' ? `v${VERSION} · Test` : `v${VERSION}`;
+      const tip = ch === 'test'
+        ? '在线热更新中心（当前已开启 Test 抢先测试通道，点击检查或切换回正式版）'
+        : '在线热更新中心（正式版通道，点击检查更新或切换 Test 抢先版）';
+      ['djhCheckUpdateBtn', 'djhDrCheckUpdateBtn'].forEach(id => {
+        const el = $id(id);
+        if (!el) return;
+        el.textContent = label;
+        el.title = tip;
+        el.classList.toggle('is-test', ch === 'test');
+      });
+    }
     const PROTECTED_KEYS = new Set(['id', 'uid', 'enabled', 'disabled', 'disable', 'data', '__proto__', 'prototype', 'constructor']);
     const isProtectedArchive = (comment) => {
       const s = String(comment || '').trim();
@@ -7176,12 +7256,29 @@
           lastErr = String((e && e.message) || e);
         }
       }
-      if (lastErr === '404') throw new Error('暂未查到当前批次的线上更新清单（可能尚无新版或尚未上传至更新源）。');
+      if (lastErr === '404') {
+        const err404 = new Error('NOT_FOUND_404');
+        err404.code = 404;
+        throw err404;
+      }
       throw new Error(`暂时连不上更新源（R2 与 GitHub 镜像均不可达：${lastErr || '网络超时'}），请稍后重试。`);
     }
-    async function checkRemoteManifest() {
+    async function checkRemoteManifest(channel) {
+      const ch = channel === 'test' ? 'test' : 'stable';
       need(BUILD > 0 && PUB_KEY, '当前角色卡未配置有效的在线更新批次号或公钥。');
-      const { text, source } = await downloadFromMirrors(`${BUILD}.json`, 65536, true);
+      let dl;
+      try {
+        dl = await downloadFromMirrors(`${channelPrefix(ch)}${BUILD}.json`, 65536, true);
+      } catch (e) {
+        if (e && (e.code === 404 || e.message === 'NOT_FOUND_404')) {
+          if (ch === 'test') {
+            throw new Error('当前 Test 抢先通道暂无高于您当前版本的测试包；作者发布新测试包后点此即可抢先体验。');
+          }
+          throw new Error('当前正式版通道暂无高于您当前批次的更新包（若您正在使用 Test 抢先版，可等下次正式版发布后自动无缝回归，或点下方「恢复备份」一键退回）。');
+        }
+        throw e;
+      }
+      const { text, source } = dl;
       const parsed = JSON.parse(text);
       need(parsed && typeof parsed.payload === 'string' && typeof parsed.signature === 'string', '更新清单格式异常。');
       let sigVerified = false;
@@ -7192,12 +7289,13 @@
         sigVerified = true;
       }
       const m = JSON.parse(parsed.payload);
+      const manifestCh = m && m.channel ? String(m.channel) : 'stable';
       need(
-        m && m.product === PRODUCT && m.key === PUB_KEY && Number(m.from) === BUILD
+        m && m.product === PRODUCT && m.key === PUB_KEY && manifestCh === ch && Number(m.from) === BUILD
         && Number.isSafeInteger(m.to) && m.to >= BUILD && /^[0-9a-f]{64}$/.test(String(m.sha256 || '')),
-        '更新清单与当前角色卡批次不匹配，已取消。'
+        '更新清单与当前角色卡批次或通道不匹配，已取消。'
       );
-      return { manifest: m, source, sigVerified };
+      return { manifest: m, source, sigVerified, channel: ch };
     }
     async function idbBackup(key, value) {
       const db = await new Promise((resolve, reject) => {
@@ -7245,8 +7343,9 @@
       need(!w || (book && book.entries && typeof book.entries === 'object'), `绑定的外部世界书「${w}」读取失败。`);
       return { avatar: sess.avatar, w, card, book };
     }
-    async function planTargetSnapshot(original, manifest, conflictMode) {
-      const { text } = await downloadFromMirrors(`${BUILD}-${manifest.to}.json`, 32 * 1024 * 1024, false);
+    async function planTargetSnapshot(original, manifest, conflictMode, channel) {
+      const ch = channel === 'test' ? 'test' : 'stable';
+      const { text } = await downloadFromMirrors(`${channelPrefix(ch)}${BUILD}-${manifest.to}.json`, 32 * 1024 * 1024, false);
       need(await sha256(text) === manifest.sha256, '补丁文件 SHA-256 校验失败，可能传输损坏，已中止。');
       const ops = JSON.parse(text);
       need(Array.isArray(ops) && ops.length > 0, '补丁包内容为空。');
@@ -7362,18 +7461,41 @@
     let writing = false;
     let seq = 0;
 
-    function renderModal(title, bodyLines, btns, toneNote) {
+    function renderModal(title, bodyLines, btns, toneNote, opts = {}) {
       const sheet = $id('djhUpdSheet');
       if (!sheet) return;
+      const ch = getChannel();
+      const showChannelBar = opts.showChannelBar !== false;
+      const chBarHtml = showChannelBar ? `
+        <div class="djh-upd-ch-row">
+          <span class="djh-upd-ch-lbl">更新通道</span>
+          <div class="djh-upd-ch-seg">
+            <button type="button" class="djh-upd-ch-btn ${ch === 'stable' ? 'on' : ''}" data-upd-ch="stable" ${writing ? 'disabled' : ''}>正式版</button>
+            <button type="button" class="djh-upd-ch-btn ${ch === 'test' ? 'on is-test' : ''}" data-upd-ch="test" ${writing ? 'disabled' : ''}>Test 抢先版</button>
+          </div>
+        </div>
+      ` : '';
       sheet.innerHTML = `
         <div class="djh-ava-head">
           <h3>${esc(title)}</h3>
-          <span class="djh-chop mute" style="font-size:10.5px;">v${esc(VERSION)} · ${BUILD}</span>
+          <span class="djh-chop mute" style="font-size:10.5px;">v${esc(VERSION)} · ${BUILD}${ch === 'test' ? ' · Test' : ''}</span>
         </div>
+        ${chBarHtml}
         <div style="font-size:13px;line-height:1.85;color:var(--f-ink);white-space:pre-wrap;word-break:break-word;">${esc(bodyLines)}</div>
         ${toneNote ? `<div class="djh-note-bar" style="margin:0;padding:8px 0;font-size:11.5px;">${esc(toneNote)}</div>` : ''}
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--f-line);" id="djhUpdBtns"></div>
       `;
+      if (showChannelBar) {
+        sheet.querySelectorAll('[data-upd-ch]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (writing) return;
+            const targetCh = btn.dataset.updCh === 'test' ? 'test' : 'stable';
+            if (targetCh === getChannel()) return;
+            setChannel(targetCh);
+            open();
+          });
+        });
+      }
       const box = $id('djhUpdBtns');
       if (box) {
         btns.forEach(b => {
@@ -7394,14 +7516,16 @@
       if (bk) bk.classList.remove('open');
     }
 
-    async function runApply(sess, manifest, { revert = false, conflictMode = 'ask' } = {}) {
+    async function runApply(sess, manifest, { revert = false, conflictMode = 'ask', channel = 'stable' } = {}) {
       if (writing) return;
       writing = true;
+      const ch = channel === 'test' ? 'test' : 'stable';
       renderModal(
-        revert ? '恢复上次备份' : '正在安装在线更新',
+        revert ? '恢复上次备份' : (ch === 'test' ? '正在安装 Test 抢先版' : '正在安装在线更新'),
         revert ? '正在校验备份并恢复脚本、正则与世界书，请留在当前聊天…' : '正在下载差分补丁、自动备份旧版并写入酒馆，请留在当前聊天…',
         [],
-        '不会修改您的聊天记录与「主角入世档案」。'
+        '不会修改您的聊天记录与「主角入世档案」。',
+        { showChannelBar: false }
       );
       try {
         const original = await readLocalSnapshot(sess);
@@ -7421,13 +7545,14 @@
             });
           }
         } else {
-          const planned = await planTargetSnapshot(original, manifest, conflictMode);
+          const planned = await planTargetSnapshot(original, manifest, conflictMode, ch);
           target = planned.target;
           await idbBackup(sess.backupKey, {
             fromBuild: BUILD,
             fromVersion: VERSION,
             toBuild: manifest.to,
             toVersion: manifest.toVersion || VERSION,
+            channel: ch,
             savedAt: new Date().toISOString(),
             old: original,
           });
@@ -7440,21 +7565,24 @@
             const nowSnap = await readLocalSnapshot(sess);
             await saveSnapshot(sess, nowSnap, original);
           } catch (_) {
-            throw new Error('写入中途中断，请保持在当前聊天，重新点「检查更新 → 恢复上次备份」。');
+            throw new Error('写入中途中断，请保持在当前聊天，重新点顶栏版本号 →「恢复上次备份」。');
           }
           throw new Error('写入未完成，已自动恢复到操作前状态。原因：' + (writeErr && writeErr.message || writeErr));
         }
         if (revert) await idbBackup(sess.backupKey, null);
         writing = false;
+        const chTag = ch === 'test' ? '（Test 抢先版）' : '';
         renderModal(
-          revert ? '已恢复至上一版本' : `已更新至 v${manifest.toVersion || VERSION}`,
+          revert ? '已恢复至上一版本' : `已更新至 v${manifest.toVersion || VERSION}${chTag}`,
           revert
             ? '已完整恢复上次更新前的脚本、正则与世界书（原聊天与主角入世档案均完好保留）。\n请点击下方按钮刷新酒馆页面使新版脚本生效。'
-            : `已成功升级至 v${manifest.toVersion || VERSION}（批次 ${manifest.to}）并完成写入核对。\n原聊天记录、主角入世档案与个人开关设置均原封不动保留。\n\n请刷新酒馆页面后继续游玩。`,
+            : `已成功升级至 v${manifest.toVersion || VERSION}${chTag}（批次 ${manifest.to}）并完成写入核对。\n原聊天记录、主角入世档案与个人开关设置均原封不动保留。\n\n请刷新酒馆页面后继续游玩。`,
           [
             { label: '立即刷新酒馆', primary: true, onClick: () => hostWin.location.reload() },
             { label: '稍后手动刷新', onClick: closeModal },
-          ]
+          ],
+          '',
+          { showChannelBar: false }
         );
       } catch (e) {
         writing = false;
@@ -7464,10 +7592,12 @@
             '检测到本地手改内容',
             `以下官方条目您在本地手动修改过，为保护您的改动已暂停安装：\n「${previewNames}」\n\n请选择处理方式（无论选哪项，都不会改动您的聊天记录与主角入世档案）：`,
             [
-              { label: '保留我的修改（跳过冲突项更新其余）', primary: true, onClick: () => runApply(sess, manifest, { conflictMode: 'skip' }) },
-              { label: '覆盖本地修改（全部同步官方新版）', red: true, onClick: () => runApply(sess, manifest, { conflictMode: 'force' }) },
+              { label: '保留我的修改（跳过冲突项更新其余）', primary: true, onClick: () => runApply(sess, manifest, { conflictMode: 'skip', channel: ch }) },
+              { label: '覆盖本地修改（全部同步官方新版）', red: true, onClick: () => runApply(sess, manifest, { conflictMode: 'force', channel: ch }) },
               { label: '取消', onClick: closeModal },
-            ]
+            ],
+            '',
+            { showChannelBar: false }
           );
           return;
         }
@@ -7478,10 +7608,13 @@
     async function open() {
       if (destroyed || writing) return;
       const mySeq = ++seq;
+      const ch = getChannel();
+      const chName = ch === 'test' ? 'Test 抢先版' : '正式版';
+      syncVersionPills();
       syncOverlaysViewport();
       const bk = $id('djhUpdBack');
       if (bk) bk.classList.add('open');
-      renderModal('检查在线更新', '正在连接更新源（Cloudflare R2 / GitHub 镜像）核对版本与数字签名…', [{ label: '取消', onClick: closeModal }]);
+      renderModal(`检查在线更新 · ${chName}`, `正在连接${chName}更新源（Cloudflare R2 / GitHub 镜像）核对版本与数字签名…`, [{ label: '取消', onClick: closeModal }]);
 
       const ctx = getStCtx();
       const sess = {
@@ -7495,7 +7628,7 @@
       try {
         guardState(sess);
         try { backup = await idbBackup(sess.backupKey); } catch (_) { backup = null; }
-        res = await checkRemoteManifest();
+        res = await checkRemoteManifest(ch);
       } catch (e) {
         errMsg = String((e && e.message) || e);
       }
@@ -7503,7 +7636,9 @@
 
       const btns = [];
       let text = '';
-      let note = '更新仅同步官方脚本、正则与世界书；您的聊天记录、个人「主角入世档案」与条目开关均永久保留。';
+      let note = ch === 'test'
+        ? 'Test 通道包含尚未全面推送的抢先体验功能或新 DLC 试玩；更新仍永久保护聊天记录与「主角入世档案」，随时可切回正式版或一键恢复备份。'
+        : '更新仅同步官方脚本、正则与世界书；您的聊天记录、个人「主角入世档案」与条目开关均永久保留。';
       if (errMsg) {
         text = errMsg;
       } else {
@@ -7513,11 +7648,11 @@
           note = '提示：当前为局域网 HTTP 环境，浏览器未开放密码学验签，已改用内置 SHA-256 校验文件完整性；如需严格 ECDSA 验签请用 HTTPS 或 localhost 访问酒馆。';
         }
         if (m.to <= BUILD) {
-          text = `当前已是最新版 v${VERSION}（批次 ${BUILD}）。\n更新源：${srcTag}${res.sigVerified ? ' · 官方签名校验通过' : ''}`;
+          text = `当前已是${chName}最新状态 v${VERSION}（批次 ${BUILD}）。\n更新源：${srcTag}${res.sigVerified ? ' · 官方签名校验通过' : ''}`;
         } else {
           const kb = m.patchSize ? `（增量补丁约 ${(m.patchSize / 1024).toFixed(1)} KB，共 ${m.opCount || 0} 处变更）` : '';
-          text = `发现新版本：v${m.toVersion || VERSION}（批次 ${m.to}）${kb}\n更新源：${srcTag}${res.sigVerified ? ' · 官方签名校验通过' : ''}\n\n更新说明：\n${String(m.notes || '常规修复与内容更新')}`;
-          btns.push({ label: '下载并一键更新', primary: true, onClick: () => runApply(sess, m, { conflictMode: 'ask' }) });
+          text = `发现${chName}更新：v${m.toVersion || VERSION}（批次 ${m.to}）${kb}\n更新源：${srcTag}${res.sigVerified ? ' · 官方签名校验通过' : ''}\n\n更新说明：\n${String(m.notes || '常规修复与内容更新')}`;
+          btns.push({ label: ch === 'test' ? '安装 Test 抢先版' : '下载并一键更新', primary: true, onClick: () => runApply(sess, m, { conflictMode: 'ask', channel: ch }) });
         }
       }
       if (backup && backup.old) {
@@ -7529,19 +7664,22 @@
             [
               { label: '确认恢复', red: true, onClick: () => runApply(sess, null, { revert: true }) },
               { label: '取消', onClick: closeModal },
-            ]
+            ],
+            '',
+            { showChannelBar: false }
           ),
         });
       }
       btns.push({ label: '关闭', onClick: closeModal });
-      renderModal('《刀剑遣流年》在线热更新', text, btns, note);
+      renderModal(`《刀剑遣流年》更新中心 · ${chName}`, text, btns, note);
     }
 
     const updBackEl = $id('djhUpdBack');
     if (updBackEl) {
       updBackEl.addEventListener('click', (e) => { if (e.target.id === 'djhUpdBack') closeModal(); });
     }
-    return { open, sha256Js };
+    syncVersionPills();
+    return { open, sha256Js, getChannel, setChannel, syncVersionPills };
   })();
 
   function openReaderModal() {
@@ -7869,6 +8007,10 @@
   if (openRdSpine) openRdSpine.addEventListener('click', openReaderModal);
   const openRdDrawer = $id('djhDrReader');
   if (openRdDrawer) openRdDrawer.addEventListener('click', openReaderModal);
+  const updPillForge = $id('djhCheckUpdateBtn');
+  if (updPillForge) updPillForge.addEventListener('click', () => liveUpdater.open());
+  const updPillDrawer = $id('djhDrCheckUpdateBtn');
+  if (updPillDrawer) updPillDrawer.addEventListener('click', () => liveUpdater.open());
 
   // 正文右上角「⚙ 阅读设置」防酒馆 .custom- 前缀改名与 DOMPurify 净化委托（兼容移动端文本节点点击）
   if (hostWin.__DJQLN_GEAR_HANDLER__) {
@@ -8735,7 +8877,7 @@
           </svg>
 
           ${pending.length ? `<div class="djh-note-bar red" style="padding:6px 0;margin-bottom:6px;"><strong>待报破招演出</strong>${pending.map(esc).join('；')}</div>` : ''}
-          ${ui.trainReceipt ? `<div class="djh-note-bar" style="padding:6px 0;margin-bottom:6px;"><span>${esc(ui.trainReceipt)}</span> <button type="button" class="djh-btn on" id="djhSendTrain" style="margin-left:8px;padding:3px 10px;font-size:11.5px;">带破招令入剧情演出</button></div>` : ''}
+          ${ui.trainReceipt ? `<div class="djh-note-bar" style="padding:6px 0;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>${esc(ui.trainReceipt)}</span><span style="display:inline-flex;align-items:center;gap:6px;">${ui.trainReceiptSendable ? '<button type="button" class="djh-btn on" id="djhSendTrain" style="padding:3px 10px;font-size:11.5px;">带破招令入剧情演出</button>' : ''}<button type="button" class="djh-btn" id="djhDismissTrain" style="padding:2px 8px;font-size:11px;" title="关闭提示">×</button></span></div>` : ''}
 
           <div class="djh-star-bottom">
             <div class="djh-star-foot-note">
@@ -9109,7 +9251,7 @@
         </div>
 
         ${pending.length ? `<div class="djh-note-bar red" style="padding:7px 0;margin-bottom:8px;"><strong>待报演出</strong>${pending.map(esc).join('；')}</div>` : ''}
-        ${ui.trainReceipt ? `<div class="djh-note-bar" style="padding:7px 0;margin-bottom:8px;"><span>${esc(ui.trainReceipt)}</span> <button type="button" class="djh-btn on" id="djhSendTrain" style="margin-left:8px;padding:3px 10px;font-size:11.5px;">带破招令入剧情演出</button></div>` : ''}
+        ${ui.trainReceipt ? `<div class="djh-note-bar" style="padding:7px 0;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>${esc(ui.trainReceipt)}</span><span style="display:inline-flex;align-items:center;gap:6px;">${ui.trainReceiptSendable ? '<button type="button" class="djh-btn on" id="djhSendTrain" style="padding:3px 10px;font-size:11.5px;">带破招令入剧情演出</button>' : ''}<button type="button" class="djh-btn" id="djhDismissTrain" style="padding:2px 8px;font-size:11px;" title="关闭提示">×</button></span></div>` : ''}
 
         ${pillarsHtml}
         ${bodyHtml}
@@ -10440,11 +10582,31 @@
       openTrBtn.addEventListener('click', openTraitBackfillModal);
     }
 
+    const clearTrainReceipt = () => {
+      if (ui.trainReceiptTimer) { clearTimeout(ui.trainReceiptTimer); ui.trainReceiptTimer = null; }
+      ui.trainReceipt = '';
+      ui.trainReceiptSendable = false;
+    };
+    const setTrainReceipt = (msg, { sendable = false, ttlMs = 3600 } = {}) => {
+      clearTrainReceipt();
+      ui.trainReceipt = msg || '';
+      ui.trainReceiptSendable = Boolean(sendable && msg);
+      if (msg && !sendable && ttlMs > 0) {
+        ui.trainReceiptTimer = setTimeout(() => {
+          if (ui.trainReceipt === msg && !ui.trainReceiptSendable) {
+            clearTrainReceipt();
+            render();
+          }
+        }, ttlMs);
+      }
+    };
+
     // 研武星轨切换当前参悟武学
     root.querySelectorAll('[data-select-art]').forEach(btn => {
       btn.addEventListener('click', () => {
         ui.selArtKey = btn.dataset.selectArt;
         ui.forgetPendingKey = '';
+        if (!ui.trainReceiptSendable) clearTrainReceipt();
         render();
       });
     });
@@ -10475,7 +10637,7 @@
         });
         pushForgottenArt(heroName, name);
         ui.selArtKey = '';
-        ui.trainReceipt = `【旧艺封存】已主动散去「${name}」，此艺已自武学栏移除并同步告知后续剧情。`;
+        setTrainReceipt(`已散去「${name}」，自武学栏移除并同步告知后续剧情。`, { sendable: false, ttlMs: 3200 });
         recordHudAction(`玩家在流年匣中主动散去并封存了旧艺「${name}」（已从主角武学栏移除），后续剧情中主角不再施展此招。`);
         render();
       });
@@ -10487,11 +10649,17 @@
         const cat = btn.dataset.bkCat;
         const name = btn.dataset.bkName;
         let receipt = '';
+        let okBreak = false;
         const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
         await mutateStat(sd => {
           if (cult && typeof cult.attemptBreakthrough === 'function') {
             const res = cult.attemptBreakthrough(sd, cat, name);
-            receipt = res && res.ok ? `【研武落印破招】${res.record}，已入账并写入待报突破。` : (res && res.reason ? `【破招未成】${res.reason}` : '');
+            if (res && res.ok) {
+              okBreak = true;
+              receipt = `【研武落印破招】${res.record}，已入账并写入待报突破。`;
+            } else if (res && res.reason) {
+              receipt = `【破招未成】${res.reason}`;
+            }
             return;
           }
           const all = flattenArts(sd.主角 && sd.主角.武学);
@@ -10508,9 +10676,10 @@
           sd.主角.待报突破 = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x !== '$__META_EXTENSIBLE__$') : [];
           const rec = `〈${name}〉${oldP} → ${req.next}（消耗 ${req.cost} 份悟机）`;
           sd.主角.待报突破.push(rec);
+          okBreak = true;
           receipt = `【研武落印破招】${rec}，已入账并写入待报突破。`;
         });
-        if (receipt) ui.trainReceipt = receipt;
+        if (receipt) setTrainReceipt(receipt, { sendable: okBreak });
         render();
       });
     });
@@ -10518,8 +10687,18 @@
     const sendTrain = $id('djhSendTrain');
     if (sendTrain) {
       sendTrain.addEventListener('click', () => {
-        sendToChat(ui.trainReceipt + ' 请于本轮正文中自然演出此次破招或创招顿悟并输出 <proficiency_panel> 破招笺。', false);
+        const msg = ui.trainReceipt;
+        clearTrainReceipt();
+        sendToChat(msg + ' 请于本轮正文中自然演出此次破招或创招顿悟并输出 <proficiency_panel> 破招笺。', false);
         $id('djhBackdrop').classList.remove('open');
+        render();
+      });
+    }
+    const dismissTrain = $id('djhDismissTrain');
+    if (dismissTrain) {
+      dismissTrain.addEventListener('click', () => {
+        clearTrainReceipt();
+        render();
       });
     }
 
@@ -10641,11 +10820,11 @@
           }
         });
         if (res && res.ok) {
-          ui.trainReceipt = res.record;
+          setTrainReceipt(res.record, { sendable: true });
           recordHudAction(res.record);
           ui.yjName = ''; ui.yjMethod = '';
         } else if (res && res.reason) {
-          ui.trainReceipt = '【创运劲未成】' + res.reason;
+          setTrainReceipt('【创运劲未成】' + res.reason, { sendable: false });
         }
         render();
       });
@@ -10724,11 +10903,11 @@
           }
         });
         if (res && res.ok) {
-          ui.trainReceipt = res.record;
+          setTrainReceipt(res.record, { sendable: true });
           recordHudAction(res.record);
           ui.xjName = ''; ui.xjPhenom = ''; ui.xjFlaw = '';
         } else if (res && res.reason) {
-          ui.trainReceipt = '【证经未成】' + res.reason;
+          setTrainReceipt('【证经未成】' + res.reason, { sendable: false });
         }
         render();
       });
@@ -10767,10 +10946,10 @@
           }
         });
         if (res && res.ok) {
-          ui.trainReceipt = res.record;
+          setTrainReceipt(res.record, { sendable: true });
           ui.cName = ''; ui.cEssence = ''; ui.createOpen = false;
         } else if (res && res.reason) {
-          ui.trainReceipt = '【创招未成】' + res.reason;
+          setTrainReceipt('【创招未成】' + res.reason, { sendable: false });
         }
         render();
       });

@@ -32,6 +32,11 @@ async function main() {
   assert.ok(hud.content.includes(cfg.publicKeySpki), 'HUD missing ECDSA public key');
   assert.ok(hud.content.includes(`"build":${cfg.build}`), 'HUD missing current build number');
   assert.ok(hud.content.includes('djhCheckUpdateBtn') && hud.content.includes('djhUpdBack'), 'HUD missing update button/modal');
+  assert.ok(hud.content.includes('djqln_update_channel_v1') && hud.content.includes('Test 抢先版'), 'HUD missing dual-channel (stable/test) toggle');
+  const rdToolsMatch = hud.content.match(/<div class="djh-rd-tools">[\s\S]*?<\/div>/);
+  assert.ok(rdToolsMatch && !rdToolsMatch[0].includes('djhCheckUpdateBtn'), 'djhCheckUpdateBtn should be moved OUT of Reading Settings (.djh-rd-tools)');
+  const brandMatch = hud.content.match(/<div class="djh-f-brand">[\s\S]*?<\/div>/);
+  assert.ok(brandMatch && brandMatch[0].includes('djhCheckUpdateBtn'), 'djhCheckUpdateBtn should live inside top-bar .djh-f-brand');
 
   // 2. Verify embedded pure-JS sha256Js matches Node crypto SHA-256
   const mSha = hud.content.match(/function sha256Js\(str\)\s*\{[\s\S]*?\n    \}/);

@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122305,\"to\":2026122306,\"toVersion\":\"3.2.0\",\"sha256\":\"588a00bd5b8cf91d73b73fe98e06001e9108102a67f6bc519d2714e4808977f0\",\"patchSize\":3713251,\"opCount\":259,\"notes\":\"v3.2.0：三榜重制为《流年鉴》龑/鸷/虬三榜并全库校准人物修为，世界书关键词全面精修与叶调度日程修复，21份日程支持提前打听放行，剧情线/日程/势力按单一事实源剥离具名NPC静态境界\",\"publishedAt\":\"2026-12-23T00:11:45.105Z\"}",
-  "signature": "uBG00UPmLMK0jc7c60vA5/V5HbhEVEamamLUexpjKxYSdY/uiqDzPq/tTWceRWtWw/sR468Pk/W/vNas2w03uA=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122305,\"to\":2026122307,\"toVersion\":\"3.2.1\",\"sha256\":\"1ea021cb050250ba084fc8acf1006d4142b86ad237504eea170fe59a85f24d66\",\"patchSize\":3794250,\"opCount\":260,\"notes\":\"v3.2.1 正式版：1) 战斗后台全自动预计算：持续交锋无条件注入成品胜负挡位与扣血区间，扩宽出招识别并精简规则；2) 在线热更新入口移出阅读设置，挪至流年匣与岁录顶栏版本徽章；3) 新增正式版 / Test 抢先版双通道切换（默认正式版，手动开启可抢先体验后续新内容）；4) 修复研武页散去旧艺提示常驻及误带破招演出按钮的问题。\",\"publishedAt\":\"2026-12-23T11:11:08.385Z\"}",
+  "signature": "rjBQzmGjGzCCNt4r2bk1RfPRDmt9foDa0H6NFX2dqIpNm3j5qlpJj/jGr19650l1c2L19TBQpHskWe1l6ZhaIQ=="
 }

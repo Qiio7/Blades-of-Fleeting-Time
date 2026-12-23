@@ -571,15 +571,41 @@
   function hasExplicitCombatAction(userText) {
     const text = String(userText || '').replace(/<[^>]*>/g, '').replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|"[^"\n]*(?:"|$)/g, ' ');
     const clauses = text.split(/[。！；!;\n]/).map(x => x.trim()).filter(Boolean);
-    const actionRe = /(?:(?:已经|已)?拔刀(?:迎战|攻向|劈向|斩向)|(?:已经|已)?拔剑(?:迎战|刺向|攻向|斩向)|挥刀(?:砍|斩|劈)向|挥剑(?:刺|斩)向|出手(?:攻向|攻击|袭向)|持械(?:攻向|袭击)|与.{1,12}(?:交手|过招|动手|厮杀)|(?:开始|当场|正式)(?:切磋|比武|交手|搏杀)|登台(?:比武|对决)|冲入.{0,8}(?:战阵|敌阵)|迎面(?:攻去|杀去))/;
-    const nonActionRe = /(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说).{0,20}(?:拔刀|拔剑|挥刀|挥剑|出手|交手|过招|切磋|比武|搏杀|动手)|(?:拔刀|拔剑|挥刀|挥剑|出手|交手|过招|切磋|比武|搏杀|动手).{0,20}(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说)/;
+    const combatVerb = '(?:拔刀|拔剑|出剑|出刀|出枪|出掌|出拳|挥剑|挥刀|抽刀|递招|出招|刺向|刺去|劈向|劈落|斩向|斩去|拍向|砸向|扫向|挑向|攻向|袭向|杀向|扑向|迎战|交手|交锋|过招|动手|厮杀|搏杀|死斗|对决|比武|擂台|围攻|围杀|合围|混战|截杀|突围|偷袭|暗算|格挡|招架|反击|出手|持械|冲入.{0,8}(?:战阵|敌阵)|甩出.{0,6}(?:暗器|飞镖|毒针|铁蒺藜)|施展.{0,14}(?:剑|刀|枪|掌|拳|指|爪|步|阵|针|镖|招|式)|切磋(?!(?:一下|一番|下)?(?:琴|棋|书|画|医|药|毒|算|茶|诗|词)))';
+    const actionRe = new RegExp(combatVerb);
+    const nonActionRe = new RegExp(`(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说).{0,20}${combatVerb}|${combatVerb}.{0,20}(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说)`);
     const unreal = /[？?]|打算|准备|计划|想要|想去|想与|明日|明天|改日|待会|等到|^若|届时|约定|回想|曾经|听说|说道|说[：:]|要不要/;
     return clauses.some(clause => {
       if (/[？?]/.test(clause)) return false;
-      return clause.split(/[，,]\s*(?=(?:我)?(?:随即|随后|继而|接着|当即|转身))/).some(actionClause =>
+      return clause.split(/[，,]\s*(?=(?:我)?(?:随即|随后|继而|接着|当即|转身|顺势|反手))/).some(actionClause =>
         actionRe.test(actionClause) && !nonActionRe.test(actionClause) && !unreal.test(actionClause)
         && !/(?:是否|问我|问道|能否|可否|要不要)/.test(actionClause));
     });
+  }
+
+  function classifyDeltaOutcome(deltaPct, heroR, foeR) {
+    const diff = heroR - foeR;
+    if (diff <= -3 || (foeR >= 12 && diff < 0)) {
+      return '绝对天堑（己方弱势；单挑敌损0，强攻反震己损38~55，唯脱身或示弱保命）';
+    }
+    if (diff >= 3 || (heroR >= 12 && diff > 0)) {
+      return '绝对碾压（敌损35~50｜己损0~2）';
+    }
+    if (diff === -2) {
+      return '差2境壁压制（无破壁条件时敌损0、己损28~38宜周旋脱身；若达破壁按含骰Δ%落扣）';
+    }
+    if (diff === 2) {
+      return '高2境壁压制（敌损26~38｜己损0~4；若敌破壁按含骰Δ%计）';
+    }
+    if (deltaPct >= 55) return '降维碾压（敌损35~50｜己损0~2）';
+    if (deltaPct >= 36) return '大占上风（敌损26~36｜己损0~5）';
+    if (deltaPct >= 19) return '稳占上风（敌损18~25｜己损3~6）';
+    if (deltaPct >= 6) return '略占先手（敌损13~18｜己损5~9）';
+    if (deltaPct >= -5) return '势均力敌（各损8~12）';
+    if (deltaPct >= -18) return '略处下风（己损14~19｜敌损5~8）';
+    if (deltaPct >= -35) return '明显劣势（己损20~26｜敌损3~6）';
+    if (deltaPct >= -54) return '正面落败（己损28~38｜敌损0~4）';
+    return '绝境碾压（己损38~55｜敌损0~2）';
   }
 
   function fmtDicePct(val) {
@@ -588,7 +614,9 @@
   }
 
   function buildPreTurnCombatFact(statData, userText, d20Fn) {
-    if (!statData || typeof statData !== 'object' || !hasExplicitCombatAction(userText)) return '';
+    if (!statData || typeof statData !== 'object') return '';
+    const inCombat = Boolean(statData.交锋 && statData.交锋.是否交锋 === true);
+    if (!inCombat && !hasExplicitCombatAction(userText)) return '';
     const roll = typeof d20Fn === 'function' ? d20Fn : defaultD20;
     const d = () => Math.max(1, Math.min(20, Number(roll()) || defaultD20()));
     const r1a = d(), r1b = d();
@@ -632,7 +660,11 @@
       const suppN = computeSuppression(nr, heroR);
       const hEff = Math.max(1, Math.round(heroPow.total * suppH.mult));
       const nEff = Math.max(1, Math.round(nPow.total * suppN.mult));
-      const dPct = (((hEff - nEff) / Math.max(1, nEff)) * 100).toFixed(0);
+      const dPct = Math.round(((hEff - nEff) / Math.max(1, nEff)) * 100);
+      const hRolled = Math.max(1, hEff * (1 + (r1a - 10.5) * 0.01));
+      const nRolled = Math.max(1, nEff * (1 + (r1b - 10.5) * 0.01));
+      const rolledDelta = Math.round(((hRolled - nRolled) / Math.max(1, nRolled)) * 100);
+      const verdictText = classifyDeltaOutcome(rolledDelta, heroR, nr);
       const suppNote = suppH.label ? `·主角受${suppH.label}` : (suppN.label ? `·对方受${suppN.label}` : '');
       let nHp = '';
       if (obj.气血 != null) {
@@ -644,13 +676,16 @@
           nHp = ` 气血${obj.气血}`;
         }
       }
-      presentNpcSpecs.push(`${name}（${nLbl}${nHp}｜有效战力${nPow.total}｜主角相对Δ${Number(dPct) >= 0 ? '+' : ''}${dPct}%${suppNote}）`);
+      presentNpcSpecs.push(
+        `${name}（${nLbl}${nHp}｜有效战力${nPow.total}｜主角相对Δ${dPct >= 0 ? '+' : ''}${dPct}%｜含①骰Δ${rolledDelta >= 0 ? '+' : ''}${rolledDelta}%${suppNote} → ${verdictText}）`
+      );
     }
 
     const lines = [
       '<engine_combat_dice>',
-      'type: pre_turn_dice_pool',
+      `type: ${inCombat ? 'active_combat_precalc' : 'pre_turn_dice_pool'}`,
       'scope: actual_combat_or_sparring_only',
+      'directive: 以下战力、含骰Δ%与胜负挡位已由后台实算完备；确认真实交手后，直接沿用对应挡位与扣血区间演绎招式并落扣（地形/奇袭可上下微调一档；未实际交手则不消耗骰点）。',
       `rolls_d20: ① ${r1a} vs ${r1b} | ② ${r2a} vs ${r2b} | ③ ${r3a} vs ${r3b}（攻方 vs 守方；临场浮动参考 ① ${fmtDicePct(r1a)}/${fmtDicePct(r1b)}）`,
       `hero_snapshot: ${heroName} | ${heroSummary} | 有效战力 ${heroPow.total}${penText}（基准${heroPow.rawPower}·乘区×${heroPow.intentMult}） | 主修 ${mainSkill.name}（${mainLineage}·${mainProf}）${coreText}${beastText} | 气血 ${hpCur}/${hpMax} | 真气 ${qiCur}/${qiMax} | 经脉 ${meridian} | 伤势 ${injText}`,
     ];
@@ -709,7 +744,24 @@
         let userText = '';
         if (typeof getMsgs === 'function') {
           const rows = await getMsgs(-1);
-          if (Array.isArray(rows) && rows.length) userText = String(rows[rows.length - 1]?.message || rows[rows.length - 1]?.mes || '');
+          if (Array.isArray(rows) && rows.length) {
+            const last = rows[rows.length - 1];
+            userText = String(last?.message || last?.mes || '');
+            // 若最后一条不是用户消息（如重摇/续写），向前找最近一条用户消息
+            if (last && last.role && last.role !== 'user') {
+              try {
+                const recent = await getMsgs('0-{{lastMessageId}}');
+                if (Array.isArray(recent)) {
+                  for (let i = recent.length - 1; i >= 0; i--) {
+                    if (recent[i] && (recent[i].role === 'user' || recent[i].is_user === true)) {
+                      userText = String(recent[i].message || recent[i].mes || '');
+                      break;
+                    }
+                  }
+                }
+              } catch (_) {}
+            }
+          }
         }
         const fact = buildPreTurnCombatFact(vars.stat_data, userText);
         if (fact && typeof inject === 'function') {

@@ -222,6 +222,19 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
   };
   const snap = combatAuto.buildPreTurnCombatFact(sd, '我拔剑迎战八生客。', () => 12);
   assert.ok(snap.includes('有效战力 ') && snap.includes('玄经·和光同尘+348') && snap.includes('伴兽 螭吻+160') && snap.includes('主角相对Δ+'), `Unexpected combat snapshot:\n${snap}`);
+  assert.ok(snap.includes('含①骰Δ') && snap.includes('直接沿用对应挡位与扣血区间'), `Missing pre-computed verdict or affirmative directive:\n${snap}`);
+
+  // 12. 持续交锋无条件自动注入 + 广义武侠招式动词触发 + 误触拦截
+  const sdInFight = { ...sd, 交锋: { 是否交锋: true } };
+  const activeSnap = combatAuto.buildPreTurnCombatFact(sdInFight, '我顺势压上，逼他露招。', () => 14);
+  assert.ok(activeSnap.includes('<engine_combat_dice>') && activeSnap.includes('type: active_combat_precalc') && activeSnap.includes('含①骰Δ'), `Active combat must unconditionally inject dice:\n${activeSnap}`);
+
+  assert.ok(combatAuto.buildPreTurnCombatFact(sd, '我施展绕指柔剑刺向他左肋', () => 11).includes('<engine_combat_dice>'), 'Natural sword strike must trigger dice');
+  assert.ok(combatAuto.buildPreTurnCombatFact(sd, '我反手格挡反击', () => 11).includes('<engine_combat_dice>'), 'Counter/parry must trigger dice');
+  assert.ok(combatAuto.buildPreTurnCombatFact(sd, '我甩出铁蒺藜封他退路', () => 11).includes('<engine_combat_dice>'), 'Hidden weapon must trigger dice');
+  assert.strictEqual(combatAuto.buildPreTurnCombatFact(sd, '我邀他切磋一下琴艺', () => 11), '', 'Arts sparring must NOT trigger combat dice');
+  assert.strictEqual(combatAuto.buildPreTurnCombatFact(sd, '我伸手拦下她拥入怀中', () => 11), '', 'Romance embrace must NOT trigger combat dice');
+  assert.strictEqual(combatAuto.buildPreTurnCombatFact(sd, '他并没有拔剑', () => 11), '', 'Negated combat must NOT trigger combat dice');
 }
 
-console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 11/11 v3.1 nonlinear 13-realm & upset tests passed.');
+console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 12/12 v3.2 zero-hallucination combat & upset tests passed.');

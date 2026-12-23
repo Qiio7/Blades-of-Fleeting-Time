@@ -90,15 +90,21 @@ assert.strictEqual(diceFact.includes('建议实耗'), false, 'Engine 06 must NEV
 assert.strictEqual(diceFact.includes('[object Object]'), false, 'Engine 06 must NEVER stringify HP objects');
 st.主角.伤势 = [];
 
-// Friendly ally or intimate heroine present in stat_data -> only listed neutrally as realm reference, NEVER marked as foe!
+// Friendly ally or intimate heroine present in stat_data:
+// - When NOT in active combat (是否交锋=false), romance/helping actions stay 100% silent.
+// - When active combat IS ongoing (是否交锋=true), engine injects neutral pre-calc dice (with 未实际交手则不消耗骰点) and NEVER marks allies as 敌方!
 const allyStat = JSON.parse(JSON.stringify(st));
-allyStat.交锋 = { 是否交锋: true, 参战方: {} };
+allyStat.交锋 = { 是否交锋: false, 参战方: {} };
 allyStat.人物 = {
   雷小宛: { 姓名: '雷小宛', 境界: { 境: 3, 阶段: '稳固' }, 气血: 100, 好感: 13, 情谊: '无', 客观关系: '雇主与镖师', 在场: true, 生死: '存活' },
   李持盈: { 姓名: '李持盈', 境界: { 境: 6, 阶段: '圆满' }, 气血: { 当前: 82, 上限: 100 }, 伤势: [{ 名称: '腕伤', 严重度: '重伤', 程度: '轻伤', 已处理: false }], 好感: 85, 情谊: '倾心', 客观关系: '太后与贴身侍读', 在场: true, 生死: '存活' },
 };
-const allyDice = combatAuto.buildPreTurnCombatFact(allyStat, '我拦下李持盈拥入怀里，又扶住雷小宛。', () => 12);
-assert.strictEqual(allyDice, '', 'Romance and helping actions must never create combat facts');
+const allyDicePeace = combatAuto.buildPreTurnCombatFact(allyStat, '我拦下李持盈拥入怀里，又扶住雷小宛。', () => 12);
+assert.strictEqual(allyDicePeace, '', 'Romance and helping actions outside combat must never create combat facts');
+allyStat.交锋.是否交锋 = true;
+const allyDiceActive = combatAuto.buildPreTurnCombatFact(allyStat, '我顺势护住身侧同伴，凝神戒备。', () => 12);
+assert.ok(allyDiceActive.includes('type: active_combat_precalc') && allyDiceActive.includes('未实际交手则不消耗骰点'), 'Active combat must inject neutral pre-calc dice');
+assert.strictEqual(allyDiceActive.includes('敌方：'), false, 'Active combat pre-calc must NEVER assign an ally as 敌方');
 assert.strictEqual(combatAuto.detectCombatAndTarget(allyStat, '我拔刀迎战'), null, 'detectCombatAndTarget must remain retired');
 
 // === 3. Engine 07: Dual-Track Casino + Scene Gating + Market + Livelihoods ===

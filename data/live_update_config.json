@@ -1,7 +1,7 @@
 {
   "product": "djqln-live",
-  "build": 2026122306,
-  "version": "3.2.0",
+  "build": 2026122307,
+  "version": "3.2.1",
   "publicKeySpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==",
   "updateMirrors": [
     "https://img.qiioseven7.kdns.fr/updates/",
