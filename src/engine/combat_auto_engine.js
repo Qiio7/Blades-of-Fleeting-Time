@@ -613,6 +613,127 @@
     return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
   }
 
+  const TACTIC_CFG = Object.freeze({
+    '常规交锋': { powerPct: 0, note: '常规攻防节奏' },
+    '全力强攻': { powerPct: 0.10, note: '抢攻增势+10%（耗气加码、露隙受创加重）' },
+    '游斗蓄势': { powerPct: -0.04, note: '拉扯游斗蓄势（己方受创降一档，寻隙待机）' },
+    '防守掩护': { powerPct: -0.06, note: '稳守护阵（己方受创大幅收敛，对敌杀伤降一档）' },
+    '动用底牌': { powerPct: 0.14, note: '全力催动绝学/运劲/兵刃+14%（耗气翻倍，慎防虚浮）' },
+    '强行突围': { powerPct: 0.04, note: '切入轻功追逃维度，以甩脱封锁、保全撤离为先' },
+  });
+
+  const DAMAGE_MODE_CFG = Object.freeze({
+    '实战': { label: '实战（生死自负）', note: '按正常九档扣血实账落扣，可出重伤与生死落定' },
+    '切磋': { label: '切磋（点到为止）', note: '点到为止：双方气血底线锁 >=35，严禁出重伤与致死，仅计内劲震荡与真气耗损' },
+    '擂台': { label: '擂台（分胜不决死）', note: '比武较艺：气血底线锁 >=15，可出轻中伤、不致死，倒地出界即判胜负' },
+    '擒拿': { label: '擒拿（留活口制穴）', note: '制穴封脉、夺刃生擒为主：气血扣减折半、不致死，重在锁拿压制' },
+  });
+
+  function detectCombatMode(statData, userText) {
+    const cf = (statData && statData.交锋) || {};
+    const txt = String(userText || '').replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)/g, ' ');
+    let tactic = TACTIC_CFG[cf.战术] ? cf.战术 : '常规交锋';
+    if (tactic === '常规交锋' && txt) {
+      if (/(?:突围|撤退|逃走|脱身|甩开|抽身撤离|遁走)/.test(txt)) tactic = '强行突围';
+      else if (/(?:拼命|倾尽全力|全力一击|动用底牌|催动玄经|拼死一搏)/.test(txt)) tactic = '动用底牌';
+      else if (/(?:强攻|猛攻|抢攻|压上去硬拼|倾力抢攻)/.test(txt)) tactic = '全力强攻';
+      else if (/(?:游斗|缠斗|试探虚实|暂避锋芒|边打边退|蓄势)/.test(txt)) tactic = '游斗蓄势';
+      else if (/(?:防守|死守|护住|挡在身前|掩护|格挡招架)/.test(txt)) tactic = '防守掩护';
+    }
+
+    let dmgMode = DAMAGE_MODE_CFG[cf.伤害口径] ? cf.伤害口径 : '实战';
+    if (dmgMode === '实战' && txt) {
+      if (/(?:切磋|喂招|点到为止|试剑|指点几招|拆几招|过两招)/.test(txt)) dmgMode = '切磋';
+      else if (/(?:擂台|比武|大比|论剑台|试剑会)/.test(txt)) dmgMode = '擂台';
+      else if (/(?:活捉|生擒|擒拿|留活口|点穴制住|夺下兵刃)/.test(txt)) dmgMode = '擒拿';
+    }
+
+    let dim = ['正面硬撼', '轻功追逃', '暗器毒蛊'].includes(cf.维度) ? cf.维度 : '正面硬撼';
+    if (tactic === '强行突围') dim = '轻功追逃';
+    else if (dim === '正面硬撼' && txt) {
+      if (/(?:轻功|身法|追击|追逐|甩脱|逃遁|翻墙越脊|踏雪追)/.test(txt) && !/(?:拔刀|拔剑|挥剑|挥刀|劈向|斩向|硬撼)/.test(txt)) {
+        dim = '轻功追逃';
+      } else if (/(?:暗器|飞针|毒针|飞镖|袖箭|铁蒺藜|下毒|毒雾|毒蛊|放蛊|迷香|吹箭|暗算|偷袭)/.test(txt)) {
+        dim = '暗器毒蛊';
+      }
+    }
+    return { tactic, dmgMode, dim };
+  }
+
+  function bestDictScore(dict, pred) {
+    if (!dict || typeof dict !== 'object' || Array.isArray(dict)) return { score: 0, name: '' };
+    let best = 0;
+    let bestName = '';
+    for (const [k, v] of Object.entries(dict)) {
+      if (k === '$meta' || k === '$__META_EXTENSIBLE__$' || !v || typeof v !== 'object') continue;
+      if (pred && !pred(k, v)) continue;
+      const sc = scoreSkill(v.传承 || v.阶位 || '馆传', v.领悟度 || '拙');
+      if (sc > best) { best = sc; bestName = k; }
+    }
+    return { score: best, name: bestName };
+  }
+
+  function computeDimensionPower(actor, basePow, dim) {
+    if (dim === '正面硬撼') return { total: basePow.total, note: '' };
+    const wx = (actor && actor.武学) || {};
+    const npcSkills = (actor && actor.常用招式 && typeof actor.常用招式 === 'object') ? actor.常用招式 : {};
+    if (dim === '轻功追逃') {
+      const hStep = bestDictScore(wx.身法);
+      const nStep = bestDictScore(npcSkills, (k, v) => /身法|步法|轻功/.test(String(v.流派 || '') + k));
+      const bestStep = hStep.score >= nStep.score ? hStep : nStep;
+      const mount = actor && actor.坐骑与伴兽;
+      const mountSpeed = (mount && typeof mount === 'object' && mount.名称 && !/重伤|死亡/.test(String(mount.体况 || '')))
+        ? Math.round((Number(mount.脚力减免) || 0) * 0.8) : 0;
+      const escBonus = (basePow.traitFx && basePow.traitFx.escapeRollBonus) ? basePow.traitFx.escapeRollBonus * 14 : 0;
+      const raw = Math.round(basePow.realmPower * 0.72 + bestStep.score * 2.2 + basePow.coreBonus * 0.5 + mountSpeed + escBonus);
+      const total = Math.max(1, Math.round(raw * (1 - basePow.penaltyPct)));
+      return { total, note: bestStep.name ? `身法·${bestStep.name}` : '基础步法' };
+    }
+    if (dim === '暗器毒蛊') {
+      const hMi = bestDictScore(wx.秘艺, (k, v) => /暗器|毒|蛊|点穴|针|镖|香/.test(String(v.类别 || '') + k));
+      const hArt = bestDictScore(wx.招式, (k, v) => /奇门|暗器|毒|蛊|针|镖/.test(String(v.流派 || '') + k));
+      const nArt = bestDictScore(npcSkills, (k, v) => /奇门|暗器|毒|蛊|针|镖|香/.test(String(v.流派 || '') + k));
+      const best = [hMi, hArt, nArt].sort((a, b) => b.score - a.score)[0] || { score: 0, name: '' };
+      const poisonMod = (basePow.traitFx && basePow.traitFx.poisonImmune) ? 28 : 0;
+      const raw = Math.round(basePow.realmPower * 0.75 + best.score * 2.1 + basePow.coreBonus * 0.55 + basePow.wpnMod * 0.8 + poisonMod);
+      const total = Math.max(1, Math.round(raw * (1 - basePow.penaltyPct)));
+      return { total, note: best.name ? `偏门·${best.name}` : '寻常暗袭' };
+    }
+    return { total: basePow.total, note: '' };
+  }
+
+  function computeEnvContext(statData, hero, mainSkill, userText) {
+    const loc = (statData && statData.所在) || {};
+    const prov = String(loc.州 || '');
+    const spot = String(loc.具体地点 || '');
+    const env = String(loc.环境 || '');
+    const hay = `${prov} ${spot} ${env} ${String(userText || '')}`;
+    const notes = [];
+    let heroPct = 0;
+    let xuanSuppHalved = false;
+
+    if (prov === '汴京' && /(?:皇城|大内|宫城|慈宁宫|福宁殿|紫微|琼华)/.test(hay)) {
+      xuanSuppHalved = true;
+      notes.push('汴京皇城国运压玄（玄气压制减半）');
+    }
+    const skTxt = `${(mainSkill && mainSkill.name) || ''} ${(mainSkill && mainSkill.流派) || ''} ${(hero && hero.手持兵刃 && hero.手持兵刃.类别) || ''}`;
+    if (/(?:窄巷|舱室|船舱|耳房|地窖|密室|室内|回廊|栈道)/.test(hay)) {
+      if (/(?:短刃|拳脚|掌|指|匕|擒拿)/.test(skTxt)) { heroPct += 0.06; notes.push('窄地利短兵拳脚+6%'); }
+      else if (/(?:枪棍|长枪|大刀|陌刀)/.test(skTxt)) { heroPct -= 0.05; notes.push('窄地碍长兵-5%'); }
+    }
+    if (/(?:风雪|大雪|冰渊|雪原|凌霄峰|寒崖)/.test(hay) && /(?:霜|雪|冰|寒|白帝|冻)/.test(skTxt + String(hero && hero.势力 || ''))) {
+      heroPct += 0.06; notes.push('寒雪契合+6%');
+    }
+    if (/(?:水泽|湖面|船头|画舫|江面|洞庭|太湖)/.test(hay) && /(?:浪|水|潮|江|踏波|掠水|叠浪)/.test(skTxt)) {
+      heroPct += 0.06; notes.push('水势契合+6%');
+    }
+    if (/(?:毒瘴|瘴雾|密林|夜雾|暗夜)/.test(hay) && /(?:毒|蛊|暗器|影|针|五毒|唐门)/.test(skTxt + String(hero && hero.势力 || ''))) {
+      heroPct += 0.06; notes.push('暗雾毒瘴利偏门+6%');
+    }
+    heroPct = Math.max(-0.15, Math.min(0.15, heroPct));
+    return { heroPct, xuanSuppHalved, note: notes.join('；') };
+  }
+
   function buildPreTurnCombatFact(statData, userText, d20Fn) {
     if (!statData || typeof statData !== 'object') return '';
     const inCombat = Boolean(statData.交锋 && statData.交锋.是否交锋 === true);
@@ -623,6 +744,10 @@
     const r2a = d(), r2b = d();
     const r3a = d(), r3b = d();
 
+    const { tactic, dmgMode, dim } = detectCombatMode(statData, userText);
+    const tacCfg = TACTIC_CFG[tactic] || TACTIC_CFG['常规交锋'];
+    const dmgCfg = DAMAGE_MODE_CFG[dmgMode] || DAMAGE_MODE_CFG['实战'];
+
     const hero = statData.主角 || {};
     const heroName = String(hero.姓名 || '主角');
     const heroR = Number((hero.境界 && hero.境界.境) || 0);
@@ -632,6 +757,10 @@
     const mainLineage = mainSkill.传承 || mainSkill.阶位 || '馆传';
     const mainProf = mainSkill.领悟度 || '拙';
     const heroPow = computeCombatPower(hero, mainSkill);
+    const heroDim = computeDimensionPower(hero, heroPow, dim);
+    const envCtx = computeEnvContext(statData, hero, mainSkill, userText);
+    const heroBaseTotal = Math.max(1, Math.round(heroDim.total * (1 + tacCfg.powerPct + envCtx.heroPct)));
+
     const hpCur = Number(hero.气血 && hero.气血.当前 != null ? hero.气血.当前 : 100);
     const hpMax = Number(hero.气血 && hero.气血.上限 != null ? hero.气血.上限 : 100);
     const qiCur = Number(hero.真气 && hero.真气.当前 != null ? hero.真气.当前 : 100);
@@ -656,16 +785,24 @@
       const nLbl = ns && ns !== '无' ? `${realmLabel(nr)}·${ns}` : realmLabel(nr);
       const nSkill = pickBestNpcSkill(obj, userText);
       const nPow = computeCombatPower(obj, nSkill);
+      const nDim = computeDimensionPower(obj, nPow, dim);
       const suppH = computeSuppression(heroR, nr);
       const suppN = computeSuppression(nr, heroR);
-      const hEff = Math.max(1, Math.round(heroPow.total * suppH.mult));
-      const nEff = Math.max(1, Math.round(nPow.total * suppN.mult));
+      let suppHMult = suppH.mult;
+      let suppNMult = suppN.mult;
+      if (envCtx.xuanSuppHalved) {
+        if (suppH.label.includes('玄气压制')) suppHMult = 0.90;
+        if (suppN.label.includes('玄气压制')) suppNMult = 0.90;
+      }
+      const hEff = Math.max(1, Math.round(heroBaseTotal * suppHMult));
+      const nEff = Math.max(1, Math.round(nDim.total * suppNMult));
       const dPct = Math.round(((hEff - nEff) / Math.max(1, nEff)) * 100);
       const hRolled = Math.max(1, hEff * (1 + (r1a - 10.5) * 0.01));
       const nRolled = Math.max(1, nEff * (1 + (r1b - 10.5) * 0.01));
       const rolledDelta = Math.round(((hRolled - nRolled) / Math.max(1, nRolled)) * 100);
       const verdictText = classifyDeltaOutcome(rolledDelta, heroR, nr);
-      const suppNote = suppH.label ? `·主角受${suppH.label}` : (suppN.label ? `·对方受${suppN.label}` : '');
+      const suppNote = suppH.label ? `·主角受${suppH.label}${envCtx.xuanSuppHalved && suppH.label.includes('玄气压制') ? '(皇城减半)' : ''}` : (suppN.label ? `·对方受${suppN.label}` : '');
+      const dimTag = dim !== '正面硬撼' ? `｜${dim}:${nDim.total}` : '';
       let nHp = '';
       if (obj.气血 != null) {
         if (typeof obj.气血 === 'object') {
@@ -677,7 +814,7 @@
         }
       }
       presentNpcSpecs.push(
-        `${name}（${nLbl}${nHp}｜有效战力${nPow.total}｜主角相对Δ${dPct >= 0 ? '+' : ''}${dPct}%｜含①骰Δ${rolledDelta >= 0 ? '+' : ''}${rolledDelta}%${suppNote} → ${verdictText}）`
+        `${name}（${nLbl}${nHp}｜有效战力${nPow.total}${dimTag}｜主角相对Δ${dPct >= 0 ? '+' : ''}${dPct}%｜含①骰Δ${rolledDelta >= 0 ? '+' : ''}${rolledDelta}%${suppNote} → ${verdictText}）`
       );
     }
 
@@ -685,9 +822,11 @@
       '<engine_combat_dice>',
       `type: ${inCombat ? 'active_combat_precalc' : 'pre_turn_dice_pool'}`,
       'scope: actual_combat_or_sparring_only',
-      'directive: 以下战力、含骰Δ%与胜负挡位已由后台实算完备；确认真实交手后，直接沿用对应挡位与扣血区间演绎招式并落扣（地形/奇袭可上下微调一档；未实际交手则不消耗骰点）。',
+      `dimension_and_tactic: 维度=${dim}${heroDim.note ? '(' + heroDim.note + ')' : ''} | 战术=${tactic}（${tacCfg.note}） | 口径=${dmgCfg.label}（${dmgCfg.note}）`,
+      ...(envCtx.note ? [`env_mod: ${envCtx.note}`] : []),
+      'directive: 以下战力、维度、战术口径与含骰Δ%挡位已由后台实算完备；确认真实交手后，直接沿用对应挡位、口径底线与扣血区间演绎招式并落扣（未实际交手则不消耗骰点）。',
       `rolls_d20: ① ${r1a} vs ${r1b} | ② ${r2a} vs ${r2b} | ③ ${r3a} vs ${r3b}（攻方 vs 守方；临场浮动参考 ① ${fmtDicePct(r1a)}/${fmtDicePct(r1b)}）`,
-      `hero_snapshot: ${heroName} | ${heroSummary} | 有效战力 ${heroPow.total}${penText}（基准${heroPow.rawPower}·乘区×${heroPow.intentMult}） | 主修 ${mainSkill.name}（${mainLineage}·${mainProf}）${coreText}${beastText} | 气血 ${hpCur}/${hpMax} | 真气 ${qiCur}/${qiMax} | 经脉 ${meridian} | 伤势 ${injText}`,
+      `hero_snapshot: ${heroName} | ${heroSummary} | 有效战力 ${heroBaseTotal}${dim !== '正面硬撼' ? `(${dim})` : ''}${penText}（基准${heroPow.rawPower}·乘区×${heroPow.intentMult}） | 主修 ${mainSkill.name}（${mainLineage}·${mainProf}）${coreText}${beastText} | 气血 ${hpCur}/${hpMax} | 真气 ${qiCur}/${qiMax} | 经脉 ${meridian} | 伤势 ${injText}`,
     ];
     if (presentNpcSpecs.length) {
       lines.push(`present_actors: ${presentNpcSpecs.join('、')}`);
@@ -786,13 +925,18 @@
   }
 
   const API = Object.freeze({
-    VERSION: '3.1.0',
+    VERSION: '3.2.0',
     STAGE_MULT,
     PROF_MULT,
     LINEAGE_BASE,
     YUNJIN_BASE,
     XUANJING_BASE,
     PROF_BONUS,
+    TACTIC_CFG,
+    DAMAGE_MODE_CFG,
+    detectCombatMode,
+    computeDimensionPower,
+    computeEnvContext,
     computeSuppression,
     computeCombatPower,
     resolveExchange,

@@ -5959,28 +5959,28 @@
             line-height: 1.25 !important;
             min-height: 26px !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-vu-done,.dj-vu-root) {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) {
             font-family: var(--dj-story-font, "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif) !important;
             text-shadow: none !important;
             -webkit-text-stroke: 0 transparent !important;
             box-sizing: border-box !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-vu-done,.dj-vu-root) * {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) * {
             text-shadow: none !important;
             -webkit-text-stroke: 0 transparent !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap) q {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap) q {
             background: transparent !important;
             border: none !important;
             padding: 0 !important;
             color: inherit !important;
             font-family: inherit !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap) p {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap) p {
             text-indent: 0 !important;
             font-family: inherit !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap) img {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) img {
             max-width: none !important;
             margin: 0 !important;
             border: none !important;
@@ -8558,6 +8558,23 @@
 
       ${injs.length ? `<div class="djh-note-bar red"><strong>当前伤势</strong>${injs.map(ij => `${esc(ij.名称 || ij)}（${esc(ij.严重度 || '伤')}）`).join('、')}</div>` : ''}
       ${(() => {
+        const cf = sd.交锋 || {};
+        if (!cf.是否交锋) return '';
+        const curTac = cf.战术 || '常规交锋';
+        const curMode = cf.伤害口径 || '实战';
+        const tacs = ['常规交锋', '全力强攻', '游斗蓄势', '防守掩护', '动用底牌', '强行突围'];
+        const modes = ['实战', '切磋', '擂台', '擒拿'];
+        return `<div class="djh-note-bar red" style="margin-bottom:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong>临阵战术 · 第 ${Math.max(1, Number(cf.回合) || 1)} 合</strong>
+            <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">${modes.map(m => `<button type="button" class="djh-tbtn ${curMode === m ? 'seal' : ''}" style="padding:2px 8px;font-size:11px;" data-combat-mode="${esc(m)}">${esc(m)}</button>`).join('')}</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${tacs.map(t => `<button type="button" class="djh-tbtn ${curTac === t ? 'gold' : ''}" style="padding:3px 9px;font-size:11.5px;" data-combat-tactic="${esc(t)}">${esc(t)}</button>`).join('')}
+          </div>
+        </div>`;
+      })()}
+      ${(() => {
         const bio = String(p.出身 || '').trim();
         if (!bio) return '';
         const limit = 88;
@@ -9620,6 +9637,61 @@
     `;
   }
 
+  const HUD_HIDDEN_ID_MAP = {
+    '沈知白': { role: '大景武成监少监兼实权掌院', sect: '大景武成监', revealPlots: [], secretRe: /永宁|长公主|戚梦洲|女扮男装/ },
+    '李雾月': { role: '素月医庐游方女医', sect: '素月医庐', realm: { 境: 5, 阶段: '稳固' }, revealPlots: [], secretRe: /移花仙宫/ },
+    '七时': { role: '西湖蹭酒女贼', sect: '独行', realm: { 境: 3, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /玄三|玄门|龙首|蛰龙/ },
+    '涂山小雀': { alias: '小雀', role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精/ },
+    '姜无断': { role: '江南高义儒侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '李空厌': { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ },
+    '阴重华': { role: '独行女魔头「阴散人」', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '严伯衡': { role: '均州百草大药行大东家', sect: '百草大药行', revealPlots: ['玉华血药劫'], secretRe: /血竭|黑药|幕后/ },
+    '雾岛萤': { role: '宁海西巷渔女杂役', sect: '江湖散人', revealPlots: ['沧海焚舶_上'], secretRe: /天风流|忍者|倭寇/ },
+    '阿依古丽': { role: '绝尘镇西域胡姬舞女', sect: '江湖散人', revealPlots: ['瀚海焚香劫'], secretRe: /娑罗教|香姬/ },
+    '厉声': { role: '池州渡口干瘦凶客', sect: '独行', revealPlots: ['断魄夜账'], secretRe: /修罗楼|血影使/ },
+    '崔衡之': { role: '江湖名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '江照野': { role: '江湖游侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '李衡岳': { role: '河洛李氏祖祠守祠老族叔', sect: '河洛李氏', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|暗阁|龙首/ },
+  };
+
+  function maskNpcForHud(name, n, sd) {
+    const doneArr = (sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成 : [];
+    const rule = HUD_HIDDEN_ID_MAP[name];
+    const hasCustom = Boolean(n && (n.表层姓名 || n.表层身份 || n.表层势力));
+    const revealed = Boolean((n && n.身份已揭晓 === true) || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some(p => doneArr.includes(p))));
+    if ((!rule && !hasCustom) || revealed) {
+      return {
+        dispName: name,
+        role: (n && n.身份) || '身份未明',
+        sect: (n && n.势力) || '独行',
+        realmObj: n && n.境界,
+        thought: (n && n.心声 && String(n.心声).trim()) || '',
+        masked: false,
+      };
+    }
+    const dispName = (n && n.表层姓名) || (rule && rule.alias) || name;
+    let role = (n && n.表层身份) || (n && n.身份) || '';
+    if (!(n && n.表层身份) && rule && rule.role && (!role || (rule.secretRe && rule.secretRe.test(String(role))))) role = rule.role;
+    let sect = (n && n.表层势力) || (n && n.势力) || '';
+    if (!(n && n.表层势力) && rule && rule.sect && (!sect || (rule.secretRe && rule.secretRe.test(String(sect))))) sect = rule.sect;
+    let realmObj = n && n.境界;
+    if (rule && rule.realm && realmObj && typeof realmObj === 'object' && Number(realmObj.境 || 0) > rule.realm.境) {
+      realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段, 武道真意: '' };
+    }
+    let thought = (n && n.心声 && String(n.心声).trim()) || '';
+    if (rule && rule.secretRe && thought && rule.secretRe.test(thought)) {
+      thought = '神色从容，心事深藏不露。';
+    }
+    return {
+      dispName,
+      role: role || '身份未明',
+      sect: sect || '独行',
+      realmObj,
+      thought,
+      masked: true,
+    };
+  }
+
   function renderNpcListHtml(sd) {
     const npcs = sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : [];
     const q = String(ui.npcQuery || '').trim();
@@ -9628,7 +9700,8 @@
       if (ui.npcFilter === 'here' && !n.在场) return false;
       if (ui.npcFilter === 'dead' && n.生死 !== '已死') return false;
       if (ui.npcFilter === 'alive' && n.生死 === '已死') return false;
-      if (q && !(`${name}${n.身份 || ''}${n.势力 || ''}${n.位置 || ''}`).includes(q)) return false;
+      const mv = maskNpcForHud(name, n, sd);
+      if (q && !(`${mv.dispName}${mv.role}${mv.sect}${n.位置 || ''}`).includes(q)) return false;
       return true;
     });
     if (!list.length) {
@@ -9638,13 +9711,15 @@
     if (activeIdx < 0) activeIdx = 0;
     const [name, n] = list[activeIdx];
     ui.selNpcName = name;
+    const mv = maskNpcForHud(name, n, sd);
+    const dispName = mv.dispName;
 
     const dead = n.生死 === '已死';
     const fav = Number(n.好感 || 0);
     const pctClamp = Math.max(2, Math.min(98, ((fav + 200) / 400) * 100));
     const showThought = ui.revealedThoughts.has(name);
-    const realmText = n.境界 && typeof n.境界 === 'object' ? getRealmName(n.境界) : (typeof n.境界 === 'string' ? n.境界 : '深浅未明');
-    const zhenyi = (n.境界 && n.境界.武道真意) ? ` · ${n.境界.武道真意}` : '';
+    const realmText = mv.realmObj && typeof mv.realmObj === 'object' ? getRealmName(mv.realmObj) : (typeof mv.realmObj === 'string' ? mv.realmObj : '深浅未明');
+    const zhenyi = (mv.realmObj && mv.realmObj.武道真意) ? ` · ${mv.realmObj.武道真意}` : '';
     const hp = (n.气血 && n.气血.当前 != null) ? n.气血.当前 : 100;
     const qi = (n.真气 && n.真气.当前 != null) ? n.真气.当前 : 100;
     const rawYunjin = n.运劲与玄经;
@@ -9692,28 +9767,30 @@
       ? (n.随身物.trim() && n.随身物.trim() !== '无' ? n.随身物.trim() : '无')
       : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
     const injs = Array.isArray(n.伤势) ? n.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
-    const thought = (n.心声 && String(n.心声).trim()) || '';
-    const cgSpec = resolvePortraitSpec(name, { allowNsfw: true, sd: ui.stat || {} });
+    const thought = mv.thought;
+    const cgSpecDisp = resolvePortraitSpec(dispName, { allowNsfw: true, sd: ui.stat || {} });
+    const portraitKey = cgSpecDisp ? dispName : name;
+    const cgSpec = cgSpecDisp || resolvePortraitSpec(name, { allowNsfw: true, sd: ui.stat || {} });
     const ambImgHtml = cgSpec ? portraitImgTag(cgSpec, '', 'object-position:50% 22%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ') : '';
 
     return `
       ${ambImgHtml}
       <div class="djh-npc-dossier ${cgSpec ? '' : 'no-art'}" style="${dead ? 'opacity:.86;' : ''}">
         ${cgSpec ? `<div class="djh-npc-cg-wrap">
-          <button type="button" class="djh-npc-cg-card" data-cg-open="${esc(name)}" title="点击赏鉴全卷丹青">
-            ${portraitImgTag(cgSpec, name, 'object-position:50% 18%;')}
+          <button type="button" class="djh-npc-cg-card" data-cg-open="${esc(portraitKey)}" title="点击赏鉴全卷丹青">
+            ${portraitImgTag(cgSpec, dispName, 'object-position:50% 18%;')}
           </button>
-          ${cgSpec.total > 1 ? `<button type="button" class="djh-npc-cg-swap" data-cg-cycle="${esc(name)}" title="切换「${esc(name)}」下一幅立绘">↻ ${cgSpec.idx + 1}/${cgSpec.total}</button>` : ''}
-          ${cgSpec.nsfwUnlocked ? `<button type="button" class="djh-npc-cg-swap" style="left:8px;right:auto;${cgSpec.isNsfw ? 'background:var(--f-red);color:#fff;border-color:var(--f-red);' : 'border-color:var(--f-red);color:var(--f-red);'}" data-cg-nsfw-toggle="${esc(name)}" title="${cgSpec.isNsfw ? '切回常规丹青' : '展阅私藏秘卷'}">${cgSpec.isNsfw ? `常卷` : `秘卷 ${cgSpec.nsfwTotal}`}</button>` : ''}
+          ${cgSpec.total > 1 ? `<button type="button" class="djh-npc-cg-swap" data-cg-cycle="${esc(portraitKey)}" title="切换「${esc(dispName)}」下一幅立绘">↻ ${cgSpec.idx + 1}/${cgSpec.total}</button>` : ''}
+          ${cgSpec.nsfwUnlocked ? `<button type="button" class="djh-npc-cg-swap" style="left:8px;right:auto;${cgSpec.isNsfw ? 'background:var(--f-red);color:#fff;border-color:var(--f-red);' : 'border-color:var(--f-red);color:var(--f-red);'}" data-cg-nsfw-toggle="${esc(portraitKey)}" title="${cgSpec.isNsfw ? '切回常规丹青' : '展阅私藏秘卷'}">${cgSpec.isNsfw ? `常卷` : `秘卷 ${cgSpec.nsfwTotal}`}</button>` : ''}
           <span class="djh-npc-cg-open-hint">${cgSpec.isNsfw ? '私藏秘卷 · 轻点赏全卷' : '轻点立绘 · 赏全卷'}</span>
         </div>` : `<div class="djh-npc-seal-stage">
-          ${makeSealHtml(name)}
+          ${makeSealHtml(dispName)}
           <span class="djh-npc-seal-wm">${esc(realmText)}</span>
         </div>`}
         <div class="djh-npc-ed">
           <div class="djh-npc-ed-head">
             <div class="djh-npc-ed-name-row">
-              <h3 class="djh-npc-ed-name">${esc(name)}</h3>
+              <h3 class="djh-npc-ed-name">${esc(dispName)}</h3>
               <div class="djh-npc-ed-badges">
                 ${n.在场 ? '<span class="djh-chop cel">在场</span>' : ''}
                 ${({ '岑清昼': '驳', '纪流徽': '夫诸', '白云裳': '钦原', '鲁川': '天狗' })[name] ? `<span class="djh-chop" style="border-color:rgba(165,52,46,.45);color:var(--f-red);">伴兽 · ${({ '岑清昼': '驳', '纪流徽': '夫诸', '白云裳': '钦原', '鲁川': '天狗' })[name]}</span>` : ''}
@@ -9725,7 +9802,7 @@
                 <span>${esc(realmText + zhenyi)}</span>
                 <span class="djh-mini-seal">${esc((realmText || '初').slice(0, 2))}</span>
               </div>
-              <div class="djh-npc-ed-id">${esc([n.势力 || '独行', n.身份 || '身份未明', n.性别 || '', n.年龄 ? n.年龄 + '岁' : ''].filter(Boolean).join(' · '))}</div>
+              <div class="djh-npc-ed-id">${esc([mv.sect || '独行', mv.role || '身份未明', n.性别 || '', n.年龄 ? n.年龄 + '岁' : ''].filter(Boolean).join(' · '))}</div>
             </div>
           </div>
           <div class="djh-npc-tl">
@@ -9775,14 +9852,15 @@
       </div>
       <div class="djh-npc-strip">
         ${list.map(([nm, item]) => {
-          const sp = resolvePortraitSpec(nm, { slot: 'closeup' });
+          const imv = maskNpcForHud(nm, item, sd);
+          const sp = resolvePortraitSpec(imv.dispName, { slot: 'closeup' }) || resolvePortraitSpec(nm, { slot: 'closeup' });
           const isCur = nm === name;
-          const rTxt = item.境界 && typeof item.境界 === 'object' ? getRealmName(item.境界) : (typeof item.境界 === 'string' ? item.境界 : '');
+          const rTxt = imv.realmObj && typeof imv.realmObj === 'object' ? getRealmName(imv.realmObj) : (typeof imv.realmObj === 'string' ? imv.realmObj : '');
           return `<button type="button" class="djh-npc-chip ${isCur ? 'on' : ''}" data-npc-select="${esc(nm)}" data-npc-toggle="${esc(nm)}">
-            <span class="djh-npc-chip-ava">${sp ? portraitImgTag(sp, nm) : esc(Array.from(nm)[0] || '印')}</span>
+            <span class="djh-npc-chip-ava">${sp ? portraitImgTag(sp, imv.dispName) : esc(Array.from(imv.dispName)[0] || '印')}</span>
             <span class="djh-npc-chip-meta">
-              <span class="djh-npc-chip-name">${esc(nm)}</span>
-              <span class="djh-npc-chip-sub">${esc(rTxt || item.势力 || '江湖')}</span>
+              <span class="djh-npc-chip-name">${esc(imv.dispName)}</span>
+              <span class="djh-npc-chip-sub">${esc(rTxt || imv.sect || '江湖')}</span>
             </span>
           </button>`;
         }).join('')}
@@ -10827,6 +10905,28 @@
     if (openTrBtn) {
       openTrBtn.addEventListener('click', openTraitBackfillModal);
     }
+    root.querySelectorAll('[data-combat-tactic]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const val = btn.dataset.combatTactic;
+        if (!val) return;
+        await mutateStat((sd) => {
+          sd.交锋 = sd.交锋 || { 是否交锋: true, 回合: 1, 态势: '正常对招', 参战方: [] };
+          sd.交锋.战术 = val;
+        });
+        render();
+      });
+    });
+    root.querySelectorAll('[data-combat-mode]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const val = btn.dataset.combatMode;
+        if (!val) return;
+        await mutateStat((sd) => {
+          sd.交锋 = sd.交锋 || { 是否交锋: true, 回合: 1, 态势: '正常对招', 参战方: [] };
+          sd.交锋.伤害口径 = val;
+        });
+        render();
+      });
+    });
 
     const clearTrainReceipt = () => {
       if (ui.trainReceiptTimer) { clearTimeout(ui.trainReceiptTimer); ui.trainReceiptTimer = null; }

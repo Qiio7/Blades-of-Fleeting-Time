@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.3.3';
-const FILE_VERSION = '3.3.3';
+const VERSION = '3.5.0';
+const FILE_VERSION = '3.5.0';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -71,7 +71,7 @@ for (const p of personas) {
   assert.strictEqual((p.keys || []).length, 0, `${p.comment} must have empty native keys (dispatcher-only)`);
 }
 assert.strictEqual(card.data.extensions.tavern_helper.scripts.length, 10);
-assert.strictEqual(card.data.extensions.regex_scripts.length, 24);
+assert.strictEqual(card.data.extensions.regex_scripts.length, 26);
 
 // 2. Validate ZERO unreplaced __ART_ or __DATA_ placeholders anywhere in the card
 const rawCardStr = fs.readFileSync(cardPath, 'utf8');
@@ -128,6 +128,8 @@ const samples = [
   ['[美化]大景时空页眉', '<scene_card>\n元狩二年四月初三 · 申时六刻｜谷雨｜昼｜细雨｜江南·姑苏｜素月看诊趣·第二幕\n</scene_card>', 'dj-sc-card'],
   ['[美化]刀剑遣流年正文宣纸卷', '<content>\n<p>细雨落姑苏。</p>\n</content>', 'dj-story-frame'],
   ['[美化]武道悟机契机', '<悟机契机>偶有所得：演武坪晨练得掌教点拨剑理关窍。</悟机契机>', 'dj-wuji-card'],
+  ['[美化]先天命格显验笺', '<命格>天生剑骨｜指节扣柄寒铁轻鸣，抢先半息破开敌手滞隙。</命格>', 'dj-mg-card'],
+  ['[美化]绝学出手锋芒笺', '<招式>戚梦洲｜玄经·招式｜《紫微垣》·静渊秋水剑｜素鞘未出而秋水气机先压檐角</招式>', 'dj-ac-card'],
   ['[美化]岁时节庆盛景卷轴', '<festival_scene>\n[节庆名|东海祭海神节]\n[时地|元狩二年二月十九 · 东越宁海大埠]\n[盛景白描|千帆降帆齐鸣海螺，红绸平安符系满桅杆。]\n[风物注记|祭海忌言翻沉漏破。]\n</festival_scene>', 'dj-fs-card'],
   ['[美化]榜文与门派令谕帖', '<notice_board>\n[匾题|开山立派 · 听雪剑庐]\n[落款|元狩二年六月 · 江南姑苏]\n[正文|立匾开山，重信守诺、护弱不欺。]\n[注记|规模：草创]\n</notice_board>', 'dj-nb-card'],
   ['[美化]门派事务令喻帖', '<sect_affair_panel>\n[事务类别|晋升]\n[门派名号|真武]\n[事务标题|晋升内门入室弟子令]\n[事务正文|护药除匪有功，剑架沉稳无滞。]\n[决议结果|即日升入内门，月俸八两。]\n[门中议论|宋玄度：「师弟这一步走得扎实。」]\n[落款日期|元狩二年四月初九 · 真武山]\n</sect_affair_panel>', 'dj-sa-card'],
@@ -302,9 +304,12 @@ assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceStr
 assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('replaceFloorZeroWithSealed'), 'Creator must permanently rewrite floor 0 to sealed scroll tag');
 assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('<主角入世档案>'), 'Creator must emit <主角入世档案> XML dossier');
 assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('名姓既入岁录，自此山河万里，刀剑相逢。'), 'Creator missing Plan-A sealed scroll motto');
-for (const cname of ['[封卷]刀剑遣流年 · 已封卷（显示）', '[美化]大景时空页眉', '[美化]刀剑遣流年正文宣纸卷', '[美化]武道悟机契机', '[美化]门派事务令喻帖', '[美化]破境水墨卷', '[美化]招式领悟破招笺', '[美化]交锋演武笺', '[美化]大景邸报与江湖录', '[美化]江湖听风笺', '[美化]岁录校验·流式中', '[美化]岁录校验·已落账']) {
+for (const cname of ['[封卷]刀剑遣流年 · 已封卷（显示）', '[美化]大景时空页眉', '[美化]刀剑遣流年正文宣纸卷', '[美化]武道悟机契机', '[美化]先天命格显验笺', '[美化]绝学出手锋芒笺', '[美化]门派事务令喻帖', '[美化]破境水墨卷', '[美化]招式领悟破招笺', '[美化]交锋演武笺', '[美化]大景邸报与江湖录', '[美化]江湖听风笺', '[美化]岁录校验·流式中', '[美化]岁录校验·已落账']) {
   assert.ok(regexMap[cname].replaceString.includes('--dj-'), `${cname} must consume unified --dj-* theme CSS variables`);
 }
+// Verify 3-part <招式> without optional description renders cleanly with zero literal "$4"
+const ac3Out = '<招式>岑清昼｜玄经｜《长天》</招式>'.replace(regexMap['[美化]绝学出手锋芒笺'].re, regexMap['[美化]绝学出手锋芒笺'].replaceString);
+assert.ok(ac3Out.includes('dj-ac-card') && ac3Out.includes('《长天》') && !ac3Out.includes('$4'), `3-part <招式> leaked literal $4: ${ac3Out}`);
 
 for (const s of card.data.extensions.tavern_helper.scripts) {
   if (!s.name.includes('mvu') && !s.name.includes('ZOD')) {
@@ -347,15 +352,18 @@ assert.ok(wbByComment['叶调度_剧情日程与节日'].includes('暂停自动�
 const strayContentOut = runSequentialDisplayPipeline('<content>\n<erii_draft>\n测试草稿\n</erii_draft>\n<scene_card>\n元狩二年四月初三 · 申时六刻｜谷雨｜昼｜细雨｜江南·姑苏｜自由游历\n</scene_card>\n<content>\n细雨落姑苏。\n</content>');
 assert.ok(strayContentOut.includes('dj-story-frame') && !strayContentOut.includes('<content>') && strayContentOut.startsWith('<erii_draft>'), 'Stray leading <content> before <erii_draft> must be stripped cleanly without breaking story frame');
 assert.ok(wbByComment['[mvu_update]变量输出格式'] && wbByComment['[mvu_update]变量输出格式'].includes('RFC 6902') && wbByComment['[mvu_update]变量输出格式'].includes('/江湖/剧情线/节点状态/某江湖旧案') && !wbByComment['[mvu_update]变量输出格式'].includes('关键选择'), 'MVU output format must include RFC 6902 examples with storyline node cleanup');
-// Regression guard: constant active worldbook entries must never hardcode real storyline titles like 玉华血药劫
+// Regression guard: constant active worldbook entries must never output real storyline titles like 玉华血药劫 into prompt text
 for (const ent of card.data.character_book.entries) {
   if (ent.constant && ent.enabled !== false) {
-    assert.strictEqual((ent.content || '').includes('玉华血药劫'), false, `Constant entry ${ent.comment} must not hardcode real storyline title 玉华血药劫`);
+    const visibleText = String(ent.content || '').replace(/<%_[\s\S]*?_%>/g, '');
+    assert.strictEqual(visibleText.includes('玉华血药劫'), false, `Constant entry ${ent.comment} must not output hardcoded storyline title 玉华血药劫`);
   }
 }
 assert.ok(wbByComment['剧情线_玉华血药劫'] && wbByComment['剧情线_玉华血药劫'].includes("_curState === '襄州' && _realmIdx >= 1"), '玉华血药劫 idle teaser must enforce _realmIdx >= 1');
 const hudScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.name && s.name.includes('流年匣'));
 assert.ok(hudScriptEntry && hudScriptEntry.content.includes('.custom-dj-sc-card .custom-dj-sc-date') && hudScriptEntry.content.includes('is-tablet'), 'HUD must support ST .custom- scene_card 24h decoration and is-tablet header breakpoint');
+assert.ok(hudScriptEntry.content.includes('HUD_HIDDEN_ID_MAP') && hudScriptEntry.content.includes('maskNpcForHud') && hudScriptEntry.content.includes('李衡岳'), 'HUD must mask unrevealed dual-identity NPCs consistently with EJS projection');
+assert.ok(wbByComment['规则_反全知与隐匿'] && wbByComment['规则_反全知与隐匿'].includes('涂山小雀'), 'Anti-omniscience rule must include 涂山小雀/小雀');
 const rumorScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.name && s.name.includes('不由己'));
 assert.ok(rumorScriptEntry && rumorScriptEntry.content.includes("'青灯醉狐录': { min: 1 }") && rumorScriptEntry.content.includes("'悬棺古僵录': { min: 4 }") && rumorScriptEntry.content.includes('if (!g) return false;'), 'Rumor engine must sync all 45 storyline gates and default unknown storylines to false');
 // Verify [美化]岁录校验·已落账 collapses UpdateVariable both WITH and WITHOUT <Analysis>
@@ -414,6 +422,8 @@ assert.ok(wbByComment['人物详情_岑清昼'].includes('背负霜白长剑《�
     行囊: { 玉真观记名信物: { 名称: '玉真观记名信物', 类别: '信物', 品阶: '精良', 数量: 1, 效用: '雕有梅枝云纹的温润木牌，持此牌可入玉真观外山客舍、借阅道藏药典' } },
     人物: {
       冰清颐: { 在场: true, 身份: '玉真观大师姐', 势力: '玉真观', 生死: '存活', 好感: 65, 情谊: '知己', 境界: { 境: 5, 阶段: '稳固' } },
+      姜无断: { 在场: true, 身份: '蛰龙会副手', 势力: '蛰龙会', 生死: '存活', 好感: 10, 情谊: '无', 境界: { 境: 9, 阶段: '稳固' }, 心声: '蛰龙会南路暗桩尚须盯紧。' },
+      涂山小雀: { 在场: true, 身份: '涂山狐妖', 势力: '山精', 生死: '存活', 好感: 20, 情谊: '无', 境界: { 境: 8, 阶段: '圆满' } },
       宋玄度: { 在场: false, 身份: '真武巡山执事', 势力: '真武', 生死: '存活', 好感: 45, 情谊: '无', 境界: { 境: 5, 阶段: '稳固' } },
     },
     江湖: { 天下大势: '承平暗涌', 剧情线: { 当前: '', 已完成: [], 结局记录: {}, 节点状态: {} }, 日程: [] },
@@ -422,6 +432,8 @@ assert.ok(wbByComment['人物详情_岑清昼'].includes('背负霜白长剑《�
     const def = opts && Object.prototype.hasOwnProperty.call(opts, 'defaults') ? opts.defaults : undefined;
     if (pathStr === 'stat_data') return mockStatData;
     if (pathStr === 'djqln_protagonist_archive') return null;
+    if (pathStr === 'djqln_last_turn_warnings') return ['示例巡检提醒'];
+    if (pathStr === 'djqln_rest_recovery_note') return '歇息 4 时辰：气血 +24';
     if (pathStr.startsWith('stat_data.')) {
       let cur = mockStatData;
       for (const seg of pathStr.slice('stat_data.'.length).split('.')) {
@@ -448,6 +460,11 @@ assert.ok(wbByComment['人物详情_岑清昼'].includes('背负霜白长剑《�
           assert.ok(out.includes('<status_current_variable>'), 'EJS projection must render <status_current_variable>');
           assert.ok(out.includes('<hero_traits>') && out.includes('天生剑骨') && out.includes('龙精虎猛'), 'EJS projection must render <hero_traits> for selected traits');
           assert.ok(out.includes('<offstage_npc_cards>') && out.includes('宋玄度'), 'EJS projection must render offstage NPC summary');
+          assert.ok(out.includes('<last_turn_audit_notice>') && out.includes('示例巡检提醒'), 'EJS projection must render <last_turn_audit_notice>');
+          assert.ok(out.includes('<engine_rest_recovery>') && out.includes('歇息 4 时辰'), 'EJS projection must render <engine_rest_recovery>');
+          assert.strictEqual(out.includes('蛰龙会'), false, 'Dual-identity anti-spoiler mask must hide 蛰龙会 for unrevealed 姜无断');
+          assert.strictEqual(out.includes('涂山狐妖'), false, 'Dual-identity anti-spoiler mask must hide 涂山狐妖 for unrevealed 涂山小雀');
+          assert.ok(out.includes('"小雀"') && out.includes('江南高义儒侠'), 'Masked NPCs must project surface alias & role cleanly');
         }
       }).catch((err) => {
         throw new Error(`EJS execution failed in [${e.comment}]: ${err.message}`);
@@ -491,4 +508,4 @@ for (const rx of preset.extensions.regex_scripts) {
   }
 }
 
-console.log(`[PASS] Card v${VERSION} + 24 Regexes + 10 TH Scripts + Shadow HUD + Sealed Scroll + Expandable NPCs + 绘绘遣流年_v${PRESET_FILE_VERSION} Preset all verified!`);
+console.log(`[PASS] Card v${VERSION} + 26 Regexes + 10 TH Scripts + Shadow HUD + Sealed Scroll + Expandable NPCs + 绘绘遣流年_v${PRESET_FILE_VERSION} Preset all verified!`);

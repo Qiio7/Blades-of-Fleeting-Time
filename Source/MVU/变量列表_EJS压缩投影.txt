@@ -66,29 +66,78 @@ _%>
   };
   stripMeta(view);
 
-  // 2. 人物分离投影（效仿龙族）：主 JSON 仅保留在场与点名查档人物；全部离场/已死人物拆入极简 <offstage_npc_cards>
+  // 2. 人物分离投影 + 双重身份自动脱敏（未揭晓前严格隐藏绝密势力/真名/真实高境，根绝变量表泄底）
+  const _doneSet = new Set(Array.isArray(raw && raw.江湖 && raw.江湖.剧情线 && raw.江湖.剧情线.已完成) ? raw.江湖.剧情线.已完成 : []);
+  const _HIDDEN_ID_MAP = {
+    '沈知白': { role: '大景武成监少监兼实权掌院', sect: '大景武成监', revealPlots: [], secretRe: /永宁|长公主|戚梦洲|女扮男装/ },
+    '李雾月': { role: '素月医庐游方女医', sect: '素月医庐', realm: { 境: 5, 阶段: '稳固' }, revealPlots: [], secretRe: /移花仙宫/ },
+    '七时': { role: '西湖蹭酒女贼', sect: '独行', realm: { 境: 3, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /玄三|玄门|龙首|蛰龙/ },
+    '涂山小雀': { alias: '小雀', role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精/ },
+    '姜无断': { role: '江南高义儒侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '李空厌': { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ },
+    '阴重华': { role: '独行女魔头「阴散人」', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '严伯衡': { role: '均州百草大药行大东家', sect: '百草大药行', revealPlots: ['玉华血药劫'], secretRe: /血竭|黑药|幕后/ },
+    '雾岛萤': { role: '宁海西巷渔女杂役', sect: '江湖散人', revealPlots: ['沧海焚舶_上'], secretRe: /天风流|忍者|倭寇/ },
+    '阿依古丽': { role: '绝尘镇西域胡姬舞女', sect: '江湖散人', revealPlots: ['瀚海焚香劫'], secretRe: /娑罗教|香姬/ },
+    '厉声': { role: '池州渡口干瘦凶客', sect: '独行', revealPlots: ['断魄夜账'], secretRe: /修罗楼|血影使/ },
+    '崔衡之': { role: '江湖名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '江照野': { role: '江湖游侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '李衡岳': { role: '河洛李氏祖祠守祠老族叔', sect: '河洛李氏', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|暗阁|龙首/ },
+  };
+  const _aliasByRawName = {};
+  const maskNpcForProjection = (name, npc) => {
+    const rule = _HIDDEN_ID_MAP[name];
+    const hasCustomMask = Boolean(npc.表层姓名 || npc.表层身份 || npc.表层势力);
+    if (!rule && !hasCustomMask) return { dispName: name, npc };
+    const revealed = npc.身份已揭晓 === true
+      || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some((p) => _doneSet.has(p)));
+    if (revealed) return { dispName: name, npc };
+    const dispName = npc.表层姓名 || (rule && rule.alias) || name;
+    if (dispName !== name) _aliasByRawName[name] = dispName;
+    if (npc.表层身份) npc.身份 = npc.表层身份;
+    else if (rule && rule.role && (!npc.身份 || (rule.secretRe && rule.secretRe.test(String(npc.身份))))) npc.身份 = rule.role;
+    if (npc.表层势力) npc.势力 = npc.表层势力;
+    else if (rule && rule.sect && (!npc.势力 || (rule.secretRe && rule.secretRe.test(String(npc.势力))))) npc.势力 = rule.sect;
+    if (rule && rule.realm && npc.境界 && Number(npc.境界.境 || 0) > rule.realm.境) {
+      npc.境界 = { 境: rule.realm.境, 阶段: rule.realm.阶段, 武道真意: '' };
+    }
+    if (rule && rule.secretRe && typeof npc.心声 === 'string' && rule.secretRe.test(npc.心声)) {
+      npc.心声 = '心事深藏不露，只按明面身份与来人周旋。';
+    }
+    return { dispName, npc };
+  };
+
   const offstageLines = [];
   if (view.人物 && typeof view.人物 === 'object') {
+    const remapped = {};
     for (const [name, npc] of Object.entries(view.人物)) {
       if (!npc || typeof npc !== 'object') continue;
       if (npc.生死 === '已死') npc.在场 = false;
-      if ((npc.在场 === false || npc.生死 === '已死') && !needInspectNpc(name, npc)) {
+      const { dispName } = maskNpcForProjection(name, npc);
+      delete npc.表层姓名;
+      delete npc.表层身份;
+      delete npc.表层势力;
+      delete npc.身份已揭晓;
+      if ((npc.在场 === false || npc.生死 === '已死') && !needInspectNpc(name, npc) && !needInspectNpc(dispName, npc)) {
         const sect = npc.势力 && npc.势力 !== '无' ? npc.势力 : (clip(npc.身份 || '散人', 10));
         const loc = clip(npc.位置 || '行踪未明', 14);
         const rel = clip(npc.客观关系 || '陌路', 10);
         const fav = typeof npc.好感 === 'number' ? (npc.好感 > 0 ? '+' + npc.好感 : String(npc.好感)) : '0';
         const bond = npc.情谊 && npc.情谊 !== '无' ? ('·' + npc.情谊) : '';
         const life = npc.生死 === '已死' ? '｜已死' : '';
-        offstageLines.push(`${name}｜${sect}｜${fmtRealm(npc.境界)}｜${loc}｜${rel}｜好感${fav}${bond}${life}`);
-        delete view.人物[name];
-      } else if (npc.随身物 && typeof npc.随身物 === 'object' && !bagInspect) {
-        for (const [ik, iv] of Object.entries(npc.随身物)) {
-          if (iv && typeof iv === 'object' && typeof iv.效用 === 'string' && iv.效用.length > 24 && !(ik && userText.includes(ik))) {
-            iv.效用 = clip(iv.效用, 24);
+        offstageLines.push(`${dispName}｜${sect}｜${fmtRealm(npc.境界)}｜${loc}｜${rel}｜好感${fav}${bond}${life}`);
+      } else {
+        if (npc.随身物 && typeof npc.随身物 === 'object' && !bagInspect) {
+          for (const [ik, iv] of Object.entries(npc.随身物)) {
+            if (iv && typeof iv === 'object' && typeof iv.效用 === 'string' && iv.效用.length > 24 && !(ik && userText.includes(ik))) {
+              iv.效用 = clip(iv.效用, 24);
+            }
           }
         }
+        remapped[dispName] = npc;
       }
     }
+    view.人物 = remapped;
   }
 
   // 3. 江湖剧情线与日程瘦身：隐藏已完结节点状态与 4 个后台内部冷却字段；日程仅留近期/进行中
@@ -120,9 +169,17 @@ _%>
     }
   }
 
-  // 4. 非交锋态精简交锋对象
+  // 4. 非交锋态精简交锋对象；交锋态对参战方同步表层称呼脱敏
   if (view.交锋 && view.交锋.是否交锋 === false) {
     view.交锋 = { 是否交锋: false };
+  } else if (view.交锋 && Array.isArray(view.交锋.参战方)) {
+    view.交锋.参战方 = view.交锋.参战方.map((p) => {
+      if (typeof p === 'string') return _aliasByRawName[p] || p;
+      if (p && typeof p === 'object' && p.姓名 && _aliasByRawName[p.姓名]) {
+        return Object.assign({}, p, { 姓名: _aliasByRawName[p.姓名] });
+      }
+      return p;
+    });
   }
 
   // 5. 精简主角冗余展示（入世档案已常驻世界书时省略重复出身；清理空容器噪声）
@@ -157,7 +214,12 @@ _%>
     delete view.交锋.上次检定;
   }
 
-  // 8. 按需拼出主角已拥有先天特质的极简叙事钩子（未选特质则 0 字输出，绝不常驻整表）
+  // 8. 读取上轮校验提醒与自动休养回执（平时均为空，零常驻 Token）
+  const _rawAuditWarns = getvar('djqln_last_turn_warnings', { defaults: [] });
+  const _auditWarns = (Array.isArray(_rawAuditWarns) ? _rawAuditWarns : []).map((x) => String(x || '').trim()).filter(Boolean).slice(0, 3);
+  const _restNote = String(getvar('djqln_rest_recovery_note', { defaults: '' }) || '').trim();
+
+  // 9. 按需拼出主角已拥有先天特质的极简叙事钩子（未选特质则 0 字输出，绝不常驻整表）
   const _traitBriefMap = __TRAIT_AI_MAP_JSON__;
   const _rawHeroTraits = (raw && raw.主角 && Array.isArray(raw.主角.先天特质)) ? raw.主角.先天特质 : [];
   const _traitLines = [];
@@ -171,9 +233,20 @@ _%>
 <status_current_variable>
 <%- JSON.stringify(view) %>
 </status_current_variable>
+<%_ if (_restNote) { _%>
+<engine_rest_recovery>
+上轮休养已由后台按实过时辰自动落账：<%- _restNote %>（无需再重复回血回气）。
+</engine_rest_recovery>
+<%_ } _%>
+<%_ if (_auditWarns.length) { _%>
+<last_turn_audit_notice>
+上轮变量落账巡检提醒（本轮顺手修正即可）：
+<%- _auditWarns.map(w => '- ' + w).join('\n') %>
+</last_turn_audit_notice>
+<%_ } _%>
 <%_ if (_traitLines.length) { _%>
 <hero_traits>
-主角先天命格（仅含本档已定命格；凡涉及战力/悟机/坊市/养护之数值修正均已由后台引擎实算，正文与人际自然体现其气质与破局口子，勿生硬报词条名或重复加值）：
+主角先天命格（仅含本档已定命格；凡涉及战力/悟机/坊市/养护之数值修正均已由后台引擎实算，正文与人际自然体现其气质与破局口子；若本轮某条命格确实明显起效或触发奇异际遇，可在正文对应段旁附一行 <命格>命格名｜一句简述</命格>，每轮至多 1 条，普通回合不写）：
 <%- _traitLines.join('\n') %>
 </hero_traits>
 <%_ } _%>

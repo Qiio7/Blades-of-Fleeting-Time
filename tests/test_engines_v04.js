@@ -126,4 +126,33 @@ const settled = cultEng.settleTurnCultivation(
 assert.strictEqual(settled.cleared, 4);
 assert.strictEqual(demoStat.主角.待报突破.length, 0);
 
-console.log('[PASS] engines v0.4/v0.6.1: Dijkstra routing + negation guard + pure 3/8/15/30 Wuji + zero-op "他没指点我。" all passed!');
+// Rest recovery & consistency audit checks (Pillar 4)
+const restSd = {
+  时序: { 年: 2, 月: 3, 日: 5, 时辰: '亥', 刻: 1, 节气: '惊蛰', 出生月: 3 },
+  所在: { 州: '襄州', 具体地点: '均州客栈' },
+  主角: {
+    姓名: '戚南烛',
+    银两: 2500.6,
+    气血: { 当前: 40, 上限: 100 },
+    真气: { 当前: 20, 上限: 100 },
+    经脉: { 状态: '虚浮岔脉', 受损处: [] },
+    伤势: [{ 名称: '肩头刀创', 类别: '外伤', 严重度: '重伤', 已处理: false }],
+    生死: '存活',
+  },
+  交锋: { 是否交锋: false, 回合: 0 },
+  人物: {},
+};
+// Untreated heavy injury must cap HP recovery at 70 even after 6 shichen of sleep
+const restMsg = timeEng.settleRestRecovery(restSd, '回客栈打坐调息并安睡至天明。', 6);
+assert.ok(restMsg.includes('气血 +30') && restMsg.includes('未愈重伤封顶') && restMsg.includes('经脉虚浮已调匀归畅'), `Unexpected rest recovery: ${restMsg}`);
+assert.strictEqual(restSd.主角.气血.当前, 70, 'Untreated heavy injury must cap HP at 70');
+assert.strictEqual(restSd.主角.真气.当前, 100, '6 shichen meditation should refill qi');
+assert.strictEqual(restSd.主角.经脉.状态, '通畅', 'Meditation >= 4 shichen should clear 虚浮岔脉');
+// Negated rest must not trigger
+const negRest = timeEng.settleRestRecovery({ ...restSd, 主角: { ...restSd.主角, 气血: { 当前: 50, 上限: 100 } } }, '一整夜未眠，不敢合眼守到天亮。', 4);
+assert.strictEqual(negRest, '', 'Negated sleep must not trigger rest recovery');
+// Audit warnings detect fractional silver + combat-ended-not-cleared
+const warns = timeEng.auditTurnConsistency({ ...restSd, 交锋: { 是否交锋: true, 回合: 2 } }, '双方各自收手，收剑入鞘罢手言和。');
+assert.ok(warns.some(w => w.includes('银两')) && warns.some(w => w.includes('是否交锋')), `Expected audit warnings, got: ${JSON.stringify(warns)}`);
+
+console.log('[PASS] engines v0.4/v0.6.1: Dijkstra routing + negation guard + pure 3/8/15/30 Wuji + rest recovery & audit all passed!');

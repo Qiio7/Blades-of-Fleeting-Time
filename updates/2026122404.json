@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122404,\"to\":2026122404,\"toVersion\":\"3.5.0\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.5.0 架构与演出大更新：1. 战斗检定升级三维度（正面硬撼/轻功追逃/暗器毒蛊）、六战术、四口径（实战/切磋/擂台/擒拿）与皇城压玄/地利修正，岁录交锋态新增战术与口径快捷条；2. 新增水墨底图《先天命格显验笺》《绝学出手锋芒笺》，6 张既有演化卡片同步升级书法标题、淡墨水印与细金角标；3. 接入 14 人双重身份表层全链路防剧透（EJS 投影、参战方与流年匣人物面板同步脱敏）；4. 新增非交锋休养自动回血与上轮校验提醒闭环。\",\"publishedAt\":\"2026-12-24T11:19:30.591Z\"}",
+  "signature": "x+WIW2r2DywUlG+Kr8294wjsHMlewhJKKCOMl3gCH9sRNzV90zPheo1h8fzmgtMfrYJlMaGdVi1dMoDsaR7cjA=="
+}

@@ -26,8 +26,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "3.3.3"
-FILE_VERSION = "3.3.3"
+APP_VERSION = "3.5.0"
+FILE_VERSION = "3.5.0"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -70,6 +70,8 @@ ART_SPECS = {
     "__ART_SECT_AFFAIR__": ("sect_affair_banner.jpg", 960, 540, 80),
     "__ART_FORGE_DARK__": ("forge_ink_dark.jpg", 1280, 720, 78),
     "__ART_FORGE_XUAN__": ("forge_ink_xuan.jpg", 1280, 720, 78),
+    "__ART_TRAIT_BANNER__": ("trait_banner.jpg", 960, 480, 80),
+    "__ART_ART_CAST__": ("art_cast_banner.jpg", 960, 480, 80),
 }
 
 
@@ -552,6 +554,16 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
         "偶有所得",
         "演武坪晨练《绕指柔剑》转《真武两仪剑》真气滞涩时，得玄二掌教叶守阳真人当面点拨「先把自家门户守圆、气机留腕三分」之剑理关窍，腕底燥气归海，对两仪剑势有所触动。"
     ])
+    sample_trait = render_sample(cards["trait"], [
+        "天生剑骨",
+        "指节扣住剑柄刹那，腕底寒铁隐隐轻鸣，顺势捕捉到对方剑鞘前探的半寸滞隙，抢先半息沉步化开劲锋。"
+    ])
+    sample_art_cast = render_sample(cards["art_cast"], [
+        "戚梦洲",
+        "玄经 · 招式",
+        "《紫微垣》 · 静渊秋水剑",
+        "素鞘未出而秋水气机先压檐角，廊下烛火齐齐向内一敛，三寸劲风凝如寒冰直点手腕。"
+    ])
     sample_bond = render_sample(cards["bond"], [
         "情缘既定 · 两心相知",
         "沈清舟 × 李持盈",
@@ -870,6 +882,8 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
     <div class="pv-lbl" style="margin-top:26px;">贰 · 其余宋画场景卡与岁录校验抽屉</div>
     <div class="mes"><div class="mes_text">
       {sample_sealed}
+      {sample_trait}
+      {sample_art_cast}
       {sample_festival}
       {sample_notice}
       {sample_sect_affair}
@@ -1057,6 +1071,8 @@ def main() -> None:
         "gazette": inline_card(inject_tokens((FE_DIR / "cards" / "gazette_card.html").read_text(encoding="utf-8"), token_map)),
         "rumor": inline_card(inject_tokens((FE_DIR / "cards" / "rumor_slip.html").read_text(encoding="utf-8"), token_map)),
         "wuji": inline_card(inject_tokens((FE_DIR / "cards" / "wuji_epiphany.html").read_text(encoding="utf-8"), token_map)),
+        "trait": inline_card(inject_tokens((FE_DIR / "cards" / "trait_trigger.html").read_text(encoding="utf-8"), token_map)),
+        "art_cast": inline_card(inject_tokens((FE_DIR / "cards" / "art_cast.html").read_text(encoding="utf-8"), token_map)),
         "sealed": compact_card(inject_tokens((FE_DIR / "cards" / "sealed_scroll.html").read_text(encoding="utf-8"), token_map)),
         "festival": inline_card(inject_tokens((FE_DIR / "cards" / "festival_scroll.html").read_text(encoding="utf-8"), token_map)),
         "notice": inline_card(inject_tokens((FE_DIR / "cards" / "notice_board.html").read_text(encoding="utf-8"), token_map)),
@@ -1144,6 +1160,16 @@ def main() -> None:
             "[美化]武道悟机契机",
             r"/(?<!`)<悟机契机>\s*(?:([^：:\n<>]{2,10})[：:]\s*)?([^<>]{2,500}?)\s*<\/悟机契机>(?!`)/gs",
             cards["wuji"],
+        ),
+        make_regex(
+            "[美化]先天命格显验笺",
+            r"/(?<!`)<命格>\s*([^｜|\n<>]{1,24}?)\s*[｜|]\s*([^<>]{2,320}?)\s*<\/命格>(?!`)/gs",
+            cards["trait"],
+        ),
+        make_regex(
+            "[美化]绝学出手锋芒笺",
+            r"/(?<!`)<招式>\s*([^｜|\n<>]{1,20}?)\s*[｜|]\s*([^｜|\n<>]{1,16}?)\s*[｜|]\s*([^｜|\n<>]{1,32})\s*(?:[｜|]\s*)?([^<>]{0,240}?)\s*<\/招式>(?!`)/gs",
+            cards["art_cast"],
         ),
         make_regex(
             "[美化]岁时节庆盛景卷轴",

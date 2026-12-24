@@ -222,12 +222,22 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
   };
   const snap = combatAuto.buildPreTurnCombatFact(sd, '我拔剑迎战八生客。', () => 12);
   assert.ok(snap.includes('有效战力 ') && snap.includes('玄经·和光同尘+348') && snap.includes('伴兽 螭吻+160') && snap.includes('主角相对Δ+'), `Unexpected combat snapshot:\n${snap}`);
-  assert.ok(snap.includes('含①骰Δ') && snap.includes('直接沿用对应挡位与扣血区间'), `Missing pre-computed verdict or affirmative directive:\n${snap}`);
+  assert.ok(snap.includes('含①骰Δ') && snap.includes('直接沿用对应挡位') && snap.includes('dimension_and_tactic:'), `Missing pre-computed verdict or affirmative directive:\n${snap}`);
 
   // 12. 持续交锋无条件自动注入 + 广义武侠招式动词触发 + 误触拦截
   const sdInFight = { ...sd, 交锋: { 是否交锋: true } };
   const activeSnap = combatAuto.buildPreTurnCombatFact(sdInFight, '我顺势压上，逼他露招。', () => 14);
   assert.ok(activeSnap.includes('<engine_combat_dice>') && activeSnap.includes('type: active_combat_precalc') && activeSnap.includes('含①骰Δ'), `Active combat must unconditionally inject dice:\n${activeSnap}`);
+
+  // 13. 战术姿态 + 伤害口径（切磋/擂台/擒拿）+ 交锋维度（轻功追逃/暗器毒蛊）+ 皇城国运压玄
+  const sparSnap = combatAuto.buildPreTurnCombatFact(sd, '我邀八生客切磋几招点到为止', () => 11);
+  assert.ok(sparSnap.includes('口径=切磋') && sparSnap.includes('底线锁 >=35'), `Sparring mode guardrail missing:\n${sparSnap}`);
+  const escapeSnap = combatAuto.buildPreTurnCombatFact({ ...sd, 交锋: { 是否交锋: true, 战术: '强行突围' } }, '我展开轻功抽身突围', () => 11);
+  assert.ok(escapeSnap.includes('维度=轻功追逃') && escapeSnap.includes('战术=强行突围'), `Escape dimension/tactic missing:\n${escapeSnap}`);
+  const hiddenWpnSnap = combatAuto.buildPreTurnCombatFact(sd, '我甩出毒针暗器偷袭八生客', () => 11);
+  assert.ok(hiddenWpnSnap.includes('维度=暗器毒蛊'), `Poison/hidden-weapon dimension missing:\n${hiddenWpnSnap}`);
+  const palaceSnap = combatAuto.buildPreTurnCombatFact({ ...sd, 所在: { 州: '汴京', 具体地点: '开封皇城·慈宁宫前', 环境: '寒夜微风' } }, '我拔剑迎战八生客。', () => 12);
+  assert.ok(palaceSnap.includes('国运压玄'), `Imperial capital suppression relief missing:\n${palaceSnap}`);
 
   assert.ok(combatAuto.buildPreTurnCombatFact(sd, '我施展绕指柔剑刺向他左肋', () => 11).includes('<engine_combat_dice>'), 'Natural sword strike must trigger dice');
   assert.ok(combatAuto.buildPreTurnCombatFact(sd, '我反手格挡反击', () => 11).includes('<engine_combat_dice>'), 'Counter/parry must trigger dice');
@@ -237,4 +247,4 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
   assert.strictEqual(combatAuto.buildPreTurnCombatFact(sd, '他并没有拔剑', () => 11), '', 'Negated combat must NOT trigger combat dice');
 }
 
-console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 12/12 v3.2 zero-hallucination combat & upset tests passed.');
+console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 13/13 v3.2 tactic/dimension/damage-mode combat tests passed.');

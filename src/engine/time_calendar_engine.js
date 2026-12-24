@@ -516,14 +516,98 @@
     statData.江湖 = statData.江湖 || {};
     statData.江湖.日程 = cal.scheduleIndex;
 
+    const restRecovery = settleRestRecovery(statData, aiMessageText, deltaShichen);
+
     return {
       deltaShichen,
       deltaKe,
       deltaDays,
       agedUp,
+      restRecovery,
       activeEvents: cal.activeToday,
       upcomingEvents: cal.upcoming5Days,
     };
+  }
+
+  /**
+   * 休养自动回血/回气（仅在非交锋态、实过 >=2 时辰且正文存在明确安睡/调息/疗伤实据时触发）
+   * 杜绝重伤睡一觉凭空回满（未处理重伤气血封顶 70），同时解决连歇数日忘回气血真气的漏账问题。
+   */
+  function settleRestRecovery(statData, aiMessageText, deltaShichen) {
+    if (!statData || !statData.主角 || deltaShichen < 2) return '';
+    if (statData.交锋 && statData.交锋.是否交锋 === true) return '';
+    const story = String(aiMessageText || '').replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi, '');
+    const restRe = /(?:安睡|入睡|熟睡|就寝|合眼|一觉睡|客栈过夜|投宿歇息|打坐调息|运功疗伤|运功调息|闭目调息|敷药包扎|静养|休养|医庐诊治|小憩|歇了一夜|睡至天明|睡到天亮)/;
+    const negRe = /(?:一夜未眠|彻夜未眠|未能合眼|不敢合眼|没睡|通宵激战|连夜赶路|整夜未歇)/;
+    if (!restRe.test(story) || negRe.test(story)) return '';
+
+    const hero = statData.主角;
+    const hpObj = hero.气血 && typeof hero.气血 === 'object' ? hero.气血 : (hero.气血 = { 当前: 100, 上限: 100 });
+    const qiObj = hero.真气 && typeof hero.真气 === 'object' ? hero.真气 : (hero.真气 = { 当前: 100, 上限: 100 });
+    const hpMax = Math.max(1, Math.min(100, Number(hpObj.上限) || 100));
+    const qiMax = Math.max(1, Math.min(100, Number(qiObj.上限) || 100));
+    const oldHp = Math.max(0, Math.min(hpMax, Number(hpObj.当前) || 0));
+    const oldQi = Math.max(0, Math.min(qiMax, Number(qiObj.当前) || 0));
+
+    const injs = Array.isArray(hero.伤势) ? hero.伤势.filter((x) => x && typeof x === 'object') : [];
+    const hasUntreatedHeavy = injs.some((x) => x.严重度 === '重伤' && !x.已处理);
+    const hasHeavy = injs.some((x) => x.严重度 === '重伤');
+    const isMedical = /(?:敷药|包扎|诊治|汤药|丹药|医庐|大夫|金疮药|运功疗伤)/.test(story);
+    const isMeditation = /(?:打坐|调息|运功|吐纳)/.test(story);
+
+    const hpCap = hasUntreatedHeavy ? Math.min(hpMax, 70) : (hasHeavy && !isMedical ? Math.min(hpMax, 85) : hpMax);
+    const hpRate = isMedical ? 9 : 6;
+    const qiRate = isMeditation ? 16 : 12;
+    const newHp = oldHp < hpCap ? Math.min(hpCap, oldHp + Math.round(deltaShichen * hpRate)) : oldHp;
+    const newQi = oldQi < qiMax ? Math.min(qiMax, oldQi + Math.round(deltaShichen * qiRate)) : oldQi;
+
+    const notes = [];
+    if (newHp > oldHp) {
+      hpObj.当前 = newHp;
+      notes.push(`气血 +${newHp - oldHp}（${newHp}/${hpMax}${hpCap < hpMax && newHp === hpCap ? '·未愈重伤封顶' : ''}）`);
+    }
+    if (newQi > oldQi) {
+      qiObj.当前 = newQi;
+      notes.push(`真气 +${newQi - oldQi}（${newQi}/${qiMax}）`);
+    }
+    if (hero.经脉 && hero.经脉.状态 === '虚浮岔脉' && deltaShichen >= 4 && (isMeditation || isMedical)) {
+      hero.经脉.状态 = '通畅';
+      notes.push('经脉虚浮已调匀归畅');
+    }
+    if (!notes.length) return '';
+    return `歇息 ${deltaShichen} 时辰：${notes.join('，')}`;
+  }
+
+  /**
+   * 轻量收尾巡检：捕获 AI 常见漏账/越界错误并产出下轮极简提醒（最多 3 条，正常回合返回 []）
+   */
+  function auditTurnConsistency(statData, aiMessageText) {
+    const warns = [];
+    if (!statData || typeof statData !== 'object') return warns;
+    const hero = statData.主角 || {};
+    if (typeof hero.银两 === 'number' && (!Number.isInteger(hero.银两) || hero.银两 < 0)) {
+      hero.银两 = Math.max(0, Math.round(hero.银两));
+      warns.push('/主角/银两 必须为非负整数文，已自动取整矫正');
+    }
+    if (hero.气血 && Number(hero.气血.当前) === 0 && hero.生死 === '存活') {
+      warns.push('/主角/气血/当前 已归 0，请同步将 /主角/生死 置为「重伤垂危」或「已死」');
+    }
+    const npcs = statData.人物 || {};
+    for (const [nm, obj] of Object.entries(npcs)) {
+      if (nm === '$meta' || !obj || typeof obj !== 'object') continue;
+      if (obj.气血 && Number(obj.气血.当前) === 0 && obj.生死 === '存活') {
+        warns.push(`/人物/${nm} 气血已归 0，请同步更新其 /生死 与 /在场`);
+        break;
+      }
+    }
+    const cf = statData.交锋 || {};
+    if (cf.是否交锋 === true) {
+      const story = String(aiMessageText || '').replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi, '');
+      if (/(?:停手罢战|收剑入鞘|收刀入鞘|握手言和|各自收手|脱离战圈|罢手言和|胜负已分)/.test(story)) {
+        warns.push('正文已停手收战，请在下轮将 /交锋/是否交锋 复位为 false 并清空参战方');
+      }
+    }
+    return warns.slice(0, 3);
   }
 
   // TavernHelper Runtime Binding (uses tavern_events lowercase values + MVU atomic post-update coordinator)
@@ -647,8 +731,40 @@
       return `${floorId}:${swipeId}:${aiText.length}:${aiText.slice(-24)}`;
     }
 
+    async function persistChatAuditMeta(auditWarns, restNote) {
+      const hasWarns = Array.isArray(auditWarns) && auditWarns.length > 0;
+      const hasRest = Boolean(restNote);
+      try {
+        const uv = typeof updateVariablesWith === 'function'
+          ? updateVariablesWith
+          : (rootScope.updateVariablesWith || (rootScope.parent && rootScope.parent.updateVariablesWith));
+        if (typeof uv === 'function') {
+          await uv((v) => {
+            const o = (v && typeof v === 'object') ? v : {};
+            o.djqln_last_turn_warnings = hasWarns ? auditWarns : [];
+            o.djqln_rest_recovery_note = hasRest ? restNote : '';
+            return o;
+          }, { type: 'chat' });
+          return;
+        }
+        if (typeof gv === 'function' && typeof rv === 'function') {
+          const cv = await gv({ type: 'chat' });
+          const nextCv = (cv && typeof cv === 'object') ? { ...cv } : {};
+          const prevW = JSON.stringify(nextCv.djqln_last_turn_warnings || []);
+          const nextW = JSON.stringify(hasWarns ? auditWarns : []);
+          const prevR = String(nextCv.djqln_rest_recovery_note || '');
+          const nextR = hasRest ? restNote : '';
+          if (prevW !== nextW || prevR !== nextR) {
+            nextCv.djqln_last_turn_warnings = hasWarns ? auditWarns : [];
+            nextCv.djqln_rest_recovery_note = nextR;
+            await rv(nextCv, { type: 'chat' });
+          }
+        }
+      } catch (_) {}
+    }
+
     function applyAllPostTurnMutations(statData, aiText) {
-      settleTurnTime(statData, aiText);
+      const tRes = settleTurnTime(statData, aiText);
       const cult = rootScope.DJQLN_CULTIVATION || (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION);
       if (cult && typeof cult.settleTurnCultivation === 'function') {
         cult.settleTurnCultivation(statData, aiText);
@@ -657,6 +773,9 @@
       if (worldSit && typeof worldSit.settleTurnSituation === 'function') {
         worldSit.settleTurnSituation(statData);
       }
+      const auditWarns = auditTurnConsistency(statData, aiText);
+      const restNote = (tRes && tRes.restRecovery) || '';
+      return { restNote, auditWarns };
     }
 
     function snapshotSettledFields(sd) {
@@ -664,6 +783,9 @@
       return {
         时序: clone(sd.时序),
         年龄: sd.主角 ? sd.主角.年龄 : undefined,
+        气血: sd.主角 ? clone(sd.主角.气血) : undefined,
+        真气: sd.主角 ? clone(sd.主角.真气) : undefined,
+        经脉: sd.主角 ? clone(sd.主角.经脉) : undefined,
         悟机: sd.主角 ? clone(sd.主角.悟机) : undefined,
         待报突破: sd.主角 ? clone(sd.主角.待报突破) : undefined,
         所在州: sd.所在 ? sd.所在.州 : undefined,
@@ -678,6 +800,9 @@
       const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       if (!sameJson(sd.时序, exp.时序)) return false;
       if (exp.年龄 !== undefined && sd.主角 && sd.主角.年龄 !== exp.年龄) return false;
+      if (exp.气血 !== undefined && (!sd.主角 || !sameJson(sd.主角.气血, exp.气血))) return false;
+      if (exp.真气 !== undefined && (!sd.主角 || !sameJson(sd.主角.真气, exp.真气))) return false;
+      if (exp.经脉 !== undefined && (!sd.主角 || !sameJson(sd.主角.经脉, exp.经脉))) return false;
       if (exp.悟机 !== undefined && (!sd.主角 || !sameJson(sd.主角.悟机, exp.悟机))) return false;
       if (exp.待报突破 !== undefined && (!sd.主角 || !sameJson(sd.主角.待报突破, exp.待报突破))) return false;
       if (exp.天下大势 !== undefined && (!sd.江湖 || sd.江湖.天下大势 !== exp.天下大势)) return false;
@@ -689,6 +814,9 @@
       if (exp.时序) sd.时序 = exp.时序;
       if (sd.主角) {
         if (exp.年龄 !== undefined) sd.主角.年龄 = exp.年龄;
+        if (exp.气血 !== undefined) sd.主角.气血 = exp.气血;
+        if (exp.真气 !== undefined) sd.主角.真气 = exp.真气;
+        if (exp.经脉 !== undefined) sd.主角.经脉 = exp.经脉;
         if (exp.悟机 !== undefined) sd.主角.悟机 = exp.悟机;
         if (exp.待报突破 !== undefined) sd.主角.待报突破 = exp.待报突破;
       }
@@ -731,8 +859,9 @@
         const vars = slot.vars;
         const floorId = lastRow.message_id != null ? lastRow.message_id : 'last';
 
-        applyAllPostTurnMutations(vars.stat_data, aiText);
+        const postMeta = applyAllPostTurnMutations(vars.stat_data, aiText);
         await slot.save();
+        await persistChatAuditMeta(postMeta.auditWarns, postMeta.restNote);
         saveRumorSnapshot(floorId, vars.stat_data);
       } catch (e) {}
     }
@@ -763,7 +892,7 @@
         if (key === lastSettledKey) return;
         lastSettledKey = key;
         const floorId = syncRow.message_id != null ? syncRow.message_id : 'last';
-        applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message);
+        const postMeta = applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message);
         const expected = snapshotSettledFields(mvuVars.stat_data);
 
         // Timeline 2 safety net (if this MVU version emitted VARIABLE_UPDATE_ENDED AFTER replaceMvuData):
@@ -777,6 +906,7 @@
               applySettledFieldsDeterministic(slot.vars.stat_data, expected);
               await slot.save();
             }
+            await persistChatAuditMeta(postMeta.auditWarns, postMeta.restNote);
             saveRumorSnapshot(floorId, slot.vars.stat_data);
           } catch (_) {}
         }, 180);
@@ -905,6 +1035,8 @@
     detectTravelIntent,
     buildPreTurnFact,
     settleTurnTime,
+    settleRestRecovery,
+    auditTurnConsistency,
     bindTavernHelper,
   });
 

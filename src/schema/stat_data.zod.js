@@ -714,6 +714,10 @@ function createStatDataSchema(z = getZod()) {
     好感: z.preprocess((v) => coerceInt(v, 0, -200, 200), z.number().int().min(-200).max(200)).default(0),
     情谊: z.preprocess(coerceBond, z.enum(['无', '萌芽', '倾心', '定情', '结发', '裂'])).default('无'),
     心声: z.string().default(''),
+    表层姓名: z.string().default(''),
+    表层身份: z.string().default(''),
+    表层势力: z.string().default(''),
+    身份已揭晓: z.preprocess((v) => Boolean(v), z.boolean()).default(false),
   });
 
   const 目标条件项 = z.preprocess((v) => {
@@ -865,6 +869,9 @@ function createStatDataSchema(z = getZod()) {
       是否交锋: z.boolean().default(false),
       回合: z.preprocess((v) => coerceInt(v, 0, 0, null), z.number().int().min(0)).default(0),
       态势: z.preprocess((v) => (['贴身纠缠', '正常对招', '远程牵制'].includes(v) ? v : '正常对招'), z.enum(['贴身纠缠', '正常对招', '远程牵制'])).default('正常对招'),
+      战术: z.preprocess((v) => (['常规交锋', '全力强攻', '游斗蓄势', '防守掩护', '动用底牌', '强行突围'].includes(v) ? v : '常规交锋'), z.enum(['常规交锋', '全力强攻', '游斗蓄势', '防守掩护', '动用底牌', '强行突围'])).default('常规交锋'),
+      伤害口径: z.preprocess((v) => (['实战', '切磋', '擂台', '擒拿'].includes(v) ? v : '实战'), z.enum(['实战', '切磋', '擂台', '擒拿'])).default('实战'),
+      维度: z.preprocess((v) => (['正面硬撼', '轻功追逃', '暗器毒蛊'].includes(v) ? v : '正面硬撼'), z.enum(['正面硬撼', '轻功追逃', '暗器毒蛊'])).default('正面硬撼'),
       参战方: z.preprocess((v) => stripMetaArr(v).map((it) => {
         if (typeof it === 'string') return { 姓名: it.trim() || '未知', 阵营: '中立' };
         if (it && typeof it === 'object') {
