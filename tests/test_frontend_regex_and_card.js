@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.3.2';
-const FILE_VERSION = '3.3.2';
+const VERSION = '3.3.3';
+const FILE_VERSION = '3.3.3';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -346,7 +346,18 @@ assert.ok(wbByComment['叶调度_剧情日程与节日'].includes('暂停自动�
 // Verify [净化]剥除草稿前孤立content开标签 strips stray leading <content> before <erii_draft>
 const strayContentOut = runSequentialDisplayPipeline('<content>\n<erii_draft>\n测试草稿\n</erii_draft>\n<scene_card>\n元狩二年四月初三 · 申时六刻｜谷雨｜昼｜细雨｜江南·姑苏｜自由游历\n</scene_card>\n<content>\n细雨落姑苏。\n</content>');
 assert.ok(strayContentOut.includes('dj-story-frame') && !strayContentOut.includes('<content>') && strayContentOut.startsWith('<erii_draft>'), 'Stray leading <content> before <erii_draft> must be stripped cleanly without breaking story frame');
-assert.ok(wbByComment['[mvu_update]变量输出格式'] && wbByComment['[mvu_update]变量输出格式'].includes('RFC 6902') && wbByComment['[mvu_update]变量输出格式'].includes('/江湖/剧情线/节点状态/玉华血药劫') && !wbByComment['[mvu_update]变量输出格式'].includes('关键选择'), 'MVU output format must include RFC 6902 examples with storyline node cleanup');
+assert.ok(wbByComment['[mvu_update]变量输出格式'] && wbByComment['[mvu_update]变量输出格式'].includes('RFC 6902') && wbByComment['[mvu_update]变量输出格式'].includes('/江湖/剧情线/节点状态/某江湖旧案') && !wbByComment['[mvu_update]变量输出格式'].includes('关键选择'), 'MVU output format must include RFC 6902 examples with storyline node cleanup');
+// Regression guard: constant active worldbook entries must never hardcode real storyline titles like 玉华血药劫
+for (const ent of card.data.character_book.entries) {
+  if (ent.constant && ent.enabled !== false) {
+    assert.strictEqual((ent.content || '').includes('玉华血药劫'), false, `Constant entry ${ent.comment} must not hardcode real storyline title 玉华血药劫`);
+  }
+}
+assert.ok(wbByComment['剧情线_玉华血药劫'] && wbByComment['剧情线_玉华血药劫'].includes("_curState === '襄州' && _realmIdx >= 1"), '玉华血药劫 idle teaser must enforce _realmIdx >= 1');
+const hudScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.name && s.name.includes('流年匣'));
+assert.ok(hudScriptEntry && hudScriptEntry.content.includes('.custom-dj-sc-card .custom-dj-sc-date') && hudScriptEntry.content.includes('is-tablet'), 'HUD must support ST .custom- scene_card 24h decoration and is-tablet header breakpoint');
+const rumorScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.name && s.name.includes('不由己'));
+assert.ok(rumorScriptEntry && rumorScriptEntry.content.includes("'青灯醉狐录': { min: 1 }") && rumorScriptEntry.content.includes("'悬棺古僵录': { min: 4 }") && rumorScriptEntry.content.includes('if (!g) return false;'), 'Rumor engine must sync all 45 storyline gates and default unknown storylines to false');
 // Verify [美化]岁录校验·已落账 collapses UpdateVariable both WITH and WITHOUT <Analysis>
 const vuDoneRxObj = card.data.extensions.regex_scripts.find(r => r.scriptName === '[美化]岁录校验·已落账');
 assert.ok(vuDoneRxObj, 'Missing [美化]岁录校验·已落账 regex');

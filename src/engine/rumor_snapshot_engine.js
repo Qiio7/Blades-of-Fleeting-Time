@@ -90,12 +90,12 @@
     ],
   });
 
-  // 41-storyline hard realm & prerequisite gates (synchronized with scripts/build_worldbook.py)
+  // 45-storyline hard realm & prerequisite gates (synchronized with scripts/build_worldbook.py)
   const STORY_GATES = Object.freeze({
     '无头驼铃驿': { min: 0, max: 5 },
     '玉华血药劫': { min: 1 }, '陈仓雪镖劫': { min: 1 }, '聚贤楚风会': { min: 1 },
-    '雨夜空戏楼': { min: 1 }, '红轿冥婚夜': { min: 1 }, '金雀错牌': { min: 1 },
-    '素月看诊趣': { min: 1 },
+    '雨夜空戏楼': { min: 1 }, '红轿冥婚夜': { min: 1 }, '青灯醉狐录': { min: 1 },
+    '画中绛衣魅': { min: 1 }, '金雀错牌': { min: 1 }, '素月看诊趣': { min: 1 },
     '秋坪会剑趣': { min: 1, req: ['玉华血药劫'] },
     '万花洁癖劫': { min: 1, any: ['嵊溪残碑', '百花琴劫'] },
     '锦官火锅局': { min: 1, any: ['天门千机试', '断丝画眉'] },
@@ -105,7 +105,8 @@
     '巴丘夜航录': { min: 4 }, '盘虬茶马劫': { min: 4 }, '沧海焚舶_上': { min: 4 },
     '潮生沉珠录': { min: 4 }, '烟柳叠翠劫': { min: 4 }, '惊雷残图': { min: 4 },
     '断魄夜账': { min: 4 }, '武成秋闱大比': { min: 4 }, '青螺净污局': { min: 4 },
-    '断丝画眉': { min: 4 }, '凌霄问梅': { min: 4 },
+    '楚泽山鬼谣': { min: 4 }, '断丝画眉': { min: 4 }, '悬棺古僵录': { min: 4 },
+    '凌霄问梅': { min: 4 },
     '百花琴劫': { min: 6 }, '绝壁僧楼案': { min: 6 }, '瘴海花影录': { min: 6 },
     '天门千机试': { min: 6 },
     '沧海焚舶_下': { min: 6, req: ['沧海焚舶_上'], notFailed: '沧海焚舶_上' },
@@ -118,7 +119,7 @@
 
   function isStoryGatePassed(storyName, realm, doneStories, endRecs) {
     const g = STORY_GATES[storyName];
-    if (!g) return true;
+    if (!g) return false;
     if (typeof g.min === 'number' && realm < g.min) return false;
     if (typeof g.max === 'number' && realm > g.max) return false;
     if (Array.isArray(g.req) && !g.req.every(x => doneStories.has(x))) return false;

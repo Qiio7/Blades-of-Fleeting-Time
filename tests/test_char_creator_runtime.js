@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const cardPath = path.join(ROOT, 'build', '刀剑遣流年_v3.3.2.json');
+const cardPath = path.join(ROOT, 'build', '刀剑遣流年_v3.3.3.json');
 const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
 const creatorRule = card.data.extensions.regex_scripts.find(
@@ -671,6 +671,35 @@ function createHarness() {
   const heroSan = h6.getChatVars().stat_data.主角;
   assert.strictEqual(heroSan.境界.运劲与玄经, '流云散手劲');
   assert.strictEqual(heroSan.武学.运劲与玄经['流云散手劲'].类别, '运劲');
+
+  // 9. Verify 22 official presets grouped into 3 filter tabs (no '全部' tab), all 五上派 + 五毒教 + 6 event starts
+  const hPre = createHarness();
+  const filterBtns = hPre.byId.get('presetFilter').children;
+  assert.strictEqual(filterBtns.length, 3, 'Official preset filter must have exactly 3 tabs (no 全部 tab)');
+  assert.strictEqual(filterBtns.some(b => b.textContent.includes('全部')), false, 'Preset filter must not include 全部 tab');
+  assert.ok(filterBtns[0].textContent.includes('上五门') && filterBtns[0].textContent.includes('10'), `Expected 10 growth presets, got ${filterBtns[0].textContent}`);
+  assert.ok(filterBtns[1].textContent.includes('波折事件') && filterBtns[1].textContent.includes('6'), `Expected 6 event presets, got ${filterBtns[1].textContent}`);
+  assert.ok(filterBtns[2].textContent.includes('边荒') && filterBtns[2].textContent.includes('6'), `Expected 6 jianghu presets, got ${filterBtns[2].textContent}`);
+  const growthCards = hPre.byId.get('officialGrid').children;
+  assert.strictEqual(growthCards.length, 10, 'Default growth tab must render 10 preset cards');
+  for (const sectName of ['真武内门', '白帝剑修', '移花执事', '丐帮五袋', '唐门内楼', '幽影蛊徒']) {
+    assert.ok(growthCards.some(c => c.innerHTML.includes(sectName)), `Missing preset card: ${sectName}`);
+  }
+  // Click 白帝剑修 and verify arts & empty traits
+  const baidiCard = growthCards.find(c => c.innerHTML.includes('白帝剑修'));
+  await baidiCard.click();
+  assert.ok(hPre.byId.get('fRole').value.includes('白帝阁'), 'Clicking 白帝剑修 must populate role');
+  assert.strictEqual(hPre.byId.get('traitPickedBar').innerHTML.includes('已定命格'), false, 'Preset must not auto-pick innate traits');
+  // Switch to event tab and verify 6 twisty event presets
+  await filterBtns[1].click();
+  const eventCards = hPre.byId.get('officialGrid').children;
+  assert.strictEqual(eventCards.length, 6, 'Event tab must render 6 preset cards');
+  for (const evName of ['断魄夜账', '无头驼铃', '金雀错牌', '红轿荒渡', '断桥残烛', '画中绛衣']) {
+    assert.ok(eventCards.some(c => c.innerHTML.includes(evName)), `Missing event preset: ${evName}`);
+  }
+  const paintedCard = eventCards.find(c => c.innerHTML.includes('画中绛衣'));
+  await paintedCard.click();
+  assert.ok(hPre.byId.get('fScene').value.includes('红泥驿') && hPre.byId.get('fScene').value.includes('冯卿卿'), 'Clicking 画中绛衣 must import opening scene');
 
   console.log('ALL CHAR_CREATOR RUNTIME CHECKS PASSED! events=', h.eventsLog.length);
 })().catch((err) => {

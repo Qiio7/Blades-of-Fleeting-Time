@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122403,\"to\":2026122403,\"toVersion\":\"3.3.3\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.3.3 正式版：1) 修复酒馆内时空表头 24 小时注记因 .custom- 类名净化不生效的问题；2) 修复平板及中等宽度下流年匣顶栏日期与右侧按钮重叠的问题；3) 清理常驻蓝灯示范中的真实剧情线占位，补齐《玉华血药劫》闲闻 1 生门禁与江湖听风 4 条志怪线门禁，防止 0 生未开脉玩家跨州误触；4) 扩充《入世卷》至 22 套精选开局（补齐白帝阁/移花仙宫/丐帮/蜀中唐门上五门内门 + 五毒教幽影蛊徒，新增无头驼铃/金雀错牌/红轿荒渡/断桥残烛/画中绛衣 5 套自由势力波折事件开局，取消「全部」改为三类直选）。\",\"publishedAt\":\"2026-12-24T10:13:22.577Z\"}",
+  "signature": "ukwZ+2GAuhMJOaCIdWBPA514JGjMmANKasdUbsDq/+ROgRoRenIbGaa5z91Jjv6TiA/ufABpLR7Zga8CxxnPRw=="
+}

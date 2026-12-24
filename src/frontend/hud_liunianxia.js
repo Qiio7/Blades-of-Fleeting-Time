@@ -926,10 +926,10 @@
     }
     #djqln-hud-root[data-tone="warm"] .djh-f-top { background: rgba(243,231,204,.56); }
     #djqln-hud-root[data-theme="dark"] .djh-f-top { background: rgba(10,14,19,.46); }
-    .djh-f-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .djh-f-brand { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
     .djh-f-brand-title {
       font-size: 13.5px; letter-spacing: .24em; font-weight: 600; color: var(--f-ink);
-      padding-bottom: 3px; border-bottom: 1.5px solid var(--f-gold); white-space: nowrap;
+      padding-bottom: 3px; border-bottom: 1.5px solid var(--f-gold); white-space: nowrap; flex-shrink: 0;
     }
     .djh-ver-pill {
       appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
@@ -982,11 +982,14 @@
     #djqln-hud-root[data-theme="dark"] .djh-upd-ch-btn.on { color: #f5dfb0; }
     #djqln-hud-root[data-theme="dark"] .djh-upd-ch-btn.on.is-test { color: #8ad4d6; border-color: #7ec9cb; }
     .djh-upd-ch-btn:disabled { opacity: .45; cursor: not-allowed; }
-    .djh-f-brand-sep { width: 1px; height: 13px; background: var(--f-hair); }
-    .djh-f-brand-sub { font-size: 13px; letter-spacing: .18em; color: var(--f-soft); white-space: nowrap; }
-    .djh-f-brand-date { font-size: 11px; letter-spacing: .1em; color: var(--f-mute); margin-left: 4px; white-space: nowrap; }
+    .djh-f-brand-sep { width: 1px; height: 13px; background: var(--f-hair); flex-shrink: 0; }
+    .djh-f-brand-sub { font-size: 13px; letter-spacing: .18em; color: var(--f-soft); white-space: nowrap; flex-shrink: 0; }
+    .djh-f-brand-date {
+      font-size: 11px; letter-spacing: .1em; color: var(--f-mute); margin-left: 4px;
+      white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    }
     .djh-sp-foot {
-      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0;
     }
     .djh-sp-act {
       appearance: none; cursor: pointer; border: 1px solid var(--f-hair); background: transparent;
@@ -3084,7 +3087,9 @@
     #djqln-hud-root.is-compact .djh-nav::before, #djqln-hud-root.is-compact .djh-nav-btn::before { display: none; }
     #djqln-hud-root.is-compact .djh-nav-btn { padding: 6px 2px; font-size: 12.5px; letter-spacing: .04em; justify-content: center; }
     #djqln-hud-root.is-compact .djh-f-top { padding: 10px 14px; flex-wrap: wrap; gap: 6px; }
+    #djqln-hud-root.is-tablet .djh-f-brand-date,
     #djqln-hud-root.is-compact .djh-f-brand-date { display: none; }
+    #djqln-hud-root.is-tablet .djh-f-top { padding: 13px 20px 11px; gap: 10px; }
     #djqln-hud-root.is-compact .djh-dr-head { grid-template-columns: minmax(0, 1fr); padding: 6px 12px 4px; }
     #djqln-hud-root.is-compact .djh-dr-brand { display: none; }
     #djqln-hud-root.is-compact .djh-npc-dossier,
@@ -3978,8 +3983,10 @@
     if (destroyed) return;
     const { x, y, w, h } = getViewportRect();
     const compact = w <= 760;
+    const tablet = w <= 1020;
     const narrow = w <= 640;
     root.classList.toggle('is-compact', compact);
+    root.classList.toggle('is-tablet', tablet);
     root.classList.toggle('is-narrow', narrow);
     root.style.left = `${x}px`;
     root.style.top = `${y}px`;
@@ -5979,6 +5986,16 @@
             border: none !important;
             box-shadow: none !important;
           }
+          #chat .mes .mes_text :is(.dj-sc-24h, .custom-dj-sc-24h),
+          .dj-sc-24h, .custom-dj-sc-24h {
+            font-weight: 400 !important;
+            font-size: 11px !important;
+            color: var(--dj-card-soft, #4a565d) !important;
+            opacity: .84 !important;
+            margin-left: 4px !important;
+            letter-spacing: .04em !important;
+            font-variant-numeric: tabular-nums !important;
+          }
           #chat .mes .mes_text :is(.dj-bd-card.dj-bd-has-cg,.custom-dj-bd-card.dj-bd-has-cg),
           .dj-bd-card.dj-bd-has-cg {
             position: relative !important;
@@ -6608,7 +6625,17 @@
             #chat .mes .mes_text .dj-story-frame {
               padding: 12px 15px 16px !important;
             }
-            #chat .mes .mes_text :is(.dj-bd-card.dj-bd-has-cg,.custom-dj-bd-card.dj-bd-has-cg),
+            #chat .mes .mes_text :is(.dj-sc-24h, .custom-dj-sc-24h),
+          .dj-sc-24h, .custom-dj-sc-24h {
+            font-weight: 400 !important;
+            font-size: 11px !important;
+            color: var(--dj-card-soft, #4a565d) !important;
+            opacity: .84 !important;
+            margin-left: 4px !important;
+            letter-spacing: .04em !important;
+            font-variant-numeric: tabular-nums !important;
+          }
+          #chat .mes .mes_text :is(.dj-bd-card.dj-bd-has-cg,.custom-dj-bd-card.dj-bd-has-cg),
             .dj-bd-card.dj-bd-has-cg {
               padding-right: 88px !important;
               min-height: 120px !important;
@@ -6919,15 +6946,15 @@
 
   function decorateSceneHeaders() {
     try {
-      const nodes = hostDoc.querySelectorAll('.dj-sc-card .dj-sc-date');
+      const nodes = hostDoc.querySelectorAll('.dj-sc-card .dj-sc-date, .custom-dj-sc-card .custom-dj-sc-date');
       nodes.forEach((el) => {
-        const oldBadge = el.querySelector('.dj-sc-24h');
+        const oldBadge = el.querySelector('.dj-sc-24h, .custom-dj-sc-24h');
         if (!ui.show24hTime) {
           if (oldBadge) oldBadge.remove();
           return;
         }
         const clone = el.cloneNode(true);
-        clone.querySelectorAll('.dj-sc-24h').forEach((n) => n.remove());
+        clone.querySelectorAll('.dj-sc-24h, .custom-dj-sc-24h').forEach((n) => n.remove());
         const baseText = (clone.textContent || '').trim();
         const h24 = extractSceneDate24h(baseText);
         if (!h24) return;
@@ -6937,7 +6964,7 @@
           return;
         }
         const span = hostDoc.createElement('span');
-        span.className = 'dj-sc-24h';
+        span.className = 'dj-sc-24h custom-dj-sc-24h';
         span.textContent = label;
         el.appendChild(span);
       });
