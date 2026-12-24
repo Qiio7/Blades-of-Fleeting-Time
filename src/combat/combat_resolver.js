@@ -16,8 +16,8 @@ const PROF_RANK = { 拙: 0, 灵: 1, 意: 2, 心: 3, 道: 4 };
 const INTENT_MULT = { 0: 1.0, 1: 1.0, 2: 1.08, 3: 1.16, 4: 1.25 };
 
 const LINEAGE_ORDER = { 馆传: 1, 山传: 2, 脉传: 3, 朝传: 3, 蕴意: 4, 心传: 5 };
-const LINEAGE_QI_COST = { 馆传: 3, 山传: 7, 脉传: 13, 朝传: 13, 蕴意: 22, 心传: 32 };
-const LINEAGE_BASE = { 馆传: 16, 山传: 28, 脉传: 44, 朝传: 44, 蕴意: 64, 心传: 84 };
+const LINEAGE_QI_COST = { 馆传: 5, 山传: 6, 脉传: 6, 朝传: 6, 蕴意: 7, 心传: 8 };
+const LINEAGE_BASE = { 馆传: 46, 山传: 49, 脉传: 52, 朝传: 52, 蕴意: 57, 心传: 62 };
 const YUNJIN_BASE = 110;
 const XUANJING_BASE = 240;
 

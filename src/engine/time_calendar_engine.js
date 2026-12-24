@@ -654,10 +654,18 @@
       return null;
     };
 
+    const isExtraAnalysis = () => {
+      try {
+        const mvu = resolveMvu();
+        return Boolean(mvu && typeof mvu.isDuringExtraAnalysis === 'function' && mvu.isDuringExtraAnalysis() === true);
+      } catch (_) { return false; }
+    };
+
     subEvent(evBeforeGen, async () => {
       abortedTurnGuard = null;
       try {
         if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
+        if (isExtraAnalysis()) return;
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
@@ -725,10 +733,9 @@
     }
 
     function makeTurnKey(row) {
-      const aiText = String((row && row.message) || '');
       const floorId = row && row.message_id != null ? row.message_id : 'last';
       const swipeId = row && row.swipe_id != null ? row.swipe_id : 0;
-      return `${floorId}:${swipeId}:${aiText.length}:${aiText.slice(-24)}`;
+      return `${floorId}:${swipeId}`;
     }
 
     async function persistChatAuditMeta(auditWarns, restNote) {
@@ -978,15 +985,8 @@
       if (isAbortedTurn(lastRow)) return;
 
       if (tryBindMvu()) {
-        // Never race ahead of MVU's async <UpdateVariable> parsing + ZOD validation + replaceMvuData.
-        // If the reply contains <UpdateVariable>, MVU will emit VARIABLE_UPDATE_ENDED and cancel this safety net.
-        const txt = lastRow ? String(lastRow.message || '') : '';
-        let delayMs = /<UpdateVariable[\s>]/i.test(txt) ? 4500 : 1200;
-        if (mvuUpdating) delayMs = 5000;
-        fallbackTimer = setTimeout(() => {
-          fallbackTimer = null;
-          if (!mvuUpdating) settleLatestTurn();
-        }, delayMs);
+        // When MVU is present (including Extra Model Parsing which may take 5-20s with no <UpdateVariable> in main text),
+        // NEVER race ahead on MESSAGE_RECEIVED with a short timer — settle strictly on Mvu.events.VARIABLE_UPDATE_ENDED.
         return;
       }
       return settleLatestTurn();

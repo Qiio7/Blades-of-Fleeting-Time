@@ -317,9 +317,17 @@
       return null;
     };
 
+    const isExtraAnalysis = () => {
+      try {
+        const mvu = resolveMvu();
+        return Boolean(mvu && typeof mvu.isDuringExtraAnalysis === 'function' && mvu.isDuringExtraAnalysis() === true);
+      } catch (_) { return false; }
+    };
+
     subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_world_situation']);
+        if (isExtraAnalysis()) return;
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
@@ -376,10 +384,7 @@
     subEvent(evMsgRecv, () => {
       if (sitTimer) { clearTimeout(sitTimer); sitTimer = null; }
       if (hasTimeCoordinator()) return;
-      if (tryBindMvu()) {
-        sitTimer = setTimeout(() => { sitTimer = null; runSettle(); }, 3500);
-        return;
-      }
+      if (tryBindMvu()) return;
       return runSettle();
     });
 

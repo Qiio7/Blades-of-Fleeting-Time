@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.5.0';
-const FILE_VERSION = '3.5.0';
+const VERSION = '3.5.1';
+const FILE_VERSION = '3.5.1';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -21,7 +21,7 @@ assert.strictEqual(card.spec_version, '3.0');
 assert.strictEqual(card.data.character_version, VERSION);
 assert.strictEqual(card.data.first_mes, '</djqln_welcome>');
 assert.ok(Array.isArray(card.data.character_book.entries));
-assert.strictEqual(card.data.character_book.entries.length, 801);
+assert.strictEqual(card.data.character_book.entries.length, 802);
 for (const expectedNew of [
   '人物详情_崔佩玖', '人物性情_崔佩玖', '人物详情_崔廷砚', '势力详情_雍州崔氏', '运劲详考_寒圭',
   '世情秘闻_山精鬼魅考',
@@ -364,6 +364,16 @@ const hudScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.na
 assert.ok(hudScriptEntry && hudScriptEntry.content.includes('.custom-dj-sc-card .custom-dj-sc-date') && hudScriptEntry.content.includes('is-tablet'), 'HUD must support ST .custom- scene_card 24h decoration and is-tablet header breakpoint');
 assert.ok(hudScriptEntry.content.includes('HUD_HIDDEN_ID_MAP') && hudScriptEntry.content.includes('maskNpcForHud') && hudScriptEntry.content.includes('李衡岳'), 'HUD must mask unrevealed dual-identity NPCs consistently with EJS projection');
 assert.ok(wbByComment['规则_反全知与隐匿'] && wbByComment['规则_反全知与隐匿'].includes('涂山小雀'), 'Anti-omniscience rule must include 涂山小雀/小雀');
+// Extra-model parsing guards: 01 · mvu must skip if global Mvu exists; [config_override] must exist disabled; non-[mvu_update] entries must NOT contain <JSONPatch>
+const mvuLoaderScript = card.data.extensions.tavern_helper.scripts.find(s => s.name === '01 · mvu');
+assert.ok(mvuLoaderScript && mvuLoaderScript.content.includes('globalThis.Mvu') && mvuLoaderScript.content.includes('/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js'), '01 · mvu must guard against duplicate global Mvu and use standard bundle path');
+const cfgOverrideEnt = card.data.character_book.entries.find(e => e.comment === '[config_override]');
+assert.ok(cfgOverrideEnt && cfgOverrideEnt.enabled === false && cfgOverrideEnt.content.includes('额外模型解析配置'), 'Missing disabled [config_override] worldbook entry for extra-model parsing');
+for (const ent of card.data.character_book.entries) {
+  const cm = String(ent.comment || '');
+  if (cm.startsWith('[mvu_update]') || cm.includes('变量列表_EJS')) continue;
+  assert.strictEqual(String(ent.content || '').includes('<JSONPatch>'), false, `Non-[mvu_update] entry ${cm} must not contain <JSONPatch> tag (causes main+extra double update)`);
+}
 const rumorScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.name && s.name.includes('不由己'));
 assert.ok(rumorScriptEntry && rumorScriptEntry.content.includes("'青灯醉狐录': { min: 1 }") && rumorScriptEntry.content.includes("'悬棺古僵录': { min: 4 }") && rumorScriptEntry.content.includes('if (!g) return false;'), 'Rumor engine must sync all 45 storyline gates and default unknown storylines to false');
 // Verify [美化]岁录校验·已落账 collapses UpdateVariable both WITH and WITHOUT <Analysis>

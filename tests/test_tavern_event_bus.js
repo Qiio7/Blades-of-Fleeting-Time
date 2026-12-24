@@ -12,7 +12,7 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.5.0.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.5.1.json');
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();
@@ -408,6 +408,46 @@ async function testSlowMvuRaceAndSwipeSafety(card) {
   mvuLatest.stat_data.主角.先天特质 = [];
   await emit('generation_after_commands');
   assert.deepStrictEqual(mvuLatest.stat_data.主角.先天特质, ['天生剑骨', '白玉京'], 'evBeforeGen must auto-heal wiped floor traits from chat backup');
+
+  // Extra Model Parsing anti-double-update regression:
+  // 1) Main reply has NO <UpdateVariable>; waiting 1350ms MUST NOT prematurely settle on MESSAGE_RECEIVED!
+  let duringExtra = false;
+  Mvu.isDuringExtraAnalysis = () => duringExtra;
+  const silverBeforeExtra = mvuLatest.stat_data.主角.银两;
+  const saveCountBeforeExtra = mvuSaveCount;
+  const prevWujiExtra = mvuLatest.stat_data.主角.悟机.当前;
+  const prevPityExtra = mvuLatest.stat_data.主角.悟机.保底计数;
+  chatMessages.push({
+    message_id: 12,
+    swipe_id: 0,
+    message: '<scene_card>元狩二年三月初二 · 辰时｜清明｜晨｜晴｜汴京·慈宁宫主殿暖阁｜慈宁丹案·第一幕</scene_card>\n<content>次日清晨，于庭院练剑。<悟机契机>水到渠成：晨练收剑略有体悟。</悟机契机></content>',
+  });
+  await emit('message_received');
+  await new Promise(r => setTimeout(r, 1350));
+  assert.strictEqual(mvuSaveCount, saveCountBeforeExtra, 'Extra-model mode: MESSAGE_RECEIVED must NOT prematurely run 1.2s fallback save!');
+  assert.strictEqual(mvuLatest.stat_data.时序.日, 1, 'Extra-model mode: time must wait for VARIABLE_UPDATE_ENDED');
+
+  // 2) While MVU runs Extra Model Parsing (isDuringExtraAnalysis() === true), GENERATION_AFTER_COMMANDS must NOT deduct casino silver or inject facts!
+  duringExtra = true;
+  chatMessages.push({ message_id: 13, role: 'user', message: '我拍出二两银子押大！' });
+  await emit('generation_after_commands');
+  assert.strictEqual(mvuLatest.stat_data.主角.银两, silverBeforeExtra, 'Extra-model LLM call must NEVER trigger casino silver deduction!');
+  chatMessages.pop();
+  duringExtra = false;
+
+  // 3) Extra model finishes and appends <UpdateVariable> (changing message length!), then emits VARIABLE_UPDATE_ENDED (even twice!) -> MUST settle strictly ONCE!
+  chatMessages[chatMessages.length - 1].message += '\n<UpdateVariable><Analysis>extra</Analysis><JSONPatch>[{"op":"replace","path":"/主角/真气/当前","value":92}]</JSONPatch></UpdateVariable>';
+  const extraWork = JSON.parse(JSON.stringify(mvuLatest));
+  extraWork.stat_data.主角.真气.当前 = 92;
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, extraWork, mvuLatest);
+  mvuLatest = JSON.parse(JSON.stringify(extraWork));
+  // Duplicate VARIABLE_UPDATE_ENDED on same floorId:swipeId with modified text length must be blocked by floorId:swipeId key!
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, extraWork, mvuLatest);
+  await new Promise(r => setTimeout(r, 240));
+  assert.strictEqual(mvuLatest.stat_data.时序.日, 2, 'Extra-model mode: time must settle cleanly on VARIABLE_UPDATE_ENDED');
+  assert.strictEqual(mvuLatest.stat_data.主角.真气.当前, 92, 'Extra-model patch must persist');
+  const wujiStepAfter = (mvuLatest.stat_data.主角.悟机.当前 - prevWujiExtra) + (mvuLatest.stat_data.主角.悟机.保底计数 > prevPityExtra ? (mvuLatest.stat_data.主角.悟机.保底计数 - prevPityExtra) : 0);
+  assert.strictEqual(wujiStepAfter, 1, `Extra-model mode: Wuji must advance ONCE, never twice (got delta=${wujiStepAfter})`);
 }
 
 main().catch(err => {

@@ -97,23 +97,23 @@ assert.strictEqual(bk1.newProf, '灵');
 assert.strictEqual(bk1.spentWuji, 3);
 assert.strictEqual(demoStat.主角.悟机.当前, 0);
 
-demoStat.主角.悟机.当前 = 7;
+demoStat.主角.悟机.当前 = 11;
 assert.strictEqual(cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑').ok, false);
-demoStat.主角.悟机.当前 = 53; // 8 + 15 + 30
+demoStat.主角.悟机.当前 = 72; // 馆/山/脉/朝: 12 (灵→意) + 24 (意→心) + 36 (心→道)
 const bk2 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
 assert.strictEqual(bk2.ok, true);
 assert.strictEqual(bk2.newProf, '意');
-assert.strictEqual(bk2.spentWuji, 8);
+assert.strictEqual(bk2.spentWuji, 12);
 
 const bk3 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
 assert.strictEqual(bk3.ok, true);
 assert.strictEqual(bk3.newProf, '心');
-assert.strictEqual(bk3.spentWuji, 15);
+assert.strictEqual(bk3.spentWuji, 24);
 
 const bk4 = cultEng.attemptBreakthrough(demoStat, '招式', '青城松柏剑');
 assert.strictEqual(bk4.ok, true);
 assert.strictEqual(bk4.newProf, '道');
-assert.strictEqual(bk4.spentWuji, 30);
+assert.strictEqual(bk4.spentWuji, 36);
 assert.strictEqual(demoStat.主角.悟机.当前, 0);
 
 // Pending prompt block & auto-clear after AI outputs <proficiency_panel>

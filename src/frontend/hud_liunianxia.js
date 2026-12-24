@@ -102,7 +102,7 @@
     '拙': { next: '灵', cost: 3, label: '消耗 3 份悟机' },
     '灵': { next: '意', cost: 8, label: '消耗 8 份悟机' },
     '意': { next: '心', cost: 15, label: '消耗 15 份悟机' },
-    '心': { next: '道', cost: 30, label: '消耗 30 份悟机' },
+    '心': { next: '道', cost: 36, label: '消耗 36 份悟机' },
     '道': null
   };
 
@@ -8505,13 +8505,62 @@
     enhanceStoryDialogues();
   } catch (_) {}
   const CREATE_TIERS = {
-    '馆传': { cost: 5, initProf: '灵' },
-    '山传': { cost: 5, initProf: '灵' },
-    '脉传': { cost: 12, initProf: '灵' },
-    '朝传': { cost: 12, initProf: '灵' },
-    '蕴意': { cost: 20, initProf: '意' },
-    '心传': { cost: 36, initProf: '心' }
+    '馆传': { cost: 5, initProf: '灵', minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '山传': { cost: 5, initProf: '灵', minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '脉传': { cost: 12, initProf: '灵', minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '朝传': { cost: 12, initProf: '灵', minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '蕴意': { cost: 20, initProf: '灵', minRealm: 7, needFull: false, needLing: 0, needYi: 2, needXin: 0 },
+    '心传': { cost: 36, initProf: '意', minRealm: 8, needFull: true, needLing: 0, needYi: 2, needXin: 1 }
   };
+  const LINEAGE_BREAK_COST_LOCAL = {
+    '拙': { '馆传': 3, '山传': 3, '脉传': 3, '朝传': 3, '蕴意': 3, '心传': 3, '运劲': 3, '玄经': 3 },
+    '灵': { '馆传': 12, '山传': 12, '脉传': 12, '朝传': 12, '蕴意': 8, '心传': 8, '运劲': 8, '玄经': 8 },
+    '意': { '馆传': 24, '山传': 24, '脉传': 24, '朝传': 24, '蕴意': 20, '心传': 15, '运劲': 15, '玄经': 15 },
+    '心': { '馆传': 36, '山传': 36, '脉传': 36, '朝传': 36, '蕴意': 36, '心传': 36, '运劲': 36, '玄经': 36 }
+  };
+  function getBreakthroughCostLocal(curProf, lineage, cat) {
+    const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+    if (cult && typeof cult.getBreakthroughWujiCost === 'function') {
+      return cult.getBreakthroughWujiCost(curProf, lineage, cat);
+    }
+    const base = (PROF_NEXT_REQ[curProf] && PROF_NEXT_REQ[curProf].cost) || 0;
+    if (cat === '运劲与玄经' || lineage === '运劲' || lineage === '玄经') return base;
+    const row = LINEAGE_BREAK_COST_LOCAL[curProf];
+    return (row && row[lineage] != null) ? row[lineage] : base;
+  }
+  function checkCustomArtGateLocal(sd, lineage) {
+    const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+    if (cult && typeof cult.checkCustomArtGate === 'function') return cult.checkCustomArtGate(sd, lineage);
+    const tier = CREATE_TIERS[lineage] || CREATE_TIERS['脉传'];
+    const p = (sd && sd.主角) || {};
+    const b = p.境界 || {};
+    const r = Number(b.境 || 0), st = String(b.阶段 || '无');
+    const realmOk = tier.needFull ? (r > tier.minRealm || (r === tier.minRealm && st === '圆满')) : (r >= tier.minRealm);
+    const arts = flattenArts(p.武学).filter(a => a.cat !== '运劲与玄经');
+    const lingCount = arts.filter(a => PROF_ORDER.indexOf(a.prof) >= 1).length;
+    const yiCount = arts.filter(a => PROF_ORDER.indexOf(a.prof) >= 2).length;
+    const xinCount = arts.filter(a => PROF_ORDER.indexOf(a.prof) >= 3).length;
+    const profOk = lingCount >= tier.needLing && yiCount >= tier.needYi && xinCount >= tier.needXin;
+    const haveWuji = Math.max(0, Number((p.悟机 && p.悟机.当前) || 0));
+    const wujiOk = haveWuji >= tier.cost;
+    const rNames = ['未开脉', '一生', '二生', '三生', '四生', '五生', '六生', '七生', '八生', '玄一', '玄二', '玄三', '天楼'];
+    const realmNeedTxt = tier.needFull
+      ? `修为达${rNames[tier.minRealm]}圆满或玄门以上（当前：${getRealmName(b)}）`
+      : `修为达${rNames[tier.minRealm]}及以上（当前：${getRealmName(b)}）`;
+    const profNeedTxt = tier.needXin > 0
+      ? `至少 ${tier.needYi} 门武学达「意」且 ${tier.needXin} 门达「心」（当前：意 ${yiCount}/${tier.needYi}，心 ${xinCount}/${tier.needXin}）`
+      : (tier.needYi > 0
+        ? `至少 ${tier.needYi} 门武学达「意」（当前：${yiCount}/${tier.needYi}）`
+        : `至少 ${tier.needLing} 门武学达「灵」（当前：${lingCount}/${tier.needLing}）`);
+    return {
+      ok: realmOk && profOk && wujiOk, realmOk, profOk, wujiOk, haveWuji, cost: tier.cost, initProf: tier.initProf,
+      items: [
+        { ok: realmOk, text: realmNeedTxt },
+        { ok: profOk, text: profNeedTxt },
+        { ok: wujiOk, text: `悟机满 ${tier.cost} 份（当前：${haveWuji}/${tier.cost}）` },
+      ],
+    };
+  }
   const DIE_FACE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
   function renderSelf(sd) {
@@ -8983,7 +9032,7 @@
     const haveWuji = Math.max(0, Number((p.悟机 && p.悟机.当前) || 0));
     const profOk = yiCount >= 1, wujiOk = haveWuji >= 18;
     return {
-      ok: realmOk && profOk && wujiOk, realmOk, profOk, wujiOk, yiCount, haveWuji, cost: 18, initProf: '意',
+      ok: realmOk && profOk && wujiOk, realmOk, profOk, wujiOk, yiCount, haveWuji, cost: 18, initProf: '灵',
       items: [
         { ok: realmOk, text: `修为达六生圆满或七生以上（当前：${getRealmName(b)}）` },
         { ok: profOk, text: `至少 1 门武学达「意」（当前：${yiCount}/1）` },
@@ -9050,7 +9099,19 @@
       [188, 168], [298, 52], [358, 256], [492, 54], [526, 206], [646, 162],
     ];
     const curIdx = activeArt ? Math.max(0, PROF_ORDER.indexOf(activeArt.prof)) : 0;
-    const activeReq = activeArt ? PROF_NEXT_REQ[activeArt.prof] : null;
+    const activeBaseReq = activeArt ? PROF_NEXT_REQ[activeArt.prof] : null;
+    const activeReq = (activeArt && activeBaseReq)
+      ? { next: activeBaseReq.next, cost: getBreakthroughCostLocal(activeArt.prof, activeArt.lineage, activeArt.cat) }
+      : null;
+    const activeStageCosts = activeArt
+      ? [
+          0,
+          getBreakthroughCostLocal('拙', activeArt.lineage, activeArt.cat),
+          getBreakthroughCostLocal('灵', activeArt.lineage, activeArt.cat),
+          getBreakthroughCostLocal('意', activeArt.lineage, activeArt.cat),
+          getBreakthroughCostLocal('心', activeArt.lineage, activeArt.cat),
+        ]
+      : [0, 3, 8, 15, 30];
     const canActiveBreak = Boolean(activeArt && activeReq && wujiCount >= activeReq.cost);
     const pityDotsHtml = Array.from({ length: pityLimit }, (_, i) => `<i class="djh-pity-dot ${i < pity ? 'on' : ''}"></i>`).join('');
     const bonusBadge = wProf.bonus > 0
@@ -9069,7 +9130,7 @@
             </div>
           </div>
           <div class="djh-star-bottom">
-            <div class="djh-star-foot-note">破招耗费：拙→灵 3｜灵→意 8｜意→心 15｜心→道 30</div>
+            <div class="djh-star-foot-note">破招耗费：拙→灵 3｜灵→意 8/12｜意→心 15/20/24｜心→道 统一 36</div>
             <button type="button" class="djh-sp-act" id="djhToggleCreate">前往「创招」自创武学 →</button>
           </div>
         </div>`;
@@ -9126,7 +9187,7 @@
               const reached = idx <= curIdx;
               const isCur = idx === curIdx;
               const isNext = idx === curIdx + 1;
-              const costBadge = idx > 0 ? [0, 3, 8, 15, 30][idx] : 0;
+              const costBadge = idx > 0 ? activeStageCosts[idx] : 0;
               return `<g>
                 ${(isCur || isNext || reached) ? `<circle cx="${s.x}" cy="${s.y}" r="${isCur ? 34 : (isNext ? 26 : 18)}" fill="url(#djStarHalo)" opacity="${isCur ? '1' : (isNext ? '.85' : '.48')}"/>` : ''}
                 ${isCur ? `<circle cx="${s.x}" cy="${s.y}" r="18" fill="none" stroke="${nodeReach}" stroke-width=".95" opacity=".72"/>` : ''}
@@ -9144,8 +9205,8 @@
 
           <div class="djh-star-bottom">
             <div class="djh-star-foot-note">
-              <span>• 【${esc(activeArt.name)}】· ${esc(activeArt.lineage)}</span>
-              <span>• 破招消耗：拙→灵 3｜灵→意 8｜意→心 15｜心→道 30 悟机</span>
+              <span>• 【${esc(activeArt.name)}】· ${esc(activeArt.lineage)}（前辈所录越深，冲破高重越省悟机）</span>
+              <span>• 本招破招：拙→灵 ${activeStageCosts[1]}｜灵→意 ${activeStageCosts[2]}｜意→心 ${activeStageCosts[3]}｜心→道 ${activeStageCosts[4]} 悟机</span>
             </div>
             <div class="djh-star-card">
               <h4>${activeReq ? `研习重关 · ${esc(activeArt.prof)}入${esc(activeReq.next)}境` : `已登绝巅 · ${esc(activeArt.name)}入道`}</h4>
@@ -9194,8 +9255,8 @@
           <span class="djh-pillar-seal">束劲</span>
           <span class="djh-pillar-copy">
             <strong>自创运劲法门</strong>
-            <span>七八生由招意逆推 · 招经同源</span>
-            <em>耗 18 悟机 · 初成「意」</em>
+            <span>七八生由招意逆推 · 无品级招经同源</span>
+            <em>耗 18 悟机 · 初成「灵」</em>
           </span>
         </button>
         <button type="button" class="djh-pillar-btn xj ${mode === 'xuanjing' ? 'on' : ''}" data-craft-mode="xuanjing">
@@ -9251,8 +9312,8 @@
               </div>
               <div class="djh-manual-info">
                 <div class="djh-draft-top">
-                  <div class="djh-draft-sub">散修逆推 · 招经同源</div>
-                  <span class="djh-chop cel" style="font-size:10px;">初成意</span>
+                  <div class="djh-draft-sub">散修逆推 · 无品级招经同源</div>
+                  <span class="djh-chop cel" style="font-size:10px;">初成灵</span>
                 </div>
                 <svg class="djh-emblem-svg" viewBox="0 0 280 76" aria-hidden="true">
                   <circle cx="140" cy="38" r="30" fill="none" stroke="${accent}" stroke-opacity=".35" stroke-width="1"/>
@@ -9285,14 +9346,14 @@
 
         <div class="djh-star-bottom" style="margin-top:16px;">
           <div class="djh-star-foot-note">
-            <span>• 运劲定位：七至八生散修逆推法门（初成「意」境 · 与自身招式同源）</span>
+            <span>• 运劲定位：七至八生散修逆推法门（无品级 · 初成「灵」境 · 与自身招式同源）</span>
             <span>• 需消耗 <strong>18</strong> 份悟机（当前余 ${wujiCount} 份）</span>
           </div>
           <button type="button" class="djh-seal-action" id="djhDoCreateYunjin" ${canYj ? '' : 'disabled'}>
             <span class="djh-seal-chop"><b>逆</b><b>推</b><b>束</b><b>劲</b></span>
             <span class="djh-seal-action-txt">
               <strong>${!yGate.realmOk ? '未达六生圆满/七生' : (!yGate.profOk ? '尚缺一门「意」境招' : (!yGate.wujiOk ? `悟机尚缺（需 18）` : (ui.yjName.trim().length < 2 ? '请先拟定法门雅名' : '落印成法 · 写入岁录')))}</strong>
-              <span>消耗 18 份悟机 · 初成即入「意」</span>
+              <span>消耗 18 份悟机 · 初成入「灵」</span>
             </span>
           </button>
         </div>
@@ -9394,33 +9455,39 @@
       `;
     } else {
       const tier = CREATE_TIERS[ui.cLineage] || CREATE_TIERS['脉传'];
-      const canCraft = wujiCount >= tier.cost && ui.cName.trim().length >= 2;
+      const aGate = checkCustomArtGateLocal(sd, ui.cLineage);
+      const canCraft = aGate.ok && ui.cName.trim().length >= 2;
       const styles = ui.cCat === '身法' ? ['贴身', '脱身', '长途'] : (ui.cCat === '秘艺' ? ['点穴', '暗器', '毒蛊', '音律', '易容'] : ['剑', '刀', '拳脚', '枪棍', '奇门']);
       const tierFlavor = {
-        '馆传': '市井立架 · 拳脚根基',
-        '山传': '一派门户 · 锋芒初具',
-        '脉传': '嫡传核心 · 变化精微',
-        '朝传': '武库制式 · 严整肃杀',
-        '蕴意': '宗门镇派 · 意随形生',
-        '心传': '绝世孤本 · 映照本心',
+        '馆传': '市井立架 · 二生+1灵',
+        '山传': '一派门户 · 二生+1灵',
+        '脉传': '嫡传核心 · 五生+1灵',
+        '朝传': '武库制式 · 五生+1灵',
+        '蕴意': '宗门镇派 · 七生+2意',
+        '心传': '绝世孤本 · 八圆/玄门+2意1心',
       };
       bodyHtml = `
         <div class="djh-sec-h" style="margin-top:2px;">壹 · 择定传承品阶</div>
         <div class="djh-craft-tiers">
           ${Object.entries(CREATE_TIERS).map(([lin, t]) => {
             const profCls = t.initProf === '心' ? 'is-xin' : (t.initProf === '意' ? 'is-yi' : '');
+            const gLin = checkCustomArtGateLocal(sd, lin);
             return `
-            <button type="button" class="djh-tier-card ${ui.cLineage === lin ? 'on' : ''}" data-craft-lineage="${esc(lin)}">
+            <button type="button" class="djh-tier-card ${ui.cLineage === lin ? 'on' : ''}" data-craft-lineage="${esc(lin)}" style="${gLin.realmOk && gLin.profOk ? '' : 'opacity:.76;'}">
               <div class="djh-tier-head">
                 <span class="djh-tier-name">${esc(lin)}</span>
                 <span class="djh-tier-cost">耗 ${t.cost} 悟机</span>
               </div>
               <div class="djh-tier-foot">
-                <span class="djh-tier-sub">${esc(tierFlavor[lin] || `初成天然入「${t.initProf}」境`)}</span>
+                <span class="djh-tier-sub">${esc(tierFlavor[lin] || `初成入「${t.initProf}」境`)}</span>
                 <span class="djh-tier-prof ${profCls}">初成${esc(t.initProf)}</span>
               </div>
             </button>`;
           }).join('')}
+        </div>
+
+        <div class="djh-gate-strip" style="margin:8px 0 12px;">
+          ${aGate.items.map(it => `<div class="djh-gate-pill ${it.ok ? 'ok' : ''}"><span class="djh-gate-mark">${it.ok ? '✓' : '·'}</span><span>${esc(it.text)}</span></div>`).join('')}
         </div>
 
         <div class="djh-sec-h" style="margin-top:4px;">贰 · 拟定招式名目与路数</div>
@@ -9492,8 +9559,8 @@
           <button type="button" class="djh-seal-action" id="djhDoCreate" ${canCraft ? '' : 'disabled'}>
             <span class="djh-seal-chop"><b>开</b><b>宗</b><b>立</b><b>招</b></span>
             <span class="djh-seal-action-txt">
-              <strong>${wujiCount < tier.cost ? `悟机尚缺（需 ${tier.cost}）` : (ui.cName.trim().length < 2 ? '请先拟定招式雅名' : '落印创招 · 写入岁录')}</strong>
-              <span>消耗 ${tier.cost} 份悟机 · 初成即入「${esc(tier.initProf)}」</span>
+              <strong>${!aGate.realmOk ? '修为未达门槛' : (!aGate.profOk ? '武学底子未足' : (!aGate.wujiOk ? `悟机尚缺（需 ${tier.cost}）` : (ui.cName.trim().length < 2 ? '请先拟定招式雅名' : '落印创招 · 写入岁录')))}</strong>
+              <span>消耗 ${tier.cost} 份悟机 · 初成入「${esc(tier.initProf)}」</span>
             </span>
           </button>
         </div>
@@ -10346,7 +10413,7 @@
     const PROF_M = { '拙': 0.25, '灵': 0.55, '意': 1.0, '心': 1.45, '道': 2.0 };
     const PROF_R = { '拙': 0, '灵': 1, '意': 2, '心': 3, '道': 4 };
     const INTENT_M = { 0: 1.0, 1: 1.0, 2: 1.08, 3: 1.16, 4: 1.25 };
-    const LIN_BASE = { '馆传': 16, '山传': 28, '脉传': 44, '朝传': 44, '蕴意': 64, '心传': 84 };
+    const LIN_BASE = { '馆传': 46, '山传': 49, '脉传': 52, '朝传': 52, '蕴意': 57, '心传': 62 };
     const LIN_ORD = { '馆传': 1, '山传': 2, '脉传': 3, '朝传': 3, '蕴意': 4, '心传': 5 };
     const WPN_B = { '寻常': 0, '精良': 12, '名器': 32, '神兵': 68 };
     const ARM_B = { '寻常': 0, '精良': 8, '名器': 22, '神兵': 48 };
@@ -11013,14 +11080,15 @@
           if (!item) return;
           const req = PROF_NEXT_REQ[item.prof];
           if (!req) return;
+          const realCost = getBreakthroughCostLocal(item.prof, item.lineage, item.cat);
           sd.主角.悟机 = sd.主角.悟机 || { 当前: 0, 保底计数: 0 };
           const curWuji = Math.max(0, Number(sd.主角.悟机.当前) || 0);
-          if (curWuji < req.cost) return;
-          sd.主角.悟机.当前 = curWuji - req.cost;
+          if (curWuji < realCost) return;
+          sd.主角.悟机.当前 = curWuji - realCost;
           const oldP = item.prof;
           item.raw.领悟度 = req.next;
           sd.主角.待报突破 = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x !== '$__META_EXTENSIBLE__$') : [];
-          const rec = `〈${name}〉${oldP} → ${req.next}（消耗 ${req.cost} 份悟机）`;
+          const rec = `〈${name}〉${oldP} → ${req.next}（消耗 ${realCost} 份悟机）`;
           sd.主角.待报突破.push(rec);
           okBreak = true;
           receipt = `【研武落印破招】${rec}，已入账并写入待报突破。`;
@@ -11083,12 +11151,12 @@
       if (pv) pv.textContent = ui.cName.trim() || '未题招名';
       const btn = $id('djhDoCreate');
       const tier = CREATE_TIERS[ui.cLineage] || CREATE_TIERS['脉传'];
-      const wuji = Number((ui.stat && ui.stat.主角 && ui.stat.主角.悟机 && ui.stat.主角.悟机.当前) || 0);
+      const aGate = checkCustomArtGateLocal(ui.stat || {}, ui.cLineage);
       if (btn) {
-        const ok = wuji >= tier.cost && ui.cName.trim().length >= 2;
+        const ok = aGate.ok && ui.cName.trim().length >= 2;
         btn.disabled = !ok;
         const stEl = btn.querySelector('strong');
-        if (stEl) stEl.textContent = wuji < tier.cost ? `悟机尚缺（需 ${tier.cost}）` : (ui.cName.trim().length < 2 ? '请先拟定招式雅名' : '落印创招 · 写入岁录');
+        if (stEl) stEl.textContent = !aGate.realmOk ? '修为未达门槛' : (!aGate.profOk ? '武学底子未足' : (!aGate.wujiOk ? `悟机尚缺（需 ${tier.cost}）` : (ui.cName.trim().length < 2 ? '请先拟定招式雅名' : '落印创招 · 写入岁录')));
       }
     });
     const cLinEl = $id('djhCreateLineage');
@@ -11153,13 +11221,13 @@
             sd.主角.武学.运劲与玄经 = sd.主角.武学.运劲与玄经 || { $meta: { extensible: true } };
             const asp = ui.yjAspect.trim() || '凝寒';
             const met = ui.yjMethod.trim() || '顺本命招意收束离体真气，导刃归脉';
-            sd.主角.武学.运劲与玄经[clean] = { 类别: '运劲', 领悟度: '意', 特质: `【自创运劲·性相：${asp}】${met}（与自身武学招经同源，与大宗运劲同档平权）` };
+            sd.主角.武学.运劲与玄经[clean] = { 类别: '运劲', 领悟度: '灵', 特质: `【自创运劲·性相：${asp}】${met}（与自身武学招经同源，与大宗运劲同档平权）` };
             if (ui.yjSetPrimary || !(sd.主角.境界 && sd.主角.境界.运劲与玄经)) {
               sd.主角.境界 = sd.主角.境界 || {};
               sd.主角.境界.运劲与玄经 = clean;
             }
             const pend = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
-            const rec = `【自创运劲法门】〈${clean}〉（运劲·初成即入「意」｜消耗 18 份悟机｜主性相：${asp}｜法度：${met}｜与自身武学百分之百招经同源）`;
+            const rec = `【自创运劲法门】〈${clean}〉（无品级运劲·初成入「灵」｜消耗 18 份悟机｜主性相：${asp}｜法度：${met}｜与自身武学百分之百招经同源）`;
             pend.push(rec);
             sd.主角.待报突破 = pend;
             res = { ok: true, record: rec };
@@ -11268,6 +11336,9 @@
             res = cult.createCustomArt(sd, { name: ui.cName, cat: ui.cCat, style: ui.cStyle, lineage: ui.cLineage, essence: ui.cEssence });
           } else {
             const tier = CREATE_TIERS[ui.cLineage] || CREATE_TIERS['脉传'];
+            const aGate = checkCustomArtGateLocal(sd, ui.cLineage);
+            if (!aGate.realmOk) { res = { ok: false, reason: aGate.items[0].text }; return; }
+            if (!aGate.profOk) { res = { ok: false, reason: aGate.items[1].text }; return; }
             const clean = ui.cName.trim().replace(/[<>《》〈〉]/g, '');
             if (!clean || clean.length < 2) { res = { ok: false, reason: '招式名须至少 2 字' }; return; }
             sd.主角.悟机 = sd.主角.悟机 || { 当前: 0, 保底计数: 0 };
@@ -11683,7 +11754,7 @@
           if (k === '$meta' || k === '$__META_EXTENSIBLE__$' || !v || typeof v !== 'object') continue;
           const lin = ['馆传', '山传', '脉传', '朝传', '蕴意', '心传'].includes(v.传承 || v.阶位) ? (v.传承 || v.阶位) : '馆传';
           const pr = ['拙', '灵', '意', '心', '道'].includes(v.领悟度) ? v.领悟度 : '拙';
-          const sc = ({ '馆传': 16, '山传': 28, '脉传': 44, '朝传': 44, '蕴意': 64, '心传': 84 }[lin] || 16)
+          const sc = ({ '馆传': 46, '山传': 49, '脉传': 52, '朝传': 52, '蕴意': 57, '心传': 62 }[lin] || 46)
             * ({ '拙': 0.25, '灵': 0.55, '意': 1.0, '心': 1.45, '道': 2.0 }[pr] || 0.25);
           if (sc > bestArtScore) {
             bestArtScore = sc;

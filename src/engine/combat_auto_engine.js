@@ -27,7 +27,7 @@
   const INTENT_MULT = { 0: 1.0, 1: 1.0, 2: 1.08, 3: 1.16, 4: 1.25 };
 
   const LINEAGE_ORDER = { '馆传': 1, '山传': 2, '脉传': 3, '朝传': 3, '蕴意': 4, '心传': 5 };
-  const LINEAGE_BASE = { '馆传': 16, '山传': 28, '脉传': 44, '朝传': 44, '蕴意': 64, '心传': 84 };
+  const LINEAGE_BASE = { '馆传': 46, '山传': 49, '脉传': 52, '朝传': 52, '蕴意': 57, '心传': 62 };
   const YUNJIN_BASE = 110;
   const XUANJING_BASE = 240;
 
@@ -39,7 +39,7 @@
   );
   const WEAPON_BONUS = { '寻常': 0, '精良': 12, '名器': 32, '神兵': 68 };
   const ARMOR_BONUS = { '寻常': 0, '精良': 8, '名器': 22, '神兵': 48 };
-  const QI_COST = { '馆传': 3, '山传': 7, '脉传': 13, '朝传': 13, '蕴意': 22, '心传': 32 };
+  const QI_COST = { '馆传': 5, '山传': 6, '脉传': 6, '朝传': 6, '蕴意': 7, '心传': 8 };
 
   function realmLabel(realm) {
     const r = Math.max(0, Number(realm) || 0);
@@ -875,9 +875,17 @@
         if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
       } catch (_) {}
     });
+    const isExtraAnalysis = () => {
+      try {
+        const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+        return Boolean(mvu && typeof mvu.isDuringExtraAnalysis === 'function' && mvu.isDuringExtraAnalysis() === true);
+      } catch (_) { return false; }
+    };
+
     subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
+        if (isExtraAnalysis()) return;
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         let userText = '';

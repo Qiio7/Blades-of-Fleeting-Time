@@ -33,40 +33,87 @@ const st = {
 const badTier = cultEng.createCustomArt(st, { name: '万道归元剑', lineage: '道传' });
 assert.strictEqual(badTier.ok, false);
 
-// 连续破招不设每日或单幕次数限制，悟机仅按每次成本扣除
-st.主角.悟机.当前 = 20;
-st.主角.武学.招式['测例刀法'] = { 领悟度: '拙' };
-st.主角.武学.招式['测例身法'] = { 领悟度: '拙' };
+// 连续破招不设每日或单幕次数限制，悟机按传承前辈所录深度分层扣除
+st.主角.悟机.当前 = 80;
+st.主角.武学.招式['测例刀法'] = { 传承: '脉传', 领悟度: '拙' };
+st.主角.武学.招式['测例身法'] = { 传承: '馆传', 领悟度: '拙' };
 const firstArtBreak = cultEng.attemptBreakthrough(st, '招式', '测例刀法');
 const secondArtBreak = cultEng.attemptBreakthrough(st, '招式', '测例身法');
 assert.strictEqual(firstArtBreak.ok, true);
 assert.strictEqual(secondArtBreak.ok, true);
-assert.strictEqual(st.主角.悟机.当前, 14);
+assert.strictEqual(st.主角.悟机.当前, 74);
 assert.strictEqual(st.主角.武学.招式['测例刀法'].领悟度, '灵');
 assert.strictEqual(st.主角.武学.招式['测例身法'].领悟度, '灵');
-st.主角.悟机.当前 = 70;
 
-// 脉传 -> 12 悟机 -> creator starts at 灵
+// 传承破招阶梯验证：馆/山/脉/朝统一 12→意、24→心；蕴意 8→意、20→心；心传 8→意、15→心；所有武学统一 36→道
+assert.strictEqual(cultEng.getBreakthroughWujiCost('拙', '馆传', '招式'), 3);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('灵', '蕴意', '招式'), 8);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('灵', '心传', '招式'), 8);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('灵', '脉传', '招式'), 12);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('灵', '朝传', '招式'), 12);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('灵', '馆传', '招式'), 12);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('灵', '山传', '招式'), 12);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('意', '心传', '招式'), 15);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('意', '蕴意', '招式'), 20);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('意', '脉传', '招式'), 24);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('意', '朝传', '招式'), 24);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('意', '馆传', '招式'), 24);
+assert.strictEqual(cultEng.getBreakthroughWujiCost('意', '山传', '招式'), 24);
+for (const lin of ['馆传', '山传', '脉传', '朝传', '蕴意', '心传']) {
+  assert.strictEqual(cultEng.getBreakthroughWujiCost('心', lin, '招式'), 36, `${lin} 心→道 must be unified at 36`);
+}
+const maiToYi = cultEng.attemptBreakthrough(st, '招式', '测例刀法');
+assert.strictEqual(maiToYi.ok, true);
+assert.strictEqual(maiToYi.spentWuji, 12, '脉传 灵→意 must cost 12 Wuji');
+const guanToYi = cultEng.attemptBreakthrough(st, '招式', '测例身法');
+assert.strictEqual(guanToYi.ok, true);
+assert.strictEqual(guanToYi.spentWuji, 12, '馆传 灵→意 must cost 12 Wuji');
+
+// 三生无法越级自创 脉传 / 蕴意 / 心传，但可自创馆/山传（二生+1灵）
+st.主角.悟机.当前 = 90;
+assert.strictEqual(cultEng.createCustomArt(st, { name: '越级心传剑', lineage: '心传' }).ok, false, '三生 must NOT create 心传');
+assert.strictEqual(cultEng.createCustomArt(st, { name: '越级蕴意步', lineage: '蕴意' }).ok, false, '三生 must NOT create 蕴意');
+assert.strictEqual(cultEng.createCustomArt(st, { name: '越级脉传剑', lineage: '脉传' }).ok, false, '三生 must NOT create 脉传');
+const cShan = cultEng.createCustomArt(st, { name: '松风点苍剑', cat: '招式', style: '剑', lineage: '山传', essence: '松风徐掠' });
+assert.strictEqual(cShan.ok, true);
+assert.strictEqual(cShan.spentWuji, 5);
+assert.strictEqual(cShan.initProf, '灵');
+
+// 五生 + 1 灵 -> 可自创脉传（耗 12 → 灵）
+st.主角.境界 = { 境: 5, 阶段: '稳固' };
 const cMai = cultEng.createCustomArt(st, { name: '听雨断流剑', cat: '招式', style: '剑', lineage: '脉传', essence: '雨声藏锋' });
 assert.strictEqual(cMai.ok, true);
 assert.strictEqual(cMai.spentWuji, 12);
 assert.strictEqual(cMai.initProf, '灵');
 assert.strictEqual(st.主角.武学.招式['听雨断流剑'].领悟度, '灵');
+assert.strictEqual(st.主角.武学.招式['听雨断流剑'].耗气, 6);
 
-// 蕴意 -> 20 悟机 -> creator starts at 意
+// 七生 + 2 意 -> 可自创蕴意（耗 20 → 初成入「灵」，不再一步送满）
+st.主角.境界 = { 境: 7, 阶段: '初入' };
 const cYun = cultEng.createCustomArt(st, { name: '孤鸿照雪步', cat: '身法', style: '脱身', lineage: '蕴意' });
 assert.strictEqual(cYun.ok, true);
 assert.strictEqual(cYun.spentWuji, 20);
-assert.strictEqual(cYun.initProf, '意');
-assert.strictEqual(st.主角.武学.身法['孤鸿照雪步'].领悟度, '意');
+assert.strictEqual(cYun.initProf, '灵');
+assert.strictEqual(st.主角.武学.身法['孤鸿照雪步'].领悟度, '灵');
 
-// 心传 -> 36 悟机 -> creator starts at 心 (even at 三生!)
+// 八生圆满 + 2 意 1 心 -> 可自创心传（耗 36 → 初成入「意」，且耗气 8 贴合低武写实）
+st.主角.境界 = { 境: 8, 阶段: '圆满' };
+assert.strictEqual(cultEng.createCustomArt(st, { name: '青萍斩月剑', cat: '招式', style: '剑', lineage: '心传' }).ok, false, 'Without 1 心 art, 心传 must be blocked');
+st.主角.武学.招式['测例刀法'].领悟度 = '心';
 const cXin = cultEng.createCustomArt(st, { name: '青萍斩月剑', cat: '招式', style: '剑', lineage: '心传', essence: '随心化月' });
 assert.strictEqual(cXin.ok, true);
 assert.strictEqual(cXin.spentWuji, 36);
-assert.strictEqual(cXin.initProf, '心');
+assert.strictEqual(cXin.initProf, '意');
+assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].领悟度, '意');
+assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].耗气, 8);
+assert.strictEqual(st.主角.悟机.当前, 17); // 90 - 5 - 12 - 20 - 36 = 17
+// 再花 15 悟机把自创心传磨入「心」
+const xinToXin = cultEng.attemptBreakthrough(st, '招式', '青萍斩月剑');
+assert.strictEqual(xinToXin.ok, true);
+assert.strictEqual(xinToXin.spentWuji, 15);
 assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].领悟度, '心');
-assert.strictEqual(st.主角.悟机.当前, 2); // 70 - 12 - 20 - 36 = 2
+assert.strictEqual(st.主角.悟机.当前, 2);
+st.主角.境界 = { 境: 3, 阶段: '无' };
 
 // === 2. Engine 06: Pure True-RNG Dice Pool + Objective Realm Reference (LLM owns foe selection) ===
 let diceSeq = [14, 9, 7, 18, 16, 11];

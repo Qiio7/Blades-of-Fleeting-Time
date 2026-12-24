@@ -26,8 +26,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "3.5.0"
-FILE_VERSION = "3.5.0"
+APP_VERSION = "3.5.1"
+FILE_VERSION = "3.5.1"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -1230,9 +1230,13 @@ def main() -> None:
     ]
 
     mvu_loader_th = (
-        "// Pinned MagVarUpdate commit SHA with dual CDN mirror fallback (replaces floating @beta)\n"
+        "// Guard against duplicate MVU instances (wait 400ms for global MVU/@beta to mount first), with dual CDN fallback\n"
         "(async () => {\n"
-        "  const path = '/gh/MagicalAstrogy/MagVarUpdate@571f5d6439fc66415effb6fc45547cec88ab4062/artifact/bundle.js';\n"
+        "  const hasMvu = () => { try { return Boolean(globalThis.Mvu || (globalThis.parent && globalThis.parent.Mvu)); } catch (e) { return false; } };\n"
+        "  if (hasMvu()) return;\n"
+        "  await new Promise((r) => setTimeout(r, 400));\n"
+        "  if (hasMvu()) return;\n"
+        "  const path = '/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js';\n"
         "  for (const host of ['testingcf.jsdelivr.net', 'cdn.jsdelivr.net']) {\n"
         "    try { await import(`https://${host}${path}`); return; } catch (e) {}\n"
         "  }\n"

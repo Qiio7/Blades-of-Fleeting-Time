@@ -1,9 +1,11 @@
 /**
  * 《刀剑遣流年》Engine 05 · 纯悟机研武、高境悟机提速与自创武学/运劲/玄经结算引擎（Pure Wuji & Custom Art Engine）
  * 核心铁律（修为管真气底盘，领悟度管招式悟性，两者各自精进）：
- *  - 纯悟机破招：拙→灵 3 份悟机｜灵→意 8 份悟机｜意→心 15 份悟机｜心→道 30 份悟机。
- *  - 自创常规武学：馆/山 5 悟机→灵｜脉/朝 12 悟机→灵｜蕴意 20 悟机→意｜心传 36 悟机→心（本界无道传，不开放道级自创）。
- *  - 自创运劲法门：耗 18 份悟机 → 初成即入「意」（门槛：六生圆满或七生以上 + 至少 1 门武学达「意」）。
+ *  - 纯悟机破招（按传承前辈写到哪一层分阶，无道传故入道一律 36）：
+ *    拙→灵 3｜灵→意 8(蕴意/心传)/12(馆/山/脉/朝)｜意→心 15(心传)/20(蕴意)/24(馆/山/脉/朝)｜心→道 统一 36。
+ *  - 自创常规武学（悟机消耗不变，按传承设境界与武学底子门槛，高阶初成降一档不一步送满，耗气回归写实 5~8）：
+ *    馆/山 5 悟机→灵（二生+1灵）｜脉/朝 12 悟机→灵（五生+1灵）｜蕴意 20 悟机→灵（七生+2意）｜心传 36 悟机→意（八生圆满/玄门+2意1心）。
+ *  - 自创运劲法门（无品级）：耗 18 份悟机 → 初成入「灵」（门槛：六生圆满或七生以上 + 至少 1 门武学达「意」）。
  *  - 自创《玄经》：耗 42 份悟机 → 初成即入「意」（门槛：八生圆满或玄门以上 + 至少 3 门达「意」且 1 门达「心」 + 已有运劲法门底子 + 必填真实偏性/修习代价）。
  *  - 悟机契机与高境提速：仅认 AI 显式输出的 <悟机契机> 标签，基础概率（全档 +3%）：25% / 35% / 48% / 68%；
  *    随主角境界提升阶梯提速：六~七生 +8%（保底 4）、八生 +15%（保底 4，高档 20% 双倍）、玄一~天楼 +22%（保底 3，高档 30% 双倍）。
@@ -12,16 +14,29 @@
 (function (rootScope) {
   'use strict';
 
-  const WUJI_COST = Object.freeze({ '拙': 3, '灵': 8, '意': 15, '心': 30 });
+  const WUJI_COST = Object.freeze({ '拙': 3, '灵': 8, '意': 15, '心': 36 });
   const NEXT_PROF = Object.freeze({ '拙': '灵', '灵': '意', '意': '心', '心': '道' });
   const PROF_RANK = Object.freeze({ '拙': 0, '灵': 1, '意': 2, '心': 3, '道': 4 });
+  const LINEAGE_BREAK_COST = Object.freeze({
+    '拙': { '馆传': 3, '山传': 3, '脉传': 3, '朝传': 3, '蕴意': 3, '心传': 3, '运劲': 3, '玄经': 3 },
+    '灵': { '馆传': 12, '山传': 12, '脉传': 12, '朝传': 12, '蕴意': 8, '心传': 8, '运劲': 8, '玄经': 8 },
+    '意': { '馆传': 24, '山传': 24, '脉传': 24, '朝传': 24, '蕴意': 20, '心传': 15, '运劲': 15, '玄经': 15 },
+    '心': { '馆传': 36, '山传': 36, '脉传': 36, '朝传': 36, '蕴意': 36, '心传': 36, '运劲': 36, '玄经': 36 },
+  });
+  function getBreakthroughWujiCost(curProf, lineage, cat) {
+    const row = LINEAGE_BREAK_COST[curProf];
+    if (!row) return WUJI_COST[curProf] || 0;
+    if (cat === '运劲与玄经' || lineage === '运劲' || lineage === '玄经') return WUJI_COST[curProf] || 0;
+    const key = String(lineage || '').trim();
+    return row[key] != null ? row[key] : (WUJI_COST[curProf] || 0);
+  }
   const CREATE_ART_TIERS = Object.freeze({
-    '馆传': { cost: 5, initProf: '灵', qiCost: 4 },
-    '山传': { cost: 5, initProf: '灵', qiCost: 5 },
-    '脉传': { cost: 12, initProf: '灵', qiCost: 7 },
-    '朝传': { cost: 12, initProf: '灵', qiCost: 7 },
-    '蕴意': { cost: 20, initProf: '意', qiCost: 10 },
-    '心传': { cost: 36, initProf: '心', qiCost: 14 },
+    '馆传': { cost: 5, initProf: '灵', qiCost: 5, minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '山传': { cost: 5, initProf: '灵', qiCost: 6, minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '脉传': { cost: 12, initProf: '灵', qiCost: 6, minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '朝传': { cost: 12, initProf: '灵', qiCost: 6, minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '蕴意': { cost: 20, initProf: '灵', qiCost: 7, minRealm: 7, needFull: false, needLing: 0, needYi: 2, needXin: 0 },
+    '心传': { cost: 36, initProf: '意', qiCost: 8, minRealm: 8, needFull: true, needLing: 0, needYi: 2, needXin: 1 },
   });
   const CUSTOM_YUNJIN_COST = 18;
   const CUSTOM_XUANJING_COST = 42;
@@ -236,7 +251,7 @@
       yiCount,
       haveWuji,
       cost: CUSTOM_YUNJIN_COST,
-      initProf: '意',
+      initProf: '灵',
       items: [
         { ok: realmOk, text: `修为达六生圆满或七生以上（当前：境${realmIdx}·${stage}）` },
         { ok: profOk, text: `至少 1 门武学领悟度达「意」（当前：${yiCount}/1）` },
@@ -283,7 +298,7 @@
   }
 
   /**
-   * 玩家自创「运劲法门」：由本命招意逆推束气行脉法度，耗 18 份悟机 → 初成即入「意」。
+   * 玩家自创「运劲法门」（无品级）：由本命招意逆推束气行脉法度，耗 18 份悟机 → 初成入「灵」。
    */
   function createCustomYunjin(statData, { name, aspect = '凝寒', method = '顺本命招意收束离体真气，导刃归脉', setPrimary = true } = {}) {
     if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
@@ -309,7 +324,7 @@
     statData.主角.悟机.当前 = gate.haveWuji - CUSTOM_YUNJIN_COST;
     statData.主角.武学.运劲与玄经[cleanName] = {
       类别: '运劲',
-      领悟度: '意',
+      领悟度: '灵',
       特质: trait,
     };
     statData.主角.境界 = statData.主角.境界 || {};
@@ -320,7 +335,7 @@
     const pending = Array.isArray(statData.主角.待报突破)
       ? statData.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$')
       : [];
-    const rec = `【自创运劲法门】〈${cleanName}〉（运劲·初成即入「意」｜消耗 ${CUSTOM_YUNJIN_COST} 份悟机｜主性相：${cleanAspect}｜法度：${cleanMethod}｜与自身武学百分之百招经同源）`;
+    const rec = `【自创运劲法门】〈${cleanName}〉（无品级运劲·初成入「灵」｜消耗 ${CUSTOM_YUNJIN_COST} 份悟机｜主性相：${cleanAspect}｜法度：${cleanMethod}｜与自身武学百分之百招经同源）`;
     pending.push(rec);
     statData.主角.待报突破 = pending;
 
@@ -329,7 +344,7 @@
       artName: cleanName,
       cat: '运劲与玄经',
       kind: '运劲',
-      initProf: '意',
+      initProf: '灵',
       spentWuji: CUSTOM_YUNJIN_COST,
       remainWuji: statData.主角.悟机.当前,
       record: rec,
@@ -396,7 +411,54 @@
   }
 
   /**
-   * 纯悟机落印破关（凭 3/8/15/30 份悟机随时破招）。
+   * 校验自创常规武学前置门槛（按传承阶位卡修为与既有武学底子，杜绝前期憋悟机越级造绝学）。
+   */
+  function checkCustomArtGate(statData, lineage = '脉传') {
+    const tier = CREATE_ART_TIERS[lineage] || CREATE_ART_TIERS['脉传'];
+    const hero = statData && statData.主角;
+    if (!hero) return { ok: false, realmOk: false, profOk: false, wujiOk: false, cost: tier.cost, initProf: tier.initProf, items: [] };
+    const b = hero.境界 || {};
+    const r = Number(b.境 || 0);
+    const st = String(b.阶段 || '无');
+    const realmOk = tier.needFull ? (r > tier.minRealm || (r === tier.minRealm && st === '圆满')) : (r >= tier.minRealm);
+    const arts = listAllArts(statData).filter(a => a.cat !== '运劲与玄经');
+    const lingCount = arts.filter(a => (PROF_RANK[getProf(a.obj)] ?? 0) >= 1).length;
+    const yiCount = arts.filter(a => (PROF_RANK[getProf(a.obj)] ?? 0) >= 2).length;
+    const xinCount = arts.filter(a => (PROF_RANK[getProf(a.obj)] ?? 0) >= 3).length;
+    const profOk = lingCount >= tier.needLing && yiCount >= tier.needYi && xinCount >= tier.needXin;
+    const haveWuji = Math.max(0, Number(hero.悟机 && hero.悟机.当前) || 0);
+    const wujiOk = haveWuji >= tier.cost;
+    const rNames = ['未开脉', '一生', '二生', '三生', '四生', '五生', '六生', '七生', '八生', '玄一', '玄二', '玄三', '天楼'];
+    const curRealmTxt = `${rNames[r] || r + '境'}${st && st !== '无' ? '·' + st : ''}`;
+    const realmNeedTxt = tier.needFull
+      ? `修为达${rNames[tier.minRealm]}圆满或玄门以上（当前：${curRealmTxt}）`
+      : `修为达${rNames[tier.minRealm]}及以上（当前：${curRealmTxt}）`;
+    const profNeedTxt = tier.needXin > 0
+      ? `至少 ${tier.needYi} 门武学达「意」且 ${tier.needXin} 门达「心」（当前：意 ${yiCount}/${tier.needYi}，心 ${xinCount}/${tier.needXin}）`
+      : (tier.needYi > 0
+        ? `至少 ${tier.needYi} 门武学达「意」（当前：${yiCount}/${tier.needYi}）`
+        : `至少 ${tier.needLing} 门武学达「灵」（当前：${lingCount}/${tier.needLing}）`);
+    return {
+      ok: realmOk && profOk && wujiOk,
+      realmOk,
+      profOk,
+      wujiOk,
+      lingCount,
+      yiCount,
+      xinCount,
+      haveWuji,
+      cost: tier.cost,
+      initProf: tier.initProf,
+      items: [
+        { ok: realmOk, text: realmNeedTxt },
+        { ok: profOk, text: profNeedTxt },
+        { ok: wujiOk, text: `悟机满 ${tier.cost} 份（当前：${haveWuji}/${tier.cost}）` },
+      ],
+    };
+  }
+
+  /**
+   * 纯悟机落印破关（按传承前辈所录深度分层计耗：前辈写到哪层按基础价，超纲自悟额外耗悟机）。
    */
   function attemptBreakthrough(statData, cat, artName) {
     const found = listAllArts(statData).find(a => a.cat === cat && a.name === artName);
@@ -405,8 +467,9 @@
     const nextProf = NEXT_PROF[curProf];
     if (!nextProf) return { ok: false, reason: '此招已臻「道」境，无须再破' };
 
+    const lineage = (found.obj && (found.obj.传承 || found.obj.类别)) || '';
     statData.主角.悟机 = statData.主角.悟机 || { 当前: 0, 保底计数: 0 };
-    const cost = WUJI_COST[curProf];
+    const cost = getBreakthroughWujiCost(curProf, lineage, cat);
     const have = Math.max(0, Number(statData.主角.悟机.当前) || 0);
     if (have < cost) return { ok: false, reason: `破入「${nextProf}」需 ${cost} 份悟机，当前仅余 ${have} 份` };
 
@@ -424,7 +487,7 @@
   }
 
   /**
-   * 玩家自创武功：按传承阶位扣悟机，创成后玩家本人即天然具备对应领悟度（馆/山/脉/朝→灵，蕴意→意，心传→心）。
+   * 玩家自创武功：悟机消耗不变，按传承阶位检验修为与武学底子门槛，高阶初成降一档（蕴意→灵、心传→意）。
    */
   function createCustomArt(statData, { name, cat = '招式', style = '剑', lineage = '脉传', essence = '自创独门路数' } = {}) {
     if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
@@ -434,6 +497,10 @@
     }
     const tier = CREATE_ART_TIERS[lineage];
     if (!tier) return { ok: false, reason: `不支持自创「${lineage}」（本界开放馆传/山传/脉传/朝传/蕴意/心传）` };
+
+    const gate = checkCustomArtGate(statData, lineage);
+    if (!gate.realmOk) return { ok: false, reason: `自创「${lineage}」武学未达修为门槛：${gate.items[0].text}` };
+    if (!gate.profOk) return { ok: false, reason: `自创「${lineage}」武学底子尚浅：${gate.items[1].text}` };
 
     const validCat = ['招式', '身法', '秘艺'].includes(cat) ? cat : '招式';
     statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
@@ -660,9 +727,17 @@
       } catch (_) {}
     });
 
+    const isExtraAnalysis = () => {
+      try {
+        const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+        return Boolean(mvu && typeof mvu.isDuringExtraAnalysis === 'function' && mvu.isDuringExtraAnalysis() === true);
+      } catch (_) { return false; }
+    };
+
     subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_pending_prof', 'djqln_meridian_guard']);
+        if (isExtraAnalysis()) return;
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
@@ -694,7 +769,11 @@
       } catch (e) {}
     };
     subEvent(evMvuEnd, settleBrittleAfterUpdate);
-    subEvent(evMsgRecv, () => settleBrittleAfterUpdate(null));
+    subEvent(evMsgRecv, () => {
+      const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+      if (mvu && mvu.events && mvu.events.VARIABLE_UPDATE_ENDED) return;
+      return settleBrittleAfterUpdate(null);
+    });
 
     const cleanup = () => {
       while (disposers.length) {
@@ -712,8 +791,9 @@
   }
 
   const API = Object.freeze({
-    VERSION: '2.5.0',
+    VERSION: '2.6.0',
     WUJI_COST,
+    LINEAGE_BREAK_COST,
     NEXT_PROF,
     CREATE_ART_TIERS,
     CUSTOM_YUNJIN_COST,
@@ -721,6 +801,8 @@
     OPP_CHANCE,
     PITY_LIMIT,
     getRealmWujiProfile,
+    getBreakthroughWujiCost,
+    checkCustomArtGate,
     checkCustomYunjinGate,
     checkCustomXuanjingGate,
     evaluateWujiOpportunity,

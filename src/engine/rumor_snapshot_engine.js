@@ -456,9 +456,17 @@
       return null;
     };
 
+    const isExtraAnalysis = () => {
+      try {
+        const mvu = resolveMvu();
+        return Boolean(mvu && typeof mvu.isDuringExtraAnalysis === 'function' && mvu.isDuringExtraAnalysis() === true);
+      } catch (_) { return false; }
+    };
+
     subEvent(evBeforeGen, async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_rumor_fact']);
+        if (isExtraAnalysis()) return;
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
@@ -576,10 +584,7 @@
     subEvent(evMsgRecv, () => {
       if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
       if (hasTimeCoordinator()) return;
-      if (tryBindMvu()) {
-        snapTimer = setTimeout(() => { snapTimer = null; captureLatestFloorSnapshot(); }, 3600);
-        return;
-      }
+      if (tryBindMvu()) return;
       return captureLatestFloorSnapshot();
     });
     subEvent(evMsgSwiped, restoreLatestFloorIfNonMvu);

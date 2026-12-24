@@ -883,8 +883,14 @@
         }
       } catch (e) {}
     };
+    const isExtraAnalysis = () => {
+      try {
+        const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+        return Boolean(mvu && typeof mvu.isDuringExtraAnalysis === 'function' && mvu.isDuringExtraAnalysis() === true);
+      } catch (_) { return false; }
+    };
     subEvent(evBeforeGen, (type, options, dryRun) => {
-      if (dryRun === true || options?.dryRun === true) return;
+      if (dryRun === true || options?.dryRun === true || isExtraAnalysis()) return;
       const epoch = chatEpoch;
       const capturedRow = latestRow().then(row => row && { ...row }, () => null);
       generationQueue = generationQueue.then(() => prepareGeneration(epoch, capturedRow));

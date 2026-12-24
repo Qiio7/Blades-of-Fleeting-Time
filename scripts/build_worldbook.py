@@ -1096,6 +1096,9 @@ def main() -> int:
     add("变量列表_EJS压缩投影", varlist_code, constant=True, order=200, keys=[])
     add("[mvu_update]变量输出格式", (mvu_dir / "[mvu_update]变量输出格式.txt").read_text(encoding="utf-8"), constant=True, order=201, keys=[])
     add("[mvu_update]变量更新规则", (mvu_dir / "[mvu_update]变量更新规则.txt").read_text(encoding="utf-8"), constant=True, order=202, keys=[])
+    cfg_override_path = mvu_dir / "[config_override]额外模型解析配置.txt"
+    if cfg_override_path.exists():
+        add("[config_override]", cfg_override_path.read_text(encoding="utf-8"), constant=False, disable=True, order=203, keys=[])
 
     # 11. Mega-prompt EJS collision guard: compile ALL non-dispatcher EJS entries concatenated into ONE shared JS scope!
     ejs_bodies = [

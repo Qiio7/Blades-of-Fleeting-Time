@@ -245,6 +245,26 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
   assert.strictEqual(combatAuto.buildPreTurnCombatFact(sd, '我邀他切磋一下琴艺', () => 11), '', 'Arts sparring must NOT trigger combat dice');
   assert.strictEqual(combatAuto.buildPreTurnCombatFact(sd, '我伸手拦下她拥入怀中', () => 11), '', 'Romance embrace must NOT trigger combat dice');
   assert.strictEqual(combatAuto.buildPreTurnCombatFact(sd, '他并没有拔剑', () => 11), '', 'Negated combat must NOT trigger combat dice');
+
+  // 14. 领悟度绝对优先原则：不同品级招式仅在同领悟度下有优势，任何低品高一重领悟必须严格压过任何高品低一重领悟
+  const profSeq = ['拙', '灵', '意', '心', '道'];
+  for (let i = 0; i < profSeq.length - 1; i++) {
+    const lowLinHigherProf = combatAuto.PROF_BONUS['馆传'][profSeq[i + 1]];
+    const highLinLowerProf = combatAuto.PROF_BONUS['心传'][profSeq[i]];
+    assert.ok(
+      lowLinHigherProf > highLinLowerProf,
+      `馆传·${profSeq[i + 1]}(${lowLinHigherProf}) must strictly exceed 心传·${profSeq[i]}(${highLinLowerProf})`
+    );
+  }
+  for (const p of ['灵', '意', '心', '道']) {
+    assert.ok(
+      combatAuto.PROF_BONUS['馆传'][p] < combatAuto.PROF_BONUS['山传'][p]
+        && combatAuto.PROF_BONUS['山传'][p] < combatAuto.PROF_BONUS['脉传'][p]
+        && combatAuto.PROF_BONUS['脉传'][p] < combatAuto.PROF_BONUS['蕴意'][p]
+        && combatAuto.PROF_BONUS['蕴意'][p] < combatAuto.PROF_BONUS['心传'][p],
+      `Same-proficiency (${p}) lineage advantage must strictly hold`
+    );
+  }
 }
 
-console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 13/13 v3.2 tactic/dimension/damage-mode combat tests passed.');
+console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 14/14 v3.2 tactic/dimension/damage-mode/proficiency-priority combat tests passed.');
