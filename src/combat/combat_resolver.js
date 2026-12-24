@@ -16,7 +16,8 @@ const PROF_RANK = { 拙: 0, 灵: 1, 意: 2, 心: 3, 道: 4 };
 const INTENT_MULT = { 0: 1.0, 1: 1.0, 2: 1.08, 3: 1.16, 4: 1.25 };
 
 const LINEAGE_ORDER = { 馆传: 1, 山传: 2, 脉传: 3, 朝传: 3, 蕴意: 4, 心传: 5 };
-const LINEAGE_QI_COST = { 馆传: 5, 山传: 6, 脉传: 6, 朝传: 6, 蕴意: 7, 心传: 8 };
+const TACTIC_QI_COST = { 防守掩护: 12, 游斗蓄势: 12, 常规交锋: 14, 全力强攻: 22, 强行突围: 22, 动用底牌: 30 };
+const LINEAGE_QI_COST = { 馆传: 14, 山传: 14, 脉传: 14, 朝传: 14, 蕴意: 14, 心传: 14 };
 const LINEAGE_BASE = { 馆传: 46, 山传: 49, 脉传: 52, 朝传: 52, 蕴意: 57, 心传: 62 };
 const YUNJIN_BASE = 110;
 const XUANJING_BASE = 240;
@@ -225,12 +226,12 @@ function hasIntent(combatant, skill = {}) {
   return Boolean(combatant?.境界?.武道真意);
 }
 
-function computeQiCost(atkRealm, skill = {}) {
-  const lineage = skill.传承 || skill.阶位 || '馆传';
-  const rawCost = skill.耗气 ?? (LINEAGE_QI_COST[lineage] || 0);
-  const lineageRank = LINEAGE_ORDER[lineage] || 1;
-  if (atkRealm >= 9 && lineageRank <= 3) return 0;
-  if (skill.配套同源 || (atkRealm >= 5 && lineageRank <= 2) || (atkRealm >= 7 && lineageRank <= 3)) {
+function computeQiCost(atkRealm, skill = {}, tactic = '常规交锋') {
+  const tac = TACTIC_QI_COST[tactic] != null ? tactic : '常规交锋';
+  const rawCost = TACTIC_QI_COST[tac];
+  if (atkRealm >= 9 && tac !== '动用底牌') return 0;
+  const prof = String(skill.领悟度 || '拙');
+  if (skill.配套同源 || prof === '心' || prof === '道') {
     return Math.max(0, Math.round(rawCost * 0.5));
   }
   return rawCost;

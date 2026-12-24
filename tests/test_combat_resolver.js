@@ -265,6 +265,16 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
       `Same-proficiency (${p}) lineage advantage must strictly hold`
     );
   }
+
+  // 15. 耗气脱钩品级、挂钩打法烈度 + 心/道/同源折半 + 玄门常规零耗
+  assert.strictEqual(combatAuto.computeTacticQiCost(5, '常规交锋', { 领悟度: '意' }).cost, 14);
+  assert.strictEqual(combatAuto.computeTacticQiCost(5, '全力强攻', { 领悟度: '意' }).cost, 22);
+  assert.strictEqual(combatAuto.computeTacticQiCost(5, '动用底牌', { 领悟度: '意' }).cost, 30);
+  assert.strictEqual(combatAuto.computeTacticQiCost(5, '常规交锋', { 领悟度: '心' }).cost, 7, '心境举重若轻耗气减半');
+  assert.strictEqual(combatAuto.computeTacticQiCost(5, '动用底牌', { 领悟度: '意', 配套同源: true }).cost, 15, '招经同源耗气减半');
+  assert.strictEqual(combatAuto.computeTacticQiCost(9, '常规交锋', { 领悟度: '意' }).cost, 0, '踏玄门常规招式几乎零耗');
+  assert.strictEqual(combatAuto.computeTacticQiCost(9, '动用底牌', { 领悟度: '意' }).cost, 30, '踏玄门动用底牌玄经绝杀照常大耗');
+  assert.ok(snap.includes('建议本合耗气≈'), `Combat dice snapshot must include tactic-based suggested qi cost:\n${snap}`);
 }
 
-console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 14/14 v3.2 tactic/dimension/damage-mode/proficiency-priority combat tests passed.');
+console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 15/15 v3.2 tactic/dimension/damage-mode/qi-intensity combat tests passed.');

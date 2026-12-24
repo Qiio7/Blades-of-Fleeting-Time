@@ -982,6 +982,65 @@
     #djqln-hud-root[data-theme="dark"] .djh-upd-ch-btn.on { color: #f5dfb0; }
     #djqln-hud-root[data-theme="dark"] .djh-upd-ch-btn.on.is-test { color: #8ad4d6; border-color: #7ec9cb; }
     .djh-upd-ch-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .djh-upd-prog {
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 12px 13px; border: 1px solid var(--f-line); border-radius: 2px;
+      background: rgba(201,168,106,.055);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-upd-prog { background: rgba(214,182,118,.06); }
+    .djh-upd-prog-top {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    }
+    .djh-upd-prog-lbl { font-size: 12.5px; font-weight: 600; color: var(--f-ink); letter-spacing: .06em; }
+    .djh-upd-prog-pct {
+      font-family: var(--f-serif); font-size: 12px; font-weight: 600;
+      color: var(--f-gold); letter-spacing: .06em; font-variant-numeric: tabular-nums;
+    }
+    .djh-upd-track {
+      position: relative; width: 100%; height: 6px; border-radius: 99px; overflow: hidden;
+      background: rgba(154,119,58,.18);
+    }
+    #djqln-hud-root[data-theme="dark"] .djh-upd-track { background: rgba(214,182,118,.18); }
+    .djh-upd-fill {
+      height: 100%; width: 0%; border-radius: 99px;
+      background: linear-gradient(90deg, var(--f-gold), var(--f-cel));
+      transition: width .24s ease;
+    }
+    .djh-upd-fill.indet {
+      width: 38%;
+      animation: djhUpdSlide 1.25s ease-in-out infinite;
+    }
+    @keyframes djhUpdSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(300%); }
+    }
+    .djh-upd-prog-detail {
+      font-size: 11.5px; color: var(--f-soft); line-height: 1.55; letter-spacing: .04em;
+      min-height: 18px;
+    }
+    .djh-upd-steps {
+      display: flex; flex-direction: column; gap: 5px;
+      padding-top: 6px; border-top: 1px dashed var(--f-hair);
+    }
+    .djh-upd-step {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11.5px; color: var(--f-mute); letter-spacing: .04em;
+      transition: color .18s ease;
+    }
+    .djh-upd-step-dot {
+      width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 9.5px; font-weight: 700;
+      border: 1px solid var(--f-line); color: var(--f-mute); background: transparent;
+    }
+    .djh-upd-step.active { color: var(--f-ink); font-weight: 600; }
+    .djh-upd-step.active .djh-upd-step-dot {
+      border-color: var(--f-gold); color: var(--f-gold); background: rgba(201,168,106,.16);
+    }
+    .djh-upd-step.done { color: var(--f-cel); }
+    .djh-upd-step.done .djh-upd-step-dot {
+      border-color: var(--f-cel); color: #fff; background: var(--f-cel);
+    }
     .djh-f-brand-sep { width: 1px; height: 13px; background: var(--f-hair); flex-shrink: 0; }
     .djh-f-brand-sub { font-size: 13px; letter-spacing: .18em; color: var(--f-soft); white-space: nowrap; flex-shrink: 0; }
     .djh-f-brand-date {
@@ -7394,7 +7453,7 @@
       need(r.ok, `酒馆接口 /api/${path} 返回异常（HTTP ${r.status}）`);
       return path.endsWith('/get') ? r.json() : null;
     }
-    async function downloadFromMirrors(file, maxBytes, bustCache) {
+    async function downloadFromMirrors(file, maxBytes, bustCache, onProgress, expectedBytes) {
       need(MIRRORS.length > 0, '未配置在线更新源地址。');
       let lastErr = '';
       for (const base of MIRRORS) {
@@ -7402,7 +7461,7 @@
         const qs = bustCache ? `?t=${Date.now()}` : '';
         try {
           const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-          const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
           let r;
           try {
             r = await hostWin.fetch(cleanBase + file + qs, {
@@ -7416,7 +7475,37 @@
           }
           if (r.status === 404) { lastErr = '404'; continue; }
           if (!r.ok) { lastErr = `HTTP ${r.status}`; continue; }
-          const txt = await r.text();
+          let txt = '';
+          const totalBytes = Number(r.headers && r.headers.get && r.headers.get('content-length')) || Number(expectedBytes) || 0;
+          if (typeof onProgress === 'function' && r.body && typeof r.body.getReader === 'function' && typeof TextDecoder === 'function') {
+            const reader = r.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            const chunks = [];
+            let loaded = 0;
+            let lastEmit = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value && value.byteLength) {
+                loaded += value.byteLength;
+                need(loaded <= maxBytes, '下载文件体积超出安全上限，已中止。');
+                chunks.push(decoder.decode(value, { stream: true }));
+                const now = Date.now();
+                if (now - lastEmit >= 80 || (totalBytes > 0 && loaded >= totalBytes)) {
+                  lastEmit = now;
+                  try { onProgress(loaded, totalBytes, cleanBase); } catch (_) {}
+                }
+              }
+            }
+            chunks.push(decoder.decode());
+            txt = chunks.join('');
+            try { onProgress(loaded || txt.length, totalBytes || loaded || txt.length, cleanBase); } catch (_) {}
+          } else {
+            txt = await r.text();
+            if (typeof onProgress === 'function') {
+              try { onProgress(txt.length, totalBytes || txt.length, cleanBase); } catch (_) {}
+            }
+          }
           need(txt.length <= maxBytes, '下载文件体积超出安全上限，已中止。');
           return { text: txt, source: cleanBase };
         } catch (e) {
@@ -7510,12 +7599,30 @@
       need(!w || (book && book.entries && typeof book.entries === 'object'), `绑定的外部世界书「${w}」读取失败。`);
       return { avatar: sess.avatar, w, card, book };
     }
-    async function planTargetSnapshot(original, manifest, conflictMode, channel) {
+    async function planTargetSnapshot(original, manifest, conflictMode, channel, onStep) {
       const ch = channel === 'test' ? 'test' : 'stable';
-      const { text } = await downloadFromMirrors(`${channelPrefix(ch)}${BUILD}-${manifest.to}.json`, 32 * 1024 * 1024, false);
+      const emit = typeof onStep === 'function' ? onStep : () => {};
+      const expectedBytes = Number(manifest && manifest.patchSize) || 0;
+      const fmtSz = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+      emit(1, 16, '正在连接镜像下载增量差分补丁…');
+      const { text, source } = await downloadFromMirrors(
+        `${channelPrefix(ch)}${BUILD}-${manifest.to}.json`,
+        32 * 1024 * 1024,
+        false,
+        (loaded, total) => {
+          const ratio = total > 0 ? Math.min(1, loaded / total) : 0.5;
+          const pct = Math.round(16 + ratio * 42);
+          const szTxt = total > 0 ? `${fmtSz(loaded)} / ${fmtSz(total)}` : fmtSz(loaded);
+          emit(1, pct, `正在下载增量差分补丁（${szTxt}）…`);
+        },
+        expectedBytes
+      );
+      const srcName = source && source.includes('kdns.fr') ? 'R2 主源' : '镜像源';
+      emit(2, 60, `补丁下载完成（${srcName}），正在核对 SHA-256 完整性…`);
       need(await sha256(text) === manifest.sha256, '补丁文件 SHA-256 校验失败，可能传输损坏，已中止。');
       const ops = JSON.parse(text);
       need(Array.isArray(ops) && ops.length > 0, '补丁包内容为空。');
+      emit(2, 66, `完整性校验通过，正在合入 ${ops.length} 处改动并保护个人档案…`);
       const next = clone(original);
       const conflicts = [];
 
@@ -7609,18 +7716,23 @@
       }
 
       // 防变砖校验：确认目标新版仍保留在线更新入口与同一作者公钥
+      emit(2, 74, '正在执行新版防变砖校验与个人档案护盾核验…');
       const hudNew = next.card.extensions.tavern_helper.scripts.find(x => x && (SELF_ID ? x.id === SELF_ID : x.name === '10 · 流年匣宋韵状态栏'));
       need(hudNew && hudNew.content && hudNew.content.includes('__DJQLN_LIVE_UPDATER__') && hudNew.content.includes(PUB_KEY) && hudNew.content.includes(`"build":${manifest.to}`), '新版脚本缺少后续更新入口校验，为防变砖已中止安装。');
       return { target: next, skippedCount: conflictMode === 'skip' ? conflicts.length : 0 };
     }
-    async function saveSnapshot(sess, fromSnap, toSnap) {
+    async function saveSnapshot(sess, fromSnap, toSnap, onPhase) {
+      const emit = typeof onPhase === 'function' ? onPhase : () => {};
       guardState(sess);
       if (toSnap.w && stable(fromSnap.book) !== stable(toSnap.book)) {
+        emit(88, '正在写入绑定的外部世界书…');
         await stApi('worldinfo/edit', { name: toSnap.w, data: toSnap.book });
       }
       if (stable(fromSnap.card) !== stable(toSnap.card)) {
+        emit(93, '正在写入角色卡脚本、正则与内嵌世界书…');
         await stApi('characters/merge-attributes', { avatar: sess.avatar, data: toSnap.card });
       }
+      emit(97, '正在回读核对写入一致性…');
       const verify = await readLocalSnapshot(sess);
       need(stable(verify.card) === stable(toSnap.card) && (!toSnap.w || stable(verify.book) === stable(toSnap.book)), '写入后核对未通过，正在尝试回滚。');
     }
@@ -7642,6 +7754,30 @@
           </div>
         </div>
       ` : '';
+      const progressHtml = opts.progress ? (() => {
+        const pg = opts.progress;
+        const steps = Array.isArray(pg.steps) ? pg.steps : [];
+        const cur = Number.isFinite(pg.stepIdx) ? pg.stepIdx : 0;
+        const pct = Math.max(0, Math.min(100, Math.round(Number(pg.pct) || 0)));
+        const indet = Boolean(pg.indeterminate);
+        return `
+          <div class="djh-upd-prog" id="djhUpdProg">
+            <div class="djh-upd-prog-top">
+              <span class="djh-upd-prog-lbl" id="djhUpdProgLbl">${esc(pg.label || (steps[cur] || '正在处理…'))}</span>
+              <span class="djh-upd-prog-pct" id="djhUpdProgPct">${indet ? '连接中' : `${pct}%`}</span>
+            </div>
+            <div class="djh-upd-track">
+              <div class="djh-upd-fill ${indet ? 'indet' : ''}" id="djhUpdProgFill" style="${indet ? '' : `width:${pct}%;`}"></div>
+            </div>
+            <div class="djh-upd-prog-detail" id="djhUpdProgDetail">${esc(pg.detail || '')}</div>
+            ${steps.length ? `<div class="djh-upd-steps" id="djhUpdSteps">${steps.map((st, idx) => {
+              const cls = idx < cur ? 'done' : (idx === cur ? 'active' : '');
+              const mark = idx < cur ? '✓' : String(idx + 1);
+              return `<div class="djh-upd-step ${cls}" data-upd-step="${idx}"><span class="djh-upd-step-dot">${mark}</span><span>${esc(st)}</span></div>`;
+            }).join('')}</div>` : ''}
+          </div>
+        `;
+      })() : '';
       sheet.innerHTML = `
         <div class="djh-ava-head">
           <h3>${esc(title)}</h3>
@@ -7651,7 +7787,8 @@
           </span>
         </div>
         ${chBarHtml}
-        <div style="font-size:13px;line-height:1.85;color:var(--f-ink);white-space:pre-wrap;word-break:break-word;">${esc(bodyLines)}</div>
+        ${progressHtml}
+        ${bodyLines ? `<div style="font-size:13px;line-height:1.85;color:var(--f-ink);white-space:pre-wrap;word-break:break-word;">${esc(bodyLines)}</div>` : ''}
         ${toneNote ? `<div class="djh-note-bar" style="margin:0;padding:8px 0;font-size:11.5px;">${esc(toneNote)}</div>` : ''}
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--f-line);" id="djhUpdBtns"></div>
       `;
@@ -7694,21 +7831,62 @@
       if (bk) bk.classList.remove('open');
     }
 
+    function updateProgressDom(steps, stepIdx, pct, detail) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const lbl = $id('djhUpdProgLbl');
+      const pctEl = $id('djhUpdProgPct');
+      const fill = $id('djhUpdProgFill');
+      const det = $id('djhUpdProgDetail');
+      if (lbl) lbl.textContent = steps[stepIdx] || (clamped >= 100 ? '全部完成' : '正在处理…');
+      if (pctEl) pctEl.textContent = `${clamped}%`;
+      if (fill) { fill.classList.remove('indet'); fill.style.width = `${clamped}%`; }
+      if (det && detail != null) det.textContent = String(detail);
+      const wrap = $id('djhUpdSteps');
+      if (wrap) {
+        wrap.querySelectorAll('[data-upd-step]').forEach(el => {
+          const i = Number(el.dataset.updStep);
+          el.classList.toggle('done', i < stepIdx || clamped >= 100);
+          el.classList.toggle('active', i === stepIdx && clamped < 100);
+          const dot = el.querySelector('.djh-upd-step-dot');
+          if (dot) dot.textContent = (i < stepIdx || clamped >= 100) ? '✓' : String(i + 1);
+        });
+      }
+    }
+
     async function runApply(sess, manifest, { revert = false, conflictMode = 'ask', channel = 'stable' } = {}) {
       if (writing) return;
       writing = true;
       const ch = channel === 'test' ? 'test' : 'stable';
+      const steps = revert
+        ? [
+            '读取当前角色卡与世界书快照',
+            '校验本地回退备份并保留入世档案',
+            '同步写回旧版脚本、正则与世界书',
+            '写入后一致性核对',
+          ]
+        : [
+            '读取本地角色卡与世界书快照',
+            '下载增量差分补丁',
+            '核对 SHA-256 完整性并安全合入改动',
+            '写入浏览器本地回退备份',
+            '同步写入酒馆并完成二次核对',
+          ];
+      const setProg = (stepIdx, pct, detail) => updateProgressDom(steps, stepIdx, pct, detail);
       renderModal(
-        revert ? '恢复上次备份' : (ch === 'test' ? '正在安装 Test 抢先版' : '正在安装在线更新'),
-        revert ? '正在校验备份并恢复脚本、正则与世界书，请留在当前聊天…' : '正在下载差分补丁、自动备份旧版并写入酒馆，请留在当前聊天…',
+        revert ? '恢复上次备份' : (ch === 'test' ? '正在安装 Test 抢先版' : `正在更新至 v${(manifest && manifest.toVersion) || VERSION}`),
+        '',
         [],
-        '不会修改您的聊天记录与「主角入世档案」。',
-        { showChannelBar: false }
+        '请留在当前聊天；不会修改您的聊天记录与「主角入世档案」。',
+        {
+          showChannelBar: false,
+          progress: { steps, stepIdx: 0, pct: 5, detail: '正在读取当前角色卡与绑定世界书…' },
+        }
       );
       try {
         const original = await readLocalSnapshot(sess);
         let target;
         if (revert) {
+          setProg(1, 30, '正在读取浏览器本地备份并核对角色归属…');
           const prior = await idbBackup(sess.backupKey);
           need(prior && prior.old && prior.old.avatar === original.avatar && prior.old.w === original.w, '未找到当前角色卡可用的本地回退备份。');
           // 保留用户更新后可能新增/修改的「主角入世档案」，只恢复官方内容
@@ -7722,9 +7900,12 @@
               }
             });
           }
+          setProg(2, 55, '备份校验通过，准备写回旧版内容…');
         } else {
-          const planned = await planTargetSnapshot(original, manifest, conflictMode, ch);
+          setProg(1, 14, '本地快照读取完成，准备下载差分补丁…');
+          const planned = await planTargetSnapshot(original, manifest, conflictMode, ch, (sIdx, p, msg) => setProg(sIdx, p, msg));
           target = planned.target;
+          setProg(3, 78, '正在将旧版完整快照存入浏览器回退备份库…');
           await idbBackup(sess.backupKey, {
             fromBuild: BUILD,
             fromVersion: VERSION,
@@ -7734,11 +7915,13 @@
             savedAt: new Date().toISOString(),
             old: original,
           });
+          setProg(4, 84, '本地备份已落盘，正在复核卡片无并发改动…');
         }
         need(stable(await readLocalSnapshot(sess)) === stable(original), '下载期间本地卡片发生变化，请关闭后重新检查更新。');
         try {
-          await saveSnapshot(sess, original, target);
+          await saveSnapshot(sess, original, target, (p, msg) => setProg(revert ? (p >= 95 ? 3 : 2) : 4, p, msg));
         } catch (writeErr) {
+          setProg(revert ? 2 : 4, 85, '写入异常，正在自动回滚至操作前状态…');
           try {
             const nowSnap = await readLocalSnapshot(sess);
             await saveSnapshot(sess, nowSnap, original);
@@ -7748,6 +7931,7 @@
           throw new Error('写入未完成，已自动恢复到操作前状态。原因：' + (writeErr && writeErr.message || writeErr));
         }
         if (revert) await idbBackup(sess.backupKey, null);
+        setProg(steps.length - 1, 100, '写入与一致性核对全部完成！');
         writing = false;
         const chTag = ch === 'test' ? '（Test 抢先版）' : '';
         renderModal(
@@ -7792,7 +7976,19 @@
       syncOverlaysViewport();
       const bk = $id('djhUpdBack');
       if (bk) bk.classList.add('open');
-      renderModal(`检查在线更新 · ${chName}`, `正在连接${chName}更新源（Cloudflare R2 / GitHub 镜像）核对版本与数字签名…`, [{ label: '取消', onClick: closeModal }]);
+      renderModal(
+        `检查在线更新 · ${chName}`,
+        '',
+        [{ label: '取消', onClick: closeModal }],
+        '',
+        {
+          progress: {
+            indeterminate: true,
+            label: `正在连接${chName}更新源…`,
+            detail: '核对 Cloudflare R2 主源 / GitHub 镜像清单与官方 ECDSA 数字签名',
+          },
+        }
+      );
 
       const ctx = getStCtx();
       const sess = {
@@ -11349,11 +11545,11 @@
             sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
             sd.主角.武学[validCat] = sd.主角.武学[validCat] || { $meta: { extensible: true } };
             if (validCat === '身法') {
-              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 6, 专长: ui.cStyle || '脱身' };
+              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 专长: ui.cStyle || '脱身' };
             } else if (validCat === '秘艺') {
-              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 6, 消耗物: '' };
+              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 消耗物: '' };
             } else {
-              sd.主角.武学.招式[clean] = { 流派: ui.cStyle || '剑', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 7, 路数: cleanEss, 配套同源: true };
+              sd.主角.武学.招式[clean] = { 流派: ui.cStyle || '剑', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 路数: cleanEss, 配套同源: true };
             }
             const pend = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
             const rec = `【自创武学】〈${clean}〉（${ui.cLineage}·${validCat}｜初成即入「${tier.initProf}」｜消耗 ${tier.cost} 份悟机｜路数：${cleanEss}）`;

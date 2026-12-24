@@ -86,7 +86,7 @@ assert.strictEqual(cMai.ok, true);
 assert.strictEqual(cMai.spentWuji, 12);
 assert.strictEqual(cMai.initProf, '灵');
 assert.strictEqual(st.主角.武学.招式['听雨断流剑'].领悟度, '灵');
-assert.strictEqual(st.主角.武学.招式['听雨断流剑'].耗气, 6);
+assert.strictEqual(st.主角.武学.招式['听雨断流剑'].耗气, 14);
 
 // 七生 + 2 意 -> 可自创蕴意（耗 20 → 初成入「灵」，不再一步送满）
 st.主角.境界 = { 境: 7, 阶段: '初入' };
@@ -105,7 +105,7 @@ assert.strictEqual(cXin.ok, true);
 assert.strictEqual(cXin.spentWuji, 36);
 assert.strictEqual(cXin.initProf, '意');
 assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].领悟度, '意');
-assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].耗气, 8);
+assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].耗气, 14);
 assert.strictEqual(st.主角.悟机.当前, 17); // 90 - 5 - 12 - 20 - 36 = 17
 // 再花 15 悟机把自创心传磨入「心」
 const xinToXin = cultEng.attemptBreakthrough(st, '招式', '青萍斩月剑');

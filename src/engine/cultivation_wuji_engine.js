@@ -31,12 +31,12 @@
     return row[key] != null ? row[key] : (WUJI_COST[curProf] || 0);
   }
   const CREATE_ART_TIERS = Object.freeze({
-    '馆传': { cost: 5, initProf: '灵', qiCost: 5, minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
-    '山传': { cost: 5, initProf: '灵', qiCost: 6, minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
-    '脉传': { cost: 12, initProf: '灵', qiCost: 6, minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
-    '朝传': { cost: 12, initProf: '灵', qiCost: 6, minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
-    '蕴意': { cost: 20, initProf: '灵', qiCost: 7, minRealm: 7, needFull: false, needLing: 0, needYi: 2, needXin: 0 },
-    '心传': { cost: 36, initProf: '意', qiCost: 8, minRealm: 8, needFull: true, needLing: 0, needYi: 2, needXin: 1 },
+    '馆传': { cost: 5, initProf: '灵', qiCost: 14, minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '山传': { cost: 5, initProf: '灵', qiCost: 14, minRealm: 2, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '脉传': { cost: 12, initProf: '灵', qiCost: 14, minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '朝传': { cost: 12, initProf: '灵', qiCost: 14, minRealm: 5, needFull: false, needLing: 1, needYi: 0, needXin: 0 },
+    '蕴意': { cost: 20, initProf: '灵', qiCost: 14, minRealm: 7, needFull: false, needLing: 0, needYi: 2, needXin: 0 },
+    '心传': { cost: 36, initProf: '意', qiCost: 14, minRealm: 8, needFull: true, needLing: 0, needYi: 2, needXin: 1 },
   });
   const CUSTOM_YUNJIN_COST = 18;
   const CUSTOM_XUANJING_COST = 42;

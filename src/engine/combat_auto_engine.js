@@ -39,7 +39,34 @@
   );
   const WEAPON_BONUS = { '寻常': 0, '精良': 12, '名器': 32, '神兵': 68 };
   const ARMOR_BONUS = { '寻常': 0, '精良': 8, '名器': 22, '神兵': 48 };
-  const QI_COST = { '馆传': 5, '山传': 6, '脉传': 6, '朝传': 6, '蕴意': 7, '心传': 8 };
+  const TACTIC_QI_COST = Object.freeze({
+    '防守掩护': 12,
+    '游斗蓄势': 12,
+    '常规交锋': 14,
+    '全力强攻': 22,
+    '强行突围': 22,
+    '动用底牌': 30,
+  });
+  const QI_COST = { '馆传': 14, '山传': 14, '脉传': 14, '朝传': 14, '蕴意': 14, '心传': 14 };
+
+  function computeTacticQiCost(realm, tactic = '常规交锋', skill = {}) {
+    const r = Math.max(0, Number(realm) || 0);
+    const tac = TACTIC_QI_COST[tactic] != null ? tactic : '常规交锋';
+    const base = TACTIC_QI_COST[tac];
+    if (r >= 9 && tac !== '动用底牌') {
+      return { cost: 0, base, note: '踏玄门借天地玄气·常规几乎零耗' };
+    }
+    const prof = String((skill && skill.领悟度) || '拙');
+    const isMaster = prof === '心' || prof === '道';
+    const isPaired = Boolean(skill && skill.配套同源);
+    if (isMaster || isPaired) {
+      const reasons = [];
+      if (isMaster) reasons.push(`招式入「${prof}」举重若轻`);
+      if (isPaired) reasons.push('招经同源');
+      return { cost: Math.round(base * 0.5), base, note: `${reasons.join('/')}·耗气减半` };
+    }
+    return { cost: base, base, note: '' };
+  }
 
   function realmLabel(realm) {
     const r = Math.max(0, Number(realm) || 0);
@@ -469,7 +496,7 @@
     const deltaPct = Number((((liveA - liveB) / Math.max(1, liveB)) * 100).toFixed(1));
     const margin = Math.round(liveA - liveB);
 
-    const qiSpent = (a.realm >= 9 && (LINEAGE_ORDER[a.lineage] || 1) <= 3) ? 0 : (QI_COST[a.lineage] || 5);
+    const qiSpent = computeTacticQiCost(a.realm, '常规交锋', { 领悟度: a.prof, 配套同源: a.paired }).cost;
     let outcome = '势均力敌，互有攻守';
     let resultEnum = '命中';
     let heroDmg = 0;
@@ -614,12 +641,12 @@
   }
 
   const TACTIC_CFG = Object.freeze({
-    '常规交锋': { powerPct: 0, note: '常规攻防节奏' },
-    '全力强攻': { powerPct: 0.10, note: '抢攻增势+10%（耗气加码、露隙受创加重）' },
-    '游斗蓄势': { powerPct: -0.04, note: '拉扯游斗蓄势（己方受创降一档，寻隙待机）' },
-    '防守掩护': { powerPct: -0.06, note: '稳守护阵（己方受创大幅收敛，对敌杀伤降一档）' },
-    '动用底牌': { powerPct: 0.14, note: '全力催动绝学/运劲/兵刃+14%（耗气翻倍，慎防虚浮）' },
-    '强行突围': { powerPct: 0.04, note: '切入轻功追逃维度，以甩脱封锁、保全撤离为先' },
+    '常规交锋': { powerPct: 0, qiBase: 14, note: '常规攻防节奏（基准耗气 12~15）' },
+    '全力强攻': { powerPct: 0.10, qiBase: 22, note: '抢攻增势+10%（耗气 20~24、露隙受创加重）' },
+    '游斗蓄势': { powerPct: -0.04, qiBase: 12, note: '拉扯游斗蓄势（基准耗气 12~14、己方受创降一档）' },
+    '防守掩护': { powerPct: -0.06, qiBase: 12, note: '稳守护阵（基准耗气 12~14、己方受创大幅收敛）' },
+    '动用底牌': { powerPct: 0.14, qiBase: 30, note: '全力催动绝学/运劲/玄经+14%（大耗气 28~35，慎防气竭）' },
+    '强行突围': { powerPct: 0.04, qiBase: 22, note: '切入轻功追逃维度（耗气 20~24，保全撤离为先）' },
   });
 
   const DAMAGE_MODE_CFG = Object.freeze({
@@ -818,11 +845,12 @@
       );
     }
 
+    const heroQiEst = computeTacticQiCost(heroR, tactic, mainSkill);
     const lines = [
       '<engine_combat_dice>',
       `type: ${inCombat ? 'active_combat_precalc' : 'pre_turn_dice_pool'}`,
       'scope: actual_combat_or_sparring_only',
-      `dimension_and_tactic: 维度=${dim}${heroDim.note ? '(' + heroDim.note + ')' : ''} | 战术=${tactic}（${tacCfg.note}） | 口径=${dmgCfg.label}（${dmgCfg.note}）`,
+      `dimension_and_tactic: 维度=${dim}${heroDim.note ? '(' + heroDim.note + ')' : ''} | 战术=${tactic}（${tacCfg.note}） | 口径=${dmgCfg.label}（${dmgCfg.note}） | 建议本合耗气≈${heroQiEst.cost}${heroQiEst.note ? '（' + heroQiEst.note + '）' : ''}`,
       ...(envCtx.note ? [`env_mod: ${envCtx.note}`] : []),
       'directive: 以下战力、维度、战术口径与含骰Δ%挡位已由后台实算完备；确认真实交手后，直接沿用对应挡位、口径底线与扣血区间演绎招式并落扣（未实际交手则不消耗骰点）。',
       `rolls_d20: ① ${r1a} vs ${r1b} | ② ${r2a} vs ${r2b} | ③ ${r3a} vs ${r3b}（攻方 vs 守方；临场浮动参考 ① ${fmtDicePct(r1a)}/${fmtDicePct(r1b)}）`,
@@ -941,7 +969,9 @@
     XUANJING_BASE,
     PROF_BONUS,
     TACTIC_CFG,
+    TACTIC_QI_COST,
     DAMAGE_MODE_CFG,
+    computeTacticQiCost,
     detectCombatMode,
     computeDimensionPower,
     computeEnvContext,
