@@ -26,8 +26,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "3.5.2"
-FILE_VERSION = "3.5.2"
+APP_VERSION = "3.5.3"
+FILE_VERSION = "3.5.3"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"

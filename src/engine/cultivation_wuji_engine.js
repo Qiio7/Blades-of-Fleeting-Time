@@ -718,10 +718,31 @@
     const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
     const mvuEvents = (typeof Mvu !== 'undefined' && Mvu && Mvu.events) || (rootScope.Mvu && rootScope.Mvu.events) || (rootScope.parent && rootScope.parent.Mvu && rootScope.parent.Mvu.events);
     const evMvuEnd = (mvuEvents && mvuEvents.VARIABLE_UPDATE_ENDED) || 'mag_variable_update_ended';
+    const getMsgs = typeof getChatMessages === 'function' ? getChatMessages : (rootScope.getChatMessages || (rootScope.parent && rootScope.parent.getChatMessages));
     let lastKnownRealmStep = 0;
+    let initExemptTurn = false;
+
+    const isInitOrOpeningChat = async (sd) => {
+      const heroName = String((sd && sd.主角 && sd.主角.姓名) || '').trim();
+      if (!heroName || heroName === '未定') return true;
+      try {
+        const st = (typeof SillyTavern !== 'undefined' && SillyTavern) || rootScope.SillyTavern || (rootScope.parent && rootScope.parent.SillyTavern);
+        const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+        if (ctx && Array.isArray(ctx.chat) && ctx.chat.length <= 3) return true;
+      } catch (_) {}
+      try {
+        if (typeof getMsgs === 'function') {
+          const rows = await getMsgs(-1);
+          const last = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+          if (last && typeof last.message_id === 'number' && last.message_id <= 2) return true;
+        }
+      } catch (_) {}
+      return false;
+    };
 
     subEvent(evChatChanged, async () => {
       lastKnownRealmStep = 0;
+      initExemptTurn = false;
       try {
         if (typeof uninject === 'function') await uninject(['djqln_pending_prof', 'djqln_meridian_guard']);
       } catch (_) {}
@@ -740,7 +761,8 @@
         if (isExtraAnalysis()) return;
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
-        lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
+        initExemptTurn = await isInitOrOpeningChat(vars.stat_data);
+        lastKnownRealmStep = initExemptTurn ? 0 : realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
         const toInject = [];
         const block = buildPendingPromptBlock(vars.stat_data);
         if (block) toInject.push({ id: 'djqln_pending_prof', position: 'in_chat', depth: 1, role: 'system', content: block });
@@ -758,7 +780,9 @@
         const rv = typeof replaceVariables === 'function' ? replaceVariables : (rootScope.replaceVariables || (rootScope.parent && rootScope.parent.replaceVariables));
         const vars = (mvuVars && mvuVars.stat_data) ? mvuVars : await readLatestVars();
         if (!vars || !vars.stat_data) return;
-        if (lastKnownRealmStep > 0 && enforceChainBreakthroughBrittle(lastKnownRealmStep, vars.stat_data)) {
+        const exempt = initExemptTurn || await isInitOrOpeningChat(vars.stat_data);
+        initExemptTurn = false;
+        if (!exempt && lastKnownRealmStep > 0 && enforceChainBreakthroughBrittle(lastKnownRealmStep, vars.stat_data)) {
           if (mvu && typeof mvu.replaceMvuData === 'function') {
             await mvu.replaceMvuData(vars, { type: 'message', message_id: 'latest' });
           } else if (typeof rv === 'function') {

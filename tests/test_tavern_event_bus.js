@@ -12,7 +12,7 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.5.2.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.5.3.json');
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();
@@ -448,6 +448,31 @@ async function testSlowMvuRaceAndSwipeSafety(card) {
   assert.strictEqual(mvuLatest.stat_data.主角.真气.当前, 92, 'Extra-model patch must persist');
   const wujiStepAfter = (mvuLatest.stat_data.主角.悟机.当前 - prevWujiExtra) + (mvuLatest.stat_data.主角.悟机.保底计数 > prevPityExtra ? (mvuLatest.stat_data.主角.悟机.保底计数 - prevPityExtra) : 0);
   assert.strictEqual(wujiStepAfter, 1, `Extra-model mode: Wuji must advance ONCE, never twice (got delta=${wujiStepAfter})`);
+
+  // New-save opening turn regression: [initvar] (姓名='未定', 境=1) -> char_creator opening (姓名='沈清舟', 境=4·稳固) MUST NOT trigger 虚浮岔脉!
+  await emit('chat_changed');
+  chatMessages.length = 0;
+  mvuLatest.stat_data.主角.姓名 = '未定';
+  mvuLatest.stat_data.主角.境界 = { 境: 1, 阶段: '无', 主修招式: '' };
+  mvuLatest.stat_data.主角.经脉 = { 状态: '通畅', 受损处: [] };
+  chatMessages.push({ message_id: 1, role: 'user', message: '【入世建档】沈清舟，四生稳固' });
+  await emit('generation_after_commands');
+  chatMessages.push({ message_id: 2, role: 'assistant', message: '<scene_card>元狩二年三月初一 · 辰时｜清明｜晨｜微风｜襄州·真武山｜自由游历</scene_card>\n<content>真武山晨雾。</content>' });
+  const initWork = JSON.parse(JSON.stringify(mvuLatest));
+  initWork.stat_data.主角.姓名 = '沈清舟';
+  initWork.stat_data.主角.境界 = { 境: 4, 阶段: '稳固', 主修招式: '真武两仪剑' };
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, initWork, mvuLatest);
+  mvuLatest = JSON.parse(JSON.stringify(initWork));
+  assert.strictEqual(mvuLatest.stat_data.主角.经脉.状态, '通畅', 'Opening char creation must NEVER falsely mark 虚浮岔脉!');
+
+  // Subsequent genuine chain breakthrough on later turn (message_id >= 4, 境 4 -> 境 6 in one turn) MUST still trigger 虚浮岔脉!
+  chatMessages.push({ message_id: 3, role: 'user', message: '我强吞异果冲关' });
+  await emit('generation_after_commands');
+  chatMessages.push({ message_id: 4, role: 'assistant', message: '<scene_card>元狩二年三月初一 · 巳时｜清明｜昼｜晴｜襄州·真武山｜自由游历</scene_card>\n<content>连破两境。</content>' });
+  const chainWork = JSON.parse(JSON.stringify(mvuLatest));
+  chainWork.stat_data.主角.境界 = { 境: 6, 阶段: '初入', 主修招式: '真武两仪剑' };
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, chainWork, mvuLatest);
+  assert.strictEqual(chainWork.stat_data.主角.经脉.状态, '虚浮岔脉', 'Genuine mid-game chain breakthrough must still mark 虚浮岔脉');
 }
 
 main().catch(err => {
