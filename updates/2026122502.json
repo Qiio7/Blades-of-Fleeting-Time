@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122502,\"to\":2026122502,\"toVersion\":\"3.6.1\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.6.1 紧急修复：修复 v3.6.0 升级乘算公式后「流年匣 · 演武沙盘」因变量名遗漏导致无法打开的问题，顺手补齐演武沙盘 4 境伴兽选项与同源说明。\",\"publishedAt\":\"2026-12-25T02:40:08.689Z\"}",
+  "signature": "QMmSjKRznA+iEk7DmB5UMaxdbt+/XPy9tyyvGLzpKDXlEdftZpiSnangC+ZrdC/YYueDJhwvKouNUGIsGYGDXw=="
+}

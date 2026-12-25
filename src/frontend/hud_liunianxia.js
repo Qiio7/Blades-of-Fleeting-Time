@@ -10847,7 +10847,7 @@
             <div class="djh-form-fld">
               <label>主修招式</label>
               <select class="djh-select" data-spar-side="${sideKey}" data-spar-k="artLin">
-                ${Object.keys(LIN_BASE).map(k => `<option value="${k}" ${s.artLin === k ? 'selected' : ''}>${k}</option>`).join('')}
+                ${Object.keys(LIN_AMP).map(k => `<option value="${k}" ${s.artLin === k ? 'selected' : ''}>${k}</option>`).join('')}
               </select>
             </div>
             <div class="djh-form-fld">
@@ -10884,7 +10884,7 @@
                   <label>山海伴兽助战</label>
                   <select class="djh-select" data-spar-side="${sideKey}" data-spar-k="beast">
                     <option value="0" ${Number(s.beast) === 0 ? 'selected' : ''}>无伴兽</option>
-                    ${[5, 6, 7, 8, 9, 10, 11].map(lv => `<option value="${lv}" ${Number(s.beast) === lv ? 'selected' : ''}>折合境 ${lv}</option>`).join('')}
+                    ${[4, 5, 6, 7, 8, 9, 10, 11].map(lv => `<option value="${lv}" ${Number(s.beast) === lv ? 'selected' : ''}>折合境 ${lv}</option>`).join('')}
                   </select>
                 </div>
                 <div class="djh-form-fld">
@@ -10896,7 +10896,7 @@
               </div>
               <label class="djh-spar-check">
                 <input type="checkbox" data-spar-side="${sideKey}" data-spar-k="paired" ${s.paired ? 'checked' : ''}>
-                <span>招经配套同源（悟境乘区微增）</span>
+                <span>招经配套同源（底蕴乘区 +4%）</span>
               </label>
             </div>
           ` : ''}

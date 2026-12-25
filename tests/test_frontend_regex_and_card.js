@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.6.0';
-const FILE_VERSION = '3.6.0';
+const VERSION = '3.6.1';
+const FILE_VERSION = '3.6.1';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -339,6 +339,36 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
     assert.ok(s.content.includes('Qiio7') && s.content.includes('Blades-of-Fleeting-Time'), 'HUD must embed Qiio7/Blades-of-Fleeting-Time default portrait repo');
     assert.ok(s.content.includes('data-tab="beasts"') && s.content.includes('data-tab="spar"') && s.content.includes('data-spar-mode="group"') && s.content.includes('data-buy-mount') && s.content.includes('data-beast-care') && s.content.includes('data-bag-use') && s.content.includes('data-fw-tab="beasts"') && s.content.includes('data-psub="blackmarket"') && s.content.includes('djhSparLoadHero') && s.content.includes('djhSparPickNpc'), 'HUD must include 驭兽 tab, standalone 演武 tab (duel+group), 3-tier market/blackmarket, mount care, bag actions, and 风物志 beast tab');
     assert.strictEqual(s.content.includes('__DATA_PORTRAITS_JSON__'), false, 'HUD must have __DATA_PORTRAITS_JSON__ token resolved');
+    assert.strictEqual(s.content.includes('LIN_BASE'), false, 'HUD must not reference removed LIN_BASE constant');
+    const realmInfoMatch = s.content.match(/const REALM_INFO = \[[\s\S]*?\];/);
+    const renderSparStart = s.content.indexOf('  function renderSpar(sd) {');
+    const renderSparEnd = s.content.indexOf('\n  function syncDockBar(sd)', renderSparStart);
+    assert.ok(realmInfoMatch && renderSparStart >= 0 && renderSparEnd > renderSparStart, 'Could not extract REALM_INFO / renderSpar for runtime test');
+    const renderSparSrc = s.content.slice(renderSparStart, renderSparEnd);
+    const runRenderSpar = new Function(
+      'esc',
+      'ui',
+      `${realmInfoMatch[0]}\n${renderSparSrc}\nreturn renderSpar;`
+    );
+    const mockEsc = (v) => String(v == null ? '' : v);
+    const mockUi = {
+      spar: {
+        mode: 'duel',
+        posture: 'even',
+        terrain: 'open',
+        imperial: false,
+        showMath: true,
+        selIdx: { a: 0, b: 0 },
+        openAdv: { a: true, b: true },
+        teamA: [],
+        teamB: [],
+      },
+    };
+    const sparHtml = runRenderSpar(mockEsc, mockUi)({ 人物: {} });
+    assert.ok(
+      sparHtml.includes('己方设定') && sparHtml.includes('馆传') && sparHtml.includes('心传') && sparHtml.includes('djhSparLoadHero'),
+      'renderSpar runtime smoke test failed to render expected controls'
+    );
   }
 }
 
