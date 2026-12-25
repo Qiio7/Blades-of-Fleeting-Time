@@ -964,19 +964,29 @@ def main() -> int:
             ks = [fname] + FACTION_EXTRA_KEYS.get(fname, [])
             add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=105, keys=ks)
 
-    # 5. Characters (280 bios with precision native keys + 94 人物性情 with EMPTY keys, dispatcher-only!)
+    # 5. Characters (bios with precision native keys + 人物性情 with EMPTY keys, dispatcher-only;
+    #    Source/Polyphony/<prov>/人物性情_*.txt takes priority over legacy Source/Character/<prov>/人物性情_*.txt)
     all_bios: list[str] = []
     all_personas: set[str] = set()
+    poly_root = SOURCE / "Polyphony"
     for prov in PROVINCES:
         cdir = SOURCE / "Character" / prov
+        pdir = poly_root / prov
         for p in sorted(cdir.glob("人物详情_*.txt")):
             cname = p.stem.replace("人物详情_", "", 1)
             all_bios.append(cname)
             ks = CHAR_KEY_OVERRIDES.get(cname, [cname] + CHAR_NATIVE_ALIASES.get(cname, []))
             add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=110, keys=ks)
+        persona_map: dict[str, Path] = {}
         for p in sorted(cdir.glob("人物性情_*.txt")):
-            all_personas.add(p.stem.replace("人物性情_", "", 1))
-            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=115, keys=[])
+            persona_map[p.stem] = p
+        if pdir.is_dir():
+            for p in sorted(pdir.glob("人物性情_*.txt")):
+                persona_map[p.stem] = p
+        for stem in sorted(persona_map):
+            p = persona_map[stem]
+            all_personas.add(stem.replace("人物性情_", "", 1))
+            add(stem, p.read_text(encoding="utf-8"), constant=False, order=115, keys=[])
 
     # 6. Atomic Items / Xuanjing / Weapons / Relics / Yunjin
     items_meta: list[tuple[str, str]] = []

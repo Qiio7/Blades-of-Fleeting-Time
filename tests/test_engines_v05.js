@@ -126,7 +126,7 @@ assert.ok(diceFact.includes('<engine_combat_dice>'));
 assert.ok(diceFact.includes('type: pre_turn_dice_pool'));
 assert.ok(diceFact.includes('scope: actual_combat_or_sparring_only'));
 for (const field of ['rolls_d20:', 'hero_snapshot:', 'present_actors:']) assert.ok(diceFact.includes(field));
-assert.ok(diceFact.includes('① 14 vs 9 | ② 7 vs 18 | ③ 16 vs 11'));
+assert.ok(diceFact.includes('① 14 | ② 9 | ③ 7（单骰临场浮动 ±6%'));
 assert.ok(diceFact.includes('青萍斩月剑（心传·心）'));
 assert.ok(diceFact.includes('左肩擦伤(中伤·已包扎)'));
 assert.ok(diceFact.includes('赵铁手'));

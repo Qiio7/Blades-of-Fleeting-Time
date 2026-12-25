@@ -284,6 +284,8 @@ def main() -> int:
     required_char_keys = ("境界:", "武道真意:", "身份:", "所属势力:", "年龄:", "性别:", "外貌:", "特征:", "使用武学:", "兵刃:", "护具:", "奇珍信物:")
     bio_count = 0
     pers_count = 0
+    voice_pers_count = 0
+    voice_modern_slang = ("卧槽", "大奶御姐", "恋爱脑", "傲娇", "社恐", "审美在线", "商业烂货")
     for prov, names in expected_bios.items():
         for name in names:
             p = ROOT / "Source" / "Character" / prov / f"人物详情_{name}.txt"
@@ -386,30 +388,63 @@ def main() -> int:
 
     for prov, names in expected_personalities.items():
         for name in names:
-            p = ROOT / "Source" / "Character" / prov / f"人物性情_{name}.txt"
+            poly_p = ROOT / "Source" / "Polyphony" / prov / f"人物性情_{name}.txt"
+            char_p = ROOT / "Source" / "Character" / prov / f"人物性情_{name}.txt"
+            using_poly = poly_p.exists()
+            p = poly_p if using_poly else char_p
+            rel_tag = f"Polyphony/{prov}/{p.name}" if using_poly else f"{prov}/{p.name}"
             if not p.exists():
                 errors.append(f"Missing 人物性情 file: {prov}/{p.name}")
                 continue
             pers_count += 1
             text = p.read_text(encoding="utf-8")
             if f"<人物性情_{name}>" not in text or f"</人物性情_{name}>" not in text:
-                errors.append(f"{prov}/{p.name} missing <人物性情_{name}> wrapper tags")
+                errors.append(f"{rel_tag} missing <人物性情_{name}> wrapper tags")
             if re.search(r"mbti", text, re.I):
-                errors.append(f"{prov}/{p.name} contains obsolete MBTI label")
+                errors.append(f"{rel_tag} contains obsolete MBTI label")
             if "@@private" not in text or "stat_data.人物" not in text:
-                errors.append(f"{prov}/{p.name} missing @@private or stat_data.人物 guard")
-            for required_section in ("基调:", "核心切面:", "语料切片:", "禁忌与边界:"):
-                if required_section not in text:
-                    errors.append(f"{prov}/{p.name} missing living-character section: {required_section}")
+                errors.append(f"{rel_tag} missing @@private or stat_data.人物 guard")
+            is_voice = using_poly or ("【履历自述" in text) or ("【声部一·日常互动】" in text)
+            if is_voice:
+                voice_pers_count += 1
+                for required_section in (
+                    "【基调】",
+                    "【履历自述",
+                    "【声部一·日常互动】",
+                    "【声部二·日常心念】",
+                    "【声部三·他者视角】",
+                    "【声部四·演绎分寸】",
+                ):
+                    if required_section not in text:
+                        errors.append(f"{rel_tag} missing voice-persona section: {required_section}")
+                if "【当前阶段声部" not in text:
+                    errors.append(f"{rel_tag} missing 【当前阶段声部】 EJS blocks")
+                for stage_sub in ("阶段态", "阶段互动", "阶段心声"):
+                    if not re.search(rf"-\s*{stage_sub}\s*[:：]", text):
+                        errors.append(f"{rel_tag} missing stage voice field: {stage_sub}")
+                for bond_kw in ("倾心", "定情", "结发"):
+                    if bond_kw not in text:
+                        errors.append(f"{rel_tag} missing romance/confidant _bond branch keyword: {bond_kw}")
+                if "**" in text or "```" in text or re.search(r"(?m)^#{1,6}\s+", text):
+                    errors.append(f"{rel_tag} contains forbidden Markdown syntax")
+                for slang in voice_modern_slang:
+                    if slang in text:
+                        errors.append(f"{rel_tag} contains forbidden modern/2D slang: {slang}")
+                if len(text) < 2200:
+                    errors.append(f"{rel_tag} voice persona too thin ({len(text)} chars < 2200)")
+            else:
+                for required_section in ("基调:", "核心切面:", "语料切片:", "禁忌与边界:"):
+                    if required_section not in text:
+                        errors.append(f"{rel_tag} missing living-character section: {required_section}")
             for tier_marker in ("<= -21", "-20 ~ 20", "21 ~ 50", "51 ~ 100", "101 ~ 150", ">= 151"):
                 alt = tier_marker.replace("<=", "≤").replace(">=", "≥")
                 if tier_marker not in text and alt not in text:
-                    errors.append(f"{prov}/{p.name} missing standard affection tier: {tier_marker}")
+                    errors.append(f"{rel_tag} missing standard affection tier: {tier_marker}")
             if re.search(r"未开脉[（(](?:初入|稳固|圆满)[）)]", text):
-                errors.append(f"{prov}/{p.name} has forbidden substage (初入/稳固/圆满) on 未开脉")
+                errors.append(f"{rel_tag} has forbidden substage (初入/稳固/圆满) on 未开脉")
             for term in BANNED_TERMS:
                 if term in text:
-                    errors.append(f"{prov}/{p.name} contains banned term: {term}")
+                    errors.append(f"{rel_tag} contains banned term: {term}")
 
     # 6. Items/*.txt
     expected_items = [
@@ -713,7 +748,7 @@ def main() -> int:
     print(f"[PASS] data/武学_襄州.json: {len(skills)} original skills verified.")
     print(f"[PASS] 势力人名: {len(expected_rosters)} rosters verified.")
     print(f"[PASS] 势力详情: {faction_count} standard factions across {len(expected_factions)} provinces verified.")
-    print(f"[PASS] 人物详情 & 人物性情: {bio_count} bios + {pers_count} 人物性情 files verified.")
+    print(f"[PASS] 人物详情 & 人物性情: {bio_count} bios + {pers_count} 人物性情 files verified ({voice_pers_count} 满血声部 + {pers_count - voice_pers_count} 旧版五段式).")
     print(f"[PASS] 流年鉴三榜: {rank_count} boards ({rank_rows_checked} roster rows cross-checked against bios).")
     print(f"[PASS] 独立秘境: {realm_count} standalone secret realms verified.")
     print(f"[PASS] 奇珍玄经神兵运劲: {item_count} atomic item entries verified.")

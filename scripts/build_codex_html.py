@@ -242,6 +242,9 @@ def parse_character(bio_path: Path, prov: str, persona_path: Path | None) -> dic
             if s.startswith("当前阶段派生"):
                 in_stage = True
                 s = s.replace("当前阶段派生", "相处阶段", 1)
+            elif s.startswith("【当前阶段声部"):
+                in_stage = True
+                s = s.replace("【当前阶段声部", "【相处阶段", 1)
             if s.startswith("- "):
                 s = s[2:].strip()
             if in_stage:
@@ -349,7 +352,8 @@ def main() -> int:
             continue
         for bio in sorted(cdir.glob("人物详情_*.txt")):
             name = bio.stem.replace("人物详情_", "", 1)
-            persona = cdir / f"人物性情_{name}.txt"
+            poly_persona = SOURCE / "Polyphony" / prov / f"人物性情_{name}.txt"
+            persona = poly_persona if poly_persona.exists() else (cdir / f"人物性情_{name}.txt")
             char_entries.append((prov, bio, persona if persona.exists() else None))
     all_char_names = [bio.stem.replace("人物详情_", "", 1) for _, bio, _ in char_entries]
 

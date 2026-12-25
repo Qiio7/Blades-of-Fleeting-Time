@@ -1,5 +1,5 @@
 {
-  "version": "3.0",
+  "version": "4.0",
   "source": "Source/Overview/世界观_武道十三境总纲.txt",
   "unified_vital_scale": 100,
   "stages_within_realm": ["初入", "稳固", "圆满"],
@@ -7,7 +7,7 @@
   "skill_proficiencies": ["拙", "灵", "意", "心", "道"],
   "unlisted_above_12": {
     "display_name": "天楼之上",
-    "base_step_per_realm": 500
+    "base_step_per_realm": 2500
   },
   "realms": [
     {
@@ -17,7 +17,7 @@
       "rank_group": "凡俗",
       "meridian_branches": 0,
       "energy_type": "气力",
-      "combat_base": 10,
+      "combat_base": 100,
       "has_barrier_qi": false,
       "breakthrough_mode": "经脉初开",
       "breakthrough_key": "打磨筋骨气血，感应并冲开第一条经脉主干"
@@ -29,7 +29,7 @@
       "rank_group": "杂鱼基层",
       "meridian_branches": 1,
       "energy_type": "真气",
-      "combat_base": 20,
+      "combat_base": 180,
       "has_barrier_qi": false,
       "breakthrough_mode": "满溢则生",
       "breakthrough_key": "蓄满一脉真气并在实战搏杀或外压刺激下分化第二脉"
@@ -41,7 +41,7 @@
       "rank_group": "杂鱼基层",
       "meridian_branches": 2,
       "energy_type": "真气",
-      "combat_base": 32,
+      "combat_base": 240,
       "has_barrier_qi": false,
       "breakthrough_mode": "满溢则生",
       "breakthrough_key": "两脉充盈满溢，借实战交锋与招式打磨逼生四脉"
@@ -53,7 +53,7 @@
       "rank_group": "正式弟子",
       "meridian_branches": 4,
       "energy_type": "真气",
-      "combat_base": 48,
+      "combat_base": 310,
       "has_barrier_qi": false,
       "breakthrough_mode": "满溢则生",
       "breakthrough_key": "四脉周流不滞，能在压力中调度各脉，为八脉分化打下根基"
@@ -65,7 +65,7 @@
       "rank_group": "中坚好手",
       "meridian_branches": 8,
       "energy_type": "真气",
-      "combat_base": 72,
+      "combat_base": 410,
       "has_barrier_qi": false,
       "breakthrough_mode": "满溢则生",
       "breakthrough_key": "八脉奔流满溢，经实战激战或奇境淬脉分化十六脉"
@@ -77,7 +77,7 @@
       "rank_group": "地方强人",
       "meridian_branches": 16,
       "energy_type": "真气",
-      "combat_base": 105,
+      "combat_base": 530,
       "has_barrier_qi": false,
       "breakthrough_mode": "满溢则生",
       "breakthrough_key": "十六脉如网满溢，搏命激战或外压淬炼冲开三十二脉"
@@ -89,7 +89,7 @@
       "rank_group": "名宿堂主",
       "meridian_branches": 32,
       "energy_type": "真气",
-      "combat_base": 155,
+      "combat_base": 680,
       "has_barrier_qi": false,
       "breakthrough_mode": "满溢则生",
       "breakthrough_key": "至少一门核心武学达「意」，并修得正经运劲法门，能收束离体真气且初立自身武道路数"
@@ -101,7 +101,7 @@
       "rank_group": "罕见高手",
       "meridian_branches": 64,
       "energy_type": "真气",
-      "combat_base": 250,
+      "combat_base": 960,
       "has_barrier_qi": true,
       "uses_yunjin": true,
       "breakthrough_mode": "满溢则生",
@@ -114,7 +114,7 @@
       "rank_group": "宗门核心",
       "meridian_branches": 128,
       "energy_type": "真气",
-      "combat_base": 350,
+      "combat_base": 1240,
       "has_barrier_qi": true,
       "uses_yunjin": true,
       "requires_xuanjing_next": true,
@@ -128,7 +128,7 @@
       "rank_group": "一方巨擘",
       "meridian_branches": 128,
       "energy_type": "天地玄气",
-      "combat_base": 600,
+      "combat_base": 1920,
       "has_barrier_qi": true,
       "requires_xuanjing": true,
       "breakthrough_mode": "心随意动",
@@ -141,7 +141,7 @@
       "rank_group": "大宗师",
       "meridian_branches": 128,
       "energy_type": "天地玄气",
-      "combat_base": 850,
+      "combat_base": 2750,
       "has_barrier_qi": true,
       "requires_xuanjing": true,
       "breakthrough_mode": "心随意动",
@@ -154,7 +154,7 @@
       "rank_group": "当代绝巅",
       "meridian_branches": 128,
       "energy_type": "天地玄气",
-      "combat_base": 1150,
+      "combat_base": 3950,
       "has_barrier_qi": true,
       "requires_xuanjing": true,
       "breakthrough_mode": "心随意动",
@@ -167,7 +167,7 @@
       "rank_group": "定海神针",
       "meridian_branches": 128,
       "energy_type": "天地玄气",
-      "combat_base": 2000,
+      "combat_base": 6800,
       "has_barrier_qi": true,
       "requires_xuanjing": true,
       "breakthrough_mode": "大道通玄",

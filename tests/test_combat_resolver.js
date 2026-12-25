@@ -9,6 +9,7 @@ const {
   computeAttackModifier,
   computeEffectivePower,
   computeSuppressionFactor,
+  applyCombatSuppression,
 } = require('../src/combat/combat_resolver');
 const combatAuto = require('../src/engine/combat_auto_engine');
 
@@ -105,14 +106,14 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
 
 // 7. 三层功法严格梯度：同领悟度下 顶级心传招式 < 运劲法门 < 《玄经》
 {
-  for (const prof of ['灵', '意', '心', '道']) {
+  for (const prof of ['拙', '灵', '意', '心', '道']) {
     const fYunjin = makeFighter('七生运劲', 7, { 运劲与玄经: { 太和: { 类别: '运劲', 领悟度: prof } } });
     const fXuan = makeFighter('玄一玄经', 9, { 运劲与玄经: { 和光同尘: { 类别: '玄经', 领悟度: prof } } });
     const xinSkill = { 名称: '顶级心传剑', 传承: '心传', 领悟度: prof };
     const pY = computeEffectivePower(fYunjin, xinSkill);
     const pX = computeEffectivePower(fXuan, xinSkill);
-    assert.ok(pY.coreBonus > pY.mainSkillBonus, `运劲(${prof}:${pY.coreBonus}) must exceed 心传招式(${pY.mainSkillBonus})`);
-    assert.ok(pX.coreBonus > pY.coreBonus * 2, `玄经(${prof}:${pX.coreBonus}) must be > 2x 运劲(${pY.coreBonus})`);
+    assert.ok(pY.corePct > pY.mainSkillPct, `运劲(${prof}:${pY.corePct}) must exceed 心传招式(${pY.mainSkillPct})`);
+    assert.ok(pX.corePct > pY.corePct * 1.4, `玄经(${prof}:${pX.corePct}) must substantially exceed 运劲(${pY.corePct})`);
   }
 }
 
@@ -173,8 +174,8 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
   });
   const p8 = computeEffectivePower(hero8, { 名称: '蕴意刀', 传承: '蕴意', 领悟度: '心', 配套同源: true });
   const p9 = computeEffectivePower(xuan1, { 名称: '蕴意剑', 传承: '蕴意', 领悟度: '意' });
-  assert.ok(p8.beastBonus === 75, `折合7境乘黄应提供 +75 助战加值，实际 ${p8.beastBonus}`);
-  assert.ok(Math.round(p8.effectivePower * computeSuppressionFactor(8, 9).mult) < p9.effectivePower, '满血玄一在天地压制下应压制八生圆满');
+  assert.ok(p8.beastBonus === 460, `折合7境乘黄应提供 +460 独立助战，实际 ${p8.beastBonus}`);
+  assert.ok(applyCombatSuppression(p8, 9).total < p9.effectivePower, '满血玄一在天地压制下应压制八生圆满');
 
   // 玄三圆满单挑天楼初入 -> 天楼大道壁垒拦截
   const xuan3 = makeFighter('玄三绝巅', 11, {
@@ -207,7 +208,7 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
   const pRes = computeEffectivePower(actor, sk);
   const pAuto = combatAuto.computeCombatPower(actor, sk);
   assert.strictEqual(pAuto.total, pRes.effectivePower, `combat_auto_engine (${pAuto.total}) must match combat_resolver (${pRes.effectivePower}) 1:1`);
-  assert.strictEqual(pAuto.beastBonus, 160, '折合10境螭吻应提供 +160 助战加值');
+  assert.strictEqual(pAuto.beastBonus, 1300, '折合10境螭吻应提供 +1300 独立助战');
 
   const sd = {
     主角: { ...actor, 武学: { 招式: { 蕴意剑: sk }, 运劲与玄经: actor.运劲与玄经 } },
@@ -221,7 +222,7 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
     },
   };
   const snap = combatAuto.buildPreTurnCombatFact(sd, '我拔剑迎战八生客。', () => 12);
-  assert.ok(snap.includes('有效战力 ') && snap.includes('玄经·和光同尘+348') && snap.includes('伴兽 螭吻+160') && snap.includes('主角相对Δ+'), `Unexpected combat snapshot:\n${snap}`);
+  assert.ok(snap.includes('有效战力 ') && snap.includes('玄经·和光同尘+58%') && snap.includes('独立伴兽 螭吻+1300') && snap.includes('主角相对Δ+'), `Unexpected combat snapshot:\n${snap}`);
   assert.ok(snap.includes('含①骰Δ') && snap.includes('直接沿用对应挡位') && snap.includes('dimension_and_tactic:'), `Missing pre-computed verdict or affirmative directive:\n${snap}`);
 
   // 12. 持续交锋无条件自动注入 + 广义武侠招式动词触发 + 误触拦截
@@ -275,6 +276,64 @@ const mountainSword = { 名称: '绕指柔剑', 流派: '剑', 传承: '山传',
   assert.strictEqual(combatAuto.computeTacticQiCost(9, '常规交锋', { 领悟度: '意' }).cost, 0, '踏玄门常规招式几乎零耗');
   assert.strictEqual(combatAuto.computeTacticQiCost(9, '动用底牌', { 领悟度: '意' }).cost, 30, '踏玄门动用底牌玄经绝杀照常大耗');
   assert.ok(snap.includes('建议本合耗气≈'), `Combat dice snapshot must include tactic-based suggested qi cost:\n${snap}`);
+
+  // 16. 小儿持金 35% 装备承托锁：未开脉拿神兵+神甲不会直接碾压二生
+  const kid = makeFighter('未开脉凡夫', 0, {
+    手持兵刃: { 名称: '绝世神兵', 品阶: '神兵' },
+    护具衣物: { 名称: '金丝神甲', 品阶: '神兵' },
+  });
+  const pKid = computeEffectivePower(kid, { 名称: '粗浅拳脚', 传承: '馆传', 领悟度: '拙' });
+  const pTwo = computeEffectivePower(makeFighter('二生武徒', 2, { 境界: { 境: 2, 阶段: '稳固', 武道真意: '' } }), { 名称: '基础剑', 传承: '馆传', 领悟度: '灵' });
+  assert.strictEqual(pKid.gearCapped, true, '未开脉持神兵神甲必须触发 35% 装备承托锁');
+  assert.strictEqual(pKid.actualGearBonus, Math.round(pKid.martialBody * 0.35));
+  assert.ok(pKid.effectivePower < pTwo.effectivePower * 0.65, `小儿持金(${pKid.effectivePower}) 不可抗衡二生(${pTwo.effectivePower})`);
+
+  // 17. 高境（玄三）双乘区不稀释：招式 意 -> 心 的相对增幅在四生与玄三完全一致（> 7%）
+  const x3Yi = computeEffectivePower(makeFighter('玄三意', 11, { 境界: { 境: 11, 阶段: '稳固', 武道真意: '剑意' }, 运劲与玄经: { 长天: { 类别: '玄经', 领悟度: '心' } } }), { 名称: '朝传剑', 传承: '朝传', 领悟度: '意' });
+  const x3Xin = computeEffectivePower(makeFighter('玄三心', 11, { 境界: { 境: 11, 阶段: '稳固', 武道真意: '剑意' }, 运劲与玄经: { 长天: { 类别: '玄经', 领悟度: '心' } } }), { 名称: '馆传剑', 传承: '馆传', 领悟度: '心' });
+  const x3Gain = (x3Xin.effectivePower - x3Yi.effectivePower) / x3Yi.effectivePower;
+  assert.ok(x3Gain >= 0.07, `玄三 馆传·心 相对 朝传·意 净增幅应 >= 7%，实际 ${(x3Gain * 100).toFixed(2)}%`);
+
+  // 18. 伴兽独立后置结算：主角重伤(-32%)不得拖累伴兽独立助战战力
+  const healthyMaster = makeFighter('满血五生', 5, {
+    境界: { 境: 5, 阶段: '稳固', 武道真意: '' },
+    坐骑与伴兽: { 名称: '乘黄', 类型: '山海异兽', 折合境: 7, 体况: '充盈', 亲近: 80 },
+  });
+  const woundedMaster = { ...healthyMaster, 伤势: [{ 名称: '胸口重创', 严重度: '重伤', 已处理: false }] };
+  const pmOk = computeEffectivePower(healthyMaster, { 名称: '脉传剑', 传承: '脉传', 领悟度: '灵' });
+  const pmHurt = computeEffectivePower(woundedMaster, { 名称: '脉传剑', 传承: '脉传', 领悟度: '灵' });
+  assert.strictEqual(pmOk.beastBonus, 460);
+  assert.strictEqual(pmHurt.beastBonus, 460);
+  assert.strictEqual(pmHurt.effectivePower - pmHurt.selfEffectivePower, 460, '主人重伤时伴兽战力不得被折减');
+  assert.strictEqual(
+    combatAuto.computeCombatPower(woundedMaster, { 名称: '脉传剑', 传承: '脉传', 领悟度: '灵' }).total,
+    pmHurt.effectivePower,
+    '重伤+伴兽场景下双引擎必须 1:1 一致'
+  );
+
+  // 19. 高手练新招闭环：心剑高手改使拙刀，仍靠 +5% 旁通底蕴托底
+  const swordMaster = makeFighter('八生剑客', 8, {
+    境界: { 境: 8, 阶段: '稳固', 武道真意: '剑意' },
+    运劲与玄经: { 太和: { 类别: '运劲', 领悟度: '意' } },
+    武学: { 招式: { 本命心剑: { 流派: '剑', 传承: '脉传', 领悟度: '心' }, 新学拙刀: { 流派: '刀', 传承: '山传', 领悟度: '拙' } } },
+  });
+  const useNewBlade = computeEffectivePower(swordMaster, { 名称: '新学拙刀', 流派: '刀', 传承: '山传', 领悟度: '拙' });
+  assert.strictEqual(useNewBlade.mainSkillPct, 0, '拙级新招主招加成为 0');
+  assert.strictEqual(useNewBlade.subSkillPct, 0.05, '本命心剑为同维度新刀提供 +5% 旁通底蕴');
+
+  // 20. 特种维度专精吃满 + 无专精通用底蕴半折兜底
+  const noStepXuan = makeFighter('无身法玄一', 9, {
+    境界: { 境: 9, 阶段: '稳固', 武道真意: '剑意' },
+    常用招式: { 脉传剑: { 流派: '剑', 传承: '脉传', 领悟度: '心' } },
+  });
+  const stepXuan = makeFighter('专精身法玄一', 9, {
+    境界: { 境: 9, 阶段: '稳固', 武道真意: '剑意' },
+    常用招式: { 惊鸿步: { 流派: '身法', 传承: '脉传', 领悟度: '心' } },
+  });
+  const dNoStep = combatAuto.computeDimensionPower(noStepXuan, combatAuto.computeCombatPower(noStepXuan, { 名称: '脉传剑', 传承: '脉传', 领悟度: '心' }), '轻功追逃');
+  const dStep = combatAuto.computeDimensionPower(stepXuan, combatAuto.computeCombatPower(stepXuan, { 名称: '惊鸿步', 流派: '身法', 传承: '脉传', 领悟度: '心' }), '轻功追逃');
+  assert.ok(dNoStep.note.includes('通用底蕴半折'), `无身法高手应触发通用底蕴半折兜底，实际: ${dNoStep.note}`);
+  assert.ok(dStep.total > dNoStep.total, `专精身法(${dStep.total})应稳压无身法半折兜底(${dNoStep.total})`);
 }
 
-console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 15/15 v3.2 tactic/dimension/damage-mode/qi-intensity combat tests passed.');
+console.log('[PASS] combat_resolver.js + combat_auto_engine.js: 20/20 v4.0 multiplicative dual-zone combat tests passed.');

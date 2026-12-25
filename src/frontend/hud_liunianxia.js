@@ -93,9 +93,9 @@
 
   const MONTH_CN = ['', '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
   const REALM_INFO = [
-    ['未开脉', 10], ['一生', 20], ['二生', 32], ['三生', 48], ['四生', 72],
-    ['五生', 105], ['六生', 155], ['七生', 250], ['八生', 350],
-    ['玄一', 600], ['玄二', 850], ['玄三', 1150], ['天楼', 2000]
+    ['未开脉', 100], ['一生', 180], ['二生', 240], ['三生', 310], ['四生', 410],
+    ['五生', 530], ['六生', 680], ['七生', 960], ['八生', 1240],
+    ['玄一', 1920], ['玄二', 2750], ['玄三', 3950], ['天楼', 6800]
   ];
   const PROF_ORDER = ['拙', '灵', '意', '心', '道'];
   const PROF_NEXT_REQ = {
@@ -10605,15 +10605,15 @@
   }
 
   function renderSpar(sd) {
-    const STAGE_M = { '初入': 1.0, '稳固': 1.08, '圆满': 1.16 };
-    const PROF_M = { '拙': 0.25, '灵': 0.55, '意': 1.0, '心': 1.45, '道': 2.0 };
-    const PROF_R = { '拙': 0, '灵': 1, '意': 2, '心': 3, '道': 4 };
-    const INTENT_M = { 0: 1.0, 1: 1.0, 2: 1.08, 3: 1.16, 4: 1.25 };
-    const LIN_BASE = { '馆传': 46, '山传': 49, '脉传': 52, '朝传': 52, '蕴意': 57, '心传': 62 };
+    const STAGE_M = { '初入': 0.94, '稳固': 1.0, '圆满': 1.07 };
+    const PROF_B = { '拙': 0.0, '灵': 0.10, '意': 0.19, '心': 0.30, '道': 0.43 };
+    const LIN_AMP = { '馆传': 1.0, '山传': 1.04, '脉传': 1.08, '朝传': 1.08, '蕴意': 1.13, '心传': 1.18 };
     const LIN_ORD = { '馆传': 1, '山传': 2, '脉传': 3, '朝传': 3, '蕴意': 4, '心传': 5 };
-    const WPN_B = { '寻常': 0, '精良': 12, '名器': 32, '神兵': 68 };
-    const ARM_B = { '寻常': 0, '精良': 8, '名器': 22, '神兵': 48 };
-    const BEAST_B = { 0: 0, 5: 35, 6: 55, 7: 75, 8: 105, 9: 135, 10: 160, 11: 200 };
+    const YJ_P = { '拙': 0.06, '灵': 0.15, '意': 0.25, '心': 0.38, '道': 0.54 };
+    const XJ_P = { '拙': 0.14, '灵': 0.28, '意': 0.42, '心': 0.58, '道': 0.78 };
+    const WPN_B = { '寻常': 0, '精良': 50, '名器': 140, '神兵': 300 };
+    const ARM_B = { '寻常': 0, '精良': 30, '名器': 90, '神兵': 200 };
+    const BEAST_B = { 0: 0, 4: 180, 5: 240, 6: 320, 7: 460, 8: 600, 9: 920, 10: 1300, 11: 1850 };
     const COND_LIST = [
       ['none', '无伤通畅', 0],
       ['light', '轻伤', 0.08],
@@ -10649,34 +10649,35 @@
       const rInfo = REALM_INFO[r] || REALM_INFO[0];
       const stage = r >= 1 ? (s.stage || '初入') : '无';
       const realmP = Math.round(rInfo[1] * (r >= 1 ? (STAGE_M[stage] || 1.0) : 1.0));
-      let coreB = 0, coreRank = 0, coreDesc = '';
+      let corePct = 0, coreDesc = '';
       if (r >= 7 && s.coreKind && s.coreKind !== '无') {
         const isXuan = r >= 9 && s.coreKind === '玄经';
-        const cBase = isXuan ? 240 : 110;
-        coreB = Math.round(cBase * (PROF_M[s.coreProf] ?? 0.25));
-        coreRank = PROF_R[s.coreProf] ?? 0;
-        coreDesc = `${isXuan ? '玄经' : '运劲'}·${s.coreProf}+${coreB}`;
+        corePct = isXuan ? (XJ_P[s.coreProf] ?? 0.14) : (YJ_P[s.coreProf] ?? 0.06);
+        coreDesc = `${isXuan ? '玄经' : '运劲'}·${s.coreProf}+${Math.round(corePct * 100)}%`;
       }
       const lin = s.artLin || '馆传';
       const prof = s.artProf || '拙';
       const qiLow = s.cond === 'qilow';
-      const skillMod = (qiLow && (LIN_ORD[lin] || 1) >= 3) ? 0 : Math.round((LIN_BASE[lin] || 16) * (PROF_M[prof] ?? 0.25));
-      const intentRank = Math.max(PROF_R[prof] ?? 0, coreRank);
-      const intentMult = Number(((INTENT_M[intentRank] || 1.0) + (s.paired ? 0.04 : 0)).toFixed(2));
-      const wpnMod = WPN_B[s.weapon] || 0;
-      const armMod = ARM_B[s.armor] || 0;
-      const beastMod = BEAST_B[Number(s.beast) || 0] || 0;
-      const raw = Math.round((realmP + coreB + skillMod) * intentMult) + wpnMod + armMod + beastMod;
+      const mainSkillPct = (qiLow && (LIN_ORD[lin] || 1) >= 3) ? 0 : Number(((PROF_B[prof] ?? 0) * (LIN_AMP[lin] || 1)).toFixed(4));
+      const pairedPct = (r >= 7 && s.paired) ? 0.04 : 0;
+      const martialBody = Math.round(realmP * (1 + mainSkillPct) * (1 + corePct + pairedPct));
+      const rawGear = (WPN_B[s.weapon] || 0) + (ARM_B[s.armor] || 0);
+      const gearCap = Math.round(martialBody * 0.35);
+      const actualGear = Math.min(rawGear, gearCap);
+      const gearCapped = rawGear > gearCap;
       const pen = (condMap[s.cond] && condMap[s.cond].v) || 0;
-      const total = Math.max(1, Math.round(raw * (1 - pen)));
+      const selfTotal = Math.max(1, Math.round((martialBody + actualGear) * (1 - pen)));
+      const beastR = Number(s.beast) || 0;
+      const beastMod = BEAST_B[beastR] || 0;
+      const total = selfTotal + beastMod;
       const parts = [`境基${realmP}`];
+      parts.push(`招式+${Math.round(mainSkillPct * 1000) / 10}%`);
       if (coreDesc) parts.push(coreDesc);
-      parts.push(`招式+${skillMod}`);
-      if (intentMult > 1) parts.push(`×${intentMult}`);
-      if (wpnMod + armMod) parts.push(`兵装+${wpnMod + armMod}`);
-      if (beastMod) parts.push(`伴兽+${beastMod}`);
+      if (pairedPct > 0) parts.push('同源+4%');
+      if (actualGear) parts.push(`兵装+${actualGear}${gearCapped ? '(35%限)' : ''}`);
       if (pen > 0) parts.push(`状态-${Math.round(pen * 100)}%`);
-      return { src: s, label: s.label || '江湖客', r, rName: rInfo[0], stage, total, prof, breakdown: parts.join(' · ') };
+      if (beastMod) parts.push(`独立伴兽+${beastMod}`);
+      return { src: s, label: s.label || '江湖客', r, rName: rInfo[0], stage, selfTotal, beastR, beastMod, total, prof, breakdown: parts.join(' · ') };
     };
 
     const fA0 = rawListA.map(evalFighter);
@@ -10690,7 +10691,10 @@
         const sup = suppFor(f.r, oppChiefR);
         const imp = (sp.imperial && f.r >= 9 && f.r <= 11) ? 0.82 : 1.0;
         const cantPierce = (oppChiefR - f.r >= 3) || (oppChiefR >= 12 && f.r < 10);
-        const indiv = Math.max(1, Math.round(f.total * sup.mult * imp));
+        const selfIndiv = Math.max(1, Math.round(f.selfTotal * sup.mult * imp));
+        const beastSup = f.beastR > 0 ? suppFor(f.beastR, oppChiefR).mult : 1.0;
+        const beastIndiv = Math.round((f.beastMod || 0) * beastSup);
+        const indiv = selfIndiv + beastIndiv;
         return { ...f, origIdx, sup, imp, cantPierce, indiv };
       }).sort((x, y) => y.indiv - x.indiv);
 
