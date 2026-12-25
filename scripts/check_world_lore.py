@@ -74,6 +74,19 @@ BANNED_TERMS = (
     "旧忆锚点",
     "玄阶古兽",
     "散修",
+    "宋明",
+    "宝钞",
+    "交子",
+    "会子",
+    "绿营",
+    "飞鱼服",
+    "建炎",
+    "秦汉",
+    "宋词",
+    "临安",
+    "福建",
+    "四川",
+    "牡丹亭",
 )
 
 
@@ -283,41 +296,49 @@ def main() -> int:
     persona_name_set = {name for names in expected_personalities.values() for name in names}
     required_char_keys = ("境界:", "武道真意:", "身份:", "所属势力:", "年龄:", "性别:", "外貌:", "特征:", "使用武学:", "兵刃:", "护具:", "奇珍信物:")
     bio_count = 0
+    poly_bio_count = 0
     pers_count = 0
     voice_pers_count = 0
     voice_modern_slang = ("卧槽", "大奶御姐", "恋爱脑", "傲娇", "社恐", "审美在线", "商业烂货")
     for prov, names in expected_bios.items():
         for name in names:
-            p = ROOT / "Source" / "Character" / prov / f"人物详情_{name}.txt"
+            poly_bio = ROOT / "Source" / "Polyphony" / prov / f"骨相_{name}.txt"
+            char_bio = ROOT / "Source" / "Character" / prov / f"人物详情_{name}.txt"
+            using_poly_bio = poly_bio.exists()
+            p = poly_bio if using_poly_bio else char_bio
+            rel_bio = f"Polyphony/{prov}/{p.name}" if using_poly_bio else f"{prov}/{p.name}"
             if not p.exists():
                 errors.append(f"Missing bio file: {prov}/{p.name}")
                 continue
             bio_count += 1
+            if using_poly_bio:
+                poly_bio_count += 1
             text = p.read_text(encoding="utf-8")
-            if f"<人物详情_{name}>" not in text or f"</人物详情_{name}>" not in text:
-                errors.append(f"{prov}/{p.name} missing <人物详情_{name}> wrapper tags")
+            bio_tag = f"骨相_{name}" if using_poly_bio else f"人物详情_{name}"
+            if f"<{bio_tag}>" not in text or f"</{bio_tag}>" not in text:
+                errors.append(f"{rel_bio} missing <{bio_tag}> wrapper tags")
             if "<%_" in text or "stat_data." in text:
-                errors.append(f"{prov}/{p.name} should NOT contain EJS guards")
+                errors.append(f"{rel_bio} should NOT contain EJS guards")
             if len(text) > 1550:
-                errors.append(f"{prov}/{p.name} too long ({len(text)} chars > 1550); keep bio as concise hard card")
+                errors.append(f"{rel_bio} too long ({len(text)} chars > 1550); keep bio as concise hard card")
             if name in persona_name_set:
                 if len(text) > 1350:
-                    errors.append(f"{prov}/{p.name} (has 人物性情) too long ({len(text)} chars > 1350); keep hard card lean")
+                    errors.append(f"{rel_bio} (has 心相/人物性情) too long ({len(text)} chars > 1350); keep hard card lean")
                 if len(text) < 520:
-                    errors.append(f"{prov}/{p.name} (has 人物性情) too thin ({len(text)} chars < 520); enrich 外貌 & hard card")
+                    errors.append(f"{rel_bio} (has 心相/人物性情) too thin ({len(text)} chars < 520); enrich 外貌 & hard card")
             else:
                 if "性情与言行:" not in text:
-                    errors.append(f"{prov}/{p.name} (no 人物性情) missing 性情与言行: section")
+                    errors.append(f"{rel_bio} (no 心相/人物性情) missing 性情与言行: section")
                 if len(text) < 700:
-                    errors.append(f"{prov}/{p.name} (no 人物性情) too thin ({len(text)} chars < 700); enrich 外貌 & voice")
+                    errors.append(f"{rel_bio} (no 心相/人物性情) too thin ({len(text)} chars < 700); enrich 外貌 & voice")
             for k in required_char_keys:
                 if k not in text:
-                    errors.append(f"{prov}/{p.name} missing wuxia bio field: {k}")
+                    errors.append(f"{rel_bio} missing wuxia bio field: {k}")
             m_app = re.search(r"(?m)^\s*外貌:\s*(.+)$", text)
             if m_app and len(m_app.group(1).strip()) < 85:
-                errors.append(f"{prov}/{p.name} 外貌 too thin ({len(m_app.group(1).strip())} chars < 85)")
+                errors.append(f"{rel_bio} 外貌 too thin ({len(m_app.group(1).strip())} chars < 85)")
             if re.search(r"(气血|真气|体况|伤势)[:：]", text):
-                errors.append(f"{prov}/{p.name} must NOT contain runtime HP/qi/injury state")
+                errors.append(f"{rel_bio} must NOT contain runtime HP/qi/injury state")
             # Anti-inflation check for 拙/灵/意/心/道 (comprehension, NOT mere proficiency)
             m_realm = re.search(r"(?m)^\s*境界:\s*(.+)$", text)
             m_zy = re.search(r"(?m)^\s*武道真意:\s*(.+)$", text)
@@ -349,57 +370,68 @@ def main() -> int:
                     eff = "低中境"
                 if zy_s == "无" or zy_s.startswith("未触"):
                     if any(x in {"意", "心", "道"} for x in lvls):
-                        errors.append(f"{prov}/{p.name} has no 武道真意 yet uses 意/心/道 in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} has no 武道真意 yet uses 意/心/道 in 使用武学: {lvls}")
                 elif eff == "低中境":
                     if any(x in {"意", "心", "道"} for x in lvls):
-                        errors.append(f"{prov}/{p.name} ({eff}) exceeds 灵 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} ({eff}) exceeds 灵 ceiling in 使用武学: {lvls}")
                 elif eff == "六生":
                     if any(x in {"心", "道"} for x in lvls) or lvls.count("意") > 1:
-                        errors.append(f"{prov}/{p.name} (六生) exceeds max 1×意 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} (六生) exceeds max 1×意 ceiling in 使用武学: {lvls}")
                 elif eff == "七生":
                     if any(x in {"心", "道"} for x in lvls) or lvls.count("意") > 2:
-                        errors.append(f"{prov}/{p.name} (七生) exceeds max 2×意 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} (七生) exceeds max 2×意 ceiling in 使用武学: {lvls}")
                 elif eff == "八生":
                     if "道" in lvls or lvls.count("心") > 1:
-                        errors.append(f"{prov}/{p.name} (八生) exceeds max 1×心 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} (八生) exceeds max 1×心 ceiling in 使用武学: {lvls}")
                 elif eff == "玄一":
                     if "道" in lvls or lvls.count("心") > 2:
-                        errors.append(f"{prov}/{p.name} (玄一) exceeds max 2×心 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} (玄一) exceeds max 2×心 ceiling in 使用武学: {lvls}")
                 elif eff == "玄二":
                     if lvls.count("道") > 1:
-                        errors.append(f"{prov}/{p.name} (玄二) exceeds max 1×道 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} (玄二) exceeds max 1×道 ceiling in 使用武学: {lvls}")
                 elif eff == "玄三":
                     if lvls.count("道") > 2:
-                        errors.append(f"{prov}/{p.name} (玄三) exceeds max 2×道 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} (玄三) exceeds max 2×道 ceiling in 使用武学: {lvls}")
                 elif eff == "天楼":
                     if lvls.count("道") > 3:
-                        errors.append(f"{prov}/{p.name} (天楼) exceeds max 3×道 ceiling in 使用武学: {lvls}")
+                        errors.append(f"{rel_bio} (天楼) exceeds max 3×道 ceiling in 使用武学: {lvls}")
             if re.search(r"未开脉[（(](?:初入|稳固|圆满)[）)]", text):
-                errors.append(f"{prov}/{p.name} has forbidden substage (初入/稳固/圆满) on 未开脉")
+                errors.append(f"{rel_bio} has forbidden substage (初入/稳固/圆满) on 未开脉")
             if m_realm:
                 rv = m_realm.group(1).strip()
                 if re.match(r"^(?:[一二三四五六七八]生|玄[一二三]|天楼)", rv) and not re.search(r"[（(](?:初入|稳固|圆满)[）)]", rv):
-                    errors.append(f"{prov}/{p.name} missing substage (初入/稳固/圆满) on 1..12 realm: {rv}")
+                    errors.append(f"{rel_bio} missing substage (初入/稳固/圆满) on 1..12 realm: {rv}")
             for term in BANNED_TERMS:
                 if term == "圆满" and "（圆满）" in text:
                     continue
                 if term in text:
-                    errors.append(f"{prov}/{p.name} contains banned term: {term}")
+                    errors.append(f"{rel_bio} contains banned term: {term}")
 
     for prov, names in expected_personalities.items():
         for name in names:
-            poly_p = ROOT / "Source" / "Polyphony" / prov / f"人物性情_{name}.txt"
+            poly_heart = ROOT / "Source" / "Polyphony" / prov / f"心相_{name}.txt"
+            poly_legacy = ROOT / "Source" / "Polyphony" / prov / f"人物性情_{name}.txt"
             char_p = ROOT / "Source" / "Character" / prov / f"人物性情_{name}.txt"
-            using_poly = poly_p.exists()
-            p = poly_p if using_poly else char_p
+            if poly_heart.exists():
+                using_poly = True
+                p = poly_heart
+                wrap_tag = f"心相_{name}"
+            elif poly_legacy.exists():
+                using_poly = True
+                p = poly_legacy
+                wrap_tag = f"人物性情_{name}"
+            else:
+                using_poly = False
+                p = char_p
+                wrap_tag = f"人物性情_{name}"
             rel_tag = f"Polyphony/{prov}/{p.name}" if using_poly else f"{prov}/{p.name}"
             if not p.exists():
-                errors.append(f"Missing 人物性情 file: {prov}/{p.name}")
+                errors.append(f"Missing 心相/人物性情 file: {prov}/{p.name}")
                 continue
             pers_count += 1
             text = p.read_text(encoding="utf-8")
-            if f"<人物性情_{name}>" not in text or f"</人物性情_{name}>" not in text:
-                errors.append(f"{rel_tag} missing <人物性情_{name}> wrapper tags")
+            if f"<{wrap_tag}>" not in text or f"</{wrap_tag}>" not in text:
+                errors.append(f"{rel_tag} missing <{wrap_tag}> wrapper tags")
             if re.search(r"mbti", text, re.I):
                 errors.append(f"{rel_tag} contains obsolete MBTI label")
             if "@@private" not in text or "stat_data.人物" not in text:
@@ -422,9 +454,11 @@ def main() -> int:
                 for stage_sub in ("阶段态", "阶段互动", "阶段心声"):
                     if not re.search(rf"-\s*{stage_sub}\s*[:：]", text):
                         errors.append(f"{rel_tag} missing stage voice field: {stage_sub}")
-                for bond_kw in ("倾心", "定情", "结发"):
-                    if bond_kw not in text:
-                        errors.append(f"{rel_tag} missing romance/confidant _bond branch keyword: {bond_kw}")
+                non_romance_bond_exempt = {"戚晏", "李空厌", "魏长风"}
+                if name not in non_romance_bond_exempt:
+                    for bond_kw in ("倾心", "定情", "结发"):
+                        if bond_kw not in text:
+                            errors.append(f"{rel_tag} missing romance/confidant _bond branch keyword: {bond_kw}")
                 if "**" in text or "```" in text or re.search(r"(?m)^#{1,6}\s+", text):
                     errors.append(f"{rel_tag} contains forbidden Markdown syntax")
                 for slang in voice_modern_slang:
@@ -641,7 +675,8 @@ def main() -> int:
     bio_index: dict[str, tuple[str, str]] = {}
     for prov, names in expected_bios.items():
         for name in names:
-            bp = ROOT / "Source" / "Character" / prov / f"人物详情_{name}.txt"
+            poly_bp = ROOT / "Source" / "Polyphony" / prov / f"骨相_{name}.txt"
+            bp = poly_bp if poly_bp.exists() else (ROOT / "Source" / "Character" / prov / f"人物详情_{name}.txt")
             if bp.exists():
                 bt = bp.read_text(encoding="utf-8")
                 am = re.search(r"年龄:\s*([^\n]+)", bt)
@@ -748,7 +783,7 @@ def main() -> int:
     print(f"[PASS] data/武学_襄州.json: {len(skills)} original skills verified.")
     print(f"[PASS] 势力人名: {len(expected_rosters)} rosters verified.")
     print(f"[PASS] 势力详情: {faction_count} standard factions across {len(expected_factions)} provinces verified.")
-    print(f"[PASS] 人物详情 & 人物性情: {bio_count} bios + {pers_count} 人物性情 files verified ({voice_pers_count} 满血声部 + {pers_count - voice_pers_count} 旧版五段式).")
+    print(f"[PASS] 骨相/详情 & 心相/性情: {bio_count} bios ({poly_bio_count} 新版骨相) + {pers_count} 心相/性情 files verified ({voice_pers_count} 新版心相 + {pers_count - voice_pers_count} 旧版五段式).")
     print(f"[PASS] 流年鉴三榜: {rank_count} boards ({rank_rows_checked} roster rows cross-checked against bios).")
     print(f"[PASS] 独立秘境: {realm_count} standalone secret realms verified.")
     print(f"[PASS] 奇珍玄经神兵运劲: {item_count} atomic item entries verified.")

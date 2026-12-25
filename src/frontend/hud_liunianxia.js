@@ -11075,25 +11075,35 @@
     if (folioEl) folioEl.setAttribute('data-active-tab', ui.tab || 'train');
     const body = $id('djhBody');
     if (body) {
-      if (ui.tab === 'train') body.innerHTML = renderTrain(sd);
-      else if (ui.tab === 'craft') body.innerHTML = renderCraft(sd);
-      else if (ui.tab === 'spar') body.innerHTML = renderSpar(sd);
-      else if (ui.tab === 'sect') body.innerHTML = renderSectWorkshop(sd);
-      else if (ui.tab === 'beasts') body.innerHTML = renderBeasts(sd);
-      else if (ui.tab === 'map') body.innerHTML = renderMap(sd);
-      else if (ui.tab === 'play') body.innerHTML = renderPlay(sd);
-      else body.innerHTML = renderTrain(sd);
+      try {
+        if (ui.tab === 'train') body.innerHTML = renderTrain(sd);
+        else if (ui.tab === 'craft') body.innerHTML = renderCraft(sd);
+        else if (ui.tab === 'spar') body.innerHTML = renderSpar(sd);
+        else if (ui.tab === 'sect') body.innerHTML = renderSectWorkshop(sd);
+        else if (ui.tab === 'beasts') body.innerHTML = renderBeasts(sd);
+        else if (ui.tab === 'map') body.innerHTML = renderMap(sd);
+        else if (ui.tab === 'play') body.innerHTML = renderPlay(sd);
+        else body.innerHTML = renderTrain(sd);
+      } catch (err) {
+        try { console.error('[DJQLN HUD] 流年匣渲染异常:', ui.tab, err); } catch (_) {}
+        body.innerHTML = `<div class="djh-empty" style="padding:24px;text-align:center;color:var(--f-red);">当前页签（${esc(ui.tab || 'train')}）渲染异常：${esc(err && err.message ? err.message : String(err))}，可切换其他页签或更新版本。</div>`;
+      }
     }
 
     // 2. 渲染岁录全画幅档案（主角岁录 / 人物志 / 剧情岁时 / 行囊装备）
     const drBody = $id('djhDrawerBody');
     if (drBody) {
       drBody.classList.toggle('is-npc-stage', ui.drawerTab === 'npcs');
-      if (ui.drawerTab === 'self') drBody.innerHTML = renderSelf(sd);
-      else if (ui.drawerTab === 'npcs') drBody.innerHTML = renderNpcs(sd);
-      else if (ui.drawerTab === 'story') drBody.innerHTML = renderStoryAndCal(sd);
-      else if (ui.drawerTab === 'bag') drBody.innerHTML = renderBag(sd);
-      else drBody.innerHTML = renderSelf(sd);
+      try {
+        if (ui.drawerTab === 'self') drBody.innerHTML = renderSelf(sd);
+        else if (ui.drawerTab === 'npcs') drBody.innerHTML = renderNpcs(sd);
+        else if (ui.drawerTab === 'story') drBody.innerHTML = renderStoryAndCal(sd);
+        else if (ui.drawerTab === 'bag') drBody.innerHTML = renderBag(sd);
+        else drBody.innerHTML = renderSelf(sd);
+      } catch (err) {
+        try { console.error('[DJQLN HUD] 岁录渲染异常:', ui.drawerTab, err); } catch (_) {}
+        drBody.innerHTML = `<div class="djh-empty" style="padding:24px;text-align:center;color:var(--f-red);">岁录当前页签（${esc(ui.drawerTab || 'self')}）渲染异常：${esc(err && err.message ? err.message : String(err))}。</div>`;
+      }
     }
 
     bindEvents();
@@ -12988,11 +12998,15 @@
     const pure = fwState.detailPure && hasArt;
     const artInner = hasArt
       ? `${portraitImgTag(spec, ch.name, '')}
-         <div class="djh-cg-art-tools">
-           ${spec.total > 1 ? `<button type="button" class="djh-cg-pill" id="djhFwSwapCg">↻ 换画 ${spec.idx + 1}/${spec.total}</button>` : ''}
-           <button type="button" class="djh-cg-pill" id="djhFwPureBtn">${pure ? '显录卷宗' : '纯图赏鉴'}</button>
-         </div>
-         ${spec.total > 1 ? `<div class="djh-cg-art-hint">轻触画卷切换丹青（${spec.idx + 1}/${spec.total}）</div>` : ''}`
+         <div class="djh-cg-art-dock">
+           ${spec.total > 1 ? `
+             <button type="button" class="djh-cg-dock-btn nav" id="djhFwPrevCg" title="上一幅丹青">‹</button>
+             <span class="djh-cg-dock-num">${spec.idx + 1} / ${spec.total}</span>
+             <button type="button" class="djh-cg-dock-btn nav" id="djhFwNextCg" title="下一幅丹青">›</button>
+             <i class="djh-cg-dock-sep"></i>
+           ` : ''}
+           <button type="button" class="djh-cg-dock-btn" id="djhFwPureBtn">${pure ? '显录卷宗' : '纯画'}</button>
+         </div>`
       : makeSealHtml(ch.name);
     const skillsHtml = Array.isArray(ch.public_skills) && ch.public_skills.length
       ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${ch.public_skills.map(s => `<span class="djh-fw-badge">${esc(s)}</span>`).join('')}</div>`
@@ -13411,16 +13425,23 @@
       fwState.detailPure = !fwState.detailPure;
       renderFwBody();
     });
-    const doSwap = () => {
+    const doSwap = (step = 1) => {
       if (!fwState.detailChar) return;
-      if (cyclePortraitVariant(fwState.detailChar, 1)) renderFwBody();
+      if (cyclePortraitVariant(fwState.detailChar, step)) renderFwBody();
     };
-    const swapBtn = $id('djhFwSwapCg');
-    if (swapBtn) swapBtn.addEventListener('click', (e) => { e.stopPropagation(); doSwap(); });
+    const prevBtn = $id('djhFwPrevCg');
+    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); doSwap(-1); });
+    const nextBtn = $id('djhFwNextCg');
+    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); doSwap(1); });
     const swapTop = $id('djhFwSwapTop');
-    if (swapTop) swapTop.addEventListener('click', (e) => { e.stopPropagation(); doSwap(); });
+    if (swapTop) swapTop.addEventListener('click', (e) => { e.stopPropagation(); doSwap(1); });
     const dArt = $id('djhFwDetailArt');
-    if (dArt && dArt.classList.contains('can-cycle')) dArt.addEventListener('click', doSwap);
+    if (dArt && dArt.classList.contains('can-cycle')) {
+      dArt.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.djh-cg-art-dock')) return;
+        doSwap(1);
+      });
+    }
   }
 
   function closeFengwuzhi() {

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import subprocess
 import sys
@@ -26,8 +27,9 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-APP_VERSION = "3.6.1"
-FILE_VERSION = "3.6.1"
+INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY") == "1"
+APP_VERSION = "3.6.2"
+FILE_VERSION = "3.6.2"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -289,7 +291,8 @@ def extract_public_chars() -> dict[str, dict]:
             continue
         for fp in sorted(pdir.glob("人物详情_*.txt")):
             name = fp.stem.replace("人物详情_", "", 1)
-            txt = fp.read_text(encoding="utf-8")
+            poly_bio = ROOT / "Source" / "Polyphony" / prov / f"骨相_{name}.txt"
+            txt = (poly_bio if (INCLUDE_POLYPHONY and poly_bio.exists()) else fp).read_text(encoding="utf-8")
             m_g = re.search(r"性别\s*[:：]\s*(男|女)", txt)
             m_f = re.search(r"(?:所属势力|势力)\s*[:：]\s*([^\n（(]+)", txt)
             m_r = re.search(r"(?:武道境界|境界)\s*[:：]\s*([^\n]+)", txt)

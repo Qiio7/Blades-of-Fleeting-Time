@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.6.1';
-const FILE_VERSION = '3.6.1';
+const VERSION = '3.6.2';
+const FILE_VERSION = '3.6.2';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -55,7 +55,8 @@ assert.ok(card.data.character_book.entries.some(e => e.comment === '流年鉴_�
 assert.ok(card.data.character_book.entries.some(e => e.comment === '流年鉴_龑榜'), 'Missing 流年鉴_龑榜');
 assert.ok(card.data.character_book.entries.some(e => e.comment === '世界观_大景百年编年史'), 'Missing 世界观_大景百年编年史');
 assert.ok(card.data.character_book.entries.some(e => e.comment === '秘境_襄州潜龙古洞'), 'Missing 秘境_襄州潜龙古洞');
-assert.ok(card.data.character_book.entries.some(e => e.comment === '叶调度_人物与性情'), 'Missing 叶调度_人物与性情');
+const INCLUDE_POLYPHONY = process.env.DJQLN_INCLUDE_POLYPHONY === '1';
+assert.ok(card.data.character_book.entries.some(e => e.comment === (INCLUDE_POLYPHONY ? '叶调度_骨相与心相' : '叶调度_人物与性情')), `Missing ${INCLUDE_POLYPHONY ? '叶调度_骨相与心相' : '叶调度_人物与性情'}`);
 assert.strictEqual(card.data.character_book.entries.some(e => /MBTI/i.test(e.comment || '')), false, 'Obsolete MBTI worldbook entry remains');
 assert.strictEqual(card.data.character_book.entries.some(e => (e.keys || []).some(k => String(k).startsWith('__leaf__'))), false, 'Obsolete __leaf__ key remains in worldbook!');
 const dispatchers = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('叶调度_'));
@@ -65,10 +66,18 @@ for (const d of dispatchers) {
   assert.ok(d.content.includes('activewi('), `${d.comment} must call activewi()`);
   assert.strictEqual(d.enabled, false, `${d.comment} must be disabled so only @@generate_before runs`);
 }
-const personas = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('人物性情_'));
-assert.strictEqual(personas.length, 137, 'Expected 137 人物性情 entries');
+const personas = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('心相_') || String(e.comment || '').startsWith('人物性情_'));
+assert.strictEqual(personas.length, 137, 'Expected 137 心相/人物性情 entries');
 for (const p of personas) {
   assert.strictEqual((p.keys || []).length, 0, `${p.comment} must have empty native keys (dispatcher-only)`);
+}
+if (INCLUDE_POLYPHONY) {
+  for (const upgraded of ['冰清颐', '岑清昼', '萧清雪', '戚明玉']) {
+    assert.ok(card.data.character_book.entries.some(e => e.comment === `骨相_${upgraded}`), `Missing upgraded 骨相_${upgraded}`);
+    assert.ok(card.data.character_book.entries.some(e => e.comment === `心相_${upgraded}`), `Missing upgraded 心相_${upgraded}`);
+  }
+} else {
+  assert.strictEqual(card.data.character_book.entries.some(e => /^骨相_|^心相_/.test(e.comment || '')), false, 'Polyphony entries must not be bundled unless DJQLN_INCLUDE_POLYPHONY=1');
 }
 assert.strictEqual(card.data.extensions.tavern_helper.scripts.length, 10);
 assert.strictEqual(card.data.extensions.regex_scripts.length, 26);
@@ -340,6 +349,9 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
     assert.ok(s.content.includes('data-tab="beasts"') && s.content.includes('data-tab="spar"') && s.content.includes('data-spar-mode="group"') && s.content.includes('data-buy-mount') && s.content.includes('data-beast-care') && s.content.includes('data-bag-use') && s.content.includes('data-fw-tab="beasts"') && s.content.includes('data-psub="blackmarket"') && s.content.includes('djhSparLoadHero') && s.content.includes('djhSparPickNpc'), 'HUD must include 驭兽 tab, standalone 演武 tab (duel+group), 3-tier market/blackmarket, mount care, bag actions, and 风物志 beast tab');
     assert.strictEqual(s.content.includes('__DATA_PORTRAITS_JSON__'), false, 'HUD must have __DATA_PORTRAITS_JSON__ token resolved');
     assert.strictEqual(s.content.includes('LIN_BASE'), false, 'HUD must not reference removed LIN_BASE constant');
+    assert.strictEqual(s.content.includes('djh-cg-art-tools'), false, 'HUD Fengwuzhi must not use removed djh-cg-art-tools class');
+    assert.strictEqual(s.content.includes('djh-cg-art-hint'), false, 'HUD Fengwuzhi must not use removed djh-cg-art-hint class');
+    assert.ok(s.content.includes('djhFwPrevCg') && s.content.includes('djhFwNextCg'), 'HUD Fengwuzhi detail art must use unified bottom dock controls');
     const realmInfoMatch = s.content.match(/const REALM_INFO = \[[\s\S]*?\];/);
     const renderSparStart = s.content.indexOf('  function renderSpar(sd) {');
     const renderSparEnd = s.content.indexOf('\n  function syncDockBar(sd)', renderSparStart);
@@ -418,7 +430,9 @@ const withAnalysisOut = withAnalysisSample.replace(vuDoneRe, vuDoneRxObj.replace
 assert.ok(withAnalysisOut.includes('dj-vu-done') && withAnalysisOut.includes('变动测试') && !withAnalysisOut.includes('<JSONPatch>'), 'var_done regex must preserve <Analysis> when present');
 assert.ok(wbByComment['规则_战力与交锋'] && (wbByComment['规则_战力与交锋'].includes('十三境战力境基表') || wbByComment['规则_战力与交锋'].includes('十三境战力底盘表')) && wbByComment['规则_战力与交锋'].includes('五_群战_结阵合围与军阵推演流程'), 'Combat rules must include 13-realm table and group battle procedure');
 assert.ok(wbByComment['传世神兵_太白'].includes('岑清昼随身执掌') && wbByComment['传世神兵_太白'].includes('阁主莫寒江') && !wbByComment['传世神兵_太白'].includes('莫寒江背负'), 'Tai Bai must belong to Cen Qingzhou; Mo Hanjiang uses Frost Sky sword');
-assert.ok(wbByComment['人物详情_岑清昼'].includes('背负霜白长剑《太白》') && wbByComment['人物详情_莫寒江'].includes('兵刃: 古剑《霜天》'), 'Character dossiers must agree with Tai Bai ownership');
+const cenBio = wbByComment['骨相_岑清昼'] || wbByComment['人物详情_岑清昼'];
+const moBio = wbByComment['骨相_莫寒江'] || wbByComment['人物详情_莫寒江'];
+assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio && moBio.includes('兵刃: 古剑《霜天》'), 'Character dossiers must agree with Tai Bai ownership');
 
 // 4.5 Compile & execute ALL EJS worldbook entries against realistic stat_data (catches any ReferenceError like `src is not defined`!)
 (function verifyAllWorldbookEjs() {

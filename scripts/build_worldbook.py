@@ -24,10 +24,13 @@ Dual-Channel Zero-Duplication Architecture (inspired by 大凉龙虎传 v4.2):
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tempfile
 from pathlib import Path
+
+INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY") == "1"
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "Source"
@@ -453,23 +456,24 @@ def build_dispatcher_region() -> str:
 }} _%>"""
 
 
-def build_dispatcher_characters(all_bios: list[str], all_personas: set[str]) -> str:
+def build_dispatcher_characters(all_bios: dict[str, str], all_personas: dict[str, str]) -> str:
     bios_json = json.dumps(all_bios, ensure_ascii=False, separators=(",", ":"))
-    personas_json = json.dumps(sorted(all_personas), ensure_ascii=False, separators=(",", ":"))
+    personas_json = json.dumps(all_personas, ensure_ascii=False, separators=(",", ":"))
+    comment = "叶调度_骨相与心相" if INCLUDE_POLYPHONY else "叶调度_人物与性情"
     return f"""@@generate_before
 <%_
-{{ /* 叶调度_人物与性情：仅点亮【在场且存活】人物之详情与人物性情（人物性情无原生关键词，彻底杜绝离场/已死误触），本条自身不出一个字 */
+{{ /* {comment}：仅点亮【在场且存活】人物之详情与性情（心相/人物性情均无原生关键词，彻底杜绝离场/已死误触），本条自身不出一个字 */
   const _npcs = getvar('stat_data.人物', {{ defaults: {{}} }}) || {{}};
-  const _allBios = new Set({bios_json});
-  const _allPersonas = new Set({personas_json});
+  const _bioEntries = {bios_json};
+  const _heartEntries = {personas_json};
   const _aliasToCanon = {{ '沈知白': '戚梦洲', '小雀': '涂山小雀', '萧令微': '照影' }};
   const _on = async (name) => {{ try {{ await activewi(name, true); }} catch (e) {{}} }};
   for (const [name, npc] of Object.entries(_npcs)) {{
     if (!npc || typeof npc !== 'object') continue;
     if (npc.在场 !== false && npc.生死 !== '已死') {{
       const canon = _aliasToCanon[name] || name;
-      if (_allBios.has(canon)) await _on('人物详情_' + canon);
-      if (_allPersonas.has(canon)) await _on('人物性情_' + canon);
+      if (_bioEntries[canon]) await _on(_bioEntries[canon]);
+      if (_heartEntries[canon]) await _on(_heartEntries[canon]);
     }}
   }}
 }} _%>"""
@@ -964,29 +968,37 @@ def main() -> int:
             ks = [fname] + FACTION_EXTRA_KEYS.get(fname, [])
             add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=105, keys=ks)
 
-    # 5. Characters (bios with precision native keys + 人物性情 with EMPTY keys, dispatcher-only;
-    #    Source/Polyphony/<prov>/人物性情_*.txt takes priority over legacy Source/Character/<prov>/人物性情_*.txt)
-    all_bios: list[str] = []
-    all_personas: set[str] = set()
+    # 5. Characters (骨相/人物详情 with precision native keys + 心相/人物性情 with EMPTY keys, dispatcher-only;
+    #    Source/Polyphony/<prov>/骨相_*.txt & 心相_*.txt take priority over legacy Source/Character/<prov>/ files)
+    all_bios: dict[str, str] = {}
+    all_personas: dict[str, str] = {}
     poly_root = SOURCE / "Polyphony"
     for prov in PROVINCES:
         cdir = SOURCE / "Character" / prov
         pdir = poly_root / prov
         for p in sorted(cdir.glob("人物详情_*.txt")):
             cname = p.stem.replace("人物详情_", "", 1)
-            all_bios.append(cname)
+            poly_bio = pdir / f"骨相_{cname}.txt"
+            src_bio = poly_bio if (INCLUDE_POLYPHONY and poly_bio.exists()) else p
+            entry_name = src_bio.stem
+            all_bios[cname] = entry_name
             ks = CHAR_KEY_OVERRIDES.get(cname, [cname] + CHAR_NATIVE_ALIASES.get(cname, []))
-            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=110, keys=ks)
+            add(entry_name, src_bio.read_text(encoding="utf-8"), constant=False, order=110, keys=ks)
         persona_map: dict[str, Path] = {}
         for p in sorted(cdir.glob("人物性情_*.txt")):
-            persona_map[p.stem] = p
-        if pdir.is_dir():
+            cname = p.stem.replace("人物性情_", "", 1)
+            persona_map[cname] = p
+        if INCLUDE_POLYPHONY and pdir.is_dir():
             for p in sorted(pdir.glob("人物性情_*.txt")):
-                persona_map[p.stem] = p
-        for stem in sorted(persona_map):
-            p = persona_map[stem]
-            all_personas.add(stem.replace("人物性情_", "", 1))
-            add(stem, p.read_text(encoding="utf-8"), constant=False, order=115, keys=[])
+                cname = p.stem.replace("人物性情_", "", 1)
+                persona_map[cname] = p
+            for p in sorted(pdir.glob("心相_*.txt")):
+                cname = p.stem.replace("心相_", "", 1)
+                persona_map[cname] = p
+        for cname in sorted(persona_map):
+            p = persona_map[cname]
+            all_personas[cname] = p.stem
+            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=115, keys=[])
 
     # 6. Atomic Items / Xuanjing / Weapons / Relics / Yunjin
     items_meta: list[tuple[str, str]] = []
@@ -1059,7 +1071,7 @@ def main() -> int:
     # 9. 5 Auto-Generated @@generate_before activewi Leaf-Dispatchers (constant=True, disable=True, keys=[])
     dispatchers = [
         ("叶调度_山河与人名", build_dispatcher_region(), 90),
-        ("叶调度_人物与性情", build_dispatcher_characters(all_bios, all_personas), 91),
+        ("叶调度_骨相与心相" if INCLUDE_POLYPHONY else "叶调度_人物与性情", build_dispatcher_characters(all_bios, all_personas), 91),
         ("叶调度_势力与器物营生", build_dispatcher_factions_items_livelihoods(factions, items_meta, lives_meta), 92),
         ("叶调度_剧情日程与节日", build_dispatcher_storylines_schedules_festivals(story_by_prov, schedules, festivals), 93),
         ("叶调度_规则路由", build_dispatcher_rules(), 94),

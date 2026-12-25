@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
+
+INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY") == "1"
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "Source"
@@ -497,10 +500,12 @@ def parse_characters(portrait_cfg: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         for p in sorted(pdir.glob("人物详情_*.txt")):
             name = p.stem.replace("人物详情_", "", 1)
-            # NEVER read 人物性情_*.txt
+            # Prioritize Polyphony 骨相_*.txt; NEVER read 心相/人物性情_*.txt
+            poly_bio = SOURCE / "Polyphony" / prov / f"骨相_{name}.txt"
+            src_p = poly_bio if (INCLUDE_POLYPHONY and poly_bio.exists()) else p
             if name in ("李空厌", "公子阙"):
                 continue
-            raw = strip_ejs_and_xml(p.read_text(encoding="utf-8"))
+            raw = strip_ejs_and_xml(src_p.read_text(encoding="utf-8"))
             fields: dict[str, str] = {}
             for ln in raw.splitlines():
                 s = ln.strip()

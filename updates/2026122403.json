@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122403,\"to\":2026122502,\"toVersion\":\"3.6.1\",\"sha256\":\"93c346da0eb9846d09e2e38394cc7ecf87c5eeff91ddbafb22b43f752f333d2a\",\"patchSize\":3102971,\"opCount\":73,\"notes\":\"v3.6.1 紧急修复：修复 v3.6.0 升级乘算公式后「流年匣 · 演武沙盘」因变量名遗漏导致无法打开的问题，顺手补齐演武沙盘 4 境伴兽选项与同源说明。\",\"publishedAt\":\"2026-12-25T02:40:08.689Z\"}",
-  "signature": "FE3E4Z8wG49f1+vQ4CiikbZhI594WjNb6Vq9qvKWLcbPSZfv4XH+3kjvrOg/EhaZIwyjCGNYPNJ6FEm/u1SlLA=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122403,\"to\":2026122601,\"toVersion\":\"3.6.2\",\"sha256\":\"d32ca43ec8538d218e785a7ef00a0b65670513cf6c1b567e34e80c624d980d14\",\"patchSize\":5261511,\"opCount\":194,\"notes\":\"v3.6.2：通清全卡朝代口径（清除宋明/绿营/临安/福建/四川/秦汉/宋词/牡丹亭等串台词，正面锚定大景银钱与银票体系）；修复流年风物志人物详情页「换画」按钮错位与裁切，并为流年匣/岁录渲染加装局部错误隔离。\",\"publishedAt\":\"2026-12-25T17:01:48.329Z\"}",
+  "signature": "rmMpX92KovYcgGoGfOTcEBly5XKn2gC3tRD/IGRvON+sdaUeUIHmbNzY4GLOH3l7NvFEK3NmiKyDrm2yXQ0Myw=="
 }
