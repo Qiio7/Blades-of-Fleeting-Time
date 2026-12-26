@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122701,\"to\":2026122701,\"toVersion\":\"3.6.4\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.6.4：补齐自创身法与秘艺的「路数」MVU 持久化字段（完全兼容旧存档，无须重新创招）；将自创招式/身法/秘艺路数、运劲法度及《玄经》异象与偏性代价的字数上限统一放宽至 120 字。\",\"publishedAt\":\"2026-12-26T19:03:02.029Z\"}",
+  "signature": "/CtiMBwAvfRJ3Uz3enyf0zqm/HvfDt6p5cq8ITXhK3rt/v7E8iuCSV3Jj15EbUxdkEXZ0upNqDO2th7eJWzPFw=="
+}

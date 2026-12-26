@@ -318,7 +318,7 @@
     }
 
     const cleanAspect = String(aspect || '凝寒').trim().slice(0, 16) || '凝寒';
-    const cleanMethod = String(method || '顺本命招意收束离体真气，导刃归脉').trim().slice(0, 80);
+    const cleanMethod = String(method || '顺本命招意收束离体真气，导刃归脉').trim().slice(0, 120);
     const trait = `【自创运劲·性相：${cleanAspect}】${cleanMethod}（与自身武学招经同源，与大宗运劲同档平权）`;
 
     statData.主角.悟机.当前 = gate.haveWuji - CUSTOM_YUNJIN_COST;
@@ -360,7 +360,7 @@
     if (!cleanName || cleanName.length < 2 || cleanName.length > 14) {
       return { ok: false, reason: '玄经名须为 2 至 14 字雅名' };
     }
-    const cleanFlaw = String(flaw || '').trim().slice(0, 80);
+    const cleanFlaw = String(flaw || '').trim().slice(0, 120);
     if (cleanFlaw.length < 4) {
       return { ok: false, reason: '自创《玄经》必须写明一条真实偏性或修习代价（至少 4 字），严禁无代价全能神功' };
     }
@@ -377,7 +377,7 @@
     }
 
     const cleanAspect = String(aspect || '秋霜肃杀').trim().slice(0, 20) || '秋霜肃杀';
-    const cleanPhenom = String(phenomenon || '周身玄气应天地物候而生').trim().slice(0, 70);
+    const cleanPhenom = String(phenomenon || '周身玄气应天地物候而生').trim().slice(0, 120);
     const trait = `【自创玄经·性相：${cleanAspect}】异象：${cleanPhenom}｜偏性代价：${cleanFlaw}`;
 
     statData.主角.悟机.当前 = gate.haveWuji - CUSTOM_XUANJING_COST;
@@ -516,17 +516,17 @@
     }
 
     statData.主角.悟机.当前 = have - tier.cost;
-    const cleanEssence = String(essence || '自创独门路数').trim().slice(0, 60);
+    const cleanEssence = String(essence || '自创独门路数').trim().slice(0, 120);
 
     if (validCat === '身法') {
       const spec = ['贴身', '脱身', '长途'].includes(style) ? style : '脱身';
       statData.主角.武学.身法[cleanName] = {
-        传承: lineage, 领悟度: tier.initProf, 耗气: tier.qiCost, 专长: spec,
+        传承: lineage, 领悟度: tier.initProf, 耗气: tier.qiCost, 专长: spec, 路数: cleanEssence,
       };
     } else if (validCat === '秘艺') {
       const mKind = ['点穴', '暗器', '毒蛊', '音律', '易容'].includes(style) ? style : '暗器';
       statData.主角.武学.秘艺[cleanName] = {
-        类别: mKind, 传承: lineage, 领悟度: tier.initProf, 耗气: tier.qiCost, 消耗物: '',
+        类别: mKind, 传承: lineage, 领悟度: tier.initProf, 耗气: tier.qiCost, 消耗物: '', 路数: cleanEssence,
       };
     } else {
       const wStyle = ['拳脚', '刀', '剑', '枪棍', '奇门'].includes(style) ? style : '剑';

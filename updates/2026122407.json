@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122407,\"to\":2026122602,\"toVersion\":\"3.6.3\",\"sha256\":\"34cb1a83df0ec50e1f77b1928bf9e3f04e838bbb1cb2c990ace30652f95579a9\",\"patchSize\":4303389,\"opCount\":155,\"notes\":\"v3.6.3：收口朝廷、官府与司玄阁对江湖的管辖边界（明确「民不举、不伤民，官不究江湖」与司玄阁四管四不管，寻常佩兵与反杀刺客不再触发全城搜捕）；修复行囊穿戴/装备回执卡死多轮且将奇珍/珍品降级为寻常的问题，并在流年匣行囊新增静默「弃置」按钮；修复 ZOD 解析护具/兵刃数组或多键对象时意外清空或退回寻常衣衫的容错问题。\",\"publishedAt\":\"2026-12-26T11:04:25.865Z\"}",
-  "signature": "ltbhZh/NHaUaQmitRJI3fmjKyyZImXnkGzsCdGtr4/UtffSxXPtX1RRVgxgHV02O7ZdqKH8BRlpucPXqgB//bA=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122407,\"to\":2026122701,\"toVersion\":\"3.6.4\",\"sha256\":\"2dcb95147f7f886f52da4b0cbacdcf134a3b1cbf833e138a30c0c0c8e5c66886\",\"patchSize\":4360316,\"opCount\":158,\"notes\":\"v3.6.4：补齐自创身法与秘艺的「路数」MVU 持久化字段（完全兼容旧存档，无须重新创招）；将自创招式/身法/秘艺路数、运劲法度及《玄经》异象与偏性代价的字数上限统一放宽至 120 字。\",\"publishedAt\":\"2026-12-26T19:03:02.029Z\"}",
+  "signature": "qo14sjwhc4yO7KNmYPz6FUxkJnJHLuocAme5arGPmMbJLiWqaEugRWopvy8g93njnS3EZRORr7gbwyWXDUKT5g=="
 }

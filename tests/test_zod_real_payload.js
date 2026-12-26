@@ -62,7 +62,7 @@ const zs = zodMod.coerceZhaoshi({ 名称: '绕指柔剑', 传承: '山传', 类�
 assert.deepStrictEqual(zs, { 流派: '剑', 传承: '山传', 领悟度: '灵', 耗气: 0, 路数: '稳健', 配套同源: false });
 
 const sf = zodMod.coerceShenfa({ 名称: '移星踏斗', 传承: '脉传', 类别: '步法', 领悟度: '拙' });
-assert.deepStrictEqual(sf, { 传承: '脉传', 领悟度: '拙', 耗气: 0, 专长: '脱身' });
+assert.deepStrictEqual(sf, { 传承: '脉传', 领悟度: '拙', 耗气: 0, 专长: '脱身', 路数: '' });
 
 const wpn = zodMod.coerceWeaponObj('真武制式松纹青钢剑');
 assert.strictEqual(wpn.名称, '真武制式松纹青钢剑');
@@ -375,4 +375,16 @@ assert.strictEqual(gearParsed.主角.手持兵刃.名称, '墨铁短刃 · 子�
 assert.strictEqual(gearParsed.主角.手持兵刃.品阶, '名器');
 assert.strictEqual(gearParsed.行囊['古铁护心镜'].品阶, '珍品');
 
-console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + combat engines) validated cleanly with ZERO ZOD errors!');
+// Custom 身法 / 秘艺 路数 field (backward-compatible default '' on legacy saves, preserved on new saves)
+const artDescParsed = schema.parse(applyPatch(gearParsed, [
+  { op: 'add', path: '/主角/武学/身法/旧档踏风', value: { 传承: '山传', 领悟度: '灵', 耗气: 6, 专长: '脱身' } },
+  { op: 'add', path: '/主角/武学/身法/雾隐踏梅', value: { 传承: '脉传', 领悟度: '灵', 耗气: 11, 专长: '脱身', 路数: '借雾气折返三步，足尖不带水声' } },
+  { op: 'add', path: '/主角/武学/秘艺/旧档袖箭', value: { 类别: '暗器', 传承: '馆传', 领悟度: '拙', 耗气: 3, 消耗物: '' } },
+  { op: 'add', path: '/主角/武学/秘艺/寒针封脉', value: { 类别: '点穴', 传承: '山传', 领悟度: '灵', 耗气: 6, 消耗物: '银针', 路数: '近身点封曲池与膻中，断对手半息回气' } },
+]));
+assert.strictEqual(artDescParsed.主角.武学.身法['旧档踏风'].路数, '');
+assert.strictEqual(artDescParsed.主角.武学.身法['雾隐踏梅'].路数, '借雾气折返三步，足尖不带水声');
+assert.strictEqual(artDescParsed.主角.武学.秘艺['旧档袖箭'].路数, '');
+assert.strictEqual(artDescParsed.主角.武学.秘艺['寒针封脉'].路数, '近身点封曲池与膻中，断对手半息回气');
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + combat engines) validated cleanly with ZERO ZOD errors!');

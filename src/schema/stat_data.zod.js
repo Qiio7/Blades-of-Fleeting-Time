@@ -531,7 +531,7 @@ function coerceZhaoshi(val) {
 
 function coerceShenfa(val) {
   if (!val || typeof val !== 'object' || Array.isArray(val)) {
-    return { 传承: '馆传', 领悟度: '拙', 耗气: 0, 专长: '脱身' };
+    return { 传承: '馆传', 领悟度: '拙', 耗气: 0, 专长: '脱身', 路数: '' };
   }
   const rawSp = String(val.专长 || '');
   const sp = ['贴身', '脱身', '长途'].includes(rawSp) ? rawSp : (/贴身|近身/.test(rawSp) ? '贴身' : (/长途|赶路/.test(rawSp) ? '长途' : '脱身'));
@@ -540,6 +540,7 @@ function coerceShenfa(val) {
     领悟度: coerceProf(val.领悟度),
     耗气: Number.isFinite(Number(val.耗气)) ? Math.max(0, Math.round(Number(val.耗气))) : 0,
     专长: sp,
+    路数: String(val.路数 || val.描述 || '').trim(),
   };
 }
 
@@ -557,7 +558,7 @@ function coerceYunjin(val) {
 
 function coerceMiyi(val) {
   if (!val || typeof val !== 'object' || Array.isArray(val)) {
-    return { 类别: '暗器', 传承: '馆传', 领悟度: '拙', 耗气: 0, 消耗物: '' };
+    return { 类别: '暗器', 传承: '馆传', 领悟度: '拙', 耗气: 0, 消耗物: '', 路数: '' };
   }
   const rawCat = String(val.类别 || val.名称 || '');
   const valid = ['点穴', '暗器', '毒蛊', '音律', '易容'];
@@ -574,6 +575,7 @@ function coerceMiyi(val) {
     领悟度: coerceProf(val.领悟度),
     耗气: Number.isFinite(Number(val.耗气)) ? Math.max(0, Math.round(Number(val.耗气))) : 0,
     消耗物: String(val.消耗物 || ''),
+    路数: String(val.路数 || val.描述 || '').trim(),
   };
 }
 
@@ -713,6 +715,7 @@ function createStatDataSchema(z = getZod()) {
     领悟度: 领悟度枚举.default('拙'),
     耗气: z.number().int().min(0).default(0),
     专长: z.enum(['贴身', '脱身', '长途']).default('脱身'),
+    路数: z.string().default(''),
   }));
 
   const 秘艺条目 = z.preprocess(coerceMiyi, z.object({
@@ -721,6 +724,7 @@ function createStatDataSchema(z = getZod()) {
     领悟度: 领悟度枚举.default('拙'),
     耗气: z.number().int().min(0).default(0),
     消耗物: z.string().default(''),
+    路数: z.string().default(''),
   }));
 
   const 百点状态条 = z.preprocess(

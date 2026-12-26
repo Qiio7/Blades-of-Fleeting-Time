@@ -90,11 +90,34 @@ assert.strictEqual(st.主角.武学.招式['听雨断流剑'].耗气, 14);
 
 // 七生 + 2 意 -> 可自创蕴意（耗 20 → 初成入「灵」，不再一步送满）
 st.主角.境界 = { 境: 7, 阶段: '初入' };
-const cYun = cultEng.createCustomArt(st, { name: '孤鸿照雪步', cat: '身法', style: '脱身', lineage: '蕴意' });
+const cYun = cultEng.createCustomArt(st, { name: '孤鸿照雪步', cat: '身法', style: '脱身', lineage: '蕴意', essence: '借雪风三折脱身，足印浅而无声' });
 assert.strictEqual(cYun.ok, true);
 assert.strictEqual(cYun.spentWuji, 20);
 assert.strictEqual(cYun.initProf, '灵');
 assert.strictEqual(st.主角.武学.身法['孤鸿照雪步'].领悟度, '灵');
+assert.strictEqual(st.主角.武学.身法['孤鸿照雪步'].路数, '借雪风三折脱身，足印浅而无声');
+
+const cMiyi = cultEng.createCustomArt(st, { name: '听泉暗针', cat: '秘艺', style: '暗器', lineage: '脉传', essence: '借水声掩针芒，专封肘腕气门' });
+assert.strictEqual(cMiyi.ok, true);
+assert.strictEqual(st.主角.武学.秘艺['听泉暗针'].路数, '借水声掩针芒，专封肘腕气门');
+st.主角.悟机.当前 += cMiyi.spentWuji; // keep downstream Wuji assertion intact
+
+// 自创玄经 120 字描述不截断校验（使用独立副本）
+{
+  const xjSt = JSON.parse(JSON.stringify(st));
+  xjSt.主角.境界 = { 境: 8, 阶段: '圆满' };
+  xjSt.主角.悟机.当前 = 60;
+  xjSt.主角.武学.运劲与玄经['太和'] = { 类别: '运劲', 领悟度: '意', 特质: '调和' };
+  xjSt.主角.武学.招式['松风点苍剑'].领悟度 = '意';
+  xjSt.主角.武学.招式['听雨断流剑'].领悟度 = '意';
+  xjSt.主角.武学.招式['测例刀法'].领悟度 = '心';
+  const longPh = '玄气初动时'.repeat(23); // 115 chars (>70, <=120)
+  const longFl = '寒意反噬脉'.repeat(23); // 115 chars (>80, <=120)
+  const cXj = cultEng.createCustomXuanjing(xjSt, { name: '霜渊长歌', aspect: '秋霜', phenomenon: longPh, flaw: longFl });
+  assert.strictEqual(cXj.ok, true);
+  assert.ok(xjSt.主角.武学.运劲与玄经['霜渊长歌'].特质.includes(longPh), 'Xuanjing phenomenon up to 120 chars must not be truncated');
+  assert.ok(xjSt.主角.武学.运劲与玄经['霜渊长歌'].特质.includes(longFl), 'Xuanjing flaw up to 120 chars must not be truncated');
+}
 
 // 八生圆满 + 2 意 1 心 -> 可自创心传（耗 36 → 初成入「意」，且耗气 8 贴合低武写实）
 st.主角.境界 = { 境: 8, 阶段: '圆满' };

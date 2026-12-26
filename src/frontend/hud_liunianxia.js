@@ -9494,7 +9494,7 @@
             </div>
             <div class="djh-form-fld" style="margin-bottom:12px;">
               <label>叁 · 逆推束气法度（如何顺着本命招意收束离体真气）</label>
-              <input class="djh-input" id="djhYjMethod" value="${esc(ui.yjMethod)}" maxlength="80" placeholder="如：借本命剑意将外放真气束于三寸剑脊，连斩不泄">
+              <input class="djh-input" id="djhYjMethod" value="${esc(ui.yjMethod)}" maxlength="120" placeholder="如：借本命剑意将外放真气束于三寸剑脊，连斩不泄">
             </div>
             <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--f-soft);cursor:pointer;">
               <input type="checkbox" id="djhYjPrimary" ${ui.yjSetPrimary ? 'checked' : ''}>
@@ -9582,7 +9582,7 @@
             </div>
             <div class="djh-form-fld" style="margin-bottom:10px;">
               <label>叁 · 引玄异象（动用天地玄气时身周气象）</label>
-              <input class="djh-input" id="djhXjPhenom" value="${esc(ui.xjPhenom)}" maxlength="70" placeholder="如：周身数丈秋风骤冷，草木结霜，剑锋嗡鸣与天风共振">
+              <input class="djh-input" id="djhXjPhenom" value="${esc(ui.xjPhenom)}" maxlength="120" placeholder="如：周身数丈秋风骤冷，草木结霜，剑锋嗡鸣与天风共振">
             </div>
             <div class="djh-xj-flaw-box">
               <div class="djh-form-fld">
@@ -9590,7 +9590,7 @@
                 <div class="djh-chip-row" style="margin-bottom:8px;">
                   ${xFlaws.map(fl => `<button type="button" class="djh-chip red ${ui.xjFlaw === fl ? 'on' : ''}" data-xj-flaw="${esc(fl)}">${esc(fl.split('：')[0])}</button>`).join('')}
                 </div>
-                <input class="djh-input" id="djhXjFlaw" value="${esc(ui.xjFlaw)}" maxlength="80" placeholder="必填：如「极寒损脉：连催三息以上须调息温脉，否则气血暗耗」">
+                <input class="djh-input" id="djhXjFlaw" value="${esc(ui.xjFlaw)}" maxlength="120" placeholder="必填：如「极寒损脉：连催三息以上须调息温脉，否则气血暗耗」">
               </div>
             </div>
             <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--f-soft);cursor:pointer;margin-top:10px;">
@@ -9715,7 +9715,7 @@
             </div>
             <div class="djh-form-fld">
               <label>招意简述（选填，将写入武学档案与正文演出）</label>
-              <input class="djh-input" id="djhCreateEssence" value="${esc(ui.cEssence)}" maxlength="50" placeholder="如：以静制动、斜掠听风破中门，收剑无声">
+              <input class="djh-input" id="djhCreateEssence" value="${esc(ui.cEssence)}" maxlength="120" placeholder="如：以静制动、斜掠听风破中门，收剑无声">
             </div>
           </div>
 
@@ -11557,13 +11557,13 @@
             if ((Number(sd.主角.悟机.当前) || 0) < tier.cost) { res = { ok: false, reason: '悟机不足' }; return; }
             sd.主角.悟机.当前 -= tier.cost;
             const validCat = ['招式', '身法', '秘艺'].includes(ui.cCat) ? ui.cCat : '招式';
-            const cleanEss = String(ui.cEssence || '自创独门路数').trim().slice(0, 60);
+            const cleanEss = String(ui.cEssence || '自创独门路数').trim().slice(0, 120);
             sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
             sd.主角.武学[validCat] = sd.主角.武学[validCat] || { $meta: { extensible: true } };
             if (validCat === '身法') {
-              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 专长: ui.cStyle || '脱身' };
+              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 专长: ui.cStyle || '脱身', 路数: cleanEss };
             } else if (validCat === '秘艺') {
-              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 消耗物: '' };
+              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 消耗物: '', 路数: cleanEss };
             } else {
               sd.主角.武学.招式[clean] = { 流派: ui.cStyle || '剑', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 路数: cleanEss, 配套同源: true };
             }
