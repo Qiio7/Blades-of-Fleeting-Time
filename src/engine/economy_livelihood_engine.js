@@ -445,6 +445,30 @@
     return { ok: false, reason: '未知养护方式' };
   }
 
+  function resolveGearGrade(itemName, it, catDef) {
+    const bagGrade = String((it && it.品阶) || '');
+    const catGrade = String((catDef && catDef.grade) || '');
+    const blob = `${itemName || ''}${bagGrade}${(it && it.效用) || ''}${catGrade}`;
+    if (/神兵/.test(blob)) return '神兵';
+    if (/名器/.test(blob) || ['名器', '奇珍', '珍品'].includes(bagGrade) || ['名器', '奇珍', '珍品'].includes(catGrade)) return '名器';
+    if (bagGrade === '精良' || catGrade === '精良') return '精良';
+    return '寻常';
+  }
+
+  function discardBagItem(statData, itemName, qty = 1) {
+    const bag = (statData && statData.行囊) || {};
+    const it = bag[itemName];
+    if (!it || typeof it !== 'object' || (Number(it.数量) || 0) < 1) {
+      return { ok: false, reason: `行囊中并无「${itemName}」` };
+    }
+    const curQty = Math.max(1, Math.floor(Number(it.数量) || 1));
+    const dropN = qty === 'all' ? curQty : Math.max(1, Math.min(curQty, Math.floor(Number(qty) || 1)));
+    const remain = curQty - dropN;
+    if (remain <= 0) delete bag[itemName];
+    else it.数量 = remain;
+    return { ok: true, itemName, removed: dropN, remain };
+  }
+
   function useBagItem(statData, itemName) {
     if (statData && statData.交锋 && statData.交锋.是否交锋) {
       return { ok: false, reason: '交锋未歇，请在正文中出手施用' };
@@ -462,7 +486,7 @@
 
     // 1. 兵器装备
     if (it.类别 === '兵器' || (catDef && catDef.kind === '兵')) {
-      const grade = /神兵/.test(itemName + it.品阶) ? '神兵' : (/名器/.test(itemName + it.效用) || (catDef && catDef.grade === '名器') ? '名器' : (it.品阶 === '精良' ? '精良' : '寻常'));
+      const grade = resolveGearGrade(itemName, it, catDef);
       const wCat = (catDef && catDef.wpnCat) || (/刀/.test(itemName) ? '刀' : (/枪|棍/.test(itemName) ? '枪棍' : (/匕/.test(itemName) ? '短刃' : '剑')));
       const oldWpn = statData.主角.手持兵刃;
       statData.主角.手持兵刃 = { ID: 'wpn_' + Date.now().toString(36), 名称: itemName, 品阶: grade, 类别: wCat, 耐久: 100 };
@@ -477,7 +501,7 @@
 
     // 2. 护具穿戴
     if (it.类别 === '护具' || (catDef && catDef.kind === '甲')) {
-      const grade = /神兵/.test(itemName + it.品阶) ? '神兵' : (/名器/.test(itemName + it.效用) || (catDef && catDef.grade === '名器') ? '名器' : (it.品阶 === '精良' ? '精良' : '寻常'));
+      const grade = resolveGearGrade(itemName, it, catDef);
       const oldArm = statData.主角.护具衣物;
       statData.主角.护具衣物 = { ID: 'arm_' + Date.now().toString(36), 名称: itemName, 品阶: grade, 特征: it.效用 || '' };
       consumeOne();
@@ -863,8 +887,18 @@
         // 读取玩家在流年匣中完成的实算操作（采买/变卖/瓦市赌坊/开宗立派等），无感喂给本轮正文自然演绎
         try {
           const chatV = await gv({ type: 'chat' });
-          const pending = Array.isArray(chatV?.djqln_hud_pending_actions) ? chatV.djqln_hud_pending_actions : [];
-          hudBatch = pending.filter(x => typeof x === 'string' ? x : x?.id && x?.summary).slice(0, 5);
+          const rawPending = Array.isArray(chatV?.djqln_hud_pending_actions) ? chatV.djqln_hud_pending_actions : [];
+          const curFloor = Number.isInteger(msg?.message_id) ? msg.message_id : null;
+          const freshPending = rawPending.filter((x) => {
+            if (typeof x === 'string') return Boolean(x.trim());
+            if (!x || !x.id || !x.summary) return false;
+            if (curFloor !== null && Number.isInteger(x.floor) && curFloor > x.floor + 1) return false;
+            return true;
+          });
+          if (freshPending.length !== rawPending.length && typeof rv === 'function') {
+            await rv({ ...(chatV || {}), djqln_hud_pending_actions: freshPending }, chatOpt);
+          }
+          hudBatch = freshPending.slice(0, 5);
           if (hudBatch.length && Number.isInteger(msg?.message_id)) {
             const receipt = [
               '<engine_hud_action_receipt>',
@@ -906,8 +940,9 @@
           const sent = sentHud;
           if (!sent || sent.epoch !== epoch || epoch !== chatEpoch || typeof rv !== 'function') return;
           if (!row || row.is_system || row.is_user === true || (row.role && row.role !== 'assistant')) return;
-          if (Number.isInteger(messageId) && messageId !== row.message_id) return;
-          if (row.message_id !== sent.floorId + 1 && (sent.userTurn || row.message_id !== sent.floorId)) return;
+          const recvId = Number(messageId);
+          if (Number.isInteger(recvId) && recvId !== row.message_id) return;
+          if (row.message_id < sent.floorId || (sent.userTurn && row.message_id === sent.floorId)) return;
           const chatV = await gv(chatOpt);
           if (epoch !== chatEpoch || !Array.isArray(chatV?.djqln_hud_pending_actions)) return;
           const remaining = [...chatV.djqln_hud_pending_actions];
@@ -958,6 +993,7 @@
     getCareCosts,
     careMountOrBeast,
     useBagItem,
+    discardBagItem,
     generateJobBoard,
     parseNaturalBet,
     rollCasinoBet,

@@ -12,7 +12,7 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.5.3.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.6.3.json');
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();
@@ -186,6 +186,22 @@ async function main() {
   assert.deepStrictEqual(chatVars.djqln_hud_pending_actions, [hudB]);
   await emit('message_received');
   assert.deepStrictEqual(chatVars.djqln_hud_pending_actions, [hudB]);
+
+  // v3.6.3 regression 1: reply jumping +2 floors still clears sent HUD receipt
+  injected.delete('djqln_hud_action_receipt');
+  await emit('generation_after_commands');
+  assert.ok(injected.get('djqln_hud_action_receipt').includes(hudB.summary));
+  chatMessages.push({ message_id: 8, role: 'assistant', message: '掌柜收好银两。' });
+  await emit('message_received');
+  assert.deepStrictEqual(chatVars.djqln_hud_pending_actions, [], 'HUD receipt must clear even when reply floor jumps +2');
+
+  // v3.6.3 regression 2: stale receipt with floor <= current - 2 self-expires and is NEVER re-injected
+  chatVars.djqln_hud_pending_actions = [{ id: 'stale', summary: '已穿妥「东瀛公卿狩衣」（寻常）', floor: 5 }];
+  chatMessages.push({ message_id: 9, role: 'user', message: '继续赶路。' });
+  injected.delete('djqln_hud_action_receipt');
+  await emit('generation_after_commands');
+  assert.strictEqual(injected.has('djqln_hud_action_receipt'), false, 'Stale HUD receipt must expire without injecting');
+  assert.deepStrictEqual(chatVars.djqln_hud_pending_actions, [], 'Stale HUD receipt must be removed from chatVars');
 
   await testCasinoStorage(card);
   await testSlowMvuRaceAndSwipeSafety(card);

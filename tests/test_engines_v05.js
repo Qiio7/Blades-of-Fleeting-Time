@@ -265,6 +265,20 @@ for (const text of ['她说：「现在拔剑迎战！」', '我打算明日拔�
   assert.ok(buyWpn.ok);
   const useWpn = econEng.useBagItem(sd, '名器·青霜长剑');
   assert.ok(useWpn.ok && sd.主角.手持兵刃.品阶 === '名器' && sd.主角.手持兵刃.伤害修正 === undefined);
+
+  // v3.6.3 regression: 奇珍 / 珍品 equip must map to 名器 (never 寻常) + silent discardBagItem
+  sd.行囊['东瀛公卿狩衣'] = { 名称: '东瀛公卿狩衣', 类别: '护具', 品阶: '奇珍', 数量: 1, 效用: '避寒织锦' };
+  sd.行囊['冷泉细剑'] = { 名称: '冷泉细剑', 类别: '兵器', 品阶: '珍品', 数量: 1, 效用: '锋利细剑' };
+  const eqArm = econEng.useBagItem(sd, '东瀛公卿狩衣');
+  assert.ok(eqArm.ok && sd.主角.护具衣物.品阶 === '名器', `Expected 奇珍 armor -> 名器, got ${sd.主角.护具衣物 && sd.主角.护具衣物.品阶}`);
+  const eqWpn = econEng.useBagItem(sd, '冷泉细剑');
+  assert.ok(eqWpn.ok && sd.主角.手持兵刃.品阶 === '名器', `Expected 珍品 weapon -> 名器, got ${sd.主角.手持兵刃 && sd.主角.手持兵刃.品阶}`);
+
+  sd.行囊['破旧草鞋'] = { 名称: '破旧草鞋', 类别: '杂物', 品阶: '寻常', 数量: 2, 效用: '多余杂物' };
+  const d1 = econEng.discardBagItem(sd, '破旧草鞋', 1);
+  assert.ok(d1.ok && d1.remain === 1 && sd.行囊['破旧草鞋'].数量 === 1);
+  const d2 = econEng.discardBagItem(sd, '破旧草鞋', 1);
+  assert.ok(d2.ok && d2.remain === 0 && sd.行囊['破旧草鞋'] === undefined);
 }
 
 console.log('[PASS] engines v0.5.0: Custom Art (5/12/20/36 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/BlackMarket/Mounts/BeastCare/BagUse all passed!');

@@ -5,8 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.6.2';
-const FILE_VERSION = '3.6.2';
+const VERSION = '3.6.3';
+const FILE_VERSION = '3.6.3';
 const PRESET_VERSION = '3.1.0';
 const PRESET_FILE_VERSION = '3.1.0';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
@@ -352,6 +352,7 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
     assert.strictEqual(s.content.includes('djh-cg-art-tools'), false, 'HUD Fengwuzhi must not use removed djh-cg-art-tools class');
     assert.strictEqual(s.content.includes('djh-cg-art-hint'), false, 'HUD Fengwuzhi must not use removed djh-cg-art-hint class');
     assert.ok(s.content.includes('djhFwPrevCg') && s.content.includes('djhFwNextCg'), 'HUD Fengwuzhi detail art must use unified bottom dock controls');
+    assert.ok(s.content.includes('data-bag-discard') && s.content.includes('data-clear-bag-msg'), 'HUD bag must include silent discard and receipt dismiss buttons');
     const realmInfoMatch = s.content.match(/const REALM_INFO = \[[\s\S]*?\];/);
     const renderSparStart = s.content.indexOf('  function renderSpar(sd) {');
     const renderSparEnd = s.content.indexOf('\n  function syncDockBar(sd)', renderSparStart);
@@ -429,6 +430,8 @@ const withAnalysisSample = '<UpdateVariable>\n<Analysis>\n- 变动测试\n</Anal
 const withAnalysisOut = withAnalysisSample.replace(vuDoneRe, vuDoneRxObj.replaceString);
 assert.ok(withAnalysisOut.includes('dj-vu-done') && withAnalysisOut.includes('变动测试') && !withAnalysisOut.includes('<JSONPatch>'), 'var_done regex must preserve <Analysis> when present');
 assert.ok(wbByComment['规则_战力与交锋'] && (wbByComment['规则_战力与交锋'].includes('十三境战力境基表') || wbByComment['规则_战力与交锋'].includes('十三境战力底盘表')) && wbByComment['规则_战力与交锋'].includes('五_群战_结阵合围与军阵推演流程'), 'Combat rules must include 13-realm table and group battle procedure');
+assert.ok(wbByComment['规则_通缉与追杀'].includes('民不举') && wbByComment['规则_通缉与追杀'].includes('狗咬狗') && wbByComment['规则_通缉与追杀'].includes('江湖仇杀'), 'Wanted rules must guard against over-policing martial disputes');
+assert.ok(wbByComment['势力详情_司玄阁'].includes('四管') && wbByComment['势力详情_司玄阁'].includes('四不管'), 'Sixuan faction lore must define four-in / four-out jurisdiction boundary');
 assert.ok(wbByComment['传世神兵_太白'].includes('岑清昼随身执掌') && wbByComment['传世神兵_太白'].includes('阁主莫寒江') && !wbByComment['传世神兵_太白'].includes('莫寒江背负'), 'Tai Bai must belong to Cen Qingzhou; Mo Hanjiang uses Frost Sky sword');
 const cenBio = wbByComment['骨相_岑清昼'] || wbByComment['人物详情_岑清昼'];
 const moBio = wbByComment['骨相_莫寒江'] || wbByComment['人物详情_莫寒江'];

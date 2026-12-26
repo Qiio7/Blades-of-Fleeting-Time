@@ -347,4 +347,32 @@ const atkNone = combatRes.computeAttackModifier({
 assert.strictEqual(atkDict.totalMod, atkLegacy.totalMod, 'Multi-entry NPC 运劲与玄经 dict must grant same totalMod as legacy single object');
 assert.ok(atkDict.totalMod - atkNone.totalMod >= 5, `Expected Xuanjing 意 bonus >= 5, got ${atkDict.totalMod - atkNone.totalMod}`);
 
-console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + combat engines) validated cleanly with ZERO ZOD errors!');
+// v3.6.3 regression: composite arrays / keyed dicts / 奇珍 on 护具衣物 & 手持兵刃 must NEVER wipe or downgrade to 寻常衣衫
+const gearParsed = schema.parse(applyPatch(multiNpcState, [
+  {
+    op: 'replace',
+    path: '/主角/护具衣物',
+    value: [
+      { 名称: '青布长衫', 品阶: '寻常', 特征: '耐脏' },
+      { 名称: '盘虬苗银护腕', 品阶: '名器', 特征: '护腕避毒' },
+    ],
+  },
+  {
+    op: 'replace',
+    path: '/主角/手持兵刃',
+    value: { 主兵: { 名称: '墨铁短刃', 品阶: '精良', 类别: '短刃' }, 暗器: { 名称: '子母银针', 品阶: '奇珍', 类别: '暗器' } },
+  },
+  {
+    op: 'add',
+    path: '/行囊/古铁护心镜',
+    value: { 名称: '古铁护心镜', 类别: '护具', 品阶: '名器', 数量: 1, 效用: '名器护甲' },
+  },
+]));
+assert.strictEqual(gearParsed.主角.护具衣物.名称, '青布长衫 · 盘虬苗银护腕');
+assert.strictEqual(gearParsed.主角.护具衣物.品阶, '名器');
+assert.ok(gearParsed.主角.护具衣物.特征.includes('护腕避毒'));
+assert.strictEqual(gearParsed.主角.手持兵刃.名称, '墨铁短刃 · 子母银针');
+assert.strictEqual(gearParsed.主角.手持兵刃.品阶, '名器');
+assert.strictEqual(gearParsed.行囊['古铁护心镜'].品阶, '珍品');
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + combat engines) validated cleanly with ZERO ZOD errors!');

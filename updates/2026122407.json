@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122407,\"to\":2026122601,\"toVersion\":\"3.6.2\",\"sha256\":\"3e0cbc8d0e86a1992793010d7d203e4f31a1ea88c44498f114e597eabc466125\",\"patchSize\":4054498,\"opCount\":133,\"notes\":\"v3.6.2：通清全卡朝代口径（清除宋明/绿营/临安/福建/四川/秦汉/宋词/牡丹亭等串台词，正面锚定大景银钱与银票体系）；修复流年风物志人物详情页「换画」按钮错位与裁切，并为流年匣/岁录渲染加装局部错误隔离。\",\"publishedAt\":\"2026-12-25T17:01:48.329Z\"}",
-  "signature": "hwRQ6rMwM0GhZIZEb0SMJPt4yJaE7laDth96Com9k3vRMM5urGO4O+BUQEyX6BRDCQjz7VJTAs4qekN/XNj8sg=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122407,\"to\":2026122602,\"toVersion\":\"3.6.3\",\"sha256\":\"34cb1a83df0ec50e1f77b1928bf9e3f04e838bbb1cb2c990ace30652f95579a9\",\"patchSize\":4303389,\"opCount\":155,\"notes\":\"v3.6.3：收口朝廷、官府与司玄阁对江湖的管辖边界（明确「民不举、不伤民，官不究江湖」与司玄阁四管四不管，寻常佩兵与反杀刺客不再触发全城搜捕）；修复行囊穿戴/装备回执卡死多轮且将奇珍/珍品降级为寻常的问题，并在流年匣行囊新增静默「弃置」按钮；修复 ZOD 解析护具/兵刃数组或多键对象时意外清空或退回寻常衣衫的容错问题。\",\"publishedAt\":\"2026-12-26T11:04:25.865Z\"}",
+  "signature": "ltbhZh/NHaUaQmitRJI3fmjKyyZImXnkGzsCdGtr4/UtffSxXPtX1RRVgxgHV02O7ZdqKH8BRlpucPXqgB//bA=="
 }

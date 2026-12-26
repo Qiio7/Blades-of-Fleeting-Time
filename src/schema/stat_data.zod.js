@@ -353,21 +353,61 @@ function inferWeaponCat(name) {
   return '奇门';
 }
 
+const GEAR_GRADE_RANK = { '寻常': 0, '精良': 1, '名器': 2, '神兵': 3 };
+
+function coerceGearGrade(val, textHint = '') {
+  const s = `${String(val || '')} ${String(textHint || '')}`;
+  if (/神兵/.test(s)) return '神兵';
+  if (/名器|奇珍|珍品/.test(s)) return '名器';
+  if (/精良/.test(s)) return '精良';
+  return '寻常';
+}
+
+function collectCompositeGearEntries(val) {
+  if (Array.isArray(val)) return stripMetaArr(val);
+  if (val && typeof val === 'object') {
+    const out = [];
+    for (const [k, v] of Object.entries(val)) {
+      if (k === '$meta' || k === '$__META_EXTENSIBLE__$' || v == null || v === '' || v === '无') continue;
+      if (typeof v === 'object' && !Array.isArray(v)) out.push({ ...v, 名称: v.名称 || k });
+      else if (typeof v === 'string') out.push(v.trim());
+    }
+    return out;
+  }
+  return [];
+}
+
 function coerceWeaponObj(val) {
   if (val == null) return null;
   if (typeof val === 'string') {
     const s = val.trim();
     if (!s || s === '无' || s === '赤手空拳') return null;
-    return { ID: 'wpn_auto', 名称: s, 品阶: '寻常', 类别: inferWeaponCat(s), 耐久: 100 };
+    return { ID: 'wpn_auto', 名称: s, 品阶: coerceGearGrade('', s), 类别: inferWeaponCat(s), 耐久: 100 };
   }
-  if (typeof val === 'object' && !Array.isArray(val)) {
+  const validCats = ['刀', '剑', '枪棍', '短刃', '暗器', '奇门', '拳套'];
+  if (Array.isArray(val) || (typeof val === 'object' && !val.名称)) {
+    const parts = collectCompositeGearEntries(val).map(coerceWeaponObj).filter(Boolean);
+    if (!parts.length) return null;
+    const names = [...new Set(parts.map((x) => x.名称))];
+    let best = parts[0];
+    for (const p of parts) {
+      if ((GEAR_GRADE_RANK[p.品阶] || 0) >= (GEAR_GRADE_RANK[best.品阶] || 0)) best = p;
+    }
+    return {
+      ID: best.ID || 'wpn_auto',
+      名称: names.join(' · '),
+      品阶: best.品阶,
+      类别: validCats.includes(best.类别) ? best.类别 : inferWeaponCat(best.名称),
+      耐久: Math.min(...parts.map((x) => x.耐久 ?? 100)),
+    };
+  }
+  if (typeof val === 'object') {
     const name = String(val.名称 || '随身兵刃').trim() || '随身兵刃';
     const rawCat = String(val.类别 || '');
-    const validCats = ['刀', '剑', '枪棍', '短刃', '暗器', '奇门', '拳套'];
     return {
       ID: String(val.ID || 'wpn_auto'),
       名称: name,
-      品阶: ['寻常', '精良', '名器', '神兵'].includes(val.品阶) ? val.品阶 : '寻常',
+      品阶: coerceGearGrade(val.品阶, `${name} ${val.描述 || ''}`),
       类别: validCats.includes(rawCat) ? rawCat : inferWeaponCat(rawCat || name),
       耐久: Number.isFinite(Number(val.耐久)) ? Math.max(0, Math.min(100, Math.round(Number(val.耐久)))) : 100,
     };
@@ -380,15 +420,32 @@ function coerceArmorObj(val) {
   if (typeof val === 'string') {
     const s = val.trim();
     if (!s || s === '无') return null;
-    return { ID: 'arm_auto', 名称: s, 品阶: '寻常', 特征: '' };
+    return { ID: 'arm_auto', 名称: s, 品阶: coerceGearGrade('', s), 特征: '' };
   }
-  if (typeof val === 'object' && !Array.isArray(val)) {
+  if (Array.isArray(val) || (typeof val === 'object' && !val.名称)) {
+    const parts = collectCompositeGearEntries(val).map(coerceArmorObj).filter(Boolean);
+    if (!parts.length) return null;
+    const names = [...new Set(parts.map((x) => x.名称))];
+    let best = parts[0];
+    for (const p of parts) {
+      if ((GEAR_GRADE_RANK[p.品阶] || 0) >= (GEAR_GRADE_RANK[best.品阶] || 0)) best = p;
+    }
+    const feats = [...new Set(parts.map((x) => String(x.特征 || '').trim()).filter(Boolean))];
+    return {
+      ID: best.ID || 'arm_auto',
+      名称: names.join(' · '),
+      品阶: best.品阶,
+      特征: feats.join('；'),
+    };
+  }
+  if (typeof val === 'object') {
     const name = String(val.名称 || '寻常衣衫').trim() || '寻常衣衫';
+    const feat = String(val.特征 || val.描述 || '');
     return {
       ID: String(val.ID || 'arm_auto'),
       名称: name,
-      品阶: ['寻常', '精良', '名器', '神兵'].includes(val.品阶) ? val.品阶 : '寻常',
-      特征: String(val.特征 || val.描述 || ''),
+      品阶: coerceGearGrade(val.品阶, `${name} ${feat}`),
+      特征: feat,
     };
   }
   return null;
@@ -399,10 +456,12 @@ function coerceBagItem(val) {
     return { 名称: val.trim() || '物件', 类别: '杂物', 品阶: '寻常', 数量: 1, 效用: '' };
   }
   if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const rawGrade = String(val.品阶 || '').trim();
+    const mappedGrade = rawGrade === '名器' ? '珍品' : rawGrade;
     return {
       名称: String(val.名称 || '物件').trim() || '物件',
       类别: coerceItemCategory(val.类别),
-      品阶: ['寻常', '精良', '珍品', '奇珍', '神兵'].includes(val.品阶) ? val.品阶 : '寻常',
+      品阶: ['寻常', '精良', '珍品', '奇珍', '神兵'].includes(mappedGrade) ? mappedGrade : '寻常',
       数量: Number.isFinite(Number(val.数量)) ? Math.max(1, Math.round(Number(val.数量))) : 1,
       效用: String(val.效用 ?? val.描述 ?? ''),
     };

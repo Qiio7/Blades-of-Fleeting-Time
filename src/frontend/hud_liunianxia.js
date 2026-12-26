@@ -544,7 +544,8 @@
       const v = (await gv({ type: 'chat' })) || {};
       const arr = Array.isArray(v.djqln_hud_pending_actions) ? v.djqln_hud_pending_actions.filter(Boolean) : [];
       const id = hostWin.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      arr.push({ id, summary: clean });
+      const floor = Math.max(0, getCurrentChatLen() - 1);
+      arr.push({ id, summary: clean, floor });
       v.djqln_hud_pending_actions = arr;
       await rv(v, { type: 'chat' });
       return id;
@@ -8922,7 +8923,7 @@
         <div class="djh-stat-cell"><div class="djh-stat-k">护具衣物</div><div class="djh-stat-v">${arm ? esc(arm.名称) : '寻常衣衫'}</div></div>
         <div class="djh-stat-cell"><div class="djh-stat-k">坐骑伴兽</div><div class="djh-stat-v ${mt ? 'cel' : ''}">${mt ? esc(mt.名称) : '尚未购置'}</div></div>
       </div>
-      ${ui.bagMsg ? `<div class="djh-note-bar" style="margin-bottom:10px;"><strong>行囊回执</strong>${esc(ui.bagMsg)}</div>` : ''}
+      ${ui.bagMsg ? `<div class="djh-note-bar" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span><strong>行囊回执</strong>${esc(ui.bagMsg)}</span><button type="button" class="djh-btn" style="padding:2px 8px;font-size:11px;flex-shrink:0;" data-clear-bag-msg="1">知晓</button></div>` : ''}
       <div class="djh-sec-h">贴身装备与坐骑详录</div>
       <div class="djh-row"><span><strong>兵刃：</strong>${wpn ? `${esc(wpn.名称)}（${esc(wpn.品阶 || '寻常')} · ${esc(wpn.类别 || '兵刃')}）` : '赤手空拳'}</span><span style="font-size:12px;color:var(--f-mute);">${wpn && wpn.耐久 != null ? '耐久 ' + wpn.耐久 + '/100' : ''}</span></div>
       <div class="djh-row"><span><strong>护具：</strong>${arm ? `${esc(arm.名称)}（${esc(arm.品阶 || '寻常')}）` : '寻常布衣'}</span><span style="font-size:12px;color:var(--f-mute);">${arm && arm.特征 ? esc(String(arm.特征).slice(0, 24)) : ''}</span></div>
@@ -8942,6 +8943,7 @@
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
             <span style="font-weight:600;color:var(--f-cel);white-space:nowrap;">× ${esc(qty)}</span>
             ${actLbl ? `<button type="button" class="djh-btn" ${inCombat ? 'disabled' : ''} data-bag-use="${esc(k)}">${actLbl}</button>` : ''}
+            <button type="button" class="djh-btn" style="color:var(--f-mute);border-color:var(--f-line);" data-bag-discard="${esc(k)}">弃置</button>
           </div>
         </div>`;
       }).join('') : '<div style="font-size:13px;color:var(--f-mute);padding:16px 0;text-align:center;">行囊暂空。</div>'}
@@ -11726,6 +11728,25 @@
       }
       render();
     }));
+    root.querySelectorAll('[data-bag-discard]').forEach(b => b.addEventListener('click', async () => {
+      const econ = getEconEngine();
+      const itemName = b.dataset.bagDiscard;
+      if (!econ || typeof econ.discardBagItem !== 'function') return;
+      let res = null;
+      await mutateStat(sd => { res = econ.discardBagItem(sd, itemName, 1); });
+      if (res && res.ok) {
+        ui.bagMsg = res.remain > 0
+          ? `已静默弃置「${res.itemName}」×${res.removed}（余 ${res.remain}）。`
+          : `已静默弃置「${res.itemName}」。`;
+      } else {
+        ui.bagMsg = `【弃置未成】${(res && res.reason) || ''}`;
+      }
+      render();
+    }));
+    root.querySelectorAll('[data-clear-bag-msg]').forEach(b => b.addEventListener('click', () => {
+      ui.bagMsg = '';
+      render();
+    }));
     const bagOpenBeasts = $id('djhBagOpenBeasts');
     if (bagOpenBeasts) bagOpenBeasts.addEventListener('click', () => {
       const dr = $id('djhDrawerBack'); if (dr) dr.classList.remove('open');
@@ -12662,8 +12683,11 @@
         ['MESSAGE_RECEIVED', 'message_received'], ['MESSAGE_SWIPED', 'message_swiped'],
         ['MESSAGE_DELETED', 'message_deleted'], ['MESSAGE_EDITED', 'message_edited'],
         ['MESSAGE_UPDATED', 'message_updated'], ['GENERATION_ENDED', 'generation_ended']
-      ]) subEvent(te[k] || fallback, () => scheduleAuto([120, 900]));
-      subEvent(te.CHAT_CHANGED || 'chat_changed', () => { lastRenderSig = ''; render(); scheduleAuto([300, 1000]); });
+      ]) subEvent(te[k] || fallback, () => {
+        if (k === 'MESSAGE_RECEIVED') { ui.bagMsg = ''; ui.marketMsg = ''; ui.beastMsg = ''; }
+        scheduleAuto([120, 900]);
+      });
+      subEvent(te.CHAT_CHANGED || 'chat_changed', () => { ui.bagMsg = ''; ui.marketMsg = ''; ui.beastMsg = ''; lastRenderSig = ''; render(); scheduleAuto([300, 1000]); });
       subEvent('mag_variable_updated', () => scheduleAuto([150, 900]));
       // MVU 会先发“更新结束”事件、后写存储：先直接用事件带来的新变量上屏，再延迟补读校准
       const onMvuVars = (vars) => {
