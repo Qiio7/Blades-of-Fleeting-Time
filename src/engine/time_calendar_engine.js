@@ -328,20 +328,45 @@
     return { target, useHorse, route, footRoute, horseRoute };
   }
 
-  function buildJianghuEcho(statData, curTime, cal) {
+  function isPublicTownForEcho(statData, userText) {
+    const q = String(userText || '');
+    if (/流年鉴|放榜|春榜|秋榜|季末补录|江湖录|大景邸报|看榜|查榜/u.test(q)) return true;
+    const loc = String((statData && statData.所在 && statData.所在.具体地点) || '');
+    const env = String((statData && statData.所在 && statData.所在.环境) || '');
+    const blob = `${loc} ${env}`;
+    if (/皇宫|皇城内|禁苑|慈宁宫|福宁殿|寝殿|内寝|紫霄|玉真观|真武山|书院|后院|静室|禅房|密室|地牢|天牢|卧房|闺房|深山|荒野|雪洞|石窟|溶洞|瘴林|戈壁|荒漠|古墓|悬棺|船舱|水牢/u.test(blob)) {
+      return false;
+    }
+    return /茶楼|茶肆|茶棚|酒楼|酒肆|客栈|坊市|集市|街市|长街|大街|瓦市|瓦肆|码头|渡口|船埠|驿站|官道|榜亭|书肆|城门|城中|城内|闹市|关厢/u.test(blob);
+  }
+
+  function buildJianghuEcho(statData, curTime, cal, opts = {}) {
+    const seenKeys = opts && opts.seenEchoKeys instanceof Set ? opts.seenEchoKeys : new Set();
+    const outKeys = opts && Array.isArray(opts.outEchoKeys) ? opts.outEchoKeys : null;
+    if (!isPublicTownForEcho(statData, opts && opts.userText)) return '';
+
+    const curY = Math.max(1, Number(curTime.年) || 2);
     const parts = [];
     const fy = cal.fengyunWindow || isFengyunWindow(curTime);
     if (fy) {
-      const actionVerb = fy.kind === 'regular' ? '入榜或晋席' : '补录或晋席';
-      parts.push(`恰逢${fy.label}（初一至初七），请核对主角境界与公开实绩是否${actionVerb}，可自然演绎茶楼放榜与 <jianghu_gazette>`);
+      const fyKey = `fy:${curY}:${fy.month}`;
+      if (!seenKeys.has(fyKey)) {
+        const actionVerb = fy.kind === 'regular' ? '入榜或晋席' : '补录或晋席';
+        parts.push(`恰逢${fy.label}（本季仅提示此一次），仅当契合当下市井剧情时可顺带核对主角境界与公开实绩是否${actionVerb}或呈 <jianghu_gazette>；不强制出报，绝不杜撰隔日增刊`);
+        if (outKeys) outKeys.push(fyKey);
+      }
     }
 
     const activeNames = [];
+    const activeIds = [];
     const seen = new Set();
     const pushName = (id, name) => {
       if (!name || /^sched_fengyun_/.test(String(id || '')) || seen.has(name)) return;
       seen.add(name);
+      const evKey = `ev:${id || name}:${curY}`;
+      if (seenKeys.has(evKey)) return;
       activeNames.push(name);
+      activeIds.push(evKey);
     };
     for (const ev of (cal.activeToday || [])) {
       if (ev._kind === '日程') pushName(ev.ID, ev.名称);
@@ -351,22 +376,27 @@
       if (ev && typeof ev === 'object' && ev.状态 === '进行中') pushName(ev.ID, ev.名称);
     }
     const endedNames = [];
+    const endedIds = [];
     const seenEnded = new Set();
     for (const ev of (cal.recentlyEnded3Days || [])) {
       if (ev._kind === '日程' && ev.名称 && !/^sched_fengyun_/.test(String(ev.ID || '')) && !seen.has(ev.名称) && !seenEnded.has(ev.名称)) {
+        const evKey = `ev_end:${ev.ID || ev.名称}:${curY}`;
+        if (seenKeys.has(evKey)) continue;
         seenEnded.add(ev.名称);
         endedNames.push(ev.名称);
+        endedIds.push(evKey);
       }
     }
     if (activeNames.length) {
-      parts.push(`盛会「${activeNames.join('、')}」正在进行，易有说书人与《江湖录》采编跟进`);
+      parts.push(`盛会「${activeNames.join('、')}」正在进行（本期仅提示一次），若契合市井见闻可带过茶楼议论`);
+      if (outKeys) outKeys.push(...activeIds);
     } else if (endedNames.length) {
-      parts.push(`盛会「${endedNames.join('、')}」三日内刚落幕，余波正经说书人与《江湖录》传扬`);
+      parts.push(`盛会「${endedNames.join('、')}」三日内刚落幕（本期仅提示一次），余波正经说书人与《江湖录》传扬`);
+      if (outKeys) outKeys.push(...endedIds);
     }
 
     const plot = statData && statData.江湖 && statData.江湖.剧情线;
     if (plot && typeof plot === 'object') {
-      const curY = Math.max(1, Number(curTime.年) || 2);
       const curM = Math.max(1, Math.min(12, Number(curTime.月) || 3));
       const curD = Math.max(1, Math.min(30, Number(curTime.日) || 1));
       const absDay = (curY - 1) * 360 + (curM - 1) * 30 + curD;
@@ -374,13 +404,17 @@
       const lastEndDay = Number.isFinite(lastEndRaw) ? lastEndRaw : -999;
       const daysSince = lastEndDay > -900 ? (absDay - lastEndDay) : 999;
       const doneList = (Array.isArray(plot.已完成) ? plot.已完成 : []).filter(x => x && x !== '$__META_EXTENSIBLE__$');
-      if (daysSince >= 0 && daysSince <= 7 && doneList.length > 0) {
+      if (daysSince >= 2 && daysSince <= 7 && doneList.length > 0) {
         const lastPlot = String(doneList[doneList.length - 1]);
-        const endings = (plot.结局记录 && typeof plot.结局记录 === 'object') ? plot.结局记录 : {};
-        const rawEnd = endings[lastPlot];
-        const endingName = (rawEnd && rawEnd !== '$__META_EXTENSIBLE__$') ? String(rawEnd).trim() : '';
-        const plotDesc = endingName ? `《${lastPlot}》（${endingName}）` : `《${lastPlot}》`;
-        parts.push(`${daysSince === 0 ? '今日' : `${daysSince}日前`}完结${plotDesc}，茶楼市井可传公开可见动静，严守耳目所限`);
+        const plotKey = `plot:${lastPlot}:${lastEndDay}`;
+        if (!seenKeys.has(plotKey)) {
+          const endings = (plot.结局记录 && typeof plot.结局记录 === 'object') ? plot.结局记录 : {};
+          const rawEnd = endings[lastPlot];
+          const endingName = (rawEnd && rawEnd !== '$__META_EXTENSIBLE__$') ? String(rawEnd).trim() : '';
+          const plotDesc = endingName ? `《${lastPlot}》（${endingName}）` : `《${lastPlot}》`;
+          parts.push(`${daysSince}日前完结${plotDesc}（仅提示一次），茶楼市井可按耳目所限顺带传闻，不强制出报`);
+          if (outKeys) outKeys.push(plotKey);
+        }
       }
     }
 
@@ -388,7 +422,7 @@
     return `<engine_jianghu_echo>${parts.join('；')}。</engine_jianghu_echo>`;
   }
 
-  function buildPreTurnFact(statData, userText) {
+  function buildPreTurnFact(statData, userText, opts = {}) {
     const curTime = (statData && statData.时序) || { 年: 2, 月: 3, 日: 1, 时辰: '辰' };
     const curProv = (statData && statData.所在 && statData.所在.州) || '襄州';
     const inCombat = !!(statData && statData.交锋 && statData.交锋.是否交锋);
@@ -431,7 +465,7 @@
       blocks.push(`<engine_time_route_fact>\n${lines.join('\n')}\n</engine_time_route_fact>`);
     }
     if (!inCombat && !travel) {
-      const echo = buildJianghuEcho(statData, curTime, cal);
+      const echo = buildJianghuEcho(statData, curTime, cal, { ...opts, userText });
       if (echo) blocks.push(echo);
     }
     return blocks.join('\n');
@@ -661,8 +695,56 @@
       } catch (_) { return false; }
     };
 
+    let pendingEchoKeys = [];
+
+    async function readEchoShownKeys() {
+      try {
+        if (typeof gv !== 'function') return new Set();
+        const cv = await gv({ type: 'chat' });
+        const arr = cv && Array.isArray(cv.djqln_echo_shown_keys) ? cv.djqln_echo_shown_keys : [];
+        return new Set(arr.map(x => String(x || '').trim()).filter(Boolean));
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    async function persistEchoShownKeys(keysToAdd) {
+      const clean = (Array.isArray(keysToAdd) ? keysToAdd : []).map(x => String(x || '').trim()).filter(Boolean);
+      if (!clean.length) return;
+      try {
+        const uv = typeof updateVariablesWith === 'function'
+          ? updateVariablesWith
+          : (rootScope.updateVariablesWith || (rootScope.parent && rootScope.parent.updateVariablesWith));
+        const merge = (prev) => {
+          const list = Array.isArray(prev) ? prev.map(x => String(x || '').trim()).filter(Boolean) : [];
+          for (const k of clean) {
+            if (!list.includes(k)) list.push(k);
+          }
+          return list.slice(-40);
+        };
+        if (typeof uv === 'function') {
+          await uv((v) => {
+            const o = (v && typeof v === 'object') ? v : {};
+            o.djqln_echo_shown_keys = merge(o.djqln_echo_shown_keys);
+            return o;
+          }, { type: 'chat' });
+          return;
+        }
+        if (typeof gv === 'function' && typeof rv === 'function') {
+          const cv = await gv({ type: 'chat' });
+          const nextCv = (cv && typeof cv === 'object') ? { ...cv } : {};
+          const merged = merge(nextCv.djqln_echo_shown_keys);
+          if (JSON.stringify(merged) !== JSON.stringify(nextCv.djqln_echo_shown_keys || [])) {
+            nextCv.djqln_echo_shown_keys = merged;
+            await rv(nextCv, { type: 'chat' });
+          }
+        }
+      } catch (_) {}
+    }
+
     subEvent(evBeforeGen, async () => {
       abortedTurnGuard = null;
+      pendingEchoKeys = [];
       try {
         if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
         if (isExtraAnalysis()) return;
@@ -674,9 +756,12 @@
           const rows = await getMsgs(-1);
           if (Array.isArray(rows) && rows.length) userText = String(rows[rows.length - 1]?.message || '');
         }
-        const fact = buildPreTurnFact(vars.stat_data, userText);
+        const seenEchoKeys = await readEchoShownKeys();
+        const outEchoKeys = [];
+        const fact = buildPreTurnFact(vars.stat_data, userText, { seenEchoKeys, outEchoKeys });
         if (fact && typeof inject === 'function') {
           await inject([{ id: 'djqln_time_route_fact', position: 'in_chat', depth: 1, role: 'system', content: fact }]);
+          pendingEchoKeys = outEchoKeys;
         }
       } catch (e) {}
     });
@@ -867,8 +952,15 @@
         const floorId = lastRow.message_id != null ? lastRow.message_id : 'last';
 
         const postMeta = applyAllPostTurnMutations(vars.stat_data, aiText);
+        const echoKeysToPersist = pendingEchoKeys.slice();
+        pendingEchoKeys = [];
+        if (/<jianghu_gazette>/i.test(aiText)) {
+          const fyNow = isFengyunWindow(vars.stat_data.时序 || {});
+          if (fyNow) echoKeysToPersist.push(`fy:${Math.max(1, Number((vars.stat_data.时序 || {}).年) || 2)}:${fyNow.month}`);
+        }
         await slot.save();
         await persistChatAuditMeta(postMeta.auditWarns, postMeta.restNote);
+        if (echoKeysToPersist.length) await persistEchoShownKeys(echoKeysToPersist);
         saveRumorSnapshot(floorId, vars.stat_data);
       } catch (e) {}
     }
@@ -900,6 +992,12 @@
         lastSettledKey = key;
         const floorId = syncRow.message_id != null ? syncRow.message_id : 'last';
         const postMeta = applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message);
+        const echoKeysToPersist = pendingEchoKeys.slice();
+        pendingEchoKeys = [];
+        if (/<jianghu_gazette>/i.test(syncRow.message)) {
+          const fyNow = isFengyunWindow(mvuVars.stat_data.时序 || {});
+          if (fyNow) echoKeysToPersist.push(`fy:${Math.max(1, Number((mvuVars.stat_data.时序 || {}).年) || 2)}:${fyNow.month}`);
+        }
         const expected = snapshotSettledFields(mvuVars.stat_data);
 
         // Timeline 2 safety net (if this MVU version emitted VARIABLE_UPDATE_ENDED AFTER replaceMvuData):
@@ -914,6 +1012,7 @@
               await slot.save();
             }
             await persistChatAuditMeta(postMeta.auditWarns, postMeta.restNote);
+            if (echoKeysToPersist.length) await persistEchoShownKeys(echoKeysToPersist);
             saveRumorSnapshot(floorId, slot.vars.stat_data);
           } catch (_) {}
         }, 180);
@@ -999,6 +1098,7 @@
       lastSettledKey = '';
       cachedLastAiRow = null;
       abortedTurnGuard = null;
+      pendingEchoKeys = [];
     });
 
     const cleanup = () => {
@@ -1031,6 +1131,8 @@
     fromAbsKe,
     advanceTime,
     isFengyunWindow,
+    isPublicTownForEcho,
+    buildJianghuEcho,
     computeCalendarState,
     detectTravelIntent,
     buildPreTurnFact,

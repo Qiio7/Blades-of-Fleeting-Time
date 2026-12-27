@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122702,\"to\":2026122702,\"toVersion\":\"3.6.5\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.6.5：彻底修复三月初一至初七及结线后每 1～3 轮反复强塞《流年鉴》/《江湖录》报卡的刷屏问题（引擎改为单季/单线仅提示一次、结线余波至少隔两日且仅限市井茶楼坊市触发，深宫与宗门书院不再硬插）；通查并统一全卡官制口径（清除督抚/州牧/入阁/票拟/京兆/厢军都尉/县令等串台词，严格对齐三省六部与布政/按察/都指挥三司及知府知县卫所制）。\",\"publishedAt\":\"2026-12-27T09:16:46.861Z\"}",
+  "signature": "A7Vav3NdumP8LFp09XRpvx6wwa1P9azjqt3BV58kGu5t94+BYNkg9O0Jlpcew40yBXWno3WMKwE/ZIPcqPK4Dw=="
+}

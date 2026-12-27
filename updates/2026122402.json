@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122402,\"to\":2026122701,\"toVersion\":\"3.6.4\",\"sha256\":\"c8311ac8632e8fbbd0ecf958190714b2d6b5277c4ddb53ee495deb6dff3300b6\",\"patchSize\":5374269,\"opCount\":216,\"notes\":\"v3.6.4：补齐自创身法与秘艺的「路数」MVU 持久化字段（完全兼容旧存档，无须重新创招）；将自创招式/身法/秘艺路数、运劲法度及《玄经》异象与偏性代价的字数上限统一放宽至 120 字。\",\"publishedAt\":\"2026-12-26T19:03:02.029Z\"}",
-  "signature": "FzIPxTmjsWkbIw/ZqZEDNqig9Bfy0eLHUUlm7bRAseLB6B4ftwVU7pGu1fcxiWbJPDubn9m00yNFfDQ6dlUkNQ=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122402,\"to\":2026122702,\"toVersion\":\"3.6.5\",\"sha256\":\"8e9ec0492deb0b85536a4c7a9cc1547b65bd89c9d661fe70c8de3449a924a13f\",\"patchSize\":5467318,\"opCount\":232,\"notes\":\"v3.6.5：彻底修复三月初一至初七及结线后每 1～3 轮反复强塞《流年鉴》/《江湖录》报卡的刷屏问题（引擎改为单季/单线仅提示一次、结线余波至少隔两日且仅限市井茶楼坊市触发，深宫与宗门书院不再硬插）；通查并统一全卡官制口径（清除督抚/州牧/入阁/票拟/京兆/厢军都尉/县令等串台词，严格对齐三省六部与布政/按察/都指挥三司及知府知县卫所制）。\",\"publishedAt\":\"2026-12-27T09:16:46.861Z\"}",
+  "signature": "yIGmy3J7yd9KPjXP/rIrDFj6dEWw9+mAMYK7fZ6e05rCTf51PlGBgn5P7fGShT1KI39fOH4UTk/lYaJFW+aFhA=="
 }

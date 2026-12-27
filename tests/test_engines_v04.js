@@ -51,6 +51,43 @@ assert.ok(mFact.includes('若乘自有「塞外名驹」') && mFact.includes('�
 // Negation guard: "我不想前往东越" must NOT trigger route intent
 assert.strictEqual(timeEng.detectTravelIntent('我不想前往东越，也不打算启程去汴京。', '襄州'), null);
 
+// v3.6.5 regression: 《流年鉴》 echo scene gate + per-season dedup + 2-day plot aftermath delay
+for (const nonTown of ['襄州·真武山玉真观', '汴京·皇宫慈宁宫', '江南·四照书院']) {
+  const blocked = timeEng.buildPreTurnFact(
+    { 时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰' }, 所在: { 州: nonTown.slice(0, 2), 具体地点: nonTown }, 交锋: { 是否交锋: false } },
+    '与师长闲谈。'
+  );
+  assert.strictEqual(blocked.includes('<engine_jianghu_echo>'), false, `Must suppress echo in ${nonTown}`);
+}
+const echoKeys = [];
+const teaFact = timeEng.buildPreTurnFact(
+  { 时序: { 年: 2, 月: 3, 日: 1, 时辰: '辰' }, 所在: { 州: '襄州', 具体地点: '襄阳府·玉华集茶肆' }, 交锋: { 是否交锋: false } },
+  '喝碗茶。',
+  { seenEchoKeys: new Set(), outEchoKeys: echoKeys }
+);
+assert.ok(teaFact.includes('<engine_jianghu_echo>') && echoKeys.includes('fy:2:3'), 'First spring echo in tea house must fire once');
+const teaFactDup = timeEng.buildPreTurnFact(
+  { 时序: { 年: 2, 月: 3, 日: 2, 时辰: '午' }, 所在: { 州: '襄州', 具体地点: '襄阳府·玉华集茶肆' }, 交锋: { 是否交锋: false } },
+  '再喝一碗。',
+  { seenEchoKeys: new Set(echoKeys) }
+);
+assert.strictEqual(teaFactDup.includes('<engine_jianghu_echo>'), false, 'Same season echo must NOT repeat');
+const absDayStart = (2 - 1) * 360 + (3 - 1) * 30 + 10;
+for (const d of [10, 11]) {
+  const earlyEcho = timeEng.buildPreTurnFact(
+    { 时序: { 年: 2, 月: 3, 日: d, 时辰: '午' }, 所在: { 州: '襄州', 具体地点: '襄阳府·玉华集茶肆' }, 江湖: { 剧情线: { 已完成: ['玉华血药劫'], 上次结线日: absDayStart } }, 交锋: { 是否交锋: false } },
+    '吃面。'
+  );
+  assert.strictEqual(earlyEcho.includes('玉华血药劫'), false, `Plot aftermath must wait >= 2 days (day=${d})`);
+}
+const delayedKeys = [];
+const delayedEcho = timeEng.buildPreTurnFact(
+  { 时序: { 年: 2, 月: 3, 日: 12, 时辰: '午' }, 所在: { 州: '襄州', 具体地点: '襄阳府·玉华集茶肆' }, 江湖: { 剧情线: { 已完成: ['玉华血药劫'], 上次结线日: absDayStart } }, 交锋: { 是否交锋: false } },
+  '吃面。',
+  { seenEchoKeys: new Set(), outEchoKeys: delayedKeys }
+);
+assert.ok(delayedEcho.includes('玉华血药劫') && delayedKeys.some(k => k.startsWith('plot:玉华血药劫:')), 'Plot aftermath should fire once after 2 days');
+
 // === 3. Pure Wuji Cultivation Engine: 3/8/15/30 realm-free + 5-turn pity + ZERO regex progress ===
 assert.strictEqual(typeof cultEng.advanceProgress, 'undefined', 'Pure Wuji mode must not expose advanceProgress');
 

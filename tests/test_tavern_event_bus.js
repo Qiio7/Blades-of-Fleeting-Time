@@ -12,7 +12,7 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.6.4.json');
+  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.6.5.json');
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();
@@ -202,6 +202,23 @@ async function main() {
   await emit('generation_after_commands');
   assert.strictEqual(injected.has('djqln_hud_action_receipt'), false, 'Stale HUD receipt must expire without injecting');
   assert.deepStrictEqual(chatVars.djqln_hud_pending_actions, [], 'Stale HUD receipt must be removed from chatVars');
+
+  // v3.6.5 regression: 《流年鉴》 spring echo fires ONCE in tea house, persists to djqln_echo_shown_keys, and stays silent next turn
+  chatVars.stat_data.时序 = { 年: 2, 月: 3, 日: 1, 时辰: '辰', 刻: 1, 节气: '惊蛰', 出生月: 3 };
+  chatVars.stat_data.所在 = { 州: '襄州', 具体地点: '襄阳府·玉华集茶肆', 环境: '晴' };
+  chatVars.stat_data.交锋 = { 是否交锋: false };
+  chatVars.djqln_echo_shown_keys = [];
+  chatMessages.push({ message_id: 10, role: 'user', message: '喝口早茶。' });
+  injected.delete('djqln_time_route_fact');
+  await emit('generation_after_commands');
+  assert.ok((injected.get('djqln_time_route_fact') || '').includes('<engine_jianghu_echo>'), 'First spring echo should inject once');
+  chatMessages.push({ message_id: 11, role: 'assistant', message: '<scene_card>元狩二年三月初一 · 辰时二刻｜惊蛰｜晨｜晴｜襄州·玉华集茶肆｜自由游历</scene_card>\n<content>茶客闲聊春榜。</content>' });
+  await emit('message_received');
+  assert.ok(Array.isArray(chatVars.djqln_echo_shown_keys) && chatVars.djqln_echo_shown_keys.includes('fy:2:3'), 'Shown echo key must persist after reply');
+  chatMessages.push({ message_id: 12, role: 'user', message: '接着喝茶。' });
+  injected.delete('djqln_time_route_fact');
+  await emit('generation_after_commands');
+  assert.strictEqual((injected.get('djqln_time_route_fact') || '').includes('<engine_jianghu_echo>'), false, 'Subsequent spring turn must NOT repeat echo');
 
   await testCasinoStorage(card);
   await testSlowMvuRaceAndSwipeSafety(card);
