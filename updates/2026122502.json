@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122502,\"to\":2026122703,\"toVersion\":\"3.6.6\",\"sha256\":\"0d3b3ff98b5ea1f5cc9129e4047797c473e81918001cb2592e5513839b7f29f8\",\"patchSize\":4505579,\"opCount\":192,\"notes\":\"v3.6.6：全卡官制与机构口径终极统一（清除批红/转运使/均州判官/兼节度/内阁/守备总兵/太医署/军器局等混用，并于《大景行政与科举》正式厘清政事堂、左右都御史、巡检司、皇城司、太医院、少府监、军器监、钦差监军与军职梯次）。\",\"publishedAt\":\"2026-12-27T09:30:15.843Z\"}",
-  "signature": "PiW3JC3EMLaw07tBAdn2FJlCL9fk7M+fOULR1V9GhPe47ql7tpKBUGisalOiIsGQs8pu3o2eaO4vW0mDxO1nYQ=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122502,\"to\":2026122704,\"toVersion\":\"3.6.7\",\"sha256\":\"7b83e86cff089892482806f9c8af1512e19b2eb45a6ecb7d27928292ad304a18\",\"patchSize\":4261284,\"opCount\":170,\"notes\":\"v3.6.7：彻底修复涂山小雀/小雀等双重身份角色分裂出两个人物档案及战斗乱读问题（ZOD 自动双名归并并兼容老档自愈、补全未揭晓前年龄与绝密武学防剧透遮罩、战斗引擎同体去重）。\",\"publishedAt\":\"2026-12-27T13:56:22.897Z\"}",
+  "signature": "GQn84PwRnE5Iy3CnPVl1rmaXkLFvt6vTi3aA8mYoaLk7bKkgyb4Vgo9tlnBJwzbAx0K35F+bouSz8KiaKxAcQw=="
 }

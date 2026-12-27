@@ -9902,13 +9902,25 @@
     `;
   }
 
+  const HUD_DUAL_PAIRS = [
+    { surface: '小雀', truth: '涂山小雀', unrevealedKey: '小雀', revealedKey: '涂山小雀', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: true },
+    { surface: '沈知白', truth: '戚梦洲', unrevealedKey: '沈知白', revealedKey: '戚梦洲', preserveSoloTruth: true, keepSoloTruthIfLegacyBond: false },
+    { surface: '七时', truth: '绯夜玥', unrevealedKey: '七时', revealedKey: '七时', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: false },
+    { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: true },
+  ];
+  const HUD_XIAOQUE_RULE = { alias: '小雀', age: 16, role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, hideArts: true, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精|妖狐|狐火|青灯幻障|赤尾/ };
+  const HUD_QISHI_RULE = { alias: '七时', role: '西湖蹭酒女贼', sect: '独行', realm: { 境: 3, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /玄三|玄门|龙首|蛰龙|绯夜/ };
+  const HUD_LIKY_RULE = { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ };
   const HUD_HIDDEN_ID_MAP = {
     '沈知白': { role: '大景武成监少监兼实权掌院', sect: '大景武成监', revealPlots: [], secretRe: /永宁|长公主|戚梦洲|女扮男装/ },
     '李雾月': { role: '素月医庐游方女医', sect: '素月医庐', realm: { 境: 5, 阶段: '稳固' }, revealPlots: [], secretRe: /移花仙宫/ },
-    '七时': { role: '西湖蹭酒女贼', sect: '独行', realm: { 境: 3, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /玄三|玄门|龙首|蛰龙/ },
-    '涂山小雀': { alias: '小雀', role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精/ },
+    '七时': HUD_QISHI_RULE,
+    '绯夜玥': HUD_QISHI_RULE,
+    '小雀': HUD_XIAOQUE_RULE,
+    '涂山小雀': HUD_XIAOQUE_RULE,
     '姜无断': { role: '江南高义儒侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
-    '李空厌': { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ },
+    '公子阙': HUD_LIKY_RULE,
+    '李空厌': HUD_LIKY_RULE,
     '阴重华': { role: '独行女魔头「阴散人」', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
     '严伯衡': { role: '均州百草大药行大东家', sect: '百草大药行', revealPlots: ['玉华血药劫'], secretRe: /血竭|黑药|幕后/ },
     '雾岛萤': { role: '宁海西巷渔女杂役', sect: '江湖散人', revealPlots: ['沧海焚舶_上'], secretRe: /天风流|忍者|倭寇/ },
@@ -9919,6 +9931,55 @@
     '李衡岳': { role: '河洛李氏祖祠守祠老族叔', sect: '河洛李氏', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|暗阁|龙首/ },
   };
 
+  function mergeNpcForHud(a, b, revealed) {
+    const out = Object.assign({}, b, a);
+    out.在场 = Boolean((a && a.在场) || (b && b.在场));
+    out.生死 = (a && a.生死 === '已死' && b && b.生死 === '已死') ? '已死' : '存活';
+    const fA = Number(a && a.好感 || 0);
+    const fB = Number(b && b.好感 || 0);
+    out.好感 = fA === 0 ? fB : (fB === 0 ? fA : (Math.abs(fB) > Math.abs(fA) ? fB : fA));
+    const rA = Number((a && a.境界 && a.境界.境) || 0);
+    const rB = Number((b && b.境界 && b.境界.境) || 0);
+    out.境界 = rB > rA ? b.境界 : a.境界;
+    out.年龄 = Math.max(Number(a && a.年龄 || 0), Number(b && b.年龄 || 0)) || (a && a.年龄) || (b && b.年龄);
+    out.身份已揭晓 = Boolean(revealed);
+    if (a && a.常用招式 && b && b.常用招式 && typeof a.常用招式 === 'object' && typeof b.常用招式 === 'object' && !Array.isArray(a.常用招式) && !Array.isArray(b.常用招式)) {
+      out.常用招式 = Object.assign({}, b.常用招式, a.常用招式);
+    }
+    if (a && a.运劲与玄经 && b && b.运劲与玄经 && typeof a.运劲与玄经 === 'object' && typeof b.运劲与玄经 === 'object' && !Array.isArray(a.运劲与玄经) && !Array.isArray(b.运劲与玄经)) {
+      out.运劲与玄经 = Object.assign({}, b.运劲与玄经, a.运劲与玄经);
+    }
+    if (a && a.随身物 && b && b.随身物 && typeof a.随身物 === 'object' && typeof b.随身物 === 'object' && !Array.isArray(a.随身物) && !Array.isArray(b.随身物)) {
+      out.随身物 = Object.assign({}, b.随身物, a.随身物);
+    }
+    return out;
+  }
+
+  function getDedupedNpcEntries(sd) {
+    if (!sd || !sd.人物 || typeof sd.人物 !== 'object') return [];
+    const doneArr = (sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成 : [];
+    const raw = {};
+    for (const [k, v] of Object.entries(sd.人物)) {
+      if (k === '$meta' || !v || typeof v !== 'object') continue;
+      raw[k] = v;
+    }
+    for (const pair of HUD_DUAL_PAIRS) {
+      const hasS = Object.prototype.hasOwnProperty.call(raw, pair.surface);
+      const hasT = Object.prototype.hasOwnProperty.call(raw, pair.truth);
+      if (!hasS || !hasT) continue;
+      const sObj = raw[pair.surface];
+      const tObj = raw[pair.truth];
+      const rule = HUD_HIDDEN_ID_MAP[pair.truth] || HUD_HIDDEN_ID_MAP[pair.surface];
+      const revealed = Boolean((sObj && sObj.身份已揭晓 === true) || (tObj && tObj.身份已揭晓 === true) || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some(p => doneArr.includes(p))));
+      const tgt = revealed ? pair.revealedKey : pair.unrevealedKey;
+      const merged = revealed ? mergeNpcForHud(tObj, sObj, true) : mergeNpcForHud(sObj, tObj, false);
+      delete raw[pair.surface];
+      delete raw[pair.truth];
+      raw[tgt] = merged;
+    }
+    return Object.entries(raw);
+  }
+
   function maskNpcForHud(name, n, sd) {
     const doneArr = (sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成 : [];
     const rule = HUD_HIDDEN_ID_MAP[name];
@@ -9927,11 +9988,14 @@
     if ((!rule && !hasCustom) || revealed) {
       return {
         dispName: name,
+        age: n && n.年龄,
         role: (n && n.身份) || '身份未明',
         sect: (n && n.势力) || '独行',
         realmObj: n && n.境界,
         thought: (n && n.心声 && String(n.心声).trim()) || '',
         masked: false,
+        hideArts: false,
+        secretRe: null,
       };
     }
     const dispName = (n && n.表层姓名) || (rule && rule.alias) || name;
@@ -9943,22 +10007,26 @@
     if (rule && rule.realm && realmObj && typeof realmObj === 'object' && Number(realmObj.境 || 0) > rule.realm.境) {
       realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段, 武道真意: '' };
     }
+    const age = (rule && rule.age && Number(n && n.年龄 || 0) > 40) ? rule.age : (n && n.年龄);
     let thought = (n && n.心声 && String(n.心声).trim()) || '';
     if (rule && rule.secretRe && thought && rule.secretRe.test(thought)) {
       thought = '神色从容，心事深藏不露。';
     }
     return {
       dispName,
+      age,
       role: role || '身份未明',
       sect: sect || '独行',
       realmObj,
       thought,
       masked: true,
+      hideArts: Boolean(rule && rule.hideArts),
+      secretRe: (rule && rule.secretRe) || null,
     };
   }
 
   function renderNpcListHtml(sd) {
-    const npcs = sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : [];
+    const npcs = getDedupedNpcEntries(sd);
     const q = String(ui.npcQuery || '').trim();
     const list = npcs.filter(([name, n]) => {
       if (!n || typeof n !== 'object') return false;
@@ -10024,10 +10092,20 @@
       }
       return '无';
     };
-    const yunjin = fmtYunjin(rawYunjin);
-    const zhaoshi = fmtZhaoshi(n.常用招式);
+    const filterSecretMap = (raw, re) => {
+      if (!raw || !re || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+      const out = {};
+      for (const [k, v] of Object.entries(raw)) {
+        if (!re.test(String(k))) out[k] = v;
+      }
+      return out;
+    };
+    const yunjin = (mv.masked && mv.hideArts) ? '无' : fmtYunjin(mv.masked && mv.secretRe ? filterSecretMap(rawYunjin, mv.secretRe) : rawYunjin);
+    const zhaoshi = (mv.masked && mv.hideArts) ? '无' : fmtZhaoshi(mv.masked && mv.secretRe ? filterSecretMap(n.常用招式, mv.secretRe) : n.常用招式);
     const wpn = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
-    const items = n.随身物 && typeof n.随身物 === 'object' && !Array.isArray(n.随身物) ? Object.entries(n.随身物).filter(([k]) => k !== '$meta') : [];
+    const items = n.随身物 && typeof n.随身物 === 'object' && !Array.isArray(n.随身物)
+      ? Object.entries(n.随身物).filter(([k, v]) => k !== '$meta' && !(mv.masked && mv.secretRe && mv.secretRe.test(String((v && v.名称) || k))))
+      : [];
     const itemText = typeof n.随身物 === 'string'
       ? (n.随身物.trim() && n.随身物.trim() !== '无' ? n.随身物.trim() : '无')
       : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
@@ -10067,7 +10145,7 @@
                 <span>${esc(realmText + zhenyi)}</span>
                 <span class="djh-mini-seal">${esc((realmText || '初').slice(0, 2))}</span>
               </div>
-              <div class="djh-npc-ed-id">${esc([mv.sect || '独行', mv.role || '身份未明', n.性别 || '', n.年龄 ? n.年龄 + '岁' : ''].filter(Boolean).join(' · '))}</div>
+              <div class="djh-npc-ed-id">${esc([mv.sect || '独行', mv.role || '身份未明', n.性别 || '', mv.age ? mv.age + '岁' : ''].filter(Boolean).join(' · '))}</div>
             </div>
           </div>
           <div class="djh-npc-tl">
@@ -10134,7 +10212,7 @@
   }
 
   function renderNpcs(sd) {
-    const npcs = sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : [];
+    const npcs = getDedupedNpcEntries(sd);
     return `
       <div class="djh-npc-shell">
         <div class="djh-npc-topbar">

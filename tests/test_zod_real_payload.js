@@ -387,4 +387,105 @@ assert.strictEqual(artDescParsed.主角.武学.身法['雾隐踏梅'].路数, '�
 assert.strictEqual(artDescParsed.主角.武学.秘艺['旧档袖箭'].路数, '');
 assert.strictEqual(artDescParsed.主角.武学.秘艺['寒针封脉'].路数, '近身点封曲池与膻中，断对手半息回气');
 
-console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + combat engines) validated cleanly with ZERO ZOD errors!');
+// v3.6.7 regression: dual-identity automatic merge (unrevealed -> surface key, revealed -> truth key, age <= 999) + combat dedup
+const dualUnrev = schema.parse(applyPatch(artDescParsed, [
+  {
+    op: 'add',
+    path: '/人物/涂山小雀',
+    value: {
+      在场: true, 性别: '女', 年龄: 300, 身份: '涂山狐妖', 势力: '山精',
+      位置: '九华·栖凤集', 生死: '存活',
+      境界: { 境: 7, 阶段: '圆满', 武道真意: '' },
+      气血: { 当前: 90, 上限: 100 }, 真气: { 当前: 85, 上限: 100 },
+      运劲与玄经: { 妖狐心火: { 类别: '玄经', 领悟度: '意' } },
+      常用招式: { 醉月狐火: { 流派: '奇门', 传承: '脉传', 领悟度: '意', 耗气: 10 }, 青灯幻障: { 流派: '奇门', 传承: '山传', 领悟度: '心', 耗气: 8 } },
+      手持兵刃: null, 随身物: { 大漆酒葫芦: { 名称: '大漆酒葫芦', 类别: '杂物', 品阶: '寻常', 数量: 1, 效用: '酒葫芦' } },
+      伤势: [], 客观关系: '酒伴', 好感: 20, 情谊: '无', 心声: '这酒不错。', 身份已揭晓: false,
+    },
+  },
+  {
+    op: 'add',
+    path: '/人物/小雀',
+    value: {
+      在场: true, 性别: '女', 年龄: 16, 身份: '九华山野酒鬼丫头', 势力: '独行',
+      位置: '九华·池州府', 生死: '存活',
+      境界: { 境: 0, 阶段: '无', 武道真意: '' },
+      气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 100, 上限: 100 },
+      运劲与玄经: {}, 常用招式: {}, 手持兵刃: null, 随身物: {},
+      伤势: [], 客观关系: '酒伴', 好感: 25, 情谊: '无', 心声: '蹭酒喝。', 身份已揭晓: false,
+    },
+  },
+  {
+    op: 'add',
+    path: '/人物/沈知白',
+    value: { 在场: true, 性别: '男', 年龄: 28, 身份: '武成监掌院', 势力: '大景武成监', 生死: '存活', 境界: { 境: 8, 阶段: '稳固' }, 好感: 15, 身份已揭晓: false },
+  },
+  {
+    op: 'add',
+    path: '/人物/戚梦洲',
+    value: { 在场: true, 性别: '女', 年龄: 28, 身份: '永宁长公主', 势力: '大景皇室', 生死: '存活', 境界: { 境: 9, 阶段: '初入' }, 好感: 10, 身份已揭晓: false },
+  },
+  {
+    op: 'add',
+    path: '/人物/七时',
+    value: { 在场: false, 性别: '女', 年龄: 24, 身份: '西湖蹭酒女贼', 势力: '独行', 生死: '存活', 境界: { 境: 3, 阶段: '稳固' }, 好感: 30, 身份已揭晓: false },
+  },
+  {
+    op: 'add',
+    path: '/人物/绯夜玥',
+    value: { 在场: true, 性别: '女', 年龄: 24, 身份: '蛰龙会龙首', 势力: '蛰龙会', 生死: '存活', 境界: { 境: 11, 阶段: '稳固' }, 好感: 5, 身份已揭晓: false },
+  },
+  {
+    op: 'add',
+    path: '/人物/公子阙',
+    value: { 在场: true, 性别: '男', 年龄: 32, 身份: '面具名士', 势力: '独行', 生死: '存活', 境界: { 境: 6, 阶段: '稳固' }, 好感: 12, 身份已揭晓: false },
+  },
+  {
+    op: 'add',
+    path: '/人物/李空厌',
+    value: { 在场: false, 性别: '男', 年龄: 32, 身份: '蛰龙会龙首', 势力: '蛰龙会', 生死: '存活', 境界: { 境: 10, 阶段: '稳固' }, 好感: 4, 身份已揭晓: false },
+  },
+]));
+assert.strictEqual(Object.prototype.hasOwnProperty.call(dualUnrev.人物, '涂山小雀'), false, 'Unrevealed 涂山小雀 must merge into 小雀');
+assert.strictEqual(dualUnrev.人物['小雀'].年龄, 300, 'Merged 小雀 must keep true age 300 in backing save');
+assert.strictEqual(dualUnrev.人物['小雀'].境界.境, 7, 'Merged 小雀 must keep higher realm 7');
+assert.strictEqual(dualUnrev.人物['小雀'].境界.阶段, '圆满');
+assert.strictEqual(dualUnrev.人物['小雀'].好感, 25, 'Merged 小雀 must keep higher affection 25');
+assert.strictEqual(dualUnrev.人物['小雀'].气血.当前, 90, 'Merged 小雀 must keep lower current HP 90');
+assert.ok(dualUnrev.人物['小雀'].常用招式['醉月狐火'] && dualUnrev.人物['小雀'].运劲与玄经['妖狐心火'], 'Merged 小雀 must preserve hidden skills in backing save');
+assert.ok(dualUnrev.人物['小雀'].随身物['大漆酒葫芦'], 'Merged 小雀 must preserve items');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(dualUnrev.人物, '戚梦洲'), false, 'Unrevealed 戚梦洲 must merge into 沈知白');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(dualUnrev.人物, '绯夜玥'), false, '绯夜玥 must merge into 七时');
+assert.strictEqual(dualUnrev.人物['七时'].境界.境, 11, 'Merged 七时 must keep higher realm 11');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(dualUnrev.人物, '李空厌'), false, 'Unrevealed 李空厌 must merge into 公子阙');
+
+// Reveal 小雀 & 公子阙 -> automatically promote to truth keys; solo legacy 戚梦洲 must stay 戚梦洲
+const dualRev = schema.parse(applyPatch(dualUnrev, [
+  { op: 'replace', path: '/人物/小雀/身份已揭晓', value: true },
+  { op: 'replace', path: '/人物/公子阙/身份已揭晓', value: true },
+  { op: 'remove', path: '/人物/沈知白' },
+  {
+    op: 'add',
+    path: '/人物/戚梦洲',
+    value: { 在场: true, 性别: '女', 年龄: 28, 身份: '永宁长公主', 势力: '大景皇室', 生死: '存活', 境界: { 境: 9, 阶段: '初入' }, 好感: 40, 身份已揭晓: false },
+  },
+]));
+assert.strictEqual(Object.prototype.hasOwnProperty.call(dualRev.人物, '小雀'), false, 'Revealed 小雀 must promote to 涂山小雀');
+assert.strictEqual(dualRev.人物['涂山小雀'].年龄, 300);
+assert.strictEqual(Object.prototype.hasOwnProperty.call(dualRev.人物, '公子阙'), false, 'Revealed 公子阙 must promote to 李空厌');
+assert.strictEqual(dualRev.人物['李空厌'].好感, 12);
+assert.ok(dualRev.人物['戚梦洲'] && !dualRev.人物['沈知白'], 'Solo legacy 戚梦洲 must NOT be downgraded to 沈知白');
+
+// Combat engine dedup: even if an un-parsed legacy save still has BOTH 小雀 & 涂山小雀 in combat, emit ONLY 1 snapshot
+const rawDupCombat = JSON.parse(JSON.stringify(artDescParsed));
+rawDupCombat.交锋.是否交锋 = true;
+rawDupCombat.人物 = {
+  小雀: { 在场: true, 身份: '野丫头', 生死: '存活', 境界: { 境: 0, 阶段: '无' }, 身份已揭晓: false },
+  涂山小雀: { 在场: true, 身份: '涂山狐妖', 生死: '存活', 境界: { 境: 7, 阶段: '圆满' }, 身份已揭晓: false },
+};
+const combatFact = combatEng.buildPreTurnCombatFact(rawDupCombat, '我和小雀切磋', () => 10);
+const actorLine = (combatFact.split('\n').find(l => l.startsWith('present_actors:')) || '');
+assert.ok(actorLine.includes('小雀（') && !actorLine.includes('涂山小雀'), `Combat snapshot must dedup to single unrevealed 小雀, got: ${actorLine}`);
+assert.strictEqual((actorLine.match(/小雀（/g) || []).length, 1, `Combat snapshot must contain exactly 1 小雀 entry, got: ${actorLine}`);
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + dual-identity merge & combat dedup + combat engines) validated cleanly with ZERO ZOD errors!');

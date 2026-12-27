@@ -5,10 +5,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.6.6';
-const FILE_VERSION = '3.6.6';
-const PRESET_VERSION = '3.1.0';
-const PRESET_FILE_VERSION = '3.1.0';
+const VERSION = '3.6.7';
+const FILE_VERSION = '3.6.7';
+const PRESET_VERSION = '3.1.1';
+const PRESET_FILE_VERSION = '3.1.1';
 const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
 const presetPath = path.join(ROOT, 'build', `绘绘遣流年_v${PRESET_FILE_VERSION}.json`);
 
@@ -480,7 +480,14 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
     人物: {
       冰清颐: { 在场: true, 身份: '玉真观大师姐', 势力: '玉真观', 生死: '存活', 好感: 65, 情谊: '知己', 境界: { 境: 5, 阶段: '稳固' } },
       姜无断: { 在场: true, 身份: '蛰龙会副手', 势力: '蛰龙会', 生死: '存活', 好感: 10, 情谊: '无', 境界: { 境: 9, 阶段: '稳固' }, 心声: '蛰龙会南路暗桩尚须盯紧。' },
-      涂山小雀: { 在场: true, 身份: '涂山狐妖', 势力: '山精', 生死: '存活', 好感: 20, 情谊: '无', 境界: { 境: 8, 阶段: '圆满' } },
+      涂山小雀: {
+        在场: true, 年龄: 300, 身份: '涂山狐妖', 势力: '山精', 生死: '存活', 好感: 20, 情谊: '无',
+        境界: { 境: 8, 阶段: '圆满' },
+        运劲与玄经: { 妖狐心火: { 类别: '玄经', 领悟度: '意' } },
+        常用招式: { 醉月狐火: { 流派: '奇门', 传承: '脉传', 领悟度: '意', 耗气: 10 }, 青灯幻障: { 流派: '奇门', 传承: '山传', 领悟度: '心', 耗气: 8 } },
+        随身物: { 大漆酒葫芦: { 名称: '大漆酒葫芦', 类别: '杂物', 品阶: '寻常', 数量: 1, 效用: '装酒葫芦' } },
+      },
+      小雀: { 在场: true, 年龄: 16, 身份: '九华山野酒鬼丫头', 势力: '独行', 生死: '存活', 好感: 25, 情谊: '无', 境界: { 境: 0, 阶段: '无' } },
       宋玄度: { 在场: false, 身份: '真武巡山执事', 势力: '真武', 生死: '存活', 好感: 45, 情谊: '无', 境界: { 境: 5, 阶段: '稳固' } },
     },
     江湖: { 天下大势: '承平暗涌', 剧情线: { 当前: '', 已完成: [], 结局记录: {}, 节点状态: {} }, 日程: [] },
@@ -521,7 +528,18 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
           assert.ok(out.includes('<engine_rest_recovery>') && out.includes('歇息 4 时辰'), 'EJS projection must render <engine_rest_recovery>');
           assert.strictEqual(out.includes('蛰龙会'), false, 'Dual-identity anti-spoiler mask must hide 蛰龙会 for unrevealed 姜无断');
           assert.strictEqual(out.includes('涂山狐妖'), false, 'Dual-identity anti-spoiler mask must hide 涂山狐妖 for unrevealed 涂山小雀');
-          assert.ok(out.includes('"小雀"') && out.includes('江南高义儒侠'), 'Masked NPCs must project surface alias & role cleanly');
+          assert.strictEqual(out.includes('涂山小雀'), false, 'Dual-identity dedup must merge 涂山小雀 into 小雀 when unrevealed');
+          assert.strictEqual(out.includes('醉月狐火'), false, 'Dual-identity mask must hide 醉月狐火 for unrevealed 小雀');
+          assert.strictEqual(out.includes('妖狐心火'), false, 'Dual-identity mask must hide 妖狐心火 for unrevealed 小雀');
+          assert.strictEqual(out.includes('青灯幻障'), false, 'Dual-identity mask must hide 青灯幻障 for unrevealed 小雀');
+          assert.strictEqual(out.includes('"年龄":300'), false, 'Dual-identity mask must hide real age 300 for unrevealed 小雀');
+          assert.ok(out.includes('"小雀"') && out.includes('"年龄":16') && out.includes('大漆酒葫芦') && out.includes('江南高义儒侠'), 'Masked NPCs must project surface alias, age 16, benign items & role cleanly');
+          const projMatch = out.match(/<status_current_variable>\s*([\s\S]*?)\s*<\/status_current_variable>/);
+          assert.ok(projMatch, 'Missing <status_current_variable> JSON block');
+          const projObj = JSON.parse(projMatch[1]);
+          assert.strictEqual(Object.keys(projObj.人物).filter(k => k === '小雀' || k === '涂山小雀').length, 1, 'Projection must contain exactly one 小雀 entry');
+          assert.strictEqual(projObj.人物['小雀'].境界.境, 0, 'Unrevealed 小雀 realm must be masked to 未开脉');
+          assert.strictEqual(projObj.人物['小雀'].好感, 25, 'Merged 小雀 must keep highest affection 25');
         }
       }).catch((err) => {
         throw new Error(`EJS execution failed in [${e.comment}]: ${err.message}`);
@@ -564,5 +582,10 @@ for (const rx of preset.extensions.regex_scripts) {
     assert.strictEqual(rx.disabled, true, `Conflicting preset header regex ${rx.scriptName} must be disabled`);
   }
 }
+const deliveryScript = preset.extensions.tavern_helper.scripts.find(s => s.id === 'djqln-delivery-autocont-v21');
+assert.ok(deliveryScript, 'Preset missing djqln-delivery-autocont-v21 script');
+assert.ok(deliveryScript.content.includes("liveCtx.generate('continue'"), 'Auto-continue must call liveCtx.generate("continue", ...)');
+assert.ok(!deliveryScript.content.includes('liveCtx.Generate('), 'Auto-continue must not call invalid liveCtx.Generate(');
+assert.ok(!deliveryScript.content.includes('liveCtx.triggerSlash('), 'Auto-continue must not call invalid liveCtx.triggerSlash(');
 
 console.log(`[PASS] Card v${VERSION} + 26 Regexes + 10 TH Scripts + Shadow HUD + Sealed Scroll + Expandable NPCs + 绘绘遣流年_v${PRESET_FILE_VERSION} Preset all verified!`);

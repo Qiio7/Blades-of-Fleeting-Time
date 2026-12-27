@@ -898,7 +898,34 @@
     const beastText = heroPow.beastLabel ? ` | 独立伴兽 ${heroPow.beastLabel}` : '';
     const penText = heroPow.penalties > 0 ? `（折减-${heroPow.penalties}%）` : '';
 
-    const npcs = statData.人物 || {};
+    const donePlots = (statData.江湖 && statData.江湖.剧情线 && Array.isArray(statData.江湖.剧情线.已完成)) ? statData.江湖.剧情线.已完成 : [];
+    const dualPairs = [
+      { surface: '小雀', truth: '涂山小雀', revealPlots: ['青灯醉狐录'] },
+      { surface: '沈知白', truth: '戚梦洲', revealPlots: [] },
+      { surface: '七时', truth: '绯夜玥', revealPlots: ['金雀错牌'] },
+      { surface: '公子阙', truth: '李空厌', revealPlots: ['龙首开面局'] },
+    ];
+    const npcs = {};
+    for (const [k, v] of Object.entries(statData.人物 || {})) {
+      if (k === '$meta' || !v || typeof v !== 'object') continue;
+      npcs[k] = v;
+    }
+    for (const pair of dualPairs) {
+      if (!Object.prototype.hasOwnProperty.call(npcs, pair.surface) || !Object.prototype.hasOwnProperty.call(npcs, pair.truth)) continue;
+      const sObj = npcs[pair.surface];
+      const tObj = npcs[pair.truth];
+      const sAlive = sObj.生死 !== '已死' && sObj.在场 === true;
+      const tAlive = tObj.生死 !== '已死' && tObj.在场 === true;
+      if (!sAlive && !tAlive) continue;
+      const revealed = Boolean(sObj.身份已揭晓 === true || tObj.身份已揭晓 === true || pair.revealPlots.some(p => donePlots.includes(p)));
+      const sR = Number((sObj.境界 && sObj.境界.境) || 0);
+      const tR = Number((tObj.境界 && tObj.境界.境) || 0);
+      const stronger = tR >= sR ? tObj : sObj;
+      const disp = revealed ? pair.truth : pair.surface;
+      delete npcs[pair.surface];
+      delete npcs[pair.truth];
+      npcs[disp] = { ...stronger, 在场: true, 生死: '存活' };
+    }
     const presentNpcSpecs = [];
     for (const [name, obj] of Object.entries(npcs)) {
       if (name === '$meta' || !obj || typeof obj !== 'object') continue;

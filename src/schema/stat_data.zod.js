@@ -652,6 +652,139 @@ function coerceMountObj(val) {
   return null;
 }
 
+const DUAL_IDENTITY_PAIRS = [
+  { surface: '小雀', truth: '涂山小雀', unrevealedKey: '小雀', revealedKey: '涂山小雀', keepSoloTruthIfLegacyBond: true },
+  { surface: '沈知白', truth: '戚梦洲', unrevealedKey: '沈知白', revealedKey: '戚梦洲', preserveSoloTruth: true },
+  { surface: '七时', truth: '绯夜玥', unrevealedKey: '七时', revealedKey: '七时', preserveSoloTruth: false },
+  { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', keepSoloTruthIfLegacyBond: true },
+];
+
+const NPC_STAGE_RANK = { '无': 0, '初入': 1, '稳固': 2, '圆满': 3 };
+const NPC_BOND_RANK = ['无', '萌芽', '倾心', '定情', '结发'];
+
+function pickNonGenericText(a, b, generics) {
+  const sa = String(a || '').trim();
+  const sb = String(b || '').trim();
+  const aOk = sa && !generics.includes(sa);
+  const bOk = sb && !generics.includes(sb);
+  if (aOk) return sa;
+  if (bOk) return sb;
+  return sa || sb || '';
+}
+
+function mergeNpcRecord(baseRaw, incRaw, revealed) {
+  const base = (baseRaw && typeof baseRaw === 'object' && !Array.isArray(baseRaw)) ? baseRaw : {};
+  const inc = (incRaw && typeof incRaw === 'object' && !Array.isArray(incRaw)) ? incRaw : {};
+
+  const rA = coerceRealmObj(base.境界);
+  const rB = coerceRealmObj(inc.境界);
+  const bestRealm = (rB.境 > rA.境 || (rB.境 === rA.境 && (NPC_STAGE_RANK[rB.阶段] || 0) > (NPC_STAGE_RANK[rA.阶段] || 0)))
+    ? rB
+    : { ...rA, 武道真意: rA.武道真意 || rB.武道真意 || '' };
+
+  const hpA = coerceVitalObj(base.气血);
+  const hpB = coerceVitalObj(inc.气血);
+  const qiA = coerceVitalObj(base.真气);
+  const qiB = coerceVitalObj(inc.真气);
+
+  const favA = coerceInt(base.好感, 0, -200, 200);
+  const favB = coerceInt(inc.好感, 0, -200, 200);
+  const fav = favA === 0 ? favB : (favB === 0 ? favA : (Math.abs(favB) > Math.abs(favA) ? favB : favA));
+
+  const bA = coerceBond(base.情谊);
+  const bB = coerceBond(inc.情谊);
+  const bond = (fav < 0 && (bA === '裂' || bB === '裂'))
+    ? '裂'
+    : (NPC_BOND_RANK[Math.max(0, NPC_BOND_RANK.indexOf(bA), NPC_BOND_RANK.indexOf(bB))] || '无');
+
+  const yunjinMerged = { ...coerceNpcYunjinMap(inc.运劲与玄经), ...coerceNpcYunjinMap(base.运劲与玄经) };
+  const skillMerged = { ...coerceNpcSkillMap(inc.常用招式), ...coerceNpcSkillMap(base.常用招式) };
+  const itemsMerged = { ...coercePossessionsMap(inc.随身物), ...coercePossessionsMap(base.随身物) };
+
+  const injSeen = new Set();
+  const injMerged = [];
+  for (const raw of [...stripMetaArr(base.伤势), ...stripMetaArr(inc.伤势)]) {
+    const item = coerceInjury(raw);
+    if (!item.名称 || injSeen.has(item.名称)) continue;
+    injSeen.add(item.名称);
+    injMerged.push(item);
+  }
+
+  const sexA = base.性别 === '男性' ? '男' : (base.性别 === '女性' ? '女' : base.性别);
+  const sexB = inc.性别 === '男性' ? '男' : (inc.性别 === '女性' ? '女' : inc.性别);
+  const sex = (sexA === '男' || sexA === '女') ? sexA : ((sexB === '男' || sexB === '女') ? sexB : '未知');
+
+  const wpnA = coerceNpcWeapon(base.手持兵刃);
+  const wpnB = coerceNpcWeapon(inc.手持兵刃);
+  const weapon = (wpnA && wpnA.名称 && wpnA.名称 !== '无') ? wpnA : ((wpnB && wpnB.名称 && wpnB.名称 !== '无') ? wpnB : null);
+
+  return {
+    ...inc,
+    ...base,
+    在场: Boolean(base.在场 === true || inc.在场 === true),
+    生死: (base.生死 === '已死' && inc.生死 === '已死') ? '已死' : '存活',
+    性别: sex,
+    年龄: Math.max(coerceInt(base.年龄, 20, 1, 999), coerceInt(inc.年龄, 20, 1, 999)),
+    境界: bestRealm,
+    气血: { 当前: Math.min(hpA.当前, hpB.当前), 上限: Math.max(hpA.上限, hpB.上限, 100) },
+    真气: { 当前: Math.min(qiA.当前, qiB.当前), 上限: Math.max(qiA.上限, qiB.上限, 100) },
+    运劲与玄经: yunjinMerged,
+    常用招式: skillMerged,
+    手持兵刃: weapon,
+    随身物: itemsMerged,
+    伤势: injMerged,
+    好感: fav,
+    情谊: bond,
+    身份: pickNonGenericText(base.身份, inc.身份, ['无', '未知', '身份未明']),
+    势力: pickNonGenericText(base.势力, inc.势力, ['无', '未知', '独行']),
+    位置: pickNonGenericText(base.位置, inc.位置, ['无', '未知', '行踪未明']),
+    客观关系: pickNonGenericText(base.客观关系, inc.客观关系, ['无', '陌路']),
+    心声: pickNonGenericText(base.心声, inc.心声, ['无']),
+    表层姓名: String(base.表层姓名 || inc.表层姓名 || ''),
+    表层身份: String(base.表层身份 || inc.表层身份 || ''),
+    表层势力: String(base.表层势力 || inc.表层势力 || ''),
+    身份已揭晓: Boolean(revealed),
+  };
+}
+
+function coerceNpcMap(val) {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (k === '$meta' || k === '$__META_EXTENSIBLE__$') continue;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+    out[k] = { ...v };
+  }
+
+  for (const pair of DUAL_IDENTITY_PAIRS) {
+    const hasS = Object.prototype.hasOwnProperty.call(out, pair.surface);
+    const hasT = Object.prototype.hasOwnProperty.call(out, pair.truth);
+    if (!hasS && !hasT) continue;
+
+    const sObj = hasS ? out[pair.surface] : null;
+    const tObj = hasT ? out[pair.truth] : null;
+    let revealed = Boolean((sObj && sObj.身份已揭晓 === true) || (tObj && tObj.身份已揭晓 === true));
+    if (!revealed && !hasS && hasT) {
+      if (pair.preserveSoloTruth) revealed = true;
+      else if (pair.keepSoloTruthIfLegacyBond && ['倾心', '定情', '结发'].includes(coerceBond(tObj.情谊))) revealed = true;
+    }
+
+    const targetKey = revealed ? pair.revealedKey : pair.unrevealedKey;
+    let merged;
+    if (hasS && hasT) {
+      merged = revealed ? mergeNpcRecord(tObj, sObj, true) : mergeNpcRecord(sObj, tObj, false);
+    } else {
+      merged = hasT ? { ...tObj, 身份已揭晓: Boolean(revealed) } : { ...sObj, 身份已揭晓: Boolean(revealed) };
+    }
+
+    if (hasS && pair.surface !== targetKey) delete out[pair.surface];
+    if (hasT && pair.truth !== targetKey) delete out[pair.truth];
+    out[targetKey] = merged;
+  }
+
+  return out;
+}
+
 function createStatDataSchema(z = getZod()) {
   const 十二时辰 = z.preprocess(coerceShichen, z.enum(['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']));
   const 十二州 = z.preprocess(coerceProvince, z.enum([
@@ -752,7 +885,7 @@ function createStatDataSchema(z = getZod()) {
   const 人物档案 = z.object({
     在场: z.preprocess((v) => (v === undefined ? true : Boolean(v)), z.boolean()).default(true),
     性别: z.preprocess((v) => (v === '男性' ? '男' : v === '女性' ? '女' : (['男', '女', '未知'].includes(v) ? v : '未知')), z.enum(['男', '女', '未知'])).default('未知'),
-    年龄: z.preprocess((v) => coerceInt(v, 20, 1, 200), z.number().int().min(1)).default(20),
+    年龄: z.preprocess((v) => coerceInt(v, 20, 1, 999), z.number().int().min(1)).default(20),
     身份: z.string().default(''),
     势力: z.string().default(''),
     位置: z.string().default(''),
@@ -950,7 +1083,7 @@ function createStatDataSchema(z = getZod()) {
       }))).default([]),
     }),
 
-    人物: z.record(z.string(), 人物档案).default({}),
+    人物: z.preprocess(coerceNpcMap, z.record(z.string(), 人物档案)).default({}),
 
     江湖: z.object({
       天下大势: z.enum(['承平暗涌', '北疆告急', '烽火南燃', '暂定乾坤']).default('承平暗涌'),
@@ -1003,5 +1136,7 @@ if (typeof module !== 'undefined' && module.exports) {
     coerceMilestone,
     coerceInjury,
     coerceLifeStatus,
+    coerceNpcMap,
+    DUAL_IDENTITY_PAIRS,
   };
 }

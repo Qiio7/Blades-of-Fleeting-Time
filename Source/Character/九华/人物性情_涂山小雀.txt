@@ -5,7 +5,8 @@ const _npc = _npcs['涂山小雀'] || _npcs['小雀'];
 if (!_npc || (_npc.在场 !== false && _npc.生死 !== '已死')) {
   const _aff = typeof _npc?.好感 === 'number' ? _npc.好感 : 0;
   const _bond = String(_npc?.情谊 || '无');
-  const _revealed = Boolean(_npcs['涂山小雀']) || String(_npc?.身份 || '').includes('狐') || String(_npc?.身份 || '').includes('涂山');
+  const _donePlots = getvar('stat_data.江湖.剧情线.已完成', { defaults: [] }) || [];
+  const _revealed = Boolean(_npc?.身份已揭晓 === true) || (Array.isArray(_donePlots) && _donePlots.includes('青灯醉狐录'));
 _%>
 <人物性情_涂山小雀>
 基调:

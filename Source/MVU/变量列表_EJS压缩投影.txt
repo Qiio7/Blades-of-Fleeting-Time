@@ -66,15 +66,27 @@ _%>
   };
   stripMeta(view);
 
-  // 2. 人物分离投影 + 双重身份自动脱敏（未揭晓前严格隐藏绝密势力/真名/真实高境，根绝变量表泄底）
+    // 2. 人物分离投影 + 双名去重 + 双重身份自动脱敏（未揭晓前严格隐藏绝密势力/真名/真实高境/真实年岁与绝密武学，根绝变量表泄底）
   const _doneSet = new Set(Array.isArray(raw && raw.江湖 && raw.江湖.剧情线 && raw.江湖.剧情线.已完成) ? raw.江湖.剧情线.已完成 : []);
+  const _DUAL_PAIRS = [
+    { surface: '小雀', truth: '涂山小雀', unrevealedKey: '小雀', revealedKey: '涂山小雀', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: true },
+    { surface: '沈知白', truth: '戚梦洲', unrevealedKey: '沈知白', revealedKey: '戚梦洲', preserveSoloTruth: true, keepSoloTruthIfLegacyBond: false },
+    { surface: '七时', truth: '绯夜玥', unrevealedKey: '七时', revealedKey: '七时', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: false },
+    { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: true },
+  ];
+  const _XIAOQUE_RULE = { alias: '小雀', age: 16, role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, hideArts: true, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精|妖狐|狐火|青灯幻障|赤尾/ };
+  const _QISHI_RULE = { alias: '七时', role: '西湖蹭酒女贼', sect: '独行', realm: { 境: 3, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /玄三|玄门|龙首|蛰龙|绯夜/ };
+  const _LIKY_RULE = { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ };
   const _HIDDEN_ID_MAP = {
     '沈知白': { role: '大景武成监少监兼实权掌院', sect: '大景武成监', revealPlots: [], secretRe: /永宁|长公主|戚梦洲|女扮男装/ },
     '李雾月': { role: '素月医庐游方女医', sect: '素月医庐', realm: { 境: 5, 阶段: '稳固' }, revealPlots: [], secretRe: /移花仙宫/ },
-    '七时': { role: '西湖蹭酒女贼', sect: '独行', realm: { 境: 3, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /玄三|玄门|龙首|蛰龙/ },
-    '涂山小雀': { alias: '小雀', role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精/ },
+    '七时': _QISHI_RULE,
+    '绯夜玥': _QISHI_RULE,
+    '小雀': _XIAOQUE_RULE,
+    '涂山小雀': _XIAOQUE_RULE,
     '姜无断': { role: '江南高义儒侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
-    '李空厌': { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ },
+    '公子阙': _LIKY_RULE,
+    '李空厌': _LIKY_RULE,
     '阴重华': { role: '独行女魔头「阴散人」', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
     '严伯衡': { role: '均州百草大药行大东家', sect: '百草大药行', revealPlots: ['玉华血药劫'], secretRe: /血竭|黑药|幕后/ },
     '雾岛萤': { role: '宁海西巷渔女杂役', sect: '江湖散人', revealPlots: ['沧海焚舶_上'], secretRe: /天风流|忍者|倭寇/ },
@@ -85,6 +97,37 @@ _%>
     '李衡岳': { role: '河洛李氏祖祠守祠老族叔', sect: '河洛李氏', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|暗阁|龙首/ },
   };
   const _aliasByRawName = {};
+  const _filterSecretArtsDict = (dict, re) => {
+    if (!dict || typeof dict !== 'object' || Array.isArray(dict)) return dict;
+    const out = {};
+    for (const [k, v] of Object.entries(dict)) {
+      if (!re.test(String(k))) out[k] = v;
+    }
+    return out;
+  };
+  const _mergeDualNpcProj = (a, b) => {
+    const out = Object.assign({}, b, a);
+    out.在场 = Boolean((a && a.在场) || (b && b.在场));
+    out.生死 = (a && a.生死 === '已死' && b && b.生死 === '已死') ? '已死' : '存活';
+    const fA = Number(a && a.好感 || 0);
+    const fB = Number(b && b.好感 || 0);
+    out.好感 = fA === 0 ? fB : (fB === 0 ? fA : (Math.abs(fB) > Math.abs(fA) ? fB : fA));
+    const rA = Number((a && a.境界 && a.境界.境) || 0);
+    const rB = Number((b && b.境界 && b.境界.境) || 0);
+    out.境界 = rB > rA ? b.境界 : a.境界;
+    out.年龄 = Math.max(Number(a && a.年龄 || 0), Number(b && b.年龄 || 0)) || (a && a.年龄) || (b && b.年龄);
+    out.身份已揭晓 = Boolean((a && a.身份已揭晓 === true) || (b && b.身份已揭晓 === true));
+    if (a && a.常用招式 && b && b.常用招式 && typeof a.常用招式 === 'object' && typeof b.常用招式 === 'object' && !Array.isArray(a.常用招式) && !Array.isArray(b.常用招式)) {
+      out.常用招式 = Object.assign({}, b.常用招式, a.常用招式);
+    }
+    if (a && a.运劲与玄经 && b && b.运劲与玄经 && typeof a.运劲与玄经 === 'object' && typeof b.运劲与玄经 === 'object' && !Array.isArray(a.运劲与玄经) && !Array.isArray(b.运劲与玄经)) {
+      out.运劲与玄经 = Object.assign({}, b.运劲与玄经, a.运劲与玄经);
+    }
+    if (a && a.随身物 && b && b.随身物 && typeof a.随身物 === 'object' && typeof b.随身物 === 'object' && !Array.isArray(a.随身物) && !Array.isArray(b.随身物)) {
+      out.随身物 = Object.assign({}, b.随身物, a.随身物);
+    }
+    return out;
+  };
   const maskNpcForProjection = (name, npc) => {
     const rule = _HIDDEN_ID_MAP[name];
     const hasCustomMask = Boolean(npc.表层姓名 || npc.表层身份 || npc.表层势力);
@@ -101,6 +144,20 @@ _%>
     if (rule && rule.realm && npc.境界 && Number(npc.境界.境 || 0) > rule.realm.境) {
       npc.境界 = { 境: rule.realm.境, 阶段: rule.realm.阶段, 武道真意: '' };
     }
+    if (rule && rule.age && Number(npc.年龄 || 0) > 40) {
+      npc.年龄 = rule.age;
+    }
+    if (rule && rule.hideArts) {
+      npc.常用招式 = {};
+      npc.运劲与玄经 = {};
+    } else if (rule && rule.secretRe) {
+      if (npc.常用招式 && typeof npc.常用招式 === 'object' && !Array.isArray(npc.常用招式)) {
+        npc.常用招式 = _filterSecretArtsDict(npc.常用招式, rule.secretRe);
+      }
+      if (npc.运劲与玄经 && typeof npc.运劲与玄经 === 'object' && !Array.isArray(npc.运劲与玄经)) {
+        npc.运劲与玄经 = _filterSecretArtsDict(npc.运劲与玄经, rule.secretRe);
+      }
+    }
     if (rule && rule.secretRe && typeof npc.心声 === 'string' && rule.secretRe.test(npc.心声)) {
       npc.心声 = '心事深藏不露，只按明面身份与来人周旋。';
     }
@@ -109,6 +166,26 @@ _%>
 
   const offstageLines = [];
   if (view.人物 && typeof view.人物 === 'object') {
+    for (const pair of _DUAL_PAIRS) {
+      const hasS = Object.prototype.hasOwnProperty.call(view.人物, pair.surface);
+      const hasT = Object.prototype.hasOwnProperty.call(view.人物, pair.truth);
+      if (!hasS && !hasT) continue;
+      const sObj = hasS ? view.人物[pair.surface] : null;
+      const tObj = hasT ? view.人物[pair.truth] : null;
+      const pairRule = _HIDDEN_ID_MAP[pair.truth] || _HIDDEN_ID_MAP[pair.surface];
+      let revealed = Boolean((sObj && sObj.身份已揭晓 === true) || (tObj && tObj.身份已揭晓 === true) || (pairRule && Array.isArray(pairRule.revealPlots) && pairRule.revealPlots.some((p) => _doneSet.has(p))));
+      if (!revealed && !hasS && hasT && (pair.preserveSoloTruth || (pair.keepSoloTruthIfLegacyBond && ['倾心', '定情', '结发'].includes(String(tObj.情谊 || ''))))) {
+        revealed = true;
+      }
+      if (hasS && hasT) {
+        const tgt = revealed ? pair.revealedKey : pair.unrevealedKey;
+        const merged = revealed ? _mergeDualNpcProj(tObj, sObj) : _mergeDualNpcProj(sObj, tObj);
+        merged.身份已揭晓 = revealed;
+        delete view.人物[pair.surface];
+        delete view.人物[pair.truth];
+        view.人物[tgt] = merged;
+      }
+    }
     const remapped = {};
     for (const [name, npc] of Object.entries(view.人物)) {
       if (!npc || typeof npc !== 'object') continue;
