@@ -52,9 +52,11 @@ async function main() {
     assert.strictEqual(actual, expected, `sha256Js mismatch for sample: ${sample}`);
   }
 
-  // 3. Verify seed manifest in updates/{build}.json with browser-equivalent WebCrypto subtle.verify
-  const manPath = path.join(ROOT, 'updates', `${cfg.build}.json`);
-  assert.ok(fs.existsSync(manPath), `Missing seed manifest: ${manPath}`);
+  // 3. Verify seed manifest in updates/{build}.json (or updates/test/{build}.json when latest build is on Test channel)
+  const stableManPath = path.join(ROOT, 'updates', `${cfg.build}.json`);
+  const testManPath = path.join(ROOT, 'updates', 'test', `${cfg.build}.json`);
+  const manPath = fs.existsSync(stableManPath) ? stableManPath : testManPath;
+  assert.ok(fs.existsSync(manPath), `Missing seed manifest: ${stableManPath} or ${testManPath}`);
   const man = JSON.parse(fs.readFileSync(manPath, 'utf8'));
   const subtle = crypto.webcrypto.subtle;
   const spkiBytes = Uint8Array.from(Buffer.from(cfg.publicKeySpki, 'base64'));

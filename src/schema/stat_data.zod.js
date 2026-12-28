@@ -980,6 +980,10 @@ function createStatDataSchema(z = getZod()) {
       破境: z.object({
         下一目标: z.string().default(''),
         目标条件: z.preprocess(stripMetaArr, z.array(目标条件项)).transform((arr) => arr.slice(0, 3)).default([]),
+        气脉积淀: z.preprocess((v) => coerceInt(v, 0, 0, 100), z.number().int().min(0).max(100)).default(0),
+        虐菜累计: z.preprocess((v) => coerceInt(v, 0, 0, 30), z.number().int().min(0).max(30)).default(0),
+        调息累计: z.preprocess((v) => coerceInt(v, 0, 0, 20), z.number().int().min(0).max(20)).default(0),
+        待演破境: z.string().default(''),
       }),
       武学: z.object({
         运劲与玄经: z.record(z.string(), 运劲与玄经条目).default({}),

@@ -28,8 +28,8 @@ from datetime import datetime
 from pathlib import Path
 
 INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY") == "1"
-APP_VERSION = "3.6.7"
-FILE_VERSION = "3.6.7"
+APP_VERSION = "3.7.0"
+FILE_VERSION = "3.7.0"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -74,6 +74,10 @@ ART_SPECS = {
     "__ART_FORGE_XUAN__": ("forge_ink_xuan.jpg", 1280, 720, 78),
     "__ART_TRAIT_BANNER__": ("trait_banner.jpg", 960, 480, 80),
     "__ART_ART_CAST__": ("art_cast_banner.jpg", 960, 480, 80),
+    "__ART_MERIDIAN_TREE_LIGHT__": ("meridian_tree_light.jpg", 1280, 720, 80),
+    "__ART_MERIDIAN_TREE_DARK__": ("meridian_tree_dark.jpg", 1280, 720, 80),
+    "__ART_XUANMEN_LIGHT__": ("xuanmen_ascent_light.jpg", 1280, 720, 80),
+    "__ART_XUANMEN_DARK__": ("xuanmen_ascent_dark.jpg", 1280, 720, 80),
 }
 
 

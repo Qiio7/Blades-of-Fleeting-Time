@@ -48,6 +48,386 @@
   });
   const PITY_LIMIT = 5;
 
+  // ── 纯修为「气脉积淀」独立可调配置表（彻底与悟机/破招解耦）──
+  const REALM_SHORT_NAMES = Object.freeze([
+    '未开脉', '一生', '二生', '三生', '四生', '五生', '六生', '七生', '八生',
+    '玄一', '玄二', '玄三', '天楼',
+  ]);
+  const HUOHOU_CFG = Object.freeze({
+    realmScale: Object.freeze({
+      0: 1.0, 1: 1.0, 2: 1.0, 3: 1.0,
+      4: 0.88, 5: 0.88,
+      6: 0.76, 7: 0.76,
+      8: 0.65,
+      9: 0.55, 10: 0.55, 11: 0.55,
+      12: 0,
+    }),
+    combat: Object.freeze({
+      higher: 34,
+      higherHardBonus: 8,
+      equal: 26,
+      equalHardBonus: 6,
+      lower1: 14,
+      lower1HardBonus: 4,
+      lowFoe: 5,
+      sparMult: 0.55,
+    }),
+    story: Object.freeze({
+      actAdvance: 18,
+      plotComplete: 28,
+    }),
+    rest: Object.freeze({
+      shortRest: 6,
+      crossDay: 9,
+    }),
+    lowFoeCap: 30,
+    restCap: 20,
+    legacyFullSeed: 65,
+  });
+
+  function calcAbsHour(ts) {
+    if (!ts || typeof ts !== 'object') return 0;
+    const shichenMap = { '子': 0, '丑': 2, '寅': 4, '卯': 6, '辰': 8, '巳': 10, '午': 12, '未': 14, '申': 16, '酉': 18, '戌': 20, '亥': 22 };
+    const yr = Math.max(1, Number(ts.年) || 1);
+    const mo = Math.max(1, Math.min(12, Number(ts.月) || 1));
+    const dy = Math.max(1, Math.min(30, Number(ts.日) || 1));
+    const hr = shichenMap[String(ts.时辰 || '辰')] != null ? shichenMap[String(ts.时辰 || '辰')] : 8;
+    const ke = Math.max(1, Math.min(8, Number(ts.刻) || 1));
+    return (((yr - 1) * 360 + (mo - 1) * 30 + (dy - 1)) * 24) + hr + ((ke - 1) * 0.25);
+  }
+
+  function hasHeavyInjuryOrPoison(hero) {
+    const injs = Array.isArray(hero && hero.伤势) ? hero.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
+    return injs.some(ij => /重伤|危殆|内伤|经脉|毒|蛊/.test(String((ij && (ij.严重度 || ij.类型 || ij.名称)) || ij)));
+  }
+
+  function detectFoeMaxRealm(statData) {
+    const npcs = (statData && statData.人物 && typeof statData.人物 === 'object') ? statData.人物 : {};
+    const cf = (statData && statData.交锋) || {};
+    const heroName = String((statData && statData.主角 && statData.主角.姓名) || '').trim();
+    const parts = Array.isArray(cf.参战方) ? cf.参战方 : [];
+    let best = null;
+    for (const part of parts) {
+      if (!part) continue;
+      if (typeof part === 'object' && part.境界 && Number.isFinite(Number(part.境界.境))) {
+        const pname = String(part.姓名 || '').trim();
+        if (pname && pname === heroName) continue;
+        best = best === null ? Number(part.境界.境) : Math.max(best, Number(part.境界.境));
+        continue;
+      }
+      const nm = String(typeof part === 'string' ? part : (part.姓名 || '')).trim();
+      if (!nm || nm === heroName) continue;
+      const npc = npcs[nm];
+      if (npc && npc.境界 && Number.isFinite(Number(npc.境界.境))) {
+        best = best === null ? Number(npc.境界.境) : Math.max(best, Number(npc.境界.境));
+      }
+    }
+    if (best !== null) return best;
+    for (const [nm, npc] of Object.entries(npcs)) {
+      if (nm === '$meta' || !npc || typeof npc !== 'object') continue;
+      if (npc.在场 !== true || npc.生死 === '已死') continue;
+      const rel = String(npc.客观关系 || '');
+      if (/敌|仇|凶|匪|贼|杀|魔|对手/.test(rel) && npc.境界 && Number.isFinite(Number(npc.境界.境))) {
+        best = best === null ? Number(npc.境界.境) : Math.max(best, Number(npc.境界.境));
+      }
+    }
+    return best;
+  }
+
+  function ensureBreakthroughObj(statData) {
+    statData.主角 = statData.主角 || {};
+    statData.主角.破境 = statData.主角.破境 || { 下一目标: '', 目标条件: [] };
+    const bt = statData.主角.破境;
+    if (!Number.isFinite(Number(bt.气脉积淀))) bt.气脉积淀 = 0;
+    if (!Number.isFinite(Number(bt.虐菜累计))) bt.虐菜累计 = 0;
+    if (!Number.isFinite(Number(bt.调息累计))) bt.调息累计 = 0;
+    if (typeof bt.待演破境 !== 'string') bt.待演破境 = '';
+    return bt;
+  }
+
+  /**
+   * 捕获本轮发送前快照（纯只读），用于结算纯修为「气脉积淀」真实状态差。
+   */
+  function captureRealmTurnSnapshot(statData) {
+    const p = (statData && statData.主角) || {};
+    const b = p.境界 || {};
+    const cf = (statData && statData.交锋) || {};
+    const plot = (statData && statData.江湖 && statData.江湖.剧情线) || {};
+    const curPlot = String(plot.当前 || '').trim();
+    const curAct = curPlot && plot.节点状态 && plot.节点状态[curPlot]
+      ? String(plot.节点状态[curPlot].当前幕 || '')
+      : '';
+    const donePlots = Array.isArray(plot.已完成)
+      ? plot.已完成.filter(x => x && x !== '$__META_EXTENSIBLE__$').length
+      : 0;
+    const bt = p.破境 && typeof p.破境 === 'object' ? p.破境 : null;
+    return {
+      realmStep: realmStepOf(b),
+      rIdx: Math.max(0, Math.min(12, Number(b.境) || 0)),
+      stage: String(b.阶段 || '无'),
+      hp: Number((p.气血 && p.气血.当前 != null) ? p.气血.当前 : 100),
+      qi: Number((p.真气 && p.真气.当前 != null) ? p.真气.当前 : 100),
+      inCombat: Boolean(cf.是否交锋),
+      combatMode: String(cf.伤害口径 || '实战'),
+      foeMaxRealm: detectFoeMaxRealm(statData),
+      totalHours: calcAbsHour(statData && statData.时序),
+      activePlot: curPlot,
+      activeAct: curAct,
+      donePlotsCount: donePlots,
+      hasHuohouField: Boolean(bt && Object.prototype.hasOwnProperty.call(bt, '气脉积淀') && bt.气脉积淀 != null),
+    };
+  }
+
+  /**
+   * 统一核验跨大境硬锁条件（与 buildMeridianGuardBlock 与前端脉境完全同口径）。
+   */
+  function checkMajorRealmGates(statData) {
+    const p = (statData && statData.主角) || {};
+    const b = p.境界 || {};
+    const r = Math.max(0, Math.min(12, Number(b.境) || 0));
+    const mer = p.经脉 || {};
+    const mStatus = typeof mer === 'string' ? mer : String(mer.状态 || '通畅');
+    const missing = [];
+    const met = [];
+    const nextRealmName = r < 12 ? REALM_SHORT_NAMES[r + 1] : '天楼';
+
+    if (mStatus !== '通畅') {
+      missing.push(`经脉当前为「${mStatus}」（须先压实或洗脉回「通畅」）`);
+    } else {
+      met.push('经脉通畅无虚浮');
+    }
+
+    if (r === 0) {
+      const artsCount = listAllArts(statData).length;
+      if (artsCount > 0) met.push(`已习筑基入门法门 ${artsCount} 门`);
+      else missing.push('尚未习得正经入门吐纳或武馆筑基法门');
+    } else if (r === 6) {
+      const hasAnyYj = listYunjinEntries(statData).length > 0;
+      const yiCount = countProfAtLeast(statData, '意');
+      if (hasAnyYj) met.push('已习得运劲法门');
+      else missing.push('尚未习得运劲法门');
+      if (yiCount >= 1) met.push(`武学入「意」${yiCount}/1`);
+      else missing.push(`核心武学入「意」不足（${yiCount}/1）`);
+    } else if (r === 8) {
+      const hasXuanjing = listYunjinEntries(statData).some(x => x.obj && x.obj.类别 === '玄经');
+      const yiCount = countProfAtLeast(statData, '意');
+      if (hasXuanjing) met.push('已修习完整《玄经》');
+      else missing.push('尚未修习完整契合的《玄经》');
+      if (yiCount >= 3) met.push(`武学入「意」${yiCount}/3`);
+      else missing.push(`武学入「意」不足（${yiCount}/3）`);
+    } else if (r === 9 || r === 10) {
+      const xinCount = countProfAtLeast(statData, '心');
+      if (xinCount >= 1) met.push(`核心武学入「心」${xinCount}/1`);
+      else missing.push(`尚无核心武学达「心」（${xinCount}/1）`);
+      if (!hasHeavyInjuryOrPoison(p)) met.push('无重内伤与毒蛊');
+      else missing.push('身负重内伤或毒蛊未愈');
+    } else if (r === 11) {
+      const daoCount = countProfAtLeast(statData, '道');
+      if (daoCount >= 1) met.push(`本命武学入「道」${daoCount}/1`);
+      else missing.push(`尚无本命核心武学达「道」（${daoCount}/1）`);
+    } else if (r < 12) {
+      if (!hasHeavyInjuryOrPoison(p)) met.push('无未愈重内伤');
+      else missing.push('身负重内伤未愈');
+    }
+
+    return {
+      rIdx: r,
+      nextRealmName,
+      readyToUnlock: r < 12 && missing.length === 0,
+      missing,
+      met,
+    };
+  }
+
+  /**
+   * 结算本轮纯修为「气脉积淀」（绝不触碰悟机与破招）：
+   * - 小阶（初入→稳固→圆满）：蓄满 100 且经脉通畅时自动晋升并写入 待演破境；
+   * - 跨大境 / 玄门登阶（选项 A）：不在后台静默跳境，留给 buildBreakthroughReadyBlock 亮绿灯演出大戏。
+   */
+  function settleTurnHuohou(prevSnap, statData, aiText = '') {
+    if (!statData || !statData.主角 || typeof statData.主角 !== 'object') {
+      return { changed: false, gained: 0, promoted: false, clearedPending: false };
+    }
+    const p = statData.主角;
+    const b = p.境界 || (p.境界 = { 境: 0, 阶段: '无' });
+    const bt = ensureBreakthroughObj(statData);
+    let changed = false;
+    let clearedPending = false;
+
+    // 1. AI 已输出 <breakthrough_panel> 时清空待演回执
+    if (bt.待演破境 && /<breakthrough_panel>[\s\S]*?<\/breakthrough_panel>/i.test(String(aiText || ''))) {
+      bt.待演破境 = '';
+      clearedPending = true;
+      changed = true;
+    }
+
+    const rIdx = Math.max(0, Math.min(12, Number(b.境) || 0));
+    const stage = String(b.阶段 || (rIdx === 0 ? '无' : '初入'));
+    const curStep = realmStepOf(b);
+
+    // 2. 老存档处于圆满且从未初始化过气脉积淀时做一次温和兼容水化
+    if (prevSnap && prevSnap.hasHuohouField === false && stage === '圆满' && Number(bt.气脉积淀) === 0 && rIdx >= 1 && rIdx <= 11) {
+      const hasDoneGoal = Array.isArray(bt.目标条件) && bt.目标条件.some(g => g && g.状态 === '已完成');
+      bt.气脉积淀 = hasDoneGoal ? 100 : HUOHOU_CFG.legacyFullSeed;
+      changed = true;
+    }
+
+    // 3. 若本轮已由 AI 完成跨大境或连破（如收到绿灯或大机缘），清零旧积淀计数并结束本轮累加
+    if (prevSnap && curStep > prevSnap.realmStep) {
+      bt.气脉积淀 = 0;
+      bt.虐菜累计 = 0;
+      bt.调息累计 = 0;
+      return { changed: true, gained: 0, promoted: false, aiAdvanced: true, clearedPending };
+    }
+
+    if (rIdx >= 12) {
+      return { changed, gained: 0, promoted: false, clearedPending };
+    }
+
+    const snap = prevSnap || captureRealmTurnSnapshot(statData);
+    const scale = HUOHOU_CFG.realmScale[rIdx] != null ? HUOHOU_CFG.realmScale[rIdx] : 0.7;
+    const cf = (statData && statData.交锋) || {};
+    const curHp = Number((p.气血 && p.气血.当前 != null) ? p.气血.当前 : 100);
+    const curQi = Number((p.真气 && p.真气.当前 != null) ? p.真气.当前 : 100);
+    const hpDrop = Math.max(0, snap.hp - curHp);
+    const qiDrop = Math.max(0, snap.qi - curQi);
+    const curInCombat = Boolean(cf.是否交锋);
+    const combatHappened = snap.inCombat || curInCombat || hpDrop >= 6 || qiDrop >= 8;
+
+    let totalGain = 0;
+    const reasons = [];
+
+    // 来源 A：实战交锋磨砺（按敌我境差；虐菜给微量但本阶累计封顶 30）
+    if (combatHappened) {
+      const foeR = detectFoeMaxRealm(statData) ?? snap.foeMaxRealm;
+      const effFoeR = foeR !== null ? foeR : Math.max(0, rIdx - 1);
+      const diff = effFoeR - rIdx;
+      const hardFight = hpDrop >= 20 || qiDrop >= 28;
+      const isSpar = (snap.combatMode === '切磋' || cf.伤害口径 === '切磋');
+      let baseGain = 0;
+      let isLowFoe = false;
+      if (diff >= 1) {
+        baseGain = HUOHOU_CFG.combat.higher + (hardFight ? HUOHOU_CFG.combat.higherHardBonus : 0);
+        reasons.push('越境搏杀');
+      } else if (diff === 0) {
+        baseGain = HUOHOU_CFG.combat.equal + (hardFight ? HUOHOU_CFG.combat.equalHardBonus : 0);
+        reasons.push('同境砺锋');
+      } else if (diff === -1) {
+        baseGain = HUOHOU_CFG.combat.lower1 + (hardFight ? HUOHOU_CFG.combat.lower1HardBonus : 0);
+        reasons.push('交手磨砺');
+      } else {
+        baseGain = HUOHOU_CFG.combat.lowFoe;
+        isLowFoe = true;
+        reasons.push('出手行气');
+      }
+      if (isSpar) baseGain *= HUOHOU_CFG.combat.sparMult;
+      let g = Math.max(1, Math.round(baseGain * scale));
+      if (isLowFoe) {
+        const room = Math.max(0, HUOHOU_CFG.lowFoeCap - Math.max(0, Number(bt.虐菜累计) || 0));
+        g = Math.min(g, room);
+        if (g > 0) bt.虐菜累计 = Math.min(HUOHOU_CFG.lowFoeCap, (Number(bt.虐菜累计) || 0) + g);
+      }
+      if (g > 0) totalGain += g;
+    }
+
+    // 来源 B：江湖风波推进（剧情线推幕 / 完结）
+    const plot = (statData && statData.江湖 && statData.江湖.剧情线) || {};
+    const curPlot = String(plot.当前 || '').trim();
+    const curAct = curPlot && plot.节点状态 && plot.节点状态[curPlot]
+      ? String(plot.节点状态[curPlot].当前幕 || '')
+      : '';
+    const donePlots = Array.isArray(plot.已完成)
+      ? plot.已完成.filter(x => x && x !== '$__META_EXTENSIBLE__$').length
+      : 0;
+    if (donePlots > snap.donePlotsCount) {
+      const g = Math.max(1, Math.round(HUOHOU_CFG.story.plotComplete * scale));
+      totalGain += g;
+      reasons.push('江湖历劫');
+    } else if (curPlot && curPlot === snap.activePlot && curAct && snap.activeAct && curAct !== snap.activeAct) {
+      const g = Math.max(1, Math.round(HUOHOU_CFG.story.actAdvance * scale));
+      totalGain += g;
+      reasons.push('风波历练');
+    }
+
+    // 来源 C：战后调息 / 跨日行功（非交锋且真实过时，本阶累计封顶 20）
+    const curHours = calcAbsHour(statData && statData.时序);
+    const elapsedHours = Math.max(0, curHours - snap.totalHours);
+    if (!combatHappened && elapsedHours >= 2) {
+      const rawRest = elapsedHours >= 12 ? HUOHOU_CFG.rest.crossDay : HUOHOU_CFG.rest.shortRest;
+      const room = Math.max(0, HUOHOU_CFG.restCap - Math.max(0, Number(bt.调息累计) || 0));
+      const g = Math.min(Math.max(1, Math.round(rawRest * scale)), room);
+      if (g > 0) {
+        bt.调息累计 = Math.min(HUOHOU_CFG.restCap, (Number(bt.调息累计) || 0) + g);
+        totalGain += g;
+        reasons.push('调息沉淀');
+      }
+    }
+
+    const mer = p.经脉 || {};
+    const mStatus = typeof mer === 'string' ? mer : String(mer.状态 || '通畅');
+    const merClean = mStatus === '通畅';
+
+    let promoted = false;
+    if (totalGain > 0 || (Number(bt.气脉积淀) >= 100 && merClean && (stage === '初入' || stage === '稳固'))) {
+      const prevVal = Math.max(0, Number(bt.气脉积淀) || 0);
+      const rawTotal = prevVal + totalGain;
+      if (!merClean) {
+        bt.气脉积淀 = Math.min(99, rawTotal);
+      } else if (rIdx >= 1 && rIdx <= 11 && (stage === '初入' || stage === '稳固') && rawTotal >= 100) {
+        const nextStage = stage === '初入' ? '稳固' : '圆满';
+        const rName = REALM_SHORT_NAMES[rIdx];
+        b.阶段 = nextStage;
+        bt.下一目标 = nextStage === '稳固'
+          ? `${rName}·圆满`
+          : `${REALM_SHORT_NAMES[rIdx + 1]}·初入`;
+        bt.虐菜累计 = 0;
+        bt.调息累计 = 0;
+        bt.气脉积淀 = nextStage === '稳固'
+          ? Math.min(15, Math.max(0, Math.round((rawTotal - 100) * 0.5)))
+          : 0;
+        const whyTxt = reasons.length ? reasons.join('、') : '积淀满溢';
+        bt.待演破境 = `${rName}·${stage} → ${rName}·${nextStage}（${whyTxt}）`;
+        promoted = true;
+      } else {
+        bt.气脉积淀 = Math.min(100, rawTotal);
+      }
+      changed = true;
+    }
+
+    return {
+      changed,
+      gained: totalGain,
+      reasons,
+      promoted,
+      newStage: promoted ? b.阶段 : stage,
+      huohou: bt.气脉积淀,
+      clearedPending,
+    };
+  }
+
+  function buildPendingRealmBlock(statData) {
+    const bt = statData && statData.主角 && statData.主角.破境;
+    const rec = bt && typeof bt.待演破境 === 'string' ? bt.待演破境.trim() : '';
+    if (!rec) return '';
+    return `<engine_pending_realm>\n【小阶水到渠成 · 后台已自动落账】${rec}。请于本轮正文中顺势用简练写实笔触带过根基坐实或满溢之感，并独立成段输出对应的 <breakthrough_panel> 破境笺；严禁在 <JSONPatch> 中重复修改 /主角/境界。\n</engine_pending_realm>`;
+  }
+
+  function buildBreakthroughReadyBlock(statData) {
+    const p = statData && statData.主角;
+    if (!p || !p.境界) return '';
+    const b = p.境界;
+    const bt = p.破境 || {};
+    const r = Math.max(0, Math.min(12, Number(b.境) || 0));
+    const st = String(b.阶段 || '无');
+    const acc = Math.max(0, Number(bt.气脉积淀) || 0);
+    if (r >= 12 || acc < 100) return '';
+    if (r >= 1 && st !== '圆满') return '';
+    const gate = checkMajorRealmGates(statData);
+    if (!gate.readyToUnlock) return '';
+    const fromLabel = r === 0 ? '未开脉' : `${REALM_SHORT_NAMES[r]}·圆满`;
+    return `<engine_breakthrough_ready>\n【跨大境破关绿灯】主角当前「${fromLabel}」气脉已蓄至满溢，且硬关隘全部既备（${gate.met.join('、')}）。请于合适的激战、调息或剧情高潮中自然演出破入「${gate.nextRealmName}·初入」的完整破关经过，输出 <breakthrough_panel> 破境笺，并同步更新 /主角/境界（境 +1、阶段 "初入"、回补气血真气）。\n</engine_breakthrough_ready>`;
+  }
+
   function getTruth() {
     if (rootScope.DJQLN_TRUTH) return rootScope.DJQLN_TRUTH;
     try {
@@ -742,9 +1122,12 @@
 
     subEvent(evChatChanged, async () => {
       lastKnownRealmStep = 0;
+      lastTurnSnap = null;
       initExemptTurn = false;
       try {
-        if (typeof uninject === 'function') await uninject(['djqln_pending_prof', 'djqln_meridian_guard']);
+        if (typeof uninject === 'function') {
+          await uninject(['djqln_pending_prof', 'djqln_meridian_guard', 'djqln_pending_realm', 'djqln_breakthrough_ready']);
+        }
       } catch (_) {}
     });
 
@@ -755,19 +1138,28 @@
       } catch (_) { return false; }
     };
 
+    let lastTurnSnap = null;
+
     subEvent(evBeforeGen, async () => {
       try {
-        if (typeof uninject === 'function') await uninject(['djqln_pending_prof', 'djqln_meridian_guard']);
+        if (typeof uninject === 'function') {
+          await uninject(['djqln_pending_prof', 'djqln_meridian_guard', 'djqln_pending_realm', 'djqln_breakthrough_ready']);
+        }
         if (isExtraAnalysis()) return;
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         initExemptTurn = await isInitOrOpeningChat(vars.stat_data);
         lastKnownRealmStep = initExemptTurn ? 0 : realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
+        lastTurnSnap = initExemptTurn ? null : captureRealmTurnSnapshot(vars.stat_data);
         const toInject = [];
         const block = buildPendingPromptBlock(vars.stat_data);
         if (block) toInject.push({ id: 'djqln_pending_prof', position: 'in_chat', depth: 1, role: 'system', content: block });
         const mGuard = buildMeridianGuardBlock(vars.stat_data);
         if (mGuard) toInject.push({ id: 'djqln_meridian_guard', position: 'in_chat', depth: 1, role: 'system', content: mGuard });
+        const rPend = buildPendingRealmBlock(vars.stat_data);
+        if (rPend) toInject.push({ id: 'djqln_pending_realm', position: 'in_chat', depth: 1, role: 'system', content: rPend });
+        const rReady = buildBreakthroughReadyBlock(vars.stat_data);
+        if (rReady) toInject.push({ id: 'djqln_breakthrough_ready', position: 'in_chat', depth: 1, role: 'system', content: rReady });
         if (toInject.length && typeof inject === 'function') {
           await inject(toInject);
         }
@@ -782,7 +1174,23 @@
         if (!vars || !vars.stat_data) return;
         const exempt = initExemptTurn || await isInitOrOpeningChat(vars.stat_data);
         initExemptTurn = false;
+        let dirty = false;
         if (!exempt && lastKnownRealmStep > 0 && enforceChainBreakthroughBrittle(lastKnownRealmStep, vars.stat_data)) {
+          dirty = true;
+        }
+        if (!exempt) {
+          let aiText = '';
+          try {
+            if (typeof getMsgs === 'function') {
+              const rows = await getMsgs(-1);
+              const last = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+              aiText = String(typeof last === 'string' ? last : (last && (last.message || last.mes) || ''));
+            }
+          } catch (_) {}
+          const hRes = settleTurnHuohou(lastTurnSnap, vars.stat_data, aiText);
+          if (hRes && hRes.changed) dirty = true;
+        }
+        if (dirty) {
           if (mvu && typeof mvu.replaceMvuData === 'function') {
             await mvu.replaceMvuData(vars, { type: 'message', message_id: 'latest' });
           } else if (typeof rv === 'function') {
@@ -790,6 +1198,7 @@
           }
         }
         lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
+        lastTurnSnap = captureRealmTurnSnapshot(vars.stat_data);
       } catch (e) {}
     };
     subEvent(evMvuEnd, settleBrittleAfterUpdate);
@@ -815,7 +1224,7 @@
   }
 
   const API = Object.freeze({
-    VERSION: '2.6.0',
+    VERSION: '2.7.0',
     WUJI_COST,
     LINEAGE_BREAK_COST,
     NEXT_PROF,
@@ -824,6 +1233,7 @@
     CUSTOM_XUANJING_COST,
     OPP_CHANCE,
     PITY_LIMIT,
+    HUOHOU_CFG,
     getRealmWujiProfile,
     getBreakthroughWujiCost,
     checkCustomArtGate,
@@ -836,7 +1246,12 @@
     createCustomXuanjing,
     settleTurnCultivation,
     realmStepOf,
+    captureRealmTurnSnapshot,
+    checkMajorRealmGates,
+    settleTurnHuohou,
     buildMeridianGuardBlock,
+    buildPendingRealmBlock,
+    buildBreakthroughReadyBlock,
     enforceChainBreakthroughBrittle,
     buildPendingPromptBlock,
     bindTavernHelper,

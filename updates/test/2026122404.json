@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"test\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122404,\"to\":2026122801,\"toVersion\":\"3.7.0\",\"sha256\":\"98c65776b93a60260b1beff7a1b7bde394d946b80e8a5c23b92d6bf5729c6a68\",\"patchSize\":5221195,\"opCount\":216,\"notes\":\"v3.7.0 Test 抢先体验：新增岁录「脉境」宋韵双画卷（凡躯脉树/玄门登楼自动切换与天楼破晓光）、纯武侠「气脉积淀」后台引擎（与悟机解耦，虐菜30/调息20封顶，小阶自动晋升出破境笺，跨大境硬锁齐备自动亮绿灯演大戏）\",\"publishedAt\":\"2026-12-28T10:29:29.629Z\"}",
+  "signature": "KNn5+o7QR68L6h2rTH3Gmy+k/Aq4+RXUrVsSzkpFMi2h9rfBC4H8HxLUu7wOQl5XEw7a1PqRCPPErP/JEU1a+g=="
+}

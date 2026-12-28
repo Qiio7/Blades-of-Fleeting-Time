@@ -178,8 +178,8 @@
         type: "'无' | '初入' | '稳固' | '圆满'"
         check:
           - 境 == 0（未开脉）时阶段恒为 "无"；境 1 ~ 12 必须为 "初入"、"稳固" 或 "圆满" 之一
-          - 小阶（初入→稳固、稳固→圆满）不设三项待办，不增加境数、不补满气血真气；例行练功与日常琐事不改阶段，常规每幕至多稳推 1 小阶
-          - 唯遇秘境造化、奇珍灵药、绝境大悟或宗师灌顶四类罕见大机缘方许乘势连破，且同轮必置 /主角/经脉/状态 为 "虚浮岔脉"
+          - 常规小阶（初入→稳固、稳固→圆满）由后台 Engine 05 依真实搏杀、江湖风波与有限调息蓄积气脉后自动落账，AI 不得擅自手改常规小阶；收到 <engine_pending_realm> 时仅在正文自然写实带过并输出 <breakthrough_panel>
+          - 唯遇秘境造化、奇珍灵药、绝境大悟或宗师灌顶四类罕见大机缘方许 AI 判定乘势连破，且同轮必置 /主角/经脉/状态 为 "虚浮岔脉"
           - 升至「稳固」时保持目标条件为 []；升至「圆满」时同步更新 下一目标 为下一大境·初入，并写入 1～3 项大境破关关隘（天楼·圆满清空）
       武道真意:
         type: string
@@ -205,6 +205,23 @@
         check:
           - 严禁给「初入」「稳固」小阶写入待办清单；大境关隘单项达标时只 replace 对应下标 状态 为 "已完成"，不整块覆盖数组
           - 若 <engine_meridian_guard> 提示关隘未备或经脉虚浮，严禁强判稳妥破境
+      气脉积淀:
+        type: integer
+        range: "0 ~ 100"
+        readonly: "★ 后台 Engine 05 独占维护，AI 严禁读写"
+        check:
+          - 严禁出现在任何 <JSONPatch> 操作中；由 Engine 05 依真实搏杀、剧情推进与有限调息静默累计
+      虐菜累计:
+        type: integer
+        range: "0 ~ 30"
+        readonly: "★ 后台 Engine 05 独占维护，AI 严禁读写"
+      调息累计:
+        type: integer
+        range: "0 ~ 20"
+        readonly: "★ 后台 Engine 05 独占维护，AI 严禁读写"
+      待演破境:
+        type: string
+        readonly: "★ 后台 Engine 05 独占维护，AI 严禁读写（演完 <breakthrough_panel> 后由引擎自动清空）"
     武学:
       运劲与玄经:
         type: "{ [功法名]: { 类别: '运劲'|'玄经', 领悟度: '拙'|'灵'|'意'|'心'|'道', 特质: string } }"
@@ -482,7 +499,7 @@
 
   后台引擎只读与联动速查:
     - Engine 04（时序、路网与休养巡检）: 跨州天数与盘缠见 <engine_route_fact> / <engine_time_route_fact>；跨生辰月自动或同步增岁；出现 <engine_rest_recovery> 时说明上轮安睡/调息已由后台平滑回血回气，不重复回复；出现 <last_turn_audit_notice> 时本轮顺手修正提醒字段。
-    - Engine 05（研武与悟机）: /主角/悟机/当前 与 /主角/悟机/保底计数 永久只读；<engine_pending_proficiency> 演出 <proficiency_panel> 后清空 /主角/待报突破。
+    - Engine 05（研武、悟机与气脉积淀）: /主角/悟机/当前、/主角/悟机/保底计数 及 /主角/破境/气脉积淀、虐菜累计、调息累计、待演破境 永久只读；<engine_pending_proficiency> 演出 <proficiency_panel> 后清空 /主角/待报突破；<engine_pending_realm> 表示小阶已由后台自动落账，正文顺势写实并输出 <breakthrough_panel>，严禁重复改 /主角/境界；<engine_breakthrough_ready> 表示跨大境条件既备亮绿灯，可在激战/调息/剧情高潮演破关大戏、输出 <breakthrough_panel> 并同步升境。
     - Engine 06（真随机骰池与战术口径）: <engine_combat_dice> 含交锋维度、战术姿态、伤害口径（实战/切磋/擂台/擒拿）与含骰成品挡位，仅在剧情确有实际交手时取用；玩家亦可在岁录临阵栏切换 /交锋/战术 与 /交锋/伤害口径。
     - 双重身份防泄底: 藏底人物（如沈知白、李雾月、七时、涂山小雀、姜无断、阴重华等）在正文正式揭破前，/人物/{姓名}/身份已揭晓 保持 false，严禁提前泄底；正文实证揭破当轮置 true。
     - Engine 07（赌坊与坊市）: 出现 <engine_hud_action_receipt> 或 <engine_economy_fact> 已结算收支时，严禁复扣复加银两与行囊。

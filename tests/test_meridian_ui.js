@@ -1,0 +1,175 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.resolve(__dirname, '..');
+const HUD_PATH = path.join(ROOT, 'src', 'frontend', 'hud_liunianxia.js');
+const BUILD_PATH = path.join(ROOT, 'scripts', 'build_card_v3.py');
+const OPT_DIR = path.join(ROOT, 'assets', 'art', 'optimized');
+
+const hudSrc = fs.readFileSync(HUD_PATH, 'utf8');
+const buildSrc = fs.readFileSync(BUILD_PATH, 'utf8');
+
+// 1. Validate art asset registrations & optimized outputs
+for (const [token, fname] of [
+  ['__ART_MERIDIAN_TREE_LIGHT__', 'meridian_tree_light.jpg'],
+  ['__ART_MERIDIAN_TREE_DARK__', 'meridian_tree_dark.jpg'],
+  ['__ART_XUANMEN_LIGHT__', 'xuanmen_ascent_light.jpg'],
+  ['__ART_XUANMEN_DARK__', 'xuanmen_ascent_dark.jpg'],
+]) {
+  assert(buildSrc.includes(`"${token}": ("${fname}"`), `build_card_v3.py missing ART_SPECS entry for ${token}`);
+  assert(hudSrc.includes(token), `hud_liunianxia.js missing art token ${token}`);
+  const fp = path.join(OPT_DIR, fname);
+  assert(fs.existsSync(fp), `Missing optimized backdrop: ${fp}`);
+  const sz = fs.statSync(fp).size;
+  assert(sz > 15000 && sz < 120000, `Unexpected optimized backdrop size for ${fname}: ${sz} bytes`);
+}
+
+// 2. Validate tab registration, jump link & read-only boundary
+assert(hudSrc.includes('data-drtab="meridian">脉境<'), 'Missing 脉境 drawer tab button');
+assert(hudSrc.includes('data-goto-drtab="meridian"'), 'Missing jump link from renderSelf to 脉境');
+assert(hudSrc.includes("ui.drawerTab === 'meridian'"), 'Missing meridian render branch');
+assert(hudSrc.includes("is-meridian-stage"), 'Missing is-meridian-stage stage class toggle');
+
+// Extract MERIDIAN block directly from hud_liunianxia.js to test real production code
+const startMarker = '  // ── 岁录 · 脉境双画卷（只读展示';
+const endMarker = '\n  function renderBag(sd)';
+const startIdx = hudSrc.indexOf(startMarker);
+const endIdx = hudSrc.indexOf(endMarker);
+assert(startIdx > 0 && endIdx > startIdx, 'Could not locate Meridian block in hud_liunianxia.js');
+const meridianCode = hudSrc.slice(startIdx, endIdx);
+
+// Strictly ensure zero stat mutations inside the read-only meridian block
+assert(!/\bmutateStat\s*\(/.test(meridianCode), 'Read-only meridian block must not call mutateStat');
+assert(!/\brecordHudAction\s*\(/.test(meridianCode), 'Read-only meridian block must not call recordHudAction');
+
+const flattenMatch = hudSrc.match(/  function flattenArts\(wuxue\) \{[\s\S]*?\n  \}/);
+assert(flattenMatch, 'Could not locate flattenArts helper');
+
+const ctx = {
+  MERIDIAN_TREE_LIGHT_IMG: 'data:image/jpeg;base64,LIGHT_TREE',
+  MERIDIAN_TREE_DARK_IMG: 'data:image/jpeg;base64,DARK_TREE',
+  XUANMEN_LIGHT_IMG: 'data:image/jpeg;base64,LIGHT_XUAN',
+  XUANMEN_DARK_IMG: 'data:image/jpeg;base64,DARK_XUAN',
+  REALM_INFO: [
+    ['未开脉', 100], ['一生', 180], ['二生', 240], ['三生', 310], ['四生', 410],
+    ['五生', 530], ['六生', 680], ['七生', 960], ['八生', 1240],
+    ['玄一', 1920], ['玄二', 2750], ['玄三', 3950], ['天楼', 6800],
+  ],
+  PROF_ORDER: ['拙', '灵', '意', '心', '道'],
+  ui: { meridianView: null, meridianPick: null },
+  esc: (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+  getMeridianText: (m) => (!m ? '通畅' : (typeof m === 'string' ? m : (m.状态 || '通畅'))),
+};
+vm.createContext(ctx);
+vm.runInContext(`${flattenMatch[0]}\n${meridianCode}\nthis.__exports = { MERIDIAN_NODES, evaluateMeridianChecklist, renderMeridian };`, ctx);
+const { MERIDIAN_NODES, evaluateMeridianChecklist, renderMeridian } = ctx.__exports;
+
+assert.strictEqual(MERIDIAN_NODES.length, 12, 'Should define exactly 12 realm nodes');
+assert.strictEqual(MERIDIAN_NODES.filter(n => n.canvas === 'mortal').length, 8);
+assert.strictEqual(MERIDIAN_NODES.filter(n => n.canvas === 'xuanmen').length, 4);
+
+function testCase(label, sd, checkFn) {
+  const snap = JSON.stringify(sd);
+  ctx.ui.meridianView = null;
+  ctx.ui.meridianPick = null;
+  const info = evaluateMeridianChecklist(sd);
+  const html = renderMeridian(sd);
+  assert.strictEqual(JSON.stringify(sd), snap, `[${label}] stat_data was mutated!`);
+  checkFn(info, html);
+}
+
+// Case 1: 未开脉 (0)
+testCase('未开脉', {
+  主角: { 境界: { 境: 0, 阶段: '无' }, 经脉: { 状态: '通畅', 受损处: [] }, 武学: { 招式: {}, 运劲与玄经: {} } },
+}, (info, html) => {
+  assert.strictEqual(info.rIdx, 0);
+  assert(html.includes('凡躯脉树图'));
+  assert(html.includes('未开脉 → 一生·初入'));
+  assert(html.includes('尚未开脉 · 气脉初凝'));
+  assert(html.includes('筑'));
+  assert(!html.includes('djh-mj-dawn'), 'Dawn glow must not appear at realm 0');
+});
+
+// Case 2: 四生·初入 (4)
+testCase('四生·初入', {
+  主角: { 境界: { 境: 4, 阶段: '初入' }, 经脉: { 状态: '通畅', 受损处: [] }, 武学: { 招式: { 清风剑: { 传承: '馆传', 领悟度: '灵' } }, 运劲与玄经: {} } },
+}, (info, html) => {
+  assert(html.includes('凡躯脉树图'));
+  assert(html.includes('stroke-dasharray="49.25 100"'), 'Exact Bezier progress expected for 四生·初入');
+  assert(html.includes('凝') && html.includes('实'));
+  assert(!html.includes('djh-mj-brittle-ring'));
+  assert(!html.includes('djh-mj-dawn'));
+});
+
+// Case 3: 六生·圆满 缺运劲与意 (6)
+testCase('六生·圆满缺锁', {
+  主角: { 境界: { 境: 6, 阶段: '圆满' }, 经脉: { 状态: '通畅', 受损处: [] }, 武学: { 招式: { 行路剑: { 传承: '馆传', 领悟度: '灵' } }, 运劲与玄经: {} } },
+}, (info, html) => {
+  assert(html.includes('凡躯脉树图'));
+  assert(html.includes('运劲法门 · 尚未习得（硬锁）'));
+  assert(html.includes('武学入「意」 · 0/1 未备（硬锁）'));
+  assert(html.includes('束') && html.includes('气'));
+  assert(!html.includes('djh-mj-dawn'));
+});
+
+// Case 4: 八生·圆满 虚浮岔脉 (8)
+testCase('八生·圆满虚浮', {
+  主角: {
+    境界: { 境: 8, 阶段: '圆满' },
+    经脉: { 状态: '虚浮岔脉', 受损处: ['乘势连破新枝未老（须先压实）'] },
+    武学: { 招式: { 太岳刀: { 传承: '脉传', 领悟度: '意' } }, 运劲与玄经: { 归元劲: { 类别: '运劲', 领悟度: '意' } } },
+  },
+}, (info, html) => {
+  assert(html.includes('凡躯脉树图'));
+  assert(html.includes('djh-mj-brittle-ring'), 'Brittle ring expected when 虚浮岔脉');
+  assert(html.includes('《玄经》 · 尚未修习（硬锁）'));
+  assert(html.includes('武学入「意」 · 1/3 未备（硬锁）'));
+  assert(html.includes('脉') && html.includes('阻'));
+  assert(html.includes('乘势连破新枝未老'));
+});
+
+// Case 5: 玄二·稳固 (10) -> auto-switch to Xuanmen scroll
+testCase('玄二·稳固', {
+  主角: {
+    境界: { 境: 10, 阶段: '稳固' },
+    经脉: { 状态: '通畅', 受损处: [] },
+    武学: { 招式: { 惊鸿剑: { 传承: '蕴意', 领悟度: '心' } }, 运劲与玄经: { 太微玄经: { 类别: '玄经', 领悟度: '意' } } },
+  },
+}, (info, html) => {
+  assert(html.includes('玄门登楼图'), 'Realm 10 should auto-switch to 玄门登楼图');
+  assert(html.includes('← 观凡躯脉树'));
+  assert(html.includes('LIGHT_XUAN') && html.includes('DARK_XUAN'));
+  assert(!html.includes('djh-mj-dawn'), 'Dawn glow must NOT appear before 天楼(12)');
+});
+
+// Case 6: 天楼 (12) -> dawn glow unlocked!
+testCase('天楼', {
+  主角: {
+    境界: { 境: 12, 阶段: '圆满' },
+    经脉: { 状态: '通畅', 受损处: [] },
+    武学: { 招式: { 无生剑: { 传承: '心传', 领悟度: '道' } }, 运劲与玄经: { 混元玄经: { 类别: '玄经', 领悟度: '心' } } },
+  },
+}, (info, html) => {
+  assert(html.includes('玄门登楼图'));
+  assert(html.includes('stroke-dasharray="100 100"'));
+  assert(html.includes('djh-mj-dawn'), 'Dawn glow MUST appear at 天楼(12)');
+  assert(html.includes('天楼 · 大道通玄'));
+  assert(html.includes('天') && html.includes('既') && html.includes('登'));
+});
+
+// Case 7: Manual view toggle & node detail popover
+ctx.ui.meridianView = 'mortal';
+ctx.ui.meridianPick = 8;
+const toggleHtml = renderMeridian({
+  主角: { 境界: { 境: 10, 阶段: '稳固' }, 经脉: { 状态: '通畅', 受损处: [] }, 武学: {} },
+});
+assert(toggleHtml.includes('凡躯脉树图'), 'Manual toggle back to mortal tree failed');
+assert(toggleHtml.includes('瞻玄门登楼 →'));
+assert(toggleHtml.includes('stroke-dasharray="100 100"'), 'Realm 10 looking back at mortal tree should show 100% lit');
+assert(toggleHtml.includes('djh-mj-pop') && toggleHtml.includes('百廿八脉凡躯尽头'), 'Node popover detail missing');
+
+console.log('PASS test_meridian_ui.js (7/7 scenarios + read-only guard + asset integrity)');
