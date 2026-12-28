@@ -482,10 +482,49 @@ function verifyAll() {
   );
 }
 
+function pruneObsoletePatches(dir) {
+  if (!fs.existsSync(dir)) return { removed: 0, freedBytes: 0 };
+  const manifests = fs.readdirSync(dir).filter((f) => /^\d{10}\.json$/.test(f));
+  const keepSet = new Set();
+  for (const mf of manifests) {
+    try {
+      const man = JSON.parse(fs.readFileSync(path.join(dir, mf), 'utf8'));
+      const p = JSON.parse(man.payload);
+      if (p && Number(p.to) > Number(p.from)) {
+        keepSet.add(`${p.from}-${p.to}.json`);
+      }
+    } catch {
+      // Skip unreadable manifests; verifyAll() will catch corruption.
+    }
+  }
+  const patches = fs.readdirSync(dir).filter((f) => /^\d{10}-\d{10}\.json$/.test(f));
+  let removed = 0;
+  let freedBytes = 0;
+  for (const pf of patches) {
+    if (!keepSet.has(pf)) {
+      const full = path.join(dir, pf);
+      freedBytes += fs.statSync(full).size;
+      fs.unlinkSync(full);
+      removed++;
+    }
+  }
+  if (removed > 0) {
+    console.log(`[PRUNE] ${path.relative(ROOT, dir) || 'updates'}/ removed ${removed} obsolete intermediate patches (${(freedBytes / 1048576).toFixed(1)} MB freed).`);
+  }
+  return { removed, freedBytes };
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.includes('--verify')) {
     verifyAll();
+    return;
+  }
+  if (args.includes('--prune')) {
+    const r1 = pruneObsoletePatches(UPDATES_DIR);
+    const r2 = pruneObsoletePatches(path.join(UPDATES_DIR, 'test'));
+    verifyAll();
+    console.log(`[PRUNE] Total removed: ${r1.removed + r2.removed} files (${((r1.freedBytes + r2.freedBytes) / 1048576).toFixed(1)} MB freed).`);
     return;
   }
 
@@ -589,6 +628,7 @@ function main() {
     'utf8',
   );
 
+  pruneObsoletePatches(targetDir);
   verifyAll();
   console.log(`\n[DONE] Live update [${channel}] build=${cfg.build} (v${cfg.version}) ready (${generated} diff patches generated in ${path.relative(ROOT, targetDir)}/).`);
   console.log('Upload `updates/` folder to Cloudflare R2 (`https://img.qiioseven7.kdns.fr/updates/`) and/or push `updates/` to GitHub.');

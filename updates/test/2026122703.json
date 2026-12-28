@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"test\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122703,\"to\":2026122801,\"toVersion\":\"3.7.0\",\"sha256\":\"e9df2fa78a430ff8275f8453b4c33d83af8afdc45ad3bec2338b23eee0944737\",\"patchSize\":3398756,\"opCount\":47,\"notes\":\"v3.7.0 Test 抢先体验：新增岁录「脉境」宋韵双画卷（凡躯脉树/玄门登楼自动切换与天楼破晓光）、纯武侠「气脉积淀」后台引擎（与悟机解耦，虐菜30/调息20封顶，小阶自动晋升出破境笺，跨大境硬锁齐备自动亮绿灯演大戏）\",\"publishedAt\":\"2026-12-28T10:29:29.629Z\"}",
-  "signature": "xUOH61WiEub3suqg0Jdz3DqPD+Z7tRdosc3lNm3qWxeI1I7hHlCApis02sSmjNHOpfUGIskWW0PavwW0GwfsLA=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"test\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122703,\"to\":2026122802,\"toVersion\":\"3.7.1\",\"sha256\":\"77930a4b730306a8c42231aac59fd102a95a1934d593c811f84a123e21dd31fe\",\"patchSize\":3410292,\"opCount\":47,\"notes\":\"v3.7.1 Test：岁录「脉境」双画卷视觉精修（异兽同款行草题款、凡躯真气渐变活脉、玄门独立鎏金点亮与水墨羽化光晕、暗夜护眼底色与自适应脉鉴卡）\",\"publishedAt\":\"2026-12-28T11:43:53.045Z\"}",
+  "signature": "bfdrJ4XSSz+uRypGwWmqxf4TgKIXdxYFswN98+mMB1ohQgGMwuRv9A+1YHSGB3Y/DLFRt56XiEkl091L1UXPEA=="
 }

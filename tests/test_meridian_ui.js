@@ -101,6 +101,7 @@ testCase('四生·初入', {
   assert(html.includes('凡躯脉树图'));
   assert(html.includes('stroke-dasharray="49.25 100"'), 'Exact Bezier progress expected for 四生·初入');
   assert(html.includes('凝') && html.includes('实'));
+  assert(!html.includes('fill="#b43a33"'), 'Mortal node must NOT show corner red dot');
   assert(!html.includes('djh-mj-brittle-ring'));
   assert(!html.includes('djh-mj-dawn'));
 });
@@ -143,6 +144,21 @@ testCase('玄二·稳固', {
   assert(html.includes('玄门登楼图'), 'Realm 10 should auto-switch to 玄门登楼图');
   assert(html.includes('← 观凡躯脉树'));
   assert(html.includes('LIGHT_XUAN') && html.includes('DARK_XUAN'));
+  assert(!html.includes('stroke-dasharray="4 5"'), 'Xuanmen canvas must NOT render dashed guide track');
+  assert(!html.includes('stroke-dasharray="2 3"'), 'Xuanmen canvas must NOT render dashed hit circle');
+  assert(!html.includes('rgba(235,190,94,.62)'), 'Xuanmen canvas must NOT render solid circle ring');
+  assert(!html.includes('M 188 396 C 275 418'), 'Xuanmen canvas must NOT render connecting line path');
+  assert(!html.includes('M 96 398'), 'Realm 10 should NOT light sleeve glow (缁衣)');
+  assert(!html.includes('djh-mj-sleeve-layer'), 'Realm 10 should NOT mount sleeve blend layer');
+  assert(!html.includes('M 584 304'), 'Realm 10 should NOT light smoke glow (谒阙)');
+  assert(!html.includes('djh-mj-pulse-ring'), 'Xuanmen glow must NOT use scaling pulse animation');
+  assert(html.includes('djh-mj-breathe-halo'), 'Xuanmen glow should use static fade-breathe halo animation');
+  assert(!html.includes('玄一 ·'), 'Xuanmen canvas should show concise two-char names only');
+  assert(html.includes('>缁衣<') && html.includes('>抟身<') && html.includes('>谒阙<') && html.includes('>天楼<'));
+  assert(!html.includes('djh-mj-sub-lbl'), 'Meridian nodes must NOT render cluttered secondary sub-labels');
+  assert(hudSrc.includes('Liu Jian Mao Cao') && hudSrc.includes('.djh-mj-lbl'), 'Meridian labels should use beast calligraphy font');
+  assert(html.includes('djhMjXuanAura'), 'Xuanmen should use pure gold aura');
+  assert(html.includes('djh-mj-lbl is-xuan is-future') && html.includes('djh-mj-lbl is-xuan is-lit'), 'Xuanmen realm 10 should light ONLY 抟身');
   assert(!html.includes('djh-mj-dawn'), 'Dawn glow must NOT appear before 天楼(12)');
 });
 
@@ -155,8 +171,15 @@ testCase('天楼', {
   },
 }, (info, html) => {
   assert(html.includes('玄门登楼图'));
-  assert(html.includes('stroke-dasharray="100 100"'));
+  assert(!html.includes('M 188 396 C 275 418'), 'Tianlou Xuanmen canvas must NOT render connecting line path');
+  assert(html.includes('M 96 398'), 'Tianlou should light tapered sleeve glow (缁衣)');
+  assert(html.includes('djh-mj-sleeve-layer') && html.includes('djhMjSleeveGold'), 'Tianlou should mount desaturated sleeve blend layer');
+  assert(html.includes('M 110 392') && html.includes('M 122 424'), 'Tianlou should render both delicate flying-white sleeve filaments');
+  assert(!hudSrc.includes('MERIDIAN_SLEEVE_CORE'), 'Opaque MERIDIAN_SLEEVE_CORE fill must be removed');
+  assert(hudSrc.includes('mix-blend-mode: soft-light') && hudSrc.includes('mix-blend-mode: screen'), 'Sleeve layer must use soft-light (light) and screen (dark) blending');
+  assert(html.includes('M 584 304'), 'Tianlou should light smoke glow (谒阙)');
   assert(html.includes('djh-mj-dawn'), 'Dawn glow MUST appear at 天楼(12)');
+  assert(!html.includes('djh-mj-lbl is-xuan is-future'), 'All 4 Xuanmen stages MUST light up together at 天楼(12)');
   assert(html.includes('天楼 · 大道通玄'));
   assert(html.includes('天') && html.includes('既') && html.includes('登'));
 });

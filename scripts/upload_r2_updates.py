@@ -112,9 +112,30 @@ def upload_one(token: str, fp: Path, object_key: str) -> tuple[bool, str]:
     return False, "max retries exceeded"
 
 
+def delete_one(token: str, object_key: str) -> tuple[bool, str]:
+    url = f"{API_BASE}/objects/{quote(object_key, safe='/')}"
+    headers = {"Authorization": f"Bearer {token}"}
+    for attempt in range(1, 4):
+        try:
+            r = requests.delete(url, headers=headers, timeout=60)
+            if r.ok or r.status_code == 404:
+                return True, ""
+            if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                time.sleep(1.5 * attempt)
+                continue
+            return False, f"HTTP {r.status_code}: {r.text[:180]}"
+        except Exception as exc:
+            if attempt < 3:
+                time.sleep(1.5 * attempt)
+                continue
+            return False, str(exc)
+    return False, "max retries exceeded"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Upload updates/ to Cloudflare R2")
     parser.add_argument("--force", action="store_true", help="Re-upload all files even if size matches remote R2")
+    parser.add_argument("--prune", action="store_true", help="Delete remote obsolete updates/*-*.json patches not present locally")
     args = parser.parse_args()
 
     token = load_token()
@@ -163,6 +184,27 @@ def main() -> int:
 
     latest_targets = [f for f in all_files if f.name == "latest.json"]
     print(f"[PASS] Uploaded {len(queue)} files in {time.time() - t0:.1f}s!")
+
+    if args.prune:
+        local_keys = {f"{KEY_PREFIX}/{f.relative_to(UPDATES_DIR).as_posix()}" for f in ordered}
+        remote_map = list_existing_objects(session) if args.force else existing
+        stale = sorted(
+            (k, sz)
+            for k, sz in remote_map.items()
+            if k not in local_keys
+            and k.startswith(f"{KEY_PREFIX}/")
+            and k.endswith(".json")
+            and is_immutable_patch(Path(k))
+        )
+        freed = 0
+        for key, sz in stale:
+            ok, err = delete_one(token, key)
+            if not ok:
+                print(f"[FAIL] DELETE {key}: {err}", file=sys.stderr)
+                return 1
+            freed += sz
+        print(f"[PRUNE] Deleted {len(stale)} obsolete remote patches under {KEY_PREFIX}/ ({freed / 1048576:.1f} MB freed).")
+
     for lfp in latest_targets:
         rel_posix = lfp.relative_to(UPDATES_DIR).as_posix()
         verify_url = f"{PUBLIC_BASE}/{KEY_PREFIX}/{rel_posix}?t={int(time.time())}"

@@ -28,8 +28,8 @@ from datetime import datetime
 from pathlib import Path
 
 INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY") == "1"
-APP_VERSION = "3.7.0"
-FILE_VERSION = "3.7.0"
+APP_VERSION = "3.7.1"
+FILE_VERSION = "3.7.1"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -872,6 +872,26 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
       <span style="font-size:12px;color:#747f84;margin-left:8px;">先天命格补录测试：</span>
       <button type="button" onclick="__pvResetTraitBackfill()" style="padding:4px 10px;border:1px solid #a5342e;background:#fff6f0;color:#8c201b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">重置老档补录入口</button>
     </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(173,138,75,.36);">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <span style="font-size:12px;color:#747f84;font-weight:700;">脉境十三境全态预览：</span>
+        <span id="pvRealmBtns" style="display:inline-flex;gap:4px;flex-wrap:wrap;"></span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:#5d6a70;">
+        <span>小阶：</span>
+        <button type="button" class="pv-st-btn" data-pv-stage="初入" onclick="__pvSetStage('初入')" style="padding:2px 9px;border:1px solid rgba(173,138,75,.45);background:#faf6ec;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">初入</button>
+        <button type="button" class="pv-st-btn" data-pv-stage="稳固" onclick="__pvSetStage('稳固')" style="padding:2px 9px;border:1px solid rgba(173,138,75,.45);background:#faf6ec;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">稳固</button>
+        <button type="button" class="pv-st-btn" data-pv-stage="圆满" onclick="__pvSetStage('圆满')" style="padding:2px 9px;border:1px solid rgba(173,138,75,.45);background:#faf6ec;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">圆满</button>
+        <span style="margin-left:8px;">气脉积淀：<b id="pvHuoLbl">45</b></span>
+        <input id="pvHuoRange" type="range" min="0" max="100" value="45" oninput="__pvSetHuohou(this.value)" style="width:120px;accent-color:#479ea3;cursor:pointer;">
+        <span style="margin-left:8px;">经脉：</span>
+        <button type="button" id="pvMerBtn" onclick="__pvToggleMeridian()" style="padding:2px 9px;border:1px solid rgba(46,102,92,.45);background:#f2f8f6;color:#2e5d52;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">通畅</button>
+        <span style="margin-left:8px;">卷面：</span>
+        <button type="button" onclick="__pvSetTone('paper')" style="padding:2px 9px;border:1px solid rgba(173,138,75,.45);background:#f7f4ec;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">素宣</button>
+        <button type="button" onclick="__pvSetTone('warm')" style="padding:2px 9px;border:1px solid rgba(173,138,75,.45);background:#f3e7cc;color:#2b2116;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">暖笺</button>
+        <button type="button" onclick="__pvSetTone('night')" style="padding:2px 9px;border:1px solid rgba(214,182,118,.45);background:#1b1814;color:#ede5d4;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;">玄墨</button>
+      </div>
+    </div>
   </div>
 
   <div class="pv-sec" id="chat">
@@ -933,6 +953,90 @@ def build_preview_html(cards: dict[str, str], welcome_html: str, creator_html: s
       window.__DJQLN_PREVIEW_TRAITS_LOCKED__ = false;
       window.dispatchEvent(new CustomEvent('djqln:preview-refresh'));
     }};
+    (function initMeridianPreviewBar() {{
+      var REALMS = [
+        [0, '未开脉'], [1, '一生'], [2, '二生'], [3, '三生'], [4, '四生'],
+        [5, '五生'], [6, '六生'], [7, '七生'], [8, '八生'],
+        [9, '玄一·缁衣'], [10, '玄二·抟身'], [11, '玄三·谒阙'], [12, '天楼']
+      ];
+      var curR = 6, curSt = '初入', curHuo = 45, curMer = '通畅', curTone = null;
+      var wrap = document.getElementById('pvRealmBtns');
+      function syncBtns() {{
+        if (wrap) {{
+          wrap.querySelectorAll('button').forEach(function(b) {{
+            var on = Number(b.dataset.r) === curR;
+            b.style.background = on ? '#2f5e62' : '#faf6ec';
+            b.style.color = on ? '#f6f2e8' : '#1a242b';
+            b.style.borderColor = on ? '#2f5e62' : 'rgba(173,138,75,.45)';
+          }});
+        }}
+        document.querySelectorAll('.pv-st-btn').forEach(function(b) {{
+          var on = b.dataset.pvStage === curSt && curR > 0;
+          b.style.background = on ? '#ad8a4b' : '#faf6ec';
+          b.style.color = on ? '#fffdf8' : '#1a242b';
+        }});
+        var mb = document.getElementById('pvMerBtn');
+        if (mb) {{
+          mb.textContent = curMer;
+          mb.style.background = curMer === '通畅' ? '#f2f8f6' : '#fdf2f1';
+          mb.style.color = curMer === '通畅' ? '#2e5d52' : '#9b2f2a';
+          mb.style.borderColor = curMer === '通畅' ? 'rgba(46,102,92,.45)' : 'rgba(155,47,42,.55)';
+        }}
+        var hl = document.getElementById('pvHuoLbl');
+        if (hl) hl.textContent = String(curHuo);
+      }}
+      function applyState(openMer) {{
+        var st = window.__DJQLN_DEMO_STATE__;
+        if (!st || !st.主角) return;
+        st.主角.境界 = st.主角.境界 || {{}};
+        st.主角.境界.境 = curR;
+        st.主角.境界.阶段 = curR === 0 ? '无' : curSt;
+        st.主角.破境 = st.主角.破境 || {{ 下一目标: '', 目标条件: [] }};
+        st.主角.破境.气脉积淀 = curHuo;
+        st.主角.破境.虐菜累计 = 0;
+        st.主角.破境.调息累计 = 0;
+        st.主角.破境.待演破境 = '';
+        st.主角.经脉 = {{
+          状态: curMer,
+          受损处: curMer === '通畅' ? [] : ['乘势连破新枝未老（须先压实）']
+        }};
+        // 自动配齐对应阶段的合理功法，直观检视硬关隘卡片效果
+        st.主角.武学 = {{
+          招式: curR === 0 ? {{}} : {{
+            行路剑: {{ 流派: '剑', 传承: '馆传', 领悟度: curR >= 12 ? '道' : (curR >= 9 ? '心' : (curR >= 7 ? '意' : '灵')), 耗气: 14, 路数: '轻快', 配套同源: false }},
+            太岳刀: curR >= 8 ? {{ 流派: '刀', 传承: '脉传', 领悟度: '意', 耗气: 14, 路数: '沉雄', 配套同源: true }} : undefined,
+            落英掌: curR >= 8 ? {{ 流派: '拳脚', 传承: '山传', 领悟度: '意', 耗气: 14, 路数: '绵密', 配套同源: false }} : undefined
+          }},
+          运劲与玄经: curR >= 9 ? {{ 太微玄经: {{ 类别: '玄经', 领悟度: curR >= 11 ? '心' : '意', 特质: '' }} }} : (curR >= 7 ? {{ 归元劲: {{ 类别: '运劲', 领悟度: '灵', 特质: '' }} }} : {{}}),
+          身法: {{}},
+          秘艺: {{}}
+        }};
+        if (st.主角.武学.招式) {{
+          Object.keys(st.主角.武学.招式).forEach(function(k) {{ if (st.主角.武学.招式[k] === undefined) delete st.主角.武学.招式[k]; }});
+        }}
+        syncBtns();
+        var detail = {{}};
+        if (openMer) detail.openDrawerTab = 'meridian';
+        if (curTone) detail.tone = curTone;
+        window.dispatchEvent(new CustomEvent('djqln:preview-refresh', {{ detail: detail }}));
+      }}
+      if (wrap) {{
+        REALMS.forEach(function(pair) {{
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.r = String(pair[0]);
+          btn.textContent = pair[1];
+          btn.style.cssText = 'padding:2px 8px;border:1px solid rgba(173,138,75,.45);background:#faf6ec;color:#1a242b;border-radius:3px;cursor:pointer;font-family:inherit;font-size:12px;';
+          btn.onclick = function() {{ curR = pair[0]; if (curR === 12) curSt = '圆满'; applyState(true); }};
+          wrap.appendChild(btn);
+        }});
+      }}
+      window.__pvSetStage = function(stName) {{ curSt = stName; if (curR === 0) curR = 4; applyState(true); }};
+      window.__pvSetHuohou = function(v) {{ curHuo = Number(v) || 0; applyState(true); }};
+      window.__pvToggleMeridian = function() {{ curMer = curMer === '通畅' ? '虚浮岔脉' : '通畅'; applyState(true); }};
+      window.__pvSetTone = function(t) {{ curTone = t; applyState(true); }};
+      syncBtns();
+    }})();
   </script>
   {safe_engines_html}
   <script>
