@@ -52,7 +52,7 @@ function makeHero(opts = {}) {
   assert.strictEqual(sd.主角.破境.调息累计, 0);
 }
 
-// 2. 战斗档位梯度（越境 > 同境 > 低1境 > 虐菜）
+// 2. 战斗档位梯度（单场收官只发一次：越境 > 同境 > 低1境 > 虐菜）
 {
   const runFight = (heroR, foeR) => {
     const sd = makeHero({
@@ -61,10 +61,12 @@ function makeHero(opts = {}) {
       npcs: { 恶客: { 在场: true, 生死: '存活', 境界: { 境: foeR, 阶段: '稳固' }, 客观关系: '仇敌' } },
       bt: { 气脉积淀: 0, 虐菜累计: 0, 调息累计: 0, 待演破境: '' },
     });
+    const acc = cult.createCombatAcc();
     const snap = cult.captureRealmTurnSnapshot(sd);
     sd.主角.气血.当前 = 85;
     sd.主角.真气.当前 = 75;
-    return cult.settleTurnHuohou(snap, sd, '').gained;
+    sd.交锋.是否交锋 = false;
+    return cult.settleTurnHuohou(snap, sd, '', acc).gained;
   };
   const gHigh = runFight(4, 5);
   const gEq = runFight(4, 4);
@@ -73,7 +75,39 @@ function makeHero(opts = {}) {
   assert(gHigh > gEq && gEq > gLow1 && gLow1 > gLow2 && gLow2 > 0, `Expected strict fight gain ordering, got ${gHigh}/${gEq}/${gLow1}/${gLow2}`);
 }
 
-// 3. 虐菜累计严格封顶 30（低 2 境照给微量，刷 20 次也不超 30）
+// 2b. 多回合激战只结算一次 + 非战斗掉血/耗气零误判
+{
+  const sd = makeHero({
+    r: 4, stage: '初入', hp: 100, qi: 100,
+    cf: { 是否交锋: true, 伤害口径: '实战', 参战方: ['同境剑客'] },
+    npcs: { 同境剑客: { 在场: true, 生死: '存活', 境界: { 境: 4, 阶段: '稳固' }, 客观关系: '仇敌' } },
+    bt: { 气脉积淀: 0, 虐菜累计: 0, 调息累计: 0, 待演破境: '' },
+  });
+  const acc = cult.createCombatAcc();
+  for (let round = 1; round <= 4; round++) {
+    const snap = cult.captureRealmTurnSnapshot(sd);
+    sd.主角.气血.当前 -= 7; // 4 回合累计掉血 28（触发苦战加成）
+    sd.主角.真气.当前 -= 6;
+    const r = cult.settleTurnHuohou(snap, sd, '', acc);
+    assert.strictEqual(r.gained, 0, `第 ${round} 回合交锋尚未结束，绝不得提前发分`);
+  }
+  const endSnap = cult.captureRealmTurnSnapshot(sd);
+  sd.交锋.是否交锋 = false;
+  sd.时序.时辰 = '未'; // 即使同轮流逝 6 小时，收官同轮也不叠加调息
+  const endRes = cult.settleTurnHuohou(endSnap, sd, '', acc);
+  const expectHard = Math.round((cult.HUOHOU_CFG.combat.equal + cult.HUOHOU_CFG.combat.equalHardBonus) * cult.HUOHOU_CFG.realmScale[4]);
+  assert.strictEqual(endRes.gained, expectHard, `单场收官应一次性发放整场苦战分(${expectHard})，实际 ${endRes.gained}`);
+  assert.strictEqual(acc.active, false, '收官后战斗累计器必须清零');
+
+  // 非战斗掉血 / 耗真气绝对零加分
+  const idleSd = makeHero({ r: 4, stage: '初入', hp: 100, qi: 100, cf: { 是否交锋: false }, bt: { 气脉积淀: 0, 虐菜累计: 0, 调息累计: 0, 待演破境: '' } });
+  const idleSnap = cult.captureRealmTurnSnapshot(idleSd);
+  idleSd.主角.气血.当前 = 85;
+  idleSd.主角.真气.当前 = 75;
+  assert.strictEqual(cult.settleTurnHuohou(idleSnap, idleSd, '').gained, 0, '非战斗掉血/耗真气绝不得误判为战斗磨砺');
+}
+
+// 3. 虐菜累计严格封顶 30（低 2 境照给微量，打完 20 场也不超 30）
 {
   const sd = makeHero({
     r: 4, stage: '初入',
@@ -82,8 +116,10 @@ function makeHero(opts = {}) {
     bt: { 气脉积淀: 0, 虐菜累计: 0, 调息累计: 0, 待演破境: '' },
   });
   for (let i = 0; i < 20; i++) {
+    sd.交锋.是否交锋 = true;
     const snap = cult.captureRealmTurnSnapshot(sd);
     sd.主角.气血.当前 = 92;
+    sd.交锋.是否交锋 = false;
     cult.settleTurnHuohou(snap, sd, '');
     sd.主角.气血.当前 = 100;
   }
@@ -92,8 +128,16 @@ function makeHero(opts = {}) {
   assert.strictEqual(sd.主角.境界.阶段, '初入');
 }
 
-// 4. 调息累计严格封顶 20（连睡 15 天也不超 20）
+// 4. 调息须满 4 小时（2 个时辰），且本阶累计严格封顶 20（连睡 15 天也不超 20）
 {
+  const sdShort = makeHero({ r: 4, stage: '初入', bt: { 气脉积淀: 0, 虐菜累计: 0, 调息累计: 0, 待演破境: '' } });
+  const snap2h = cult.captureRealmTurnSnapshot(sdShort);
+  sdShort.时序.时辰 = '巳'; // +2h
+  assert.strictEqual(cult.settleTurnHuohou(snap2h, sdShort, '').gained, 0, '仅过 2 小时不得触发调息沉淀');
+  const snap4h = cult.captureRealmTurnSnapshot(sdShort);
+  sdShort.时序.时辰 = '未'; // +4h
+  assert(cult.settleTurnHuohou(snap4h, sdShort, '').gained > 0, '满 4 小时（2 个时辰）应触发短调息沉淀');
+
   const sd = makeHero({ r: 4, stage: '初入', bt: { 气脉积淀: 0, 虐菜累计: 0, 调息累计: 0, 待演破境: '' } });
   for (let d = 1; d <= 15; d++) {
     const snap = cult.captureRealmTurnSnapshot(sd);
@@ -129,6 +173,7 @@ function makeHero(opts = {}) {
   });
   const snap = cult.captureRealmTurnSnapshot(sd);
   sd.主角.气血.当前 = 72;
+  sd.交锋.是否交锋 = false;
   const res = cult.settleTurnHuohou(snap, sd, '');
   assert.strictEqual(res.promoted, true);
   assert.strictEqual(sd.主角.境界.阶段, '稳固');
@@ -154,6 +199,7 @@ function makeHero(opts = {}) {
     bt: { 气脉积淀: 90, 虐菜累计: 0, 调息累计: 0, 待演破境: '' },
   });
   const snap = cult.captureRealmTurnSnapshot(sd);
+  sd.交锋.是否交锋 = false;
   const res = cult.settleTurnHuohou(snap, sd, '');
   assert.strictEqual(res.promoted, false);
   assert.strictEqual(sd.主角.境界.阶段, '初入');

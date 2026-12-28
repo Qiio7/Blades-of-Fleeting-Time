@@ -63,27 +63,41 @@
       12: 0,
     }),
     combat: Object.freeze({
-      higher: 34,
-      higherHardBonus: 8,
-      equal: 26,
-      equalHardBonus: 6,
-      lower1: 14,
-      lower1HardBonus: 4,
-      lowFoe: 5,
-      sparMult: 0.55,
+      higher: 24,
+      higherHardBonus: 6,
+      equal: 18,
+      equalHardBonus: 4,
+      lower1: 9,
+      lower1HardBonus: 3,
+      lowFoe: 3,
+      sparMult: 0.5,
     }),
     story: Object.freeze({
-      actAdvance: 18,
-      plotComplete: 28,
+      actAdvance: 14,
+      plotComplete: 24,
     }),
     rest: Object.freeze({
-      shortRest: 6,
-      crossDay: 9,
+      minHours: 4,
+      shortRest: 4,
+      crossDay: 7,
     }),
     lowFoeCap: 30,
     restCap: 20,
     legacyFullSeed: 65,
   });
+
+  function createCombatAcc() {
+    return { active: false, foeMaxRealm: null, totalHpDrop: 0, totalQiDrop: 0, anyRealCombat: false };
+  }
+
+  function resetCombatAcc(acc) {
+    if (!acc || typeof acc !== 'object') return;
+    acc.active = false;
+    acc.foeMaxRealm = null;
+    acc.totalHpDrop = 0;
+    acc.totalQiDrop = 0;
+    acc.anyRealCombat = false;
+  }
 
   function calcAbsHour(ts) {
     if (!ts || typeof ts !== 'object') return 0;
@@ -241,10 +255,13 @@
 
   /**
    * 结算本轮纯修为「气脉积淀」（绝不触碰悟机与破招）：
+   * - 战斗改为「单场收官只结算一次」：交锋中只累计本场峰值（不发分），仅在 是否交锋 由 true 转 false 时一次性发分；
+   * - 严禁将非战斗掉血/耗气误判为战斗磨砺；
+   * - 调息须流逝至少 4 小时（2 个时辰）且非交锋/非收官同轮，每个小阶累计仍严格封顶 20；
    * - 小阶（初入→稳固→圆满）：蓄满 100 且经脉通畅时自动晋升并写入 待演破境；
    * - 跨大境 / 玄门登阶（选项 A）：不在后台静默跳境，留给 buildBreakthroughReadyBlock 亮绿灯演出大戏。
    */
-  function settleTurnHuohou(prevSnap, statData, aiText = '') {
+  function settleTurnHuohou(prevSnap, statData, aiText = '', combatCtx = null) {
     if (!statData || !statData.主角 || typeof statData.主角 !== 'object') {
       return { changed: false, gained: 0, promoted: false, clearedPending: false };
     }
@@ -277,6 +294,7 @@
       bt.气脉积淀 = 0;
       bt.虐菜累计 = 0;
       bt.调息累计 = 0;
+      resetCombatAcc(combatCtx);
       return { changed: true, gained: 0, promoted: false, aiAdvanced: true, clearedPending };
     }
 
@@ -292,18 +310,36 @@
     const hpDrop = Math.max(0, snap.hp - curHp);
     const qiDrop = Math.max(0, snap.qi - curQi);
     const curInCombat = Boolean(cf.是否交锋);
-    const combatHappened = snap.inCombat || curInCombat || hpDrop >= 6 || qiDrop >= 8;
+    const wasInCombat = Boolean(snap.inCombat);
+    const combatEnded = wasInCombat && !curInCombat;
+    const curFoeR = detectFoeMaxRealm(statData);
+    const isRoundSpar = (snap.combatMode === '切磋' || cf.伤害口径 === '切磋');
 
     let totalGain = 0;
     const reasons = [];
 
-    // 来源 A：实战交锋磨砺（按敌我境差；虐菜给微量但本阶累计封顶 30）
-    if (combatHappened) {
-      const foeR = detectFoeMaxRealm(statData) ?? snap.foeMaxRealm;
+    // 来源 A：实战交锋磨砺（交锋进行中仅累计不发分；单场收官时一次性结算；虐菜本阶累计封顶 30）
+    if (curInCombat) {
+      if (combatCtx && typeof combatCtx === 'object') {
+        combatCtx.active = true;
+        const roundFoe = curFoeR !== null ? curFoeR : snap.foeMaxRealm;
+        if (roundFoe !== null) {
+          combatCtx.foeMaxRealm = combatCtx.foeMaxRealm === null ? roundFoe : Math.max(combatCtx.foeMaxRealm, roundFoe);
+        }
+        combatCtx.totalHpDrop = (Number(combatCtx.totalHpDrop) || 0) + hpDrop;
+        combatCtx.totalQiDrop = (Number(combatCtx.totalQiDrop) || 0) + qiDrop;
+        if (!isRoundSpar) combatCtx.anyRealCombat = true;
+      }
+    } else if (combatEnded) {
+      const hasAcc = Boolean(combatCtx && combatCtx.active);
+      const foeCandidates = [hasAcc ? combatCtx.foeMaxRealm : null, curFoeR, snap.foeMaxRealm].filter(v => v !== null && v !== undefined);
+      const foeR = foeCandidates.length ? Math.max(...foeCandidates) : null;
       const effFoeR = foeR !== null ? foeR : Math.max(0, rIdx - 1);
       const diff = effFoeR - rIdx;
-      const hardFight = hpDrop >= 20 || qiDrop >= 28;
-      const isSpar = (snap.combatMode === '切磋' || cf.伤害口径 === '切磋');
+      const totalHpDrop = (hasAcc ? (Number(combatCtx.totalHpDrop) || 0) : 0) + hpDrop;
+      const totalQiDrop = (hasAcc ? (Number(combatCtx.totalQiDrop) || 0) : 0) + qiDrop;
+      const hardFight = totalHpDrop >= 20 || totalQiDrop >= 28;
+      const isSpar = hasAcc ? (!combatCtx.anyRealCombat && isRoundSpar) : isRoundSpar;
       let baseGain = 0;
       let isLowFoe = false;
       if (diff >= 1) {
@@ -328,6 +364,7 @@
         if (g > 0) bt.虐菜累计 = Math.min(HUOHOU_CFG.lowFoeCap, (Number(bt.虐菜累计) || 0) + g);
       }
       if (g > 0) totalGain += g;
+      resetCombatAcc(combatCtx);
     }
 
     // 来源 B：江湖风波推进（剧情线推幕 / 完结）
@@ -349,10 +386,10 @@
       reasons.push('风波历练');
     }
 
-    // 来源 C：战后调息 / 跨日行功（非交锋且真实过时，本阶累计封顶 20）
+    // 来源 C：战后调息 / 跨日行功（须非交锋且非战斗收官同轮、真实流逝 >= 4 小时，本阶累计封顶 20）
     const curHours = calcAbsHour(statData && statData.时序);
     const elapsedHours = Math.max(0, curHours - snap.totalHours);
-    if (!combatHappened && elapsedHours >= 2) {
+    if (!curInCombat && !combatEnded && elapsedHours >= HUOHOU_CFG.rest.minHours) {
       const rawRest = elapsedHours >= 12 ? HUOHOU_CFG.rest.crossDay : HUOHOU_CFG.rest.shortRest;
       const room = Math.max(0, HUOHOU_CFG.restCap - Math.max(0, Number(bt.调息累计) || 0));
       const g = Math.min(Math.max(1, Math.round(rawRest * scale)), room);
@@ -1101,6 +1138,10 @@
     const getMsgs = typeof getChatMessages === 'function' ? getChatMessages : (rootScope.getChatMessages || (rootScope.parent && rootScope.parent.getChatMessages));
     let lastKnownRealmStep = 0;
     let initExemptTurn = false;
+    let pendingTurnActive = false;
+    let settling = false;
+    let lastSettledMsgKey = '';
+    const combatAcc = createCombatAcc();
 
     const isInitOrOpeningChat = async (sd) => {
       const heroName = String((sd && sd.主角 && sd.主角.姓名) || '').trim();
@@ -1124,6 +1165,10 @@
       lastKnownRealmStep = 0;
       lastTurnSnap = null;
       initExemptTurn = false;
+      pendingTurnActive = false;
+      settling = false;
+      lastSettledMsgKey = '';
+      resetCombatAcc(combatAcc);
       try {
         if (typeof uninject === 'function') {
           await uninject(['djqln_pending_prof', 'djqln_meridian_guard', 'djqln_pending_realm', 'djqln_breakthrough_ready']);
@@ -1149,6 +1194,7 @@
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         initExemptTurn = await isInitOrOpeningChat(vars.stat_data);
+        pendingTurnActive = !initExemptTurn;
         lastKnownRealmStep = initExemptTurn ? 0 : realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
         lastTurnSnap = initExemptTurn ? null : captureRealmTurnSnapshot(vars.stat_data);
         const toInject = [];
@@ -1167,11 +1213,28 @@
     });
 
     const settleBrittleAfterUpdate = async (mvuVars) => {
+      if (settling || isExtraAnalysis() || !pendingTurnActive) return;
+      pendingTurnActive = false;
+      settling = true;
       try {
         const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
         const rv = typeof replaceVariables === 'function' ? replaceVariables : (rootScope.replaceVariables || (rootScope.parent && rootScope.parent.replaceVariables));
         const vars = (mvuVars && mvuVars.stat_data) ? mvuVars : await readLatestVars();
         if (!vars || !vars.stat_data) return;
+        let aiText = '';
+        let msgKey = '';
+        try {
+          if (typeof getMsgs === 'function') {
+            const rows = await getMsgs(-1);
+            const last = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+            aiText = String(typeof last === 'string' ? last : (last && (last.message || last.mes) || ''));
+            if (last && typeof last === 'object' && last.message_id != null) {
+              msgKey = `${last.message_id}:${last.swipe_id ?? ''}`;
+            }
+          }
+        } catch (_) {}
+        if (msgKey && msgKey === lastSettledMsgKey) return;
+        if (msgKey) lastSettledMsgKey = msgKey;
         const exempt = initExemptTurn || await isInitOrOpeningChat(vars.stat_data);
         initExemptTurn = false;
         let dirty = false;
@@ -1179,17 +1242,11 @@
           dirty = true;
         }
         if (!exempt) {
-          let aiText = '';
-          try {
-            if (typeof getMsgs === 'function') {
-              const rows = await getMsgs(-1);
-              const last = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
-              aiText = String(typeof last === 'string' ? last : (last && (last.message || last.mes) || ''));
-            }
-          } catch (_) {}
-          const hRes = settleTurnHuohou(lastTurnSnap, vars.stat_data, aiText);
+          const hRes = settleTurnHuohou(lastTurnSnap, vars.stat_data, aiText, combatAcc);
           if (hRes && hRes.changed) dirty = true;
         }
+        lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
+        lastTurnSnap = captureRealmTurnSnapshot(vars.stat_data);
         if (dirty) {
           if (mvu && typeof mvu.replaceMvuData === 'function') {
             await mvu.replaceMvuData(vars, { type: 'message', message_id: 'latest' });
@@ -1197,9 +1254,10 @@
             await rv(vars, { type: 'message', message_id: 'latest' });
           }
         }
-        lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
-        lastTurnSnap = captureRealmTurnSnapshot(vars.stat_data);
-      } catch (e) {}
+      } catch (e) {
+      } finally {
+        settling = false;
+      }
     };
     subEvent(evMvuEnd, settleBrittleAfterUpdate);
     subEvent(evMsgRecv, () => {
@@ -1224,7 +1282,7 @@
   }
 
   const API = Object.freeze({
-    VERSION: '2.7.0',
+    VERSION: '2.7.1',
     WUJI_COST,
     LINEAGE_BREAK_COST,
     NEXT_PROF,
@@ -1246,6 +1304,7 @@
     createCustomXuanjing,
     settleTurnCultivation,
     realmStepOf,
+    createCombatAcc,
     captureRealmTurnSnapshot,
     checkMajorRealmGates,
     settleTurnHuohou,

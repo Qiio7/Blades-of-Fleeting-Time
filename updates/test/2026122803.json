@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"test\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122803,\"to\":2026122803,\"toVersion\":\"3.7.2\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v3.7.2 Test：修复气脉积淀在多回合战斗中每回合连发、非战斗耗气掉血误加分及同楼层重复结算 3 处 Bug；改为单场战斗收官一次性结算并压实节奏，调息须满 2 个时辰且本阶累计严格封顶 20%\",\"publishedAt\":\"2026-12-28T13:13:30.178Z\"}",
+  "signature": "jFuMO3JzIvNptnvSZ3zveNwK0kxlYx/zN0jk5yRpFlbgpDqTSvcYRNnOtNpQCAdWp/U040NXv6Se6uHhoUjHQA=="
+}

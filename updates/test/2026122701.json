@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"test\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122701,\"to\":2026122802,\"toVersion\":\"3.7.1\",\"sha256\":\"72e4ba0c093ac551cbe38635526bdfcb14c271f55351811c3ce710acc7ecd198\",\"patchSize\":3608799,\"opCount\":78,\"notes\":\"v3.7.1 Test：岁录「脉境」双画卷视觉精修（异兽同款行草题款、凡躯真气渐变活脉、玄门独立鎏金点亮与水墨羽化光晕、暗夜护眼底色与自适应脉鉴卡）\",\"publishedAt\":\"2026-12-28T11:43:53.045Z\"}",
-  "signature": "b1xH8mn/QumD/5lx8oTro+Cpu08Qgqz5kVVkrjffUJ6JsJgMu+lQqU4qC99Clo5Q/RWRkaQQAXokojqoJYo/Mg=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"test\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122701,\"to\":2026122803,\"toVersion\":\"3.7.2\",\"sha256\":\"92f935790e7570804d19f53d84b6294653056795b72fce54ff90560aa269e7f1\",\"patchSize\":3611695,\"opCount\":78,\"notes\":\"v3.7.2 Test：修复气脉积淀在多回合战斗中每回合连发、非战斗耗气掉血误加分及同楼层重复结算 3 处 Bug；改为单场战斗收官一次性结算并压实节奏，调息须满 2 个时辰且本阶累计严格封顶 20%\",\"publishedAt\":\"2026-12-28T13:13:30.178Z\"}",
+  "signature": "r3cssvbwOAoy/o7PylI9ehakpNo/GuLzO0RgB8zF27MLDkj6SJqXS8AvGLi7EW07PpceByr1JEKGV45qsovPBw=="
 }
