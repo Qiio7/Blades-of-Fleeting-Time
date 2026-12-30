@@ -589,7 +589,7 @@ for (const ent of card.data.character_book.entries) {
 assert.ok(wbByComment['剧情线_玉华血药劫'] && wbByComment['剧情线_玉华血药劫'].includes("_curState === '襄州' && _realmIdx >= 1"), '玉华血药劫 idle teaser must enforce _realmIdx >= 1');
 const hudScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.name && s.name.includes('流年匣'));
 assert.ok(hudScriptEntry && hudScriptEntry.content.includes('.custom-dj-sc-card .custom-dj-sc-date') && hudScriptEntry.content.includes('is-tablet'), 'HUD must support ST .custom- scene_card 24h decoration and is-tablet header breakpoint');
-assert.ok(hudScriptEntry.content.includes('HUD_HIDDEN_ID_MAP') && hudScriptEntry.content.includes('maskNpcForHud') && hudScriptEntry.content.includes('李衡岳'), 'HUD must mask unrevealed dual-identity NPCs consistently with EJS projection');
+assert.ok(hudScriptEntry.content.includes('HUD_HIDDEN_ID_MAP') && hudScriptEntry.content.includes('maskNpcForHud') && hudScriptEntry.content.includes('李衡岳') && hudScriptEntry.content.includes('HUD_NICKNAME_ALIAS_MAP') && hudScriptEntry.content.includes('BUILTIN_PORTRAIT_ALIASES'), 'HUD must mask unrevealed dual-identity NPCs and include nickname/portrait alias healing');
 assert.ok(wbByComment['规则_反全知与隐匿'] && wbByComment['规则_反全知与隐匿'].includes('涂山小雀'), 'Anti-omniscience rule must include 涂山小雀/小雀');
 // Extra-model parsing guards: 01 · mvu must skip if global Mvu exists; [config_override] must exist disabled; non-[mvu_update] entries must NOT contain <JSONPatch>
 const mvuLoaderScript = card.data.extensions.tavern_helper.scripts.find(s => s.name === '01 · mvu');
@@ -673,6 +673,7 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
       },
       小雀: { 在场: true, 年龄: 16, 身份: '九华山野酒鬼丫头', 势力: '独行', 生死: '存活', 好感: 25, 情谊: '无', 境界: { 境: 0, 阶段: '无' } },
       宋玄度: { 在场: false, 身份: '真武巡山执事', 势力: '真武', 生死: '存活', 好感: 45, 情谊: '无', 境界: { 境: 5, 阶段: '稳固' } },
+      阴重华: { 在场: true, 性别: '女', 年龄: 44, 身份: '司玄阁《虺榜》榜首独行魔道散人', 势力: '蛰龙会', 表层姓名: '阴散人', 表层身份: '独行魔道散人', 表层势力: '独行', 身份已揭晓: false, 生死: '存活', 好感: 0, 情谊: '无', 境界: { 境: 11, 阶段: '稳固' }, 心声: '蛰龙会南路之事不急。' },
     },
     江湖: { 天下大势: '承平暗涌', 剧情线: { 当前: '', 已完成: [], 结局记录: {}, 节点状态: {} }, 日程: [] },
   };
@@ -746,6 +747,10 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
           assert.strictEqual(projObj.人物['小雀'].年龄, 16, 'Dual-identity mask must hide real age 300 and project 16 for unrevealed 小雀');
           assert.strictEqual(projObj.人物['小雀'].境界.境, 0, 'Unrevealed 小雀 realm must be masked to 未开脉');
           assert.strictEqual(projObj.人物['小雀'].好感, 25, 'Merged 小雀 must keep highest affection 25');
+          assert.ok(projObj.人物['阴重华'], 'Projection must preserve real save key 阴重华 (never hijack with 表层姓名)');
+          assert.strictEqual(Object.prototype.hasOwnProperty.call(projObj.人物, '阴散人'), false, 'Projection must not emit hijacked key 阴散人');
+          assert.strictEqual(projObj.人物['阴重华'].势力, '独行', 'Unrevealed 阴重华 must still mask 蛰龙会 -> 独行');
+          assert.strictEqual(projObj.人物['阴重华'].表层姓名, '阴散人', 'Projection must keep 表层姓名 as an ordinary reference field');
         }
         if (e.comment === '[mvu_update]变量更新规则') {
           assert.ok(out.includes('未入营生') && out.includes('当前 null；流年匣购马已自动落账') && out.includes('当前 false；仅正式拔刃出掌'), 'Idle non-combat turn must prune situational MVU rule sections to compact stubs');

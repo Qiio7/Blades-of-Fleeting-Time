@@ -46,6 +46,25 @@
   }
 
   const LEGACY_GITHUB_REF = '5983de0';
+  const BUILTIN_PORTRAIT_ALIASES = {
+    '阴散人': '阴重华',
+    '姜大侠': '姜无断',
+    '血观音': '陆离',
+    '崇宁太后': '李持盈',
+    '太后娘娘': '李持盈',
+    '元狩天子': '戚晏',
+    '移花宫主': '纪流徽',
+    '素月大夫': '李雾月',
+    '白发女大夫': '李雾月',
+    '老太君': '唐无漪',
+    '唐老太君': '唐无漪',
+    '鬼新娘': '苏绛雪',
+    '八袋女龙头': '辛小满',
+    '温瓷': '长夜欢',
+    '绯夜玥': '七时',
+    '公子阙': '李空厌',
+    '沈知白': '戚梦洲',
+  };
   const LEGACY_EXTRA_CHARS = {
     '唐无漪': { files: ['tangwy_01.webp', 'tangwy_02.webp', 'tangwy_03.webp'], focusY: 18, caption: '巴蜀 · 蜀中唐门镇堡老祖宗' },
     '明心': { files: ['mingx_01.webp', 'mingx_02.webp', 'mingx_03.webp'], focusY: 18, caption: '汴京 · 慈云别庵当代庵主' }
@@ -102,6 +121,7 @@
     const mergedChars = isLegacy ? buildLegacyCharMap(mergedRawChars) : mergedRawChars;
     const mergedAliases = Object.assign(
       {},
+      BUILTIN_PORTRAIT_ALIASES,
       base.aliases && typeof base.aliases === 'object' ? base.aliases : {},
       cgState.manifest && cgState.manifest.aliases && typeof cgState.manifest.aliases === 'object' ? cgState.manifest.aliases : {}
     );

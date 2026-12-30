@@ -28,8 +28,8 @@ from datetime import datetime
 from pathlib import Path
 
 INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY", "1") != "0"
-APP_VERSION = "4.0.3"
-FILE_VERSION = "4.0.3"
+APP_VERSION = "4.0.4"
+FILE_VERSION = "4.0.4"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"

@@ -659,6 +659,22 @@ const DUAL_IDENTITY_PAIRS = [
   { surface: '长夜欢', truth: '温瓷', unrevealedKey: '长夜欢', revealedKey: '长夜欢', preserveSoloTruth: false },
 ];
 
+const NPC_NICKNAME_ALIAS_MAP = {
+  '阴散人': '阴重华',
+  '姜大侠': '姜无断',
+  '血观音': '陆离',
+  '崇宁太后': '李持盈',
+  '太后娘娘': '李持盈',
+  '元狩天子': '戚晏',
+  '移花宫主': '纪流徽',
+  '素月大夫': '李雾月',
+  '白发女大夫': '李雾月',
+  '老太君': '唐无漪',
+  '唐老太君': '唐无漪',
+  '鬼新娘': '苏绛雪',
+  '八袋女龙头': '辛小满',
+};
+
 const NPC_STAGE_RANK = { '无': 0, '初入': 1, '稳固': 2, '圆满': 3 };
 const NPC_BOND_RANK = ['无', '萌芽', '倾心', '定情', '结发'];
 
@@ -747,6 +763,21 @@ function mergeNpcRecord(baseRaw, incRaw, revealed) {
   };
 }
 
+function mergeAliasPhantomIntoCanonical(canonObj, phantomObj) {
+  const revealed = Boolean((canonObj && canonObj.身份已揭晓 === true) || (phantomObj && phantomObj.身份已揭晓 === true));
+  const merged = mergeNpcRecord(canonObj, phantomObj, revealed);
+  if (phantomObj && typeof phantomObj.心声 === 'string' && phantomObj.心声.trim() && phantomObj.心声.trim() !== '无') {
+    merged.心声 = phantomObj.心声.trim();
+  }
+  if (phantomObj && Number.isFinite(Number(phantomObj.好感)) && Number(phantomObj.好感) !== 0) {
+    merged.好感 = coerceInt(phantomObj.好感, merged.好感, -200, 200);
+  }
+  if (phantomObj && phantomObj.在场 === false && !phantomObj.身份) {
+    merged.在场 = false;
+  }
+  return merged;
+}
+
 function coerceNpcMap(val) {
   if (!val || typeof val !== 'object' || Array.isArray(val)) return {};
   const out = {};
@@ -780,6 +811,26 @@ function coerceNpcMap(val) {
     if (hasS && pair.surface !== targetKey) delete out[pair.surface];
     if (hasT && pair.truth !== targetKey) delete out[pair.truth];
     out[targetKey] = merged;
+  }
+
+  // Pass 1: generic 表层姓名 phantom merge (e.g. 阴重华 with 表层姓名:'阴散人' + accidental phantom 阴散人)
+  for (const k of Object.keys(out)) {
+    if (!Object.prototype.hasOwnProperty.call(out, k)) continue;
+    const obj = out[k];
+    if (!obj || typeof obj !== 'object') continue;
+    const alias = typeof obj.表层姓名 === 'string' ? obj.表层姓名.trim() : '';
+    if (alias && alias !== k && Object.prototype.hasOwnProperty.call(out, alias)) {
+      out[k] = mergeAliasPhantomIntoCanonical(obj, out[alias]);
+      delete out[alias];
+    }
+  }
+
+  // Pass 2: known jianghu nickname/title phantom merge back into canonical character key
+  for (const [alias, canon] of Object.entries(NPC_NICKNAME_ALIAS_MAP)) {
+    if (Object.prototype.hasOwnProperty.call(out, canon) && Object.prototype.hasOwnProperty.call(out, alias)) {
+      out[canon] = mergeAliasPhantomIntoCanonical(out[canon], out[alias]);
+      delete out[alias];
+    }
   }
 
   return out;

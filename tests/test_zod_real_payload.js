@@ -489,4 +489,36 @@ const actorLine = (combatFact.split('\n').find(l => l.startsWith('present_actors
 assert.ok(actorLine.includes('小雀（') && !actorLine.includes('涂山小雀'), `Combat snapshot must dedup to single unrevealed 小雀, got: ${actorLine}`);
 assert.strictEqual((actorLine.match(/小雀（/g) || []).length, 1, `Combat snapshot must contain exactly 1 小雀 entry, got: ${actorLine}`);
 
-console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + dual-identity merge & combat dedup + combat engines) validated cleanly with ZERO ZOD errors!');
+// Alias phantom self-healing regression: 阴重华 (表层姓名:'阴散人') + accidental phantom 阴散人, plus generic custom 表层姓名 collision
+const aliasSplit = schema.parse({
+  ...JSON.parse(JSON.stringify(artDescParsed)),
+  人物: {
+    阴重华: {
+      在场: true, 性别: '女', 年龄: 44, 身份: '司玄阁《虺榜》榜首独行魔道散人', 势力: '蛰龙会',
+      表层姓名: '阴散人', 表层身份: '独行魔道散人', 表层势力: '独行', 身份已揭晓: false,
+      位置: '云滇·盘虬岭·西麓钟乳石窟', 生死: '存活',
+      境界: { 境: 11, 阶段: '稳固' }, 好感: 0, 情谊: '无', 心声: '旧心声',
+    },
+    阴散人: {
+      在场: true, 好感: 3, 心声: '这真武山的小道士倒是个实诚种子。',
+    },
+    某隐士: {
+      在场: true, 性别: '男', 年龄: 52, 身份: '隐居老者', 势力: '蛰龙会',
+      表层姓名: '斗笠客', 身份已揭晓: false,
+      位置: '襄州·樊口', 生死: '存活',
+      境界: { 境: 6, 阶段: '初入' }, 好感: 0, 情谊: '无', 心声: '先观望。',
+    },
+    斗笠客: {
+      在场: true, 好感: 8, 心声: '此人说话直爽。',
+    },
+  },
+});
+assert.strictEqual(Object.prototype.hasOwnProperty.call(aliasSplit.人物, '阴散人'), false, 'Phantom 阴散人 must merge back into 阴重华');
+assert.strictEqual(aliasSplit.人物['阴重华'].好感, 3, 'Merged 阴重华 must keep fresher phantom 好感 3');
+assert.strictEqual(aliasSplit.人物['阴重华'].心声, '这真武山的小道士倒是个实诚种子。', 'Merged 阴重华 must keep fresher phantom 心声');
+assert.strictEqual(aliasSplit.人物['阴重华'].年龄, 44, 'Merged 阴重华 must keep canonical age 44');
+assert.strictEqual(aliasSplit.人物['阴重华'].境界.境, 11, 'Merged 阴重华 must keep canonical realm 11');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(aliasSplit.人物, '斗笠客'), false, 'Generic custom 表层姓名 phantom must merge back into canonical key');
+assert.strictEqual(aliasSplit.人物['某隐士'].好感, 8, 'Merged 某隐士 must keep fresher phantom 好感 8');
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + dual-identity merge & alias phantom healing + combat dedup + combat engines) validated cleanly with ZERO ZOD errors!');

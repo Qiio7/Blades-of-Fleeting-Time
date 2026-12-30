@@ -4816,6 +4816,25 @@
   }
 
   const LEGACY_GITHUB_REF = '5983de0';
+  const BUILTIN_PORTRAIT_ALIASES = {
+    '阴散人': '阴重华',
+    '姜大侠': '姜无断',
+    '血观音': '陆离',
+    '崇宁太后': '李持盈',
+    '太后娘娘': '李持盈',
+    '元狩天子': '戚晏',
+    '移花宫主': '纪流徽',
+    '素月大夫': '李雾月',
+    '白发女大夫': '李雾月',
+    '老太君': '唐无漪',
+    '唐老太君': '唐无漪',
+    '鬼新娘': '苏绛雪',
+    '八袋女龙头': '辛小满',
+    '温瓷': '长夜欢',
+    '绯夜玥': '七时',
+    '公子阙': '李空厌',
+    '沈知白': '戚梦洲',
+  };
   const LEGACY_EXTRA_CHARS = {
     '唐无漪': { files: ['tangwy_01.webp', 'tangwy_02.webp', 'tangwy_03.webp'], focusY: 18, caption: '巴蜀 · 蜀中唐门镇堡老祖宗' },
     '明心': { files: ['mingx_01.webp', 'mingx_02.webp', 'mingx_03.webp'], focusY: 18, caption: '汴京 · 慈云别庵当代庵主' }
@@ -4872,6 +4891,7 @@
     const mergedChars = isLegacy ? buildLegacyCharMap(mergedRawChars) : mergedRawChars;
     const mergedAliases = Object.assign(
       {},
+      BUILTIN_PORTRAIT_ALIASES,
       base.aliases && typeof base.aliases === 'object' ? base.aliases : {},
       cgState.manifest && cgState.manifest.aliases && typeof cgState.manifest.aliases === 'object' ? cgState.manifest.aliases : {}
     );
@@ -11273,6 +11293,21 @@
     { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: true },
     { surface: '长夜欢', truth: '温瓷', unrevealedKey: '长夜欢', revealedKey: '长夜欢', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: false },
   ];
+  const HUD_NICKNAME_ALIAS_MAP = {
+    '阴散人': '阴重华',
+    '姜大侠': '姜无断',
+    '血观音': '陆离',
+    '崇宁太后': '李持盈',
+    '太后娘娘': '李持盈',
+    '元狩天子': '戚晏',
+    '移花宫主': '纪流徽',
+    '素月大夫': '李雾月',
+    '白发女大夫': '李雾月',
+    '老太君': '唐无漪',
+    '唐老太君': '唐无漪',
+    '鬼新娘': '苏绛雪',
+    '八袋女龙头': '辛小满',
+  };
   const HUD_XIAOQUE_RULE = { alias: '小雀', age: 16, role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, hideArts: true, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精|妖狐|狐火|青灯幻障|赤尾/ };
   const HUD_QISHI_RULE = { alias: '七时', role: '市井滑头女贼', sect: '江湖散人', realm: { 境: 4, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /赤血|魔门|玄二|玄三|玄门|清心戒|绯夜玥|绯夜/ };
   const HUD_LIKY_RULE = { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ };
@@ -11330,6 +11365,21 @@
     return out;
   }
 
+  function mergeAliasPhantomForHud(canonObj, phantomObj) {
+    const revealed = Boolean((canonObj && canonObj.身份已揭晓 === true) || (phantomObj && phantomObj.身份已揭晓 === true));
+    const merged = mergeNpcForHud(canonObj, phantomObj, revealed);
+    if (phantomObj && typeof phantomObj.心声 === 'string' && phantomObj.心声.trim() && phantomObj.心声.trim() !== '无') {
+      merged.心声 = phantomObj.心声.trim();
+    }
+    if (phantomObj && Number.isFinite(Number(phantomObj.好感)) && Number(phantomObj.好感) !== 0) {
+      merged.好感 = Number(phantomObj.好感);
+    }
+    if (phantomObj && phantomObj.在场 === false && !phantomObj.身份) {
+      merged.在场 = false;
+    }
+    return merged;
+  }
+
   function getDedupedNpcEntries(sd) {
     if (!sd || !sd.人物 || typeof sd.人物 !== 'object') return [];
     const doneArr = (sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成 : [];
@@ -11351,6 +11401,22 @@
       delete raw[pair.surface];
       delete raw[pair.truth];
       raw[tgt] = merged;
+    }
+    for (const k of Object.keys(raw)) {
+      if (!Object.prototype.hasOwnProperty.call(raw, k)) continue;
+      const obj = raw[k];
+      if (!obj || typeof obj !== 'object') continue;
+      const alias = typeof obj.表层姓名 === 'string' ? obj.表层姓名.trim() : '';
+      if (alias && alias !== k && Object.prototype.hasOwnProperty.call(raw, alias)) {
+        raw[k] = mergeAliasPhantomForHud(obj, raw[alias]);
+        delete raw[alias];
+      }
+    }
+    for (const [alias, canon] of Object.entries(HUD_NICKNAME_ALIAS_MAP)) {
+      if (Object.prototype.hasOwnProperty.call(raw, canon) && Object.prototype.hasOwnProperty.call(raw, alias)) {
+        raw[canon] = mergeAliasPhantomForHud(raw[canon], raw[alias]);
+        delete raw[alias];
+      }
     }
     return Object.entries(raw);
   }
