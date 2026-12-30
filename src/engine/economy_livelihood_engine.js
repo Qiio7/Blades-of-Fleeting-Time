@@ -622,33 +622,67 @@
     const jobs = [
       (() => {
         const p = payOf('镖师');
+        const title = p.rank === '名家'
+          ? `总镖押运重货赴${targetProv}`
+          : (p.rank === '熟手' ? `护送贵重商镖往${targetProv}` : `护镖押往${targetProv}`);
+        const desc = p.rank === '名家'
+          ? `大镖局高薪延请名家总护朝贡珍货或世家秘匣直赴${targetProv}，沿途黑道觊觎，重酬厚赏。`
+          : (p.rank === '熟手'
+            ? `本地老镖局托付贵重药材丝茶商车前往${targetProv}交割，须提防绿林剪径，酬银丰厚。`
+            : `本地老镖局急招护镖人手，押送一车干货药材前往${targetProv}交割，凭实绩涨镖师口碑。`);
         return {
           id: 'job_escort', kind: '镖师', rank: p.rank,
-          title: `护镖押往${targetProv}`,
+          title,
           payText: `${formatSilver(p.lo)} ～ ${formatSilver(p.hi)}`,
-          desc: `本地老镖局急招护镖人手，押送一车干货药材前往${targetProv}交割，凭实绩涨镖师口碑。`,
+          desc,
         };
       })(),
       (() => {
         const p = payOf('缉盗');
+        const title = p.rank === '名家'
+          ? `${curProv}州衙重金海捕巨枭`
+          : (p.rank === '熟手' ? `${curProv}州府花红缉拿悍匪` : `${curProv}州府花红缉凶`);
+        const desc = p.rank === '名家'
+          ? `按察司与州衙联合重金悬赏积年江洋巨盗，须硬手孤身或领队追缉验明正身，立功领重赏。`
+          : (p.rank === '熟手'
+            ? `州衙榜文悬赏盘踞山道的亡命惯匪头目，凭活口或首级验明领赏，兼涨江湖清望。`
+            : `州衙榜文悬赏近郊流窜小匪窃贼，凭人头或生擒验明领赏，兼可积攒江湖声望。`);
         return {
           id: 'job_bounty', kind: '缉盗', rank: p.rank,
-          title: `${curProv}州府花红缉凶`,
+          title,
           payText: `${formatSilver(p.lo)} ～ ${formatSilver(p.hi)}`,
-          desc: `州衙榜文悬赏近郊流窜惯匪，凭人头或生擒验明领赏，兼可积攒江湖声望。`,
+          desc,
         };
       })(),
       (() => {
         const coastal = curProv === '东越' || curProv === '杭州' || curProv === '江南';
         const kind = coastal ? '海客' : '游医';
         const p = payOf(kind);
+        let title, desc;
+        if (coastal) {
+          title = p.rank === '名家'
+            ? `${curProv}远洋重舶压阵护航`
+            : (p.rank === '熟手' ? `${curProv}海贸商船押舱护航` : `${curProv}近海商船护航`);
+          desc = p.rank === '名家'
+            ? `大商帮远航重船重金延请海客名家坐镇压阵，抗衡风浪暗礁与凶悍海寇，成船按股厚酬。`
+            : (p.rank === '熟手'
+              ? `商舶装运紧俏海货出港，需老练海客压阵掌舵防贼，成船分红颇丰。`
+              : `商舶近海装运海货，需通武艺识水性的护船海客压阵，风浪暗礁与海寇皆须提防。`);
+        } else {
+          title = p.rank === '名家'
+            ? `${curProv}大户高人重金延请会诊`
+            : (p.rank === '熟手' ? `${curProv}医庐诊治内伤寒毒` : `${curProv}坊市药铺坐堂助诊`);
+          desc = p.rank === '名家'
+            ? `州府豪门或高境武人重金下帖延请杏林圣手过府会诊陈年暗疾、奇蛊与经脉旧伤，诊礼极厚。`
+            : (p.rank === '熟手'
+              ? `坊间医庐与过路江湖客登门求医，专治跌打内伤、拔箭正骨与寒毒，按症候结诊金。`
+              : `城中老药铺掌柜人手紧缺，坐堂助诊寻常伤寒跌打并按诊次抽成，最宜听闻本地市井暗闻。`);
+        }
         return {
           id: 'job_local', kind, rank: p.rank,
-          title: coastal ? `${curProv}近海商船护航` : `${curProv}坊市药铺义诊`,
+          title,
           payText: `${formatSilver(p.lo)} ～ ${formatSilver(p.hi)}`,
-          desc: coastal
-            ? `商舶南下装运海货，需通武艺识水性的护船海客压阵，风浪暗礁与海寇皆须提防。`
-            : `城中老药铺掌柜人手紧缺，按诊次抽成结银，最宜听闻本地市井暗闻。`,
+          desc,
         };
       })(),
     ];
@@ -772,7 +806,10 @@
       const livs = (statData && statData.主角 && statData.主角.营生) || {};
       const rank = livs[kind] || '初入行';
       const [lo, hi] = (LIVELIHOOD_PAY[kind] && LIVELIHOOD_PAY[kind][rank]) || [1000, 3000];
-      lines.push(`【营生行情锚定】当前「${kind}」口碑为【${rank}】，单次合规收益上限区间：${formatSilver(lo)} 至 ${formatSilver(hi)}（严禁超出物价凭空暴富）。`);
+      const charityNote = (kind === '游医' && rank !== '初入行' && /义诊/.test(actionText))
+        ? '（注：本次为面向寻常街坊的民间义诊，仅收乡邻随喜薄礼或数百文茶水钱，绝非大户高人重金延请会诊，不可照名家/熟手厚礼硬塞数十两。）'
+        : '';
+      lines.push(`【营生行情锚定】当前「${kind}」口碑为【${rank}】，单次合规收益上限区间：${formatSilver(lo)} 至 ${formatSilver(hi)}（严禁超出物价凭空暴富）。${charityNote}`);
       if (kind === '镖师' || kind === '行商' || kind === '海客') {
         const omen = pickRoadOmen(rng);
         lines.push(`【路途风波参考】${omen.tag}：${omen.desc}（仅为可选候选，不代表途中事件已发生；AI 不得据此强制启程、遭劫或开战。）`);

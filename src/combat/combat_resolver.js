@@ -232,7 +232,7 @@ function resolveBeastAssist(actor) {
   const m = actor?.坐骑与伴兽;
   if (!m || typeof m !== 'object' || !m.名称) return { bonus: 0, realmEq: 0, label: '' };
   const kind = String(m.类型 || m.类别 || '');
-  const realmEq = Number(m.折合境 ?? m.战力折合境 ?? 0);
+  const realmEq = Number(m.折合境界 ?? m.折合境 ?? m.战力折合境 ?? 0);
   if (!kind.includes('异兽') && realmEq < 4) return { bonus: 0, realmEq: 0, label: '' };
   const cond = String(m.体况 || '充盈');
   if (cond.includes('重伤') || cond.includes('昏迷') || cond.includes('死亡')) return { bonus: 0, realmEq: 0, label: '' };

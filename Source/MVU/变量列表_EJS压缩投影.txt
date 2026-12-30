@@ -73,28 +73,39 @@ _%>
     { surface: '沈知白', truth: '戚梦洲', unrevealedKey: '沈知白', revealedKey: '戚梦洲', preserveSoloTruth: true, keepSoloTruthIfLegacyBond: false },
     { surface: '七时', truth: '绯夜玥', unrevealedKey: '七时', revealedKey: '七时', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: false },
     { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: true },
+    { surface: '长夜欢', truth: '温瓷', unrevealedKey: '长夜欢', revealedKey: '长夜欢', preserveSoloTruth: false, keepSoloTruthIfLegacyBond: false },
   ];
   const _XIAOQUE_RULE = { alias: '小雀', age: 16, role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, hideArts: true, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精|妖狐|狐火|青灯幻障|赤尾/ };
-  const _QISHI_RULE = { alias: '七时', role: '西湖蹭酒女贼', sect: '独行', realm: { 境: 3, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /玄三|玄门|龙首|蛰龙|绯夜/ };
+  const _QISHI_RULE = { alias: '七时', role: '市井滑头女贼', sect: '江湖散人', realm: { 境: 4, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /赤血|魔门|玄二|玄三|玄门|清心戒|绯夜玥|绯夜|拂心火/ };
   const _LIKY_RULE = { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ };
+  const _CHANGYEHUAN_RULE = { alias: '长夜欢', role: '金雀画舫隔雨轩神秘女客', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|温瓷|温氏|温如晦|贴身暗眼|假死/ };
   const _HIDDEN_ID_MAP = {
     '沈知白': { role: '大景武成监少监兼实权掌院', sect: '大景武成监', revealPlots: [], secretRe: /永宁|长公主|戚梦洲|女扮男装/ },
-    '李雾月': { role: '素月医庐游方女医', sect: '素月医庐', realm: { 境: 5, 阶段: '稳固' }, revealPlots: [], secretRe: /移花仙宫/ },
+    '戚梦洲': { role: '大景永宁长公主', sect: '大景皇室', revealPlots: [], secretRe: /沈知白|武成监掌院|女扮男装/ },
     '七时': _QISHI_RULE,
     '绯夜玥': _QISHI_RULE,
     '小雀': _XIAOQUE_RULE,
     '涂山小雀': _XIAOQUE_RULE,
+    '长夜欢': _CHANGYEHUAN_RULE,
+    '温瓷': _CHANGYEHUAN_RULE,
     '姜无断': { role: '江南高义儒侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
     '公子阙': _LIKY_RULE,
     '李空厌': _LIKY_RULE,
     '阴重华': { role: '独行女魔头「阴散人」', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '陆离': { role: '九华游方病弱女医', sect: '江湖散人', realm: { 境: 0, 阶段: '无' }, hideArts: true, revealPlots: [], secretRe: /血观音|拆骨|白骨观|离骚|玄一|凶徒/ },
+    '曹寂': { role: '紫微秘库守库老太监', sect: '大景皇室', realm: { 境: 0, 阶段: '无' }, hideArts: true, revealPlots: [], secretRe: /天楼|紫微垣|无相寂指|镇宫|老祖宗/ },
     '严伯衡': { role: '均州百草大药行大东家', sect: '百草大药行', revealPlots: ['玉华血药劫'], secretRe: /血竭|黑药|幕后/ },
     '雾岛萤': { role: '宁海西巷渔女杂役', sect: '江湖散人', revealPlots: ['沧海焚舶_上'], secretRe: /天风流|忍者|倭寇/ },
     '阿依古丽': { role: '绝尘镇西域胡姬舞女', sect: '江湖散人', revealPlots: ['瀚海焚香劫'], secretRe: /娑罗教|香姬/ },
     '厉声': { role: '池州渡口干瘦凶客', sect: '独行', revealPlots: ['断魄夜账'], secretRe: /修罗楼|血影使/ },
-    '崔衡之': { role: '江湖名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
-    '江照野': { role: '江湖游侠', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会/ },
+    '崔衡之': { role: '衍圣书院名誉大祭酒', sect: '衍圣书院', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|文网大执事|暗仓/ },
+    '江照野': { role: '青城剑派隐修太上师叔', sect: '青城剑派', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|西路剑执|黑铁暗符/ },
     '李衡岳': { role: '河洛李氏祖祠守祠老族叔', sect: '河洛李氏', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|暗阁|龙首/ },
+    '陆沉渊': { role: '池州陆氏家主', sect: '池州陆氏', revealPlots: ['惊雷残图', '断魄夜账'], secretRe: /太湖血案|惊雷堡|海寇|黑手|外戚|封口/ },
+    '郭文渊': { role: '燕云肃王府长史', sect: '肃王府玄甲军', revealPlots: ['鬼啸断粮案', '孤剑折沙', '瀚海焚香劫'], secretRe: /娑罗教|阴谋|军师|暗账|黑石村|构陷/ },
+    '韩烈': { role: '肃王府玄甲营副统领', sect: '肃王府玄甲军', revealPlots: ['鬼啸断粮案', '孤剑折沙'], secretRe: /暗使|屠戮|黑石村|劫粮|暗杀|走私/ },
+    '邵伯安': { role: '巴丘楚商船行总东家', sect: '巴丘楚商船行', revealPlots: ['青螺净污局'], secretRe: /囤粮|官铁|灰账|买通|曹文仲/ },
+    '涂绯烟': { role: '洞庭芦花水寨二当家', sect: '洞庭芦花水寨', revealPlots: ['青螺净污局'], secretRe: /清理门户|私运官铁|暗中收拢/ },
   };
   const _aliasByRawName = {};
   const _filterSecretArtsDict = (dict, re) => {
@@ -142,7 +153,7 @@ _%>
     if (npc.表层势力) npc.势力 = npc.表层势力;
     else if (rule && rule.sect && (!npc.势力 || (rule.secretRe && rule.secretRe.test(String(npc.势力))))) npc.势力 = rule.sect;
     if (rule && rule.realm && npc.境界 && Number(npc.境界.境 || 0) > rule.realm.境) {
-      npc.境界 = { 境: rule.realm.境, 阶段: rule.realm.阶段, 武道真意: '' };
+      npc.境界 = { 境: rule.realm.境, 阶段: rule.realm.阶段 };
     }
     if (rule && rule.age && Number(npc.年龄 || 0) > 40) {
       npc.年龄 = rule.age;
@@ -202,7 +213,7 @@ _%>
         const fav = typeof npc.好感 === 'number' ? (npc.好感 > 0 ? '+' + npc.好感 : String(npc.好感)) : '0';
         const bond = npc.情谊 && npc.情谊 !== '无' ? ('·' + npc.情谊) : '';
         const life = npc.生死 === '已死' ? '｜已死' : '';
-        offstageLines.push(`${dispName}｜${sect}｜${fmtRealm(npc.境界)}｜${loc}｜${rel}｜好感${fav}${bond}${life}`);
+        offstageLines.push(dispName + '｜' + sect + '｜' + fmtRealm(npc.境界) + '｜' + loc + '｜' + rel + '｜好感' + fav + bond + life);
       } else {
         if (npc.随身物 && typeof npc.随身物 === 'object' && !bagInspect) {
           for (const [ik, iv] of Object.entries(npc.随身物)) {
@@ -271,6 +282,9 @@ _%>
     if (view.主角.破境) {
       delete view.主角.破境.已完成里程碑;
       delete view.主角.破境.气脉积淀;
+      delete view.主角.破境.实绩计数;
+      delete view.主角.破境.末次真战日;
+      delete view.主角.破境.立意叩关;
       delete view.主角.破境.虐菜累计;
       delete view.主角.破境.调息累计;
       delete view.主角.破境.待演破境;

@@ -199,7 +199,7 @@ def parse_storyline(path: Path, prov: str, all_char_names: list[str]) -> dict:
 
 def parse_character(bio_path: Path, prov: str, persona_path: Path | None) -> dict:
     raw = strip_xml_wrapper(bio_path.read_text(encoding="utf-8"))
-    name = bio_path.stem.replace("人物详情_", "", 1)
+    name = re.sub(r"^(?:骨相_|人物详情_)", "", bio_path.stem)
 
     core_lines: list[str] = []
     voice_lines: list[str] = []
@@ -208,7 +208,7 @@ def parse_character(bio_path: Path, prov: str, persona_path: Path | None) -> dic
 
     for ln in raw.splitlines():
         s = ln.strip()
-        if not s or s == f"人物详情_{name}:":
+        if not s or s in (f"人物详情_{name}:", f"骨相_{name}:"):
             continue
         if s == "性情与言行:":
             in_voice = True
@@ -223,14 +223,14 @@ def parse_character(bio_path: Path, prov: str, persona_path: Path | None) -> dic
                 identity_desc = s.split(":", 1)[1].strip()
                 identity_desc = re.sub(r"（[^（）]*严禁[^（）]*）", "", identity_desc).strip()
 
-    blocks: list[list] = [["人物小传", core_lines, False]]
+    blocks: list[list] = [["人物骨相", core_lines, False]]
     if voice_lines:
         blocks.append(["性情与言行", voice_lines, False])
 
     if persona_path and persona_path.exists():
         mraw = persona_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-        mraw = re.sub(r"^[\s\S]*?<人物性情_[^>]+>", "", mraw)
-        mraw = re.sub(r"</人物性情_[^>]+>[\s\S]*$", "", mraw)
+        mraw = re.sub(r"^[\s\S]*?<(?:心相|人物性情)_[^>]+>", "", mraw)
+        mraw = re.sub(r"</(?:心相|人物性情)_[^>]+>[\s\S]*$", "", mraw)
         mraw = clean_ejs_inline(mraw)
         trait_lines: list[str] = []
         stage_lines: list[str] = []
@@ -352,10 +352,13 @@ def main() -> int:
             continue
         for bio in sorted(cdir.glob("人物详情_*.txt")):
             name = bio.stem.replace("人物详情_", "", 1)
-            poly_persona = SOURCE / "Polyphony" / prov / f"人物性情_{name}.txt"
-            persona = poly_persona if poly_persona.exists() else (cdir / f"人物性情_{name}.txt")
-            char_entries.append((prov, bio, persona if persona.exists() else None))
-    all_char_names = [bio.stem.replace("人物详情_", "", 1) for _, bio, _ in char_entries]
+            poly_bio = SOURCE / "Polyphony" / prov / f"骨相_{name}.txt"
+            src_bio = poly_bio if poly_bio.exists() else bio
+            poly_heart = SOURCE / "Polyphony" / prov / f"心相_{name}.txt"
+            poly_legacy = SOURCE / "Polyphony" / prov / f"人物性情_{name}.txt"
+            persona = poly_heart if poly_heart.exists() else (poly_legacy if poly_legacy.exists() else (cdir / f"人物性情_{name}.txt"))
+            char_entries.append((prov, src_bio, persona if persona.exists() else None))
+    all_char_names = [re.sub(r"^(?:骨相_|人物详情_)", "", bio.stem) for _, bio, _ in char_entries]
 
     docs: list[dict] = []
 

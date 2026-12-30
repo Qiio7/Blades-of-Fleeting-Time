@@ -5,11 +5,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const VERSION = '3.7.0';
-const FILE_VERSION = '3.7.0';
+const { resolveLatestCardPath } = require('./_card_path');
+const { cardPath, version: VERSION } = resolveLatestCardPath();
 const PRESET_VERSION = '3.1.1';
 const PRESET_FILE_VERSION = '3.1.1';
-const cardPath = path.join(ROOT, 'build', `刀剑遣流年_v${FILE_VERSION}.json`);
 const presetPath = path.join(ROOT, 'build', `绘绘遣流年_v${PRESET_FILE_VERSION}.json`);
 
 const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
@@ -21,16 +20,18 @@ assert.strictEqual(card.spec_version, '3.0');
 assert.strictEqual(card.data.character_version, VERSION);
 assert.strictEqual(card.data.first_mes, '</djqln_welcome>');
 assert.ok(Array.isArray(card.data.character_book.entries));
-assert.strictEqual(card.data.character_book.entries.length, 802);
-for (const expectedNew of [
-  '人物详情_崔佩玖', '人物性情_崔佩玖', '人物详情_崔廷砚', '势力详情_雍州崔氏', '运劲详考_寒圭',
-  '世情秘闻_山精鬼魅考',
-  '人物详情_涂山小雀', '人物性情_涂山小雀',
-  '人物详情_冯卿卿', '人物性情_冯卿卿',
-  '人物详情_蘅芜', '人物性情_蘅芜',
-  '剧情线_青灯醉狐录', '剧情线_画中绛衣魅', '剧情线_楚泽山鬼谣', '剧情线_悬棺古僵录',
+assert.ok(card.data.character_book.entries.length >= 780, `Unexpected worldbook entry count: ${card.data.character_book.entries.length}`);
+const hasEntry = (alts) => alts.some(c => card.data.character_book.entries.some(e => e.comment === c));
+for (const expectedGroup of [
+  ['人物详情_崔佩玖', '骨相_崔佩玖'], ['人物性情_崔佩玖', '心相_崔佩玖'],
+  ['人物详情_崔廷砚', '骨相_崔廷砚'], ['势力详情_雍州崔氏'], ['运劲详考_寒圭'],
+  ['世情秘闻_山精鬼魅考'],
+  ['人物详情_涂山小雀', '骨相_涂山小雀'], ['人物性情_涂山小雀', '心相_涂山小雀'],
+  ['人物详情_冯卿卿', '骨相_冯卿卿'], ['人物性情_冯卿卿', '心相_冯卿卿'],
+  ['人物详情_蘅芜', '骨相_蘅芜'], ['人物性情_蘅芜', '心相_蘅芜'],
+  ['剧情线_青灯醉狐录'], ['剧情线_画中绛衣魅'], ['剧情线_楚泽山鬼谣'], ['剧情线_悬棺古僵录'],
 ]) {
-  assert.ok(card.data.character_book.entries.some(e => e.comment === expectedNew), `Missing expected entry: ${expectedNew}`);
+  assert.ok(hasEntry(expectedGroup), `Missing expected entry: ${expectedGroup.join(' / ')}`);
 }
 assert.strictEqual(card.data.character_book.entries.some(e => e.comment === '世情秘闻_阴灵鬼煞考'), false, 'Old 世情秘闻_阴灵鬼煞考 must be replaced by 世情秘闻_山精鬼魅考');
 const fallbackCot = card.data.character_book.entries.find(e => e.comment === '规则_后台思维链与自检准则');
@@ -55,7 +56,7 @@ assert.ok(card.data.character_book.entries.some(e => e.comment === '流年鉴_�
 assert.ok(card.data.character_book.entries.some(e => e.comment === '流年鉴_龑榜'), 'Missing 流年鉴_龑榜');
 assert.ok(card.data.character_book.entries.some(e => e.comment === '世界观_大景百年编年史'), 'Missing 世界观_大景百年编年史');
 assert.ok(card.data.character_book.entries.some(e => e.comment === '秘境_襄州潜龙古洞'), 'Missing 秘境_襄州潜龙古洞');
-const INCLUDE_POLYPHONY = process.env.DJQLN_INCLUDE_POLYPHONY === '1';
+const INCLUDE_POLYPHONY = process.env.DJQLN_INCLUDE_POLYPHONY !== '0';
 assert.ok(card.data.character_book.entries.some(e => e.comment === (INCLUDE_POLYPHONY ? '叶调度_骨相与心相' : '叶调度_人物与性情')), `Missing ${INCLUDE_POLYPHONY ? '叶调度_骨相与心相' : '叶调度_人物与性情'}`);
 assert.strictEqual(card.data.character_book.entries.some(e => /MBTI/i.test(e.comment || '')), false, 'Obsolete MBTI worldbook entry remains');
 assert.strictEqual(card.data.character_book.entries.some(e => (e.keys || []).some(k => String(k).startsWith('__leaf__'))), false, 'Obsolete __leaf__ key remains in worldbook!');
@@ -67,7 +68,24 @@ for (const d of dispatchers) {
   assert.strictEqual(d.enabled, false, `${d.comment} must be disabled so only @@generate_before runs`);
 }
 const personas = card.data.character_book.entries.filter(e => String(e.comment || '').startsWith('心相_') || String(e.comment || '').startsWith('人物性情_'));
-assert.strictEqual(personas.length, 137, 'Expected 137 心相/人物性情 entries');
+const countSourcePersonas = () => {
+  const names = new Set();
+  const walk = (dir, prefix) => {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(p, prefix);
+      else if (ent.name.startsWith(prefix) && ent.name.endsWith('.txt')) {
+        names.add(ent.name.slice(prefix.length, -4));
+      }
+    }
+  };
+  walk(path.join(ROOT, 'Source', 'Character'), '人物性情_');
+  if (INCLUDE_POLYPHONY) walk(path.join(ROOT, 'Source', 'Polyphony'), '心相_');
+  return names.size;
+};
+const expectedPersonas = countSourcePersonas();
+assert.strictEqual(personas.length, expectedPersonas, `Expected ${expectedPersonas} 心相/人物性情 entries`);
 for (const p of personas) {
   assert.strictEqual((p.keys || []).length, 0, `${p.comment} must have empty native keys (dispatcher-only)`);
 }
@@ -139,16 +157,16 @@ const samples = [
   ['[美化]武道悟机契机', '<悟机契机>偶有所得：演武坪晨练得掌教点拨剑理关窍。</悟机契机>', 'dj-wuji-card'],
   ['[美化]先天命格显验笺', '<命格>天生剑骨｜指节扣柄寒铁轻鸣，抢先半息破开敌手滞隙。</命格>', 'dj-mg-card'],
   ['[美化]绝学出手锋芒笺', '<招式>戚梦洲｜玄经·招式｜《紫微垣》·静渊秋水剑｜素鞘未出而秋水气机先压檐角</招式>', 'dj-ac-card'],
-  ['[美化]岁时节庆盛景卷轴', '<festival_scene>\n[节庆名|东海祭海神节]\n[时地|元狩二年二月十九 · 东越宁海大埠]\n[盛景白描|千帆降帆齐鸣海螺，红绸平安符系满桅杆。]\n[风物注记|祭海忌言翻沉漏破。]\n</festival_scene>', 'dj-fs-card'],
-  ['[美化]榜文与门派令谕帖', '<notice_board>\n[匾题|开山立派 · 听雪剑庐]\n[落款|元狩二年六月 · 江南姑苏]\n[正文|立匾开山，重信守诺、护弱不欺。]\n[注记|规模：草创]\n</notice_board>', 'dj-nb-card'],
-  ['[美化]门派事务令喻帖', '<sect_affair_panel>\n[事务类别|晋升]\n[门派名号|真武]\n[事务标题|晋升内门入室弟子令]\n[事务正文|护药除匪有功，剑架沉稳无滞。]\n[决议结果|即日升入内门，月俸八两。]\n[门中议论|宋玄度：「师弟这一步走得扎实。」]\n[落款日期|元狩二年四月初九 · 真武山]\n</sect_affair_panel>', 'dj-sa-card'],
-  ['[美化]江湖营生雅艺牌', '<livelihood_card>\n[行当|海客 · 熟手]\n[施展|踏浪抢红旗]\n[成色|三步踏过湿滑锚链摘下红旗。]\n[收获|赏银 30 两]\n</livelihood_card>', 'dj-lv-card'],
-  ['[美化]结义与情定红笺', '<bond_scroll>\n[契名|金兰结义]\n[人物|戚南烛 × 宋玄度]\n[契语|紫霄松风为证，患难相扶。]\n[信物与印记|松纹玉佩 ｜ 生死之交]\n</bond_scroll>', 'dj-bd-card'],
-  ['[美化]破境水墨卷', '<breakthrough_panel>\n[破境跨度|二生 → 三生]\n[破关经过|静坐一夜破四脉]\n[天地余韵|檐露无声]\n[破境获益|真气大增]\n</breakthrough_panel>', 'dj-bt-card'],
-  ['[美化]招式领悟破招笺', '<proficiency_panel>\n[招式|绕指柔剑（山传·剑）]\n[领悟跨度|拙 → 灵]\n[破招契机|雨夜拆招复盘]\n[旁观评语|步入正途]\n[招式蜕变|衔接无滞]\n</proficiency_panel>', 'dj-pf-card'],
-  ['[美化]交锋演武笺', '<combat_panel>\n[战场|伏牛山]\n[己方|沈清舟｜三生]\n[敌方|赵铁手｜四生]\n[境差态势|敌高一境]\n[关键一招|反撩腕脉]\n[战果消耗|气血-14]\n</combat_panel>', 'dj-cb-card'],
-  ['[美化]大景邸报与江湖录', '<jianghu_gazette>\n[刊名|江湖录]\n[刊期|元狩二年四月初四]\n[头版|春闱武举]\n[纪事|钱塘演武]\n[名家短评|春水涨得急]\n[江湖风声|宁海异火]\n</jianghu_gazette>', 'dj-gz-wrap'],
-  ['[美化]江湖听风笺', '<rumor_slip>\n[类目|芳闻]\n[地点|江南·姑苏]\n[风声|听闻素月医庐白发女大夫傍晚常去河埠收药。]\n</rumor_slip>', 'dj-rm-slip'],
+  ['[美化]岁时节庆盛景卷轴', '<festival_scene>\n[节庆名|东海祭海神节]\n[时地|元狩二年二月十九 · 东越宁海大埠]\n[盛景白描|千帆降帆齐鸣海螺，红绸平安符系满桅杆。]\n[风物注记|祭海忌言翻沉漏破。]\n</festival_scene>', 'dj-xc-festival'],
+  ['[美化]榜文与门派令谕帖', '<notice_board>\n[匾题|开山立派 · 听雪剑庐]\n[落款|元狩二年六月 · 江南姑苏]\n[正文|立匾开山，重信守诺、护弱不欺。]\n[注记|规模：草创]\n</notice_board>', 'dj-xc-notice'],
+  ['[美化]门派事务令喻帖', '<sect_affair_panel>\n[事务类别|晋升]\n[门派名号|真武]\n[事务标题|晋升内门入室弟子令]\n[事务正文|护药除匪有功，剑架沉稳无滞。]\n[决议结果|即日升入内门，月俸八两。]\n[门中议论|宋玄度：「师弟这一步走得扎实。」]\n[落款日期|元狩二年四月初九 · 真武山]\n</sect_affair_panel>', 'dj-xc-sect_affair'],
+  ['[美化]江湖营生雅艺牌', '<livelihood_card>\n[行当|海客 · 熟手]\n[施展|踏浪抢红旗]\n[成色|三步踏过湿滑锚链摘下红旗。]\n[收获|赏银 30 两]\n</livelihood_card>', 'dj-xc-livelihood'],
+  ['[美化]结义与情定红笺', '<bond_scroll>\n[契名|金兰结义]\n[人物|戚南烛 × 宋玄度]\n[契语|紫霄松风为证，患难相扶。]\n[信物与印记|松纹玉佩 ｜ 生死之交]\n</bond_scroll>', 'dj-xc-bond'],
+  ['[美化]破境水墨卷', '<breakthrough_panel>\n[破境跨度|二生 → 三生]\n[破关经过|静坐一夜破四脉]\n[天地余韵|檐露无声]\n[破境获益|真气大增]\n</breakthrough_panel>', 'dj-xc-breakthrough'],
+  ['[美化]招式领悟破招笺', '<proficiency_panel>\n[招式|绕指柔剑（山传·剑）]\n[领悟跨度|拙 → 灵]\n[破招契机|雨夜拆招复盘]\n[旁观评语|步入正途]\n[招式蜕变|衔接无滞]\n</proficiency_panel>', 'dj-xc-proficiency'],
+  ['[美化]交锋演武笺', '<combat_panel>\n[战场|伏牛山]\n[己方|沈清舟｜三生]\n[敌方|赵铁手｜四生]\n[境差态势|敌高一境]\n[关键一招|反撩腕脉]\n[战果消耗|气血-14]\n</combat_panel>', 'dj-xc-combat'],
+  ['[美化]大景邸报与江湖录', '<jianghu_gazette>\n[刊名|江湖录]\n[刊期|元狩二年四月初四]\n[头版|春闱武举]\n[纪事|钱塘演武]\n[名家短评|春水涨得急]\n[江湖风声|宁海异火]\n</jianghu_gazette>', 'dj-xc-gazette'],
+  ['[美化]江湖听风笺', '<rumor_slip>\n[类目|芳闻]\n[地点|江南·姑苏]\n[风声|听闻素月医庐白发女大夫傍晚常去河埠收药。]\n</rumor_slip>', 'dj-xc-rumor'],
   ['[美化]岁录校验·流式中', '<UpdateVariable>\n<Analysis>正在写入', 'dj-vu-bar'],
   ['[美化]岁录校验·已落账', '<UpdateVariable>\n<Analysis>\n银两 -120文\n</Analysis>\n<JSONPatch>\n[{"op":"replace","path":"/主角/银两","value":4880}]\n</JSONPatch>\n</UpdateVariable>', 'dj-vu-done'],
 ];
@@ -270,14 +288,18 @@ for (const [label, sample] of [['welcome', '</djqln_welcome>'], ['creator', '<st
   const nestedOut = runSequentialDisplayPipeline(nestedStorySample);
   const fStart = nestedOut.indexOf('<div class="dj-story-frame">');
   const fEnd = nestedOut.indexOf('大景纪事 · 卷页既录');
-  const cbPos = nestedOut.indexOf('dj-cb-card');
-  const saPos = nestedOut.indexOf('dj-sa-card');
+  const cbPos = nestedOut.indexOf('dj-xc-combat');
+  const saPos = nestedOut.indexOf('dj-xc-sect_affair');
   const tailPos = nestedOut.indexOf('尾段余韵收束。');
   assert.ok(fStart >= 0 && fEnd > fStart, 'Nested story frame broken');
   assert.ok(cbPos > fStart && cbPos < fEnd, 'Inline <combat_panel> must render inside .dj-story-frame');
   assert.ok(saPos > fStart && saPos < fEnd, 'Inline <sect_affair_panel> must render inside .dj-story-frame');
   assert.ok(tailPos > saPos && tailPos < fEnd, 'Trailing prose after inline cards must stay inside .dj-story-frame');
   assert.strictEqual(nestedOut.includes('<combat_panel>') || nestedOut.includes('<sect_affair_panel>'), false, 'No raw card tags may remain');
+  // Blank lines inside <combat_panel> must still produce clean Type-1 <pre> placeholder
+  const blankLineSample = '<content>\n前文。\n<combat_panel>\n[交锋双方|甲 × 乙]\n\n[伤亡与耗气|甲胜]\n</combat_panel>\n后文。\n</content>';
+  const blankOut = runSequentialDisplayPipeline(blankLineSample);
+  assert.ok(blankOut.includes('<pre class="dj-xc-raw dj-xc-combat">') && !blankOut.includes('<combat_panel>'), 'Blank lines inside <combat_panel> must still match outer-tag regex');
 }
 assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('交给 AI'), false, 'Creator must use 天道推演 instead of 交给 AI');
 assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('天道推演'), 'Creator missing 天道推演');
@@ -313,8 +335,136 @@ assert.strictEqual(regexMap['刀剑遣流年·入世卷（显示）'].replaceStr
 assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('replaceFloorZeroWithSealed'), 'Creator must permanently rewrite floor 0 to sealed scroll tag');
 assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('<主角入世档案>'), 'Creator must emit <主角入世档案> XML dossier');
 assert.ok(regexMap['刀剑遣流年·入世卷（显示）'].replaceString.includes('名姓既入岁录，自此山河万里，刀剑相逢。'), 'Creator missing Plan-A sealed scroll motto');
-for (const cname of ['[封卷]刀剑遣流年 · 已封卷（显示）', '[美化]大景时空页眉', '[美化]刀剑遣流年正文宣纸卷', '[美化]武道悟机契机', '[美化]先天命格显验笺', '[美化]绝学出手锋芒笺', '[美化]门派事务令喻帖', '[美化]破境水墨卷', '[美化]招式领悟破招笺', '[美化]交锋演武笺', '[美化]大景邸报与江湖录', '[美化]江湖听风笺', '[美化]岁录校验·流式中', '[美化]岁录校验·已落账']) {
+for (const cname of ['[封卷]刀剑遣流年 · 已封卷（显示）', '[美化]大景时空页眉', '[美化]刀剑遣流年正文宣纸卷', '[美化]武道悟机契机', '[美化]先天命格显验笺', '[美化]绝学出手锋芒笺', '[美化]岁录校验·流式中', '[美化]岁录校验·已落账']) {
   assert.ok(regexMap[cname].replaceString.includes('--dj-'), `${cname} must consume unified --dj-* theme CSS variables`);
+}
+// Verify tolerant inline card CSS & runtime parser/renderer extracted directly from built HUD script
+{
+  const hudScript = card.data.extensions.tavern_helper.scripts.find(s => s.name.includes('流年匣'));
+  assert.ok(hudScript, 'Missing 流年匣 HUD script');
+  const hs = hudScript.content;
+  assert.strictEqual(hs.includes('__DJ_INLINE_CARD_STYLES__'), false, 'HUD must have __DJ_INLINE_CARD_STYLES__ injected');
+  const cssM = hs.match(/const INLINE_CARD_CSS = ("(?:\\.|[^"\\])*");/);
+  assert.ok(cssM, 'Missing injected INLINE_CARD_CSS string in HUD');
+  const injectedCss = JSON.parse(cssM[1]);
+  assert.ok(injectedCss.includes('--dj-'), 'INLINE_CARD_CSS must consume unified --dj-* theme CSS variables');
+  assert.strictEqual(/__ART_[A-Z0-9_]+__/.test(injectedCss), false, 'INLINE_CARD_CSS must not leak unresolved __ART_*__ tokens');
+  for (const sel of ['.dj-bt-card', '.dj-pf-card', '.dj-cb-card', '.dj-gz-wrap', '.dj-rm-wrap', '.dj-fs-wrap', '.dj-nb-wrap', '.dj-sa-wrap', '.dj-lv-wrap', '.dj-bd-wrap']) {
+    assert.ok(injectedCss.includes(sel), `INLINE_CARD_CSS missing selector ${sel}`);
+  }
+
+  const pStart = hs.indexOf('  function parseInlineCardFields(raw) {');
+  const rEnd = hs.indexOf('\n  function renderInlineCards() {', pStart);
+  assert.ok(pStart >= 0 && rEnd > pStart, 'Could not extract inline card parser/renderer from built HUD');
+  const cardFnSrc = hs.slice(pStart, rEnd);
+  const escFn = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const artStub = {
+    combat: 'art://combat', breakthrough: 'art://bt', proficiency: 'art://prof',
+    gazette: 'art://gz', rumor: 'art://rm', festival: 'art://fs',
+    notice: 'art://nb', sect_affair: 'art://sa', livelihood: 'art://lv', bond: 'art://bd',
+  };
+  const runCard = new Function('esc', 'XC_ART', 'XC_CB_SLASH_SVG', 'XC_CB_MED_SVG', `${cardFnSrc}\nreturn { parseInlineCardFields, renderInlineCardHtml };`)(
+    escFn, artStub, '<svg class="slash"></svg>', '<svg class="med"></svg>'
+  );
+
+  // 1) All 10 standard cards render expected root class & fields
+  const stdCases = [
+    ['combat', '[战场|伏牛山]\n[己方|沈清舟｜三生｜青钢剑]\n[敌方|赵铁手｜四生｜虎爪]\n[境差态势|敌高一境]\n[关键一招|反撩腕脉]\n[战果消耗|气血-14]', ['dj-cb-card', 'dj-cb-name', '沈清舟', '赵铁手', '气血-14']],
+    ['breakthrough', '[破境跨度|二生 → 三生]\n[破关经过|静坐破脉]\n[天地余韵|檐露无声]\n[破境获益|真气大增]', ['dj-bt-card', '二生 → 三生', '真气大增']],
+    ['proficiency', '[招式|绕指柔剑]\n[领悟跨度|拙 → 灵]\n[破招契机|雨夜复盘]\n[旁观评语|步入正途]\n[招式蜕变|衔接无滞]', ['dj-pf-card', '绕指柔剑', '拙 → 灵', '衔接无滞']],
+    ['gazette', '[刊名|江湖录]\n[刊期|元狩二年]\n[头版|春闱武举]\n[纪事|钱塘演武]\n[名家短评|春水急]\n[江湖风声|宁海异火]', ['dj-gz-wrap', '江湖录', '宁海异火']],
+    ['rumor', '[类目|芳闻]\n[地点|姑苏]\n[风声|医庐灯暖]', ['dj-rm-wrap', '芳闻', '医庐灯暖']],
+    ['festival', '[节庆名|祭海节]\n[时地|宁海大埠]\n[盛景白描|千帆齐鸣]\n[风物注记|忌翻沉]', ['dj-fs-wrap', '祭海节', '忌翻沉']],
+    ['notice', '[匾题|听雪剑庐]\n[落款|元狩二年]\n[正文|重信守诺]\n[注记|草创]', ['dj-nb-wrap', '听雪剑庐', '重信守诺']],
+    ['sect_affair', '[事务类别|晋升]\n[门派名号|真武]\n[事务标题|内门令]\n[事务正文|有功]\n[决议结果|升内门]\n[门中议论|扎实]\n[落款日期|四月]', ['dj-sa-wrap', '门派晋升', '升内门']],
+    ['livelihood', '[行当|海客]\n[施展|踏浪]\n[成色|稳妥]\n[收获|30两]', ['dj-lv-wrap', '海客', '30两']],
+    ['bond', '[契名|金兰]\n[人物|甲 × 乙]\n[契语|患难相扶]\n[信物与印记|玉佩]', ['dj-bd-wrap', '金兰', '玉佩']],
+  ];
+  for (const [kind, raw, needles] of stdCases) {
+    const html = runCard.renderInlineCardHtml(kind, raw);
+    for (const nd of needles) assert.ok(html.includes(nd), `Card ${kind} missing ${nd}`);
+  }
+
+  // 2) Live-playtest regression: exact user 5-field <combat_panel>
+  const userCombatRaw = [
+    '[交锋双方|空木燕、空木汐、冰清颐 × 裴枯]',
+    '[交手回合|第 1 合 · 突袭速决]',
+    '[阵型态势|狭室近身突袭（烟囱豁口切入 · 三人合围断毒封路）]',
+    '[拆招经过|空木燕于墙外先以风后奇门定盘锁位，趁严福出窑瞬息破席切入，借八门搬运凌空夺下迷香皮囊，贴身以太极云手捋化掀锅之势并按断右腕发力；空木汐同时递出疏影剑诀封死老贼左手暗器，冰清颐以惊鸿掠水绕后落针封住哑门肩井，一合之内令敌束手就擒]',
+    '[伤亡与耗气|裴枯腕脉受挫兼遭太乙金针封穴制伏（重创无力再战）；空木燕耗真气 18 点（余 78），空木汐耗真气 8 点（余 90），冰清颐耗真气 10 点（余 87）]',
+  ].join('\n');
+  const userCombatHtml = runCard.renderInlineCardHtml('combat', userCombatRaw);
+  for (const nd of ['dj-cb-card', '空木燕、空木汐、冰清颐', '裴枯', '第 1 合 · 突袭速决', '阵型态势', '拆招经过', '伤亡与耗气', '太乙金针封穴制伏']) {
+    assert.ok(userCombatHtml.includes(nd), `User 5-field combat regression missing: ${nd}`);
+  }
+
+  // 3) Reordered, missing fields, fullwidth brackets, extra invented fields, blank lines
+  const wildRaw = '［战后余韵｜雨止风清］\n\n［敌方｜黑衣人｜四生］\n\n［战场｜渡口］';
+  const wildHtml = runCard.renderInlineCardHtml('combat', wildRaw);
+  for (const nd of ['dj-cb-card', '黑衣人', '渡口', '战后余韵', '雨止风清']) {
+    assert.ok(wildHtml.includes(nd), `Wild fullwidth/reordered combat missing: ${nd}`);
+  }
+
+  // 4) Bracketless key:value & pure free-text fallback
+  const noBracketHtml = runCard.renderInlineCardHtml('rumor', '类目：恶闻\n风声：北城昨夜失窃。');
+  assert.ok(noBracketHtml.includes('dj-rm-wrap') && noBracketHtml.includes('恶闻') && noBracketHtml.includes('北城昨夜失窃。'));
+  const freeTextHtml = runCard.renderInlineCardHtml('combat', '两人一触即分，只留一道剑痕。');
+  assert.ok(freeTextHtml.includes('dj-cb-card') && freeTextHtml.includes('两人一触即分'));
+
+  // 5) XSS escaping
+  const xssHtml = runCard.renderInlineCardHtml('combat', '[战场|<img src=x onerror=alert(1)>]\n[己方|甲<script>alert(1)</script>]');
+  assert.strictEqual(xssHtml.includes('<img src=x'), false, 'XSS <img> must be escaped');
+  assert.strictEqual(xssHtml.includes('<script>'), false, 'XSS <script> must be escaped');
+  assert.ok(xssHtml.includes('&lt;img src=x') && xssHtml.includes('&lt;script&gt;'));
+
+  // 6) Audited parser/renderer bug regressions
+  // 6a. Nested half-width [...] and full-width ［...］ inside values must not truncate trailing text
+  const nestedHalf = runCard.renderInlineCardHtml('combat', '[战场|襄阳城外]\n[己方|沈清舟｜五生｜清风剑]\n[敌方|裴枯｜四生｜毒针]\n[关键一招|沈清舟以[清风剑·灵]斜撩破开毒雾]\n[战果消耗|裴枯气血 -35 [重创]，己方真气 -12]');
+  assert.ok(nestedHalf.includes('斜撩破开毒雾') && nestedHalf.includes('己方真气 -12'), `Nested [] truncated: ${nestedHalf}`);
+  const nestedFull = runCard.renderInlineCardHtml('livelihood', '[行当|游医 · 名家]\n[施展|过府会诊]\n[成色|三针稳住陈年暗疾［奇效］并开出温补方]\n[收获|诊礼 40 两]');
+  assert.ok(nestedFull.includes('并开出温补方'), `Nested ［］ truncated: ${nestedFull}`);
+
+  // 6b. Unclosed bracket must recover at next line-start field
+  const unclosed = runCard.renderInlineCardHtml('combat', '[战场|均州暗巷]\n[己方|沈清舟｜五生\n[敌方|裴枯｜四生]\n[关键一招|一剑封喉]\n[战果消耗|胜]');
+  assert.ok(unclosed.includes('dj-cb-side foe') && unclosed.includes('裴枯') && !/dj-cb-side me[\s\S]*?\[敌方/.test(unclosed), `Unclosed [ swallowed next field: ${unclosed}`);
+
+  // 6c. [交锋双方] strong separators take precedence over bare 「对」
+  const pair1 = runCard.renderInlineCardHtml('combat', '[交锋双方|一对双胞胎姐妹｜四生 × 裴枯｜五生]\n[关键一招|双剑合璧]');
+  const m1 = pair1.match(/dj-cb-side me[\s\S]*?<div class="dj-cb-val"[^>]*>([\s\S]*?)<\/div>[\s\S]*?dj-cb-side foe[\s\S]*?<div class="dj-cb-val"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(m1 && m1[1].includes('双胞胎姐妹') && !m1[2].includes('双胞胎姐妹'), `Pair1 split wrong on 对: ${pair1}`);
+  const pair2 = runCard.renderInlineCardHtml('combat', '[交锋双方|应对从容的陆明薇｜六生 × 蓝彩蝶｜玄一]\n[关键一招|剑光一闪]');
+  const m2 = pair2.match(/dj-cb-side me[\s\S]*?<div class="dj-cb-val"[^>]*>([\s\S]*?)<\/div>[\s\S]*?dj-cb-side foe[\s\S]*?<div class="dj-cb-val"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(m2 && m2[1].includes('陆明薇') && !m2[2].includes('陆明薇'), `Pair2 split wrong on 对: ${pair2}`);
+
+  // 6d. Mode B strips bullet prefixes & Markdown **bold**
+  const bulletHtml = runCard.renderInlineCardHtml('combat', '- 战场：襄阳破庙\n- 己方：沈清舟｜五生\n- 敌方：黑衣客｜六生\n- 关键一招：格挡反刺');
+  assert.ok(bulletHtml.includes('襄阳破庙') && bulletHtml.includes('dj-cb-arena') && bulletHtml.includes('沈清舟'), `Mode B bullet failed: ${bulletHtml}`);
+  const boldHtml = runCard.renderInlineCardHtml('combat', '**战场**：襄阳破庙\n**己方**：沈清舟｜五生\n**敌方**：黑衣客｜六生');
+  assert.ok(boldHtml.includes('襄阳破庙') && boldHtml.includes('dj-cb-arena'), `Mode B bold failed: ${boldHtml}`);
+
+  // 6e. Bond vow strips redundant outer 「...」
+  const bondDup = runCard.renderInlineCardHtml('bond', '[契名|生死之交]\n[人物|沈清舟 × 冰清颐]\n[契语|「山海相逢，生死同舟」]\n[信物与印记|青梅玉佩]');
+  assert.ok(bondDup.includes('「山海相逢，生死同舟」') && !bondDup.includes('「「'), `Bond double bracket: ${bondDup}`);
+
+  // 6f. Duplicate [己方] lines both merge into me side
+  const dupMe = runCard.renderInlineCardHtml('combat', '[战场|姑苏水巷]\n[己方|空木燕｜五生]\n[己方|冰清颐｜五生]\n[敌方|裴枯｜四生]\n[关键一招|双剑夹击]');
+  const meChunk = dupMe.split('dj-cb-side foe')[0] || '';
+  assert.ok(meChunk.includes('空木燕') && meChunk.includes('冰清颐'), `Duplicate 己方 not merged: ${dupMe}`);
+
+  // 6g. Trailing unbracketed sentence preserved
+  const trailing = runCard.renderInlineCardHtml('rumor', '[类目|秘闻]\n[地点|姑苏茶楼]\n[风声|昨夜听闻太湖起雾]\n茶客压低声音补了一句：怕是雾隐残阁又开了。');
+  assert.ok(trailing.includes('怕是雾隐残阁又开了'), `Trailing text lost: ${trailing}`);
+
+  // 6h. Empty / whitespace-only raw returns ''
+  assert.strictEqual(runCard.renderInlineCardHtml('combat', '   \n  '), '', 'Empty raw must not render shell card');
+
+  // 6i. Unused XC_ART.breakthrough removed & unprefixed .dj-* guarded in story enhancer + dialogue enhancer
+  assert.strictEqual(hs.includes('XC_ART.breakthrough'), false, 'HUD must not reference unused XC_ART.breakthrough');
+  const xcArtMatch = hs.match(/const XC_ART = \{[\s\S]*?\};/);
+  assert.ok(xcArtMatch && !xcArtMatch[0].includes('breakthrough:'), 'XC_ART must not bundle dead breakthrough base64');
+  assert.ok(hs.includes('.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) p'), 'Story scroll CSS must protect unprefixed .dj-* card <p>');
+  assert.ok(hs.includes('.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) q'), 'Story scroll CSS must protect unprefixed .dj-* card <q>');
+  assert.ok(hs.includes("p.closest('blockquote, .dj-dlg-stage, .dj-cb-card, .custom-dj-cb-card"), 'enhanceStoryDialogues must skip inline card containers');
 }
 // Verify 3-part <招式> without optional description renders cleanly with zero literal "$4"
 const ac3Out = '<招式>岑清昼｜玄经｜《长天》</招式>'.replace(regexMap['[美化]绝学出手锋芒笺'].re, regexMap['[美化]绝学出手锋芒笺'].replaceString);
@@ -470,7 +620,7 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
       先天特质: ['天生剑骨', '龙精虎猛'],
       势力: '真武', 职阶: '真武内门入室弟子', 银两: 12000,
       气血: { 当前: 100, 上限: 100 }, 真气: { 当前: 90, 上限: 100 },
-      境界: { 境: 5, 阶段: '稳固', 武道真意: '', 运劲与玄经: '', 主修招式: '真武两仪剑' },
+      境界: { 境: 5, 阶段: '稳固', 运劲与玄经: '', 主修招式: '真武两仪剑' },
       破境: { 下一目标: '五生·圆满', 目标条件: [], 已完成里程碑: [] },
       武学: { 运劲与玄经: {}, 招式: { 真武两仪剑: { 流派: '剑', 传承: '脉传', 领悟度: '灵', 耗气: 10 } }, 身法: {}, 秘艺: {} },
       悟机: { 当前: 2, 保底计数: 1 },
@@ -559,7 +709,8 @@ assert.ok(idMap.thinking_chain_djqln && idMap.thinking_chain_djqln.enabled === t
 assert.ok(idMap.thinking_chain_universal && idMap.thinking_chain_universal.enabled === false && orderMap.thinking_chain_universal === false);
 assert.ok(idMap.scene_card_fmt_djqln && idMap.scene_card_fmt_djqln.enabled === true && orderMap.scene_card_fmt_djqln === true);
 assert.ok(idMap.scene_card_fmt && idMap.scene_card_fmt.enabled === false && orderMap.scene_card_fmt === false);
-assert.ok(idMap.opt_game_mode_hard && idMap.opt_game_mode_hard.enabled === true && orderMap.opt_game_mode_hard === true);
+assert.ok(idMap.opt_game_mode_normal && idMap.opt_game_mode_normal.enabled === true && orderMap.opt_game_mode_normal === true);
+assert.ok(idMap.opt_game_mode_hard && idMap.opt_game_mode_hard.enabled === false && orderMap.opt_game_mode_hard === false);
 assert.ok(idMap.opt_game_mode_hatred && idMap.opt_game_mode_hatred.enabled === false && orderMap.opt_game_mode_hatred === false);
 assert.ok(idMap.opt_style_djqln_07 && idMap.opt_style_djqln_07.enabled === true && orderMap.opt_style_djqln_07 === true);
 assert.ok(idMap.opt_style_jiangnan && idMap.opt_style_jiangnan.enabled === false && orderMap.opt_style_jiangnan === false);

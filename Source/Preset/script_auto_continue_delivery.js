@@ -1,4 +1,4 @@
-// 绘绘遣流年 v3.0.0 — 原创脚本 2：断墨续笔（缺标签自动补全）与交稿匣（原生工具通道防截断）
+// 绘绘遣流年 v3.1.1 — 原创脚本 2：断墨续笔（缺标签自动补全·抗 MVU 额外分析抢跑）与交稿匣（原生工具通道防截断）
 // 使用 SillyTavern 官方事件与 registerFunctionTool（stealth: true）实现，不覆写 fetch，不与面板内置守卫冲突。
 (() => {
   'use strict';
@@ -20,17 +20,57 @@
   const AUTOCONT_PROMPT_ID = 'djqln_auto_continue';
   const TOOL_NAME = 'erii_submit_manuscript';
   const MAX_AUTO_CONTINUE = 2;
+  const DEFAULT_CHECK_DELAY_MS = 900;
+  const MVU_THROTTLE_DELAY_MS = 3100;
+  const QUIET_RESUME_DELAY_MS = 650;
+  const BUSY_POLL_INTERVAL_MS = 600;
+  const BUSY_MAX_WAIT_MS = 60000;
+  const MAIN_GEN_TYPES = new Set(['normal', 'regenerate', 'swipe', 'continue']);
 
+  const checkOrderEnabled = (presetObj, id) => {
+    const po = presetObj?.prompt_order;
+    if (!Array.isArray(po) || !po.length) return undefined;
+    const entry = po.find((x) => String(x?.character_id) === '100001') || po[po.length - 1] || po[0];
+    if (!Array.isArray(entry?.order)) return undefined;
+    const item = entry.order.find((x) => x?.identifier === id);
+    return item ? item.enabled === true : undefined;
+  };
+
+  const checkPromptsEnabled = (presetObj, id) => {
+    const prompts = presetObj?.prompts;
+    if (!Array.isArray(prompts) || !prompts.length) return undefined;
+    const item = prompts.find((p) => (p?.id ?? p?.identifier) === id);
+    return item ? item.enabled === true : undefined;
+  };
+
+  // 三层兜底开关探测：getPreset('in_use') -> ctx.chatCompletionSettings / host.oai_settings 的 prompt_order -> prompts
   const isPromptOn = (ctx, id) => {
     try {
-      const po = ctx?.chatCompletionSettings?.prompt_order;
-      if (!Array.isArray(po) || !po.length) return false;
-      const entry = po.find((x) => String(x?.character_id) === '100001') || po[po.length - 1];
-      const item = (entry?.order || []).find((x) => x?.identifier === id);
-      return item ? item.enabled === true : false;
-    } catch (_) {
-      return false;
-    }
+      const presetFns = [];
+      if (typeof getPreset === 'function') presetFns.push(getPreset);
+      if (typeof host.getPreset === 'function' && host.getPreset !== getPreset) presetFns.push(host.getPreset);
+      for (const fn of presetFns) {
+        try {
+          const p = fn('in_use');
+          if (!p) continue;
+          const byOrder = checkOrderEnabled(p, id);
+          if (byOrder !== undefined) return byOrder;
+          const byPrompts = checkPromptsEnabled(p, id);
+          if (byPrompts !== undefined) return byPrompts;
+        } catch (_) {}
+      }
+
+      const settingsList = [ctx?.chatCompletionSettings, host?.oai_settings].filter(Boolean);
+      for (const s of settingsList) {
+        const byOrder = checkOrderEnabled(s, id);
+        if (byOrder !== undefined) return byOrder;
+      }
+      for (const s of settingsList) {
+        const byPrompts = checkPromptsEnabled(s, id);
+        if (byPrompts !== undefined) return byPrompts;
+      }
+    } catch (_) {}
+    return false;
   };
 
   const toast = (type, msg) => {
@@ -42,20 +82,37 @@
 
   const state = {
     genType: 'normal',
-    userAborted: false,
+    userStopped: false,
+    quietBusy: false,
+    quietStartedAt: 0,
+    activeMain: null,
+    pendingContinue: null,
     pendingManuscript: '',
     pendingAt: 0,
-    continueCount: 0,
-    continueChatIdx: -1,
+    chain: null,
     continueTimer: null,
+    serial: 0,
     toolRegistered: false,
   };
 
   const clearContinueTimer = () => {
-    if (state.continueTimer) {
+    if (state.continueTimer != null) {
       clearTimeout(state.continueTimer);
       state.continueTimer = null;
     }
+  };
+
+  const resetAllContinueState = () => {
+    clearContinueTimer();
+    state.serial += 1;
+    state.quietBusy = false;
+    state.quietStartedAt = 0;
+    state.activeMain = null;
+    state.pendingContinue = null;
+    state.pendingManuscript = '';
+    state.pendingAt = 0;
+    state.chain = null;
+    state.userStopped = false;
   };
 
   const isDeliveryBoxActive = () => {
@@ -69,22 +126,66 @@
     return true;
   };
 
-  const stripFencedCode = (text) => String(text || '').replace(/```[\s\S]*?```/g, '');
+  const stripCode = (text) =>
+    String(text || '')
+      .replace(/```[\s\S]*?(?:```|$)/g, '')
+      .replace(/`[^`\r\n]*`/g, '');
+
+  const tagBalance = (text, tagName) => {
+    const re = new RegExp(`<(\\/?)${tagName}\\b[^>]*>`, 'gi');
+    const tags = [...String(text || '').matchAll(re)];
+    if (!tags.length) return { matched: false, unclosed: false };
+    let depth = 0;
+    for (const tag of tags) {
+      depth = tag[1] ? Math.max(0, depth - 1) : depth + 1;
+    }
+    return { matched: true, unclosed: depth > 0 };
+  };
 
   const detectTruncation = (rawText) => {
-    const clean = stripFencedCode(rawText).trim();
-    if (clean.length < 20) return null;
+    const clean = stripCode(rawText).trim();
+    if (clean.length < 10) return null;
+    if (/^\s*\{/.test(clean)) return null;
 
-    const hasDraftOpen = /<erii_draft\b[^>]*>/i.test(clean);
-    const hasDraftClose = /<\/erii_draft\s*>/i.test(clean);
-    if (hasDraftOpen && !hasDraftClose) return '草稿未闭合';
+    // 1) 草稿块开了未闭合
+    const draftState = tagBalance(clean, 'erii_draft');
+    if (draftState.matched && draftState.unclosed) {
+      return { reason: '草稿未闭合', mvuCut: false };
+    }
 
-    const hasContentOpen = /<content\b[^>]*>/i.test(clean);
-    const hasContentClose = /<\/content\s*>/i.test(clean);
-    const hasSealClose = /<\/disclaimer\s*>/i.test(clean);
+    // 2) 剥离已闭合的 <erii_draft>...</erii_draft>，避免草稿内提及 <content> 造成误判
+    const hadClosedDraft = draftState.matched && /<\/erii_draft\s*>/i.test(clean);
+    let bodyText = clean.replace(/<erii_draft\b[^>]*>[\s\S]*?<\/erii_draft\s*>/gi, '');
 
-    if (hasDraftClose && !hasContentOpen && !hasSealClose) return '仅输出草稿未出正文';
-    if (hasContentOpen && !hasContentClose) return '正文未闭合';
+    // 3) 时空页眉开了未闭合
+    const sceneState = tagBalance(bodyText, 'scene_card');
+    if (sceneState.matched && sceneState.unclosed) {
+      return { reason: '时空页眉未闭合', mvuCut: false };
+    }
+
+    // 4) 剥离已闭合的 <scene_card>...</scene_card>
+    const hadClosedScene = sceneState.matched && /<\/scene_card\s*>/i.test(bodyText);
+    bodyText = bodyText.replace(/<scene_card\b[^>]*>[\s\S]*?<\/scene_card\s*>/gi, '');
+
+    // 5) 正文 <content> 未闭合
+    const contentState = tagBalance(bodyText, 'content');
+    if (contentState.matched && contentState.unclosed) {
+      return { reason: '正文未闭合', mvuCut: false };
+    }
+
+    // 6) 正文已闭合但 <UpdateVariable> 未闭合（避开 MagVarUpdate 3000ms 节流）
+    if (contentState.matched && !contentState.unclosed) {
+      const mvuState = tagBalance(bodyText, 'UpdateVariable');
+      if (mvuState.matched && mvuState.unclosed) {
+        return { reason: '变量更新块未闭合', mvuCut: true };
+      }
+      return null;
+    }
+
+    // 7) 仅有草稿或页眉但未输出 <content> 且未收尾完成印记
+    if ((hadClosedDraft || hadClosedScene) && !/<\/disclaimer\s*>/i.test(bodyText)) {
+      return { reason: '仅输出草稿或页眉未出正文', mvuCut: false };
+    }
 
     return null;
   };
@@ -99,6 +200,64 @@
       return { idx: i, msg };
     }
     return null;
+  };
+
+  const hasUserDraft = (liveCtx) => {
+    try {
+      if (typeof liveCtx?.substituteParams === 'function') {
+        if (String(liveCtx.substituteParams('{{input}}') || '').trim()) return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = host.document?.getElementById?.('send_textarea');
+      if (ta && String(ta.value || '').trim()) return true;
+    } catch (_) {}
+    return false;
+  };
+
+  const isHostBusy = (liveCtx) => {
+    if (state.quietBusy) return true;
+    try {
+      const sp = liveCtx?.streamingProcessor;
+      if (sp && sp.isFinished === false && !sp.isStopped) return true;
+    } catch (_) {}
+    try {
+      const stopEl = host.document?.getElementById?.('mes_stop');
+      if (stopEl) {
+        const cs = typeof host.getComputedStyle === 'function' ? host.getComputedStyle(stopEl) : null;
+        if (cs) {
+          if (cs.display !== 'none' && cs.visibility !== 'hidden') return true;
+        } else if (stopEl.offsetParent !== null && stopEl.offsetParent !== undefined) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  };
+
+  const invokeContinue = async (liveCtx) => {
+    if (typeof liveCtx?.generate === 'function') {
+      await liveCtx.generate('continue', { automatic_trigger: true });
+      return 'ctx.generate';
+    }
+    if (typeof triggerSlash === 'function') {
+      await triggerSlash('/continue');
+      return 'triggerSlash';
+    }
+    if (typeof host.triggerSlash === 'function') {
+      await host.triggerSlash('/continue');
+      return 'host.triggerSlash';
+    }
+    if (typeof liveCtx?.executeSlashCommandsWithOptions === 'function') {
+      await liveCtx.executeSlashCommandsWithOptions('/continue');
+      return 'executeSlashCommandsWithOptions';
+    }
+    const btn = host.document?.getElementById?.('option_continue');
+    if (btn && typeof btn.click === 'function') {
+      btn.click();
+      return 'option_continue';
+    }
+    throw new Error('未找到可用的酒馆续写接口');
   };
 
   const applyPendingManuscript = async (ctx) => {
@@ -151,51 +310,197 @@
     return true;
   };
 
-  const triggerAutoContinue = (ctx, reason, msgIdx) => {
-    if (state.continueChatIdx !== msgIdx) {
-      state.continueChatIdx = msgIdx;
-      state.continueCount = 0;
+  const getChatId = (ctx) => {
+    try {
+      const st = getST();
+      if (typeof st?.getCurrentChatId === 'function') return st.getCurrentChatId();
+      if (typeof ctx?.getCurrentChatId === 'function') return ctx.getCurrentChatId();
+      return ctx?.chatId ?? null;
+    } catch (_) {
+      return null;
     }
-    if (state.continueCount >= MAX_AUTO_CONTINUE) return;
-
-    state.continueCount += 1;
-    const round = state.continueCount;
-    toast('info', `断墨续笔：检测到${reason}，正在自动续写（第 ${round}/${MAX_AUTO_CONTINUE} 次）。`);
-
-    clearContinueTimer();
-    state.continueTimer = setTimeout(async () => {
-      state.continueTimer = null;
-      if (state.userAborted) return;
-      try {
-        const liveCtx = getCtx();
-        if (!liveCtx) return;
-        if (typeof liveCtx.triggerSlash === 'function') {
-          await liveCtx.triggerSlash('/continue');
-        } else if (typeof liveCtx.Generate === 'function') {
-          await liveCtx.Generate('continue');
-        }
-      } catch (err) {
-        console.warn('[绘绘遣流年·断墨续笔] 自动续写触发失败：', err);
-      }
-    }, 450);
   };
 
-  const onGenerationStarted = (type) => {
+  const scheduleDispatch = (delayMs) => {
     clearContinueTimer();
-    const norm = String(type || 'normal').toLowerCase();
-    state.genType = norm;
-    state.userAborted = false;
-    if (norm !== 'continue') {
-      state.continueCount = 0;
-      state.continueChatIdx = -1;
-      state.pendingManuscript = '';
+    state.continueTimer = setTimeout(() => {
+      state.continueTimer = null;
+      dispatchPendingContinue();
+    }, Math.max(0, delayMs));
+  };
+
+  const dispatchPendingContinue = async () => {
+    const pc = state.pendingContinue;
+    if (!pc) return;
+    if (state.userStopped || pc.serial !== state.serial) {
+      state.pendingContinue = null;
+      return;
     }
+
+    const liveCtx = getCtx();
+    if (!liveCtx || liveCtx.groupId != null || !isPromptOn(liveCtx, AUTOCONT_PROMPT_ID)) {
+      state.pendingContinue = null;
+      return;
+    }
+
+    if (liveCtx.chat !== pc.run.chat || getChatId(liveCtx) !== pc.run.chatId) {
+      state.pendingContinue = null;
+      state.chain = null;
+      return;
+    }
+
+    // 仍在等待初始延迟（如 MVU 3100ms 节流窗口）
+    const waitLeft = pc.notBefore - Date.now();
+    if (waitLeft > 0) {
+      scheduleDispatch(waitLeft);
+      return;
+    }
+
+    // 若 MVU 额外分析（quiet）或宿主生成通道仍忙，排队等待释放后再补续
+    if (isHostBusy(liveCtx)) {
+      if (Date.now() - pc.queuedAt >= BUSY_MAX_WAIT_MS) {
+        state.pendingContinue = null;
+        state.chain = null;
+        toast('warning', '断墨续笔：等待后台解析超时（60 秒），已停止自动续写，请手动点继续。');
+        return;
+      }
+      if (!pc.notifiedWait) {
+        pc.notifiedWait = true;
+        toast('info', `断墨续笔：检测到${pc.reason}，等待后台解析结束后自动续写……`);
+      }
+      scheduleDispatch(BUSY_POLL_INTERVAL_MS);
+      return;
+    }
+
+    const found = findLatestAssistantFloor(liveCtx);
+    if (!found) {
+      state.pendingContinue = null;
+      state.chain = null;
+      return;
+    }
+    const { msg } = found;
+    // 确保本轮确有新增或变动（防止无进展死循环）
+    if (msg === pc.run.prevMsg && msg.mes === pc.run.prevText && msg.swipe_id === pc.run.prevSwipe) {
+      state.pendingContinue = null;
+      return;
+    }
+
+    if (hasUserDraft(liveCtx)) {
+      state.pendingContinue = null;
+      state.chain = null;
+      return;
+    }
+
+    const curCheck = detectTruncation(msg.mes);
+    if (!curCheck) {
+      state.pendingContinue = null;
+      state.chain = null;
+      return;
+    }
+
+    // 复核时若新发现为 mvuCut，补足 3100ms 节流避让
+    if (curCheck.mvuCut && !pc.mvuCut) {
+      pc.mvuCut = true;
+      pc.reason = curCheck.reason;
+      const target = pc.endedAt + MVU_THROTTLE_DELAY_MS;
+      if (target > Date.now()) {
+        pc.notBefore = target;
+        scheduleDispatch(target - Date.now());
+        return;
+      }
+    }
+
+    if (!state.chain || state.chain.message !== msg || state.chain.swipe !== msg.swipe_id) {
+      state.chain = { message: msg, swipe: msg.swipe_id, count: 0 };
+    }
+    if (state.chain.count >= MAX_AUTO_CONTINUE) {
+      state.pendingContinue = null;
+      state.chain = null;
+      toast('warning', `断墨续笔：${curCheck.reason}，已达自动续写 ${MAX_AUTO_CONTINUE} 次上限，请手动检查该楼层。`);
+      return;
+    }
+
+    state.chain.count += 1;
+    const round = state.chain.count;
+    state.pendingContinue = null;
+    toast('info', `断墨续笔：检测到${curCheck.reason}，正在自动续写（第 ${round}/${MAX_AUTO_CONTINUE} 次）。`);
+
+    try {
+      await invokeContinue(liveCtx);
+    } catch (err) {
+      state.pendingContinue = null;
+      state.chain = null;
+      console.warn('[绘绘遣流年·断墨续笔] 自动续写触发失败：', err);
+      toast('warning', `断墨续笔未能发出续写：${err?.message || err}`);
+    }
+  };
+
+  const onGenerationStarted = (type, _options, dryRun) => {
+    if (dryRun) return;
+    const norm = String(type || 'normal').toLowerCase();
+
+    // 彻底隔离 MVU 额外模型触发的 quiet 生成：只暂停倒计时，绝不清空待续写任务/serial/chain/activeMain
+    if (norm === 'quiet') {
+      state.quietBusy = true;
+      state.quietStartedAt = Date.now();
+      clearContinueTimer();
+      return;
+    }
+
+    if (!MAIN_GEN_TYPES.has(norm)) {
+      clearContinueTimer();
+      state.pendingContinue = null;
+      state.activeMain = null;
+      state.chain = null;
+      return;
+    }
+
+    clearContinueTimer();
+    state.serial += 1;
+    state.genType = norm;
+    state.userStopped = false;
+    state.pendingContinue = null;
+    if (norm !== 'continue') {
+      state.chain = null;
+      state.pendingManuscript = '';
+      state.pendingAt = 0;
+    }
+
+    const ctx = getCtx();
+    const last = ctx?.chat?.at ? ctx.chat.at(-1) : (Array.isArray(ctx?.chat) ? ctx.chat[ctx.chat.length - 1] : null);
+    state.activeMain = {
+      serial: state.serial,
+      type: norm,
+      chat: ctx?.chat || null,
+      chatId: getChatId(ctx),
+      prevMsg: last || null,
+      prevText: last?.mes,
+      prevSwipe: last?.swipe_id,
+    };
   };
 
   const onGenerationStopped = () => {
+    // 若仅是后台 quiet（MVU 额外分析）被中止，不阻断主楼待续写任务
+    if (state.quietBusy && !state.activeMain) {
+      state.quietBusy = false;
+      state.quietStartedAt = 0;
+      if (state.pendingContinue) {
+        scheduleDispatch(Math.max(QUIET_RESUME_DELAY_MS, state.pendingContinue.notBefore - Date.now()));
+      }
+      return;
+    }
+
     clearContinueTimer();
-    state.userAborted = true;
+    state.userStopped = true;
+    state.activeMain = null;
+    state.pendingContinue = null;
     state.pendingManuscript = '';
+    state.pendingAt = 0;
+    state.chain = null;
+  };
+
+  const onChatChanged = () => {
+    resetAllContinueState();
   };
 
   const onGenerationEnded = async () => {
@@ -213,22 +518,47 @@
       }
     }
 
-    // 2) 断墨续笔检查：仅在开启开关、未手动中止、且为常规/续写生成时生效
-    if (state.userAborted) return;
-    if (!isPromptOn(ctx, AUTOCONT_PROMPT_ID)) return;
-    if (state.genType === 'quiet' || state.genType === 'impersonate') return;
-
-    setTimeout(() => {
-      if (state.userAborted) return;
-      const liveCtx = getCtx();
-      if (!liveCtx) return;
-      const found = findLatestAssistantFloor(liveCtx);
-      if (!found) return;
-      const reason = detectTruncation(found.msg.mes);
-      if (reason) {
-        triggerAutoContinue(liveCtx, reason, found.idx);
+    // 2) 若结束的是 MVU 额外分析（quiet），释放忙标记并恢复此前排队的断墨续写
+    if (state.quietBusy && !state.activeMain) {
+      state.quietBusy = false;
+      state.quietStartedAt = 0;
+      if (state.pendingContinue && !state.userStopped) {
+        scheduleDispatch(Math.max(QUIET_RESUME_DELAY_MS, state.pendingContinue.notBefore - Date.now()));
       }
-    }, 420);
+      return;
+    }
+
+    // 3) 处理主生成结束后的断墨检测与排队
+    const run = state.activeMain;
+    state.activeMain = null;
+    if (!run) return;
+    if (state.userStopped) return;
+    if (ctx.groupId != null) return;
+    if (!isPromptOn(ctx, AUTOCONT_PROMPT_ID)) return;
+
+    const stream = ctx?.streamingProcessor;
+    if (stream && (stream.isStopped || stream.abortController?.signal?.aborted)) {
+      state.chain = null;
+      return;
+    }
+
+    const found = findLatestAssistantFloor(ctx);
+    const endedAt = Date.now();
+    const preCheck = found ? detectTruncation(found.msg.mes) : null;
+    const delayMs = preCheck?.mvuCut ? MVU_THROTTLE_DELAY_MS : DEFAULT_CHECK_DELAY_MS;
+
+    state.pendingContinue = {
+      serial: run.serial,
+      run,
+      reason: preCheck?.reason || '回复未完整闭合',
+      mvuCut: Boolean(preCheck?.mvuCut),
+      endedAt,
+      notBefore: endedAt + delayMs,
+      queuedAt: endedAt,
+      notifiedWait: false,
+    };
+
+    scheduleDispatch(delayMs);
   };
 
   const onMessageReceived = async () => {
@@ -291,10 +621,14 @@
   bind(evTypes.GENERATION_STOPPED, onGenerationStopped);
   bind(evTypes.GENERATION_ENDED, onGenerationEnded);
   bind(evTypes.MESSAGE_RECEIVED, onMessageReceived);
+  bind(evTypes.CHAT_CHANGED, onChatChanged);
 
   host[SLOT] = {
-    version: '3.0.0',
+    version: '3.1.1',
     toolRegistered: state.toolRegistered,
+    detectTruncation,
+    isPromptOn,
+    invokeContinue,
     dispose() {
       clearContinueTimer();
       for (const [ev, fn] of bound) {

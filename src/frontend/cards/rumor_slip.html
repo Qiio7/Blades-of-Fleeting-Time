@@ -1,10 +1,9 @@
 <div class="dj-rm-wrap"><style>
-.dj-rm-wrap{width:100%;margin:10px 0 12px;font-family:var(--dj-story-font,"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif)}
-.dj-rm-slip{position:relative;border-radius:7px;background:var(--dj-card-bg,#f6f1e4);border:1px solid var(--dj-card-bd,var(--dj-card-line,rgba(184,148,79,.46)));box-shadow:0 9px 24px rgba(24,33,39,.10);color:var(--dj-card-ink,#262018);overflow:hidden;transition:background .25s,color .25s,border-color .25s}
+.dj-rm-wrap{width:100%;margin:10px 0 12px;color-scheme:var(--dj-color-scheme,only light);forced-color-adjust:none;font-family:var(--dj-story-font,"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif)}
+.dj-rm-slip{position:relative;border-radius:7px;background:var(--dj-card-bg,#f6f1e4);border:1px solid var(--dj-card-bd,var(--dj-card-line,rgba(184,148,79,.46)));box-shadow:var(--dj-card-shadow,0 9px 24px rgba(24,33,39,.10));color:var(--dj-card-ink,#262018);overflow:hidden;transition:background .25s,color .25s,border-color .25s}
 .dj-rm-slip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;z-index:3;background:var(--dj-bar-grad-rm,linear-gradient(180deg,var(--dj-card-cel,#2f5e62),var(--dj-card-gold,#ad8b4f)))}
-.dj-rm-art{position:absolute;top:0;bottom:0;right:0;width:360px;max-width:54%;height:100%;object-fit:cover;object-position:right 55%;opacity:.96;pointer-events:none;filter:var(--dj-card-bt-filter,none)}
+.dj-rm-art{position:absolute;top:0;bottom:0;right:0;width:360px;max-width:54%;height:100%;object-fit:cover;object-position:right 55%;opacity:var(--dj-card-art-op,.96);mix-blend-mode:var(--dj-card-art-blend,normal);pointer-events:none;filter:var(--dj-card-bt-filter,none)}
 .dj-rm-veil{position:absolute;top:0;bottom:0;right:0;width:370px;max-width:56%;pointer-events:none;background:var(--dj-rm-veil,linear-gradient(90deg,rgba(246,241,228,1) 0%,rgba(246,241,228,.86) 20%,rgba(246,241,228,.16) 56%,rgba(246,241,228,0) 100%))}
-.dj-rm-wm{position:absolute;right:14px;bottom:-12px;z-index:1;pointer-events:none;user-select:none;font-family:"Liu Jian Mao Cao","Ma Shan Zheng","Zhi Mang Xing","STXingkai",cursive;font-size:86px;line-height:1;color:var(--dj-card-gold,#ad8b4f);opacity:.065;transform:rotate(-7deg)}
 .dj-rm-in{position:relative;z-index:2;padding:15px 20px 15px 22px;max-width:68%}
 .dj-rm-in::before,.dj-rm-in::after{content:"";position:absolute;width:9px;height:9px;border-color:var(--dj-card-gold,rgba(173,138,75,.56));border-style:solid;pointer-events:none;opacity:.75}
 .dj-rm-in::before{top:6px;left:10px;border-width:1px 0 0 1px}
@@ -16,4 +15,4 @@
 .dj-rm-text{margin:0;font-size:13.6px;line-height:1.86;color:var(--dj-card-ink,#2c241b);letter-spacing:.03em}
 .dj-rm-foot{margin-top:9px;font-size:11px;color:var(--dj-card-mute,#8a785c);letter-spacing:.14em}
 @media (max-width:640px){.dj-rm-in{max-width:100%;padding:13px 15px 13px 17px}}
-</style><div class="dj-rm-slip"><img class="dj-rm-art" src="__ART_RUMOR_SLIP__" alt=""><div class="dj-rm-veil"></div><span class="dj-rm-wm" aria-hidden="true">闻</span><div class="dj-rm-in"><div class="dj-rm-head"><span class="dj-rm-kicker"><span>江湖听风笺</span><span class="dj-rm-tag">$1</span></span><span class="dj-rm-loc">✦ $2</span></div><p class="dj-rm-text">$3</p><div class="dj-rm-foot">茶余偶闻 · 去留由心</div></div></div></div>
+</style><div class="dj-rm-slip"><img class="dj-rm-art" src="__ART_RUMOR_SLIP__" alt=""><div class="dj-rm-veil"></div><div class="dj-rm-in"><div class="dj-rm-head"><span class="dj-rm-kicker"><span>江湖听风笺</span><span class="dj-rm-tag">$1</span></span><span class="dj-rm-loc">✦ $2</span></div><p class="dj-rm-text">$3</p><div class="dj-rm-foot">茶余偶闻 · 去留由心</div></div></div></div>

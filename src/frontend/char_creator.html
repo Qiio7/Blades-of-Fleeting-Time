@@ -1143,20 +1143,6 @@
         </div>
       </div>
 
-      <div id="zhenyiSec" class="cr-high-sec" style="display:none;border-left-color:var(--c-red);">
-        <h2 class="cr-h" style="margin-bottom:10px;">武道真意</h2>
-        <div class="cr-field">
-          <div class="cr-lbl-row">
-            <label>真意名号</label>
-            <span class="cr-lbl-acts">
-              <button class="cr-deduce-btn" id="deduceZhenyiBtn" type="button" data-deduce="zhenyi">天道推演</button>
-              <button class="cr-clear-btn" id="btnClearZhenyi" type="button" data-clear="fZhenyi">清空</button>
-            </span>
-          </div>
-          <input class="cr-input" id="fZhenyi" maxlength="24" placeholder="例：孤鸿寒江意">
-        </div>
-      </div>
-
       <h2 class="cr-h" id="artsHeading">势力可习武学 <span class="cr-sub">任选 1 至 3 门</span></h2>
       <div class="cr-art-list" id="artList"></div>
 
@@ -1332,7 +1318,7 @@
     { n: 4, name: '四生', sub: '中坚好手' },
     { n: 5, name: '五生', sub: '地方强人' },
     { n: 6, name: '六生', sub: '名宿堂主' },
-    { n: 7, name: '七生', sub: '运劲真意' },
+    { n: 7, name: '七生', sub: '离体束气' },
     { n: 8, name: '八生', sub: '百廿八脉' }
   ];
   const REALM_STAGES = [
@@ -2124,14 +2110,11 @@
 
   function renderHighRealmSec() {
     const yjSec = document.getElementById('yunjinSec');
-    const zySec = document.getElementById('zhenyiSec');
     if (st.realm <= 5) {
       if (yjSec) yjSec.style.display = 'none';
-      if (zySec) zySec.style.display = 'none';
       return;
     }
     if (yjSec) yjSec.style.display = 'block';
-    if (zySec) zySec.style.display = st.realm >= 7 ? 'block' : 'none';
 
     const fac = getCurFactionObj();
     const facYunjin = (fac && fac.yunjin) || '';
@@ -2259,8 +2242,6 @@
       st.yunjinProf = '灵';
       st.yunjinCustomized = false;
       st.yunjinCustomMode = false;
-      const zyIn = document.getElementById('fZhenyi');
-      if (zyIn) zyIn.value = '';
       st.livelihood = pre.livelihood || '暂不涉足';
 
       // Map preset arts against canonical faction arts; preserve tutor-granted special arts in presetExtraArts!
@@ -2679,7 +2660,7 @@
     };
 
     bar.appendChild(makeRealmGroup('常规起步（未开脉 ～ 五生）', REALMS.filter(r => r.n <= 5), false));
-    bar.appendChild(makeRealmGroup('高阶入世（六生 ～ 八生 · 解锁蕴意绝艺 / 运劲法门 / 武道真意）', REALMS.filter(r => r.n >= 6), true));
+    bar.appendChild(makeRealmGroup('高阶入世（六生 ～ 八生 · 解锁蕴意绝艺 / 运劲法门）', REALMS.filter(r => r.n >= 6), true));
 
     const sbar = document.getElementById('realmStageBar');
     if (sbar) {
@@ -2817,15 +2798,12 @@
     }));
     const yunjin = getSelectedYunjin();
     const yunjinProf = yunjin ? (['拙', '灵', '意'].includes(st.yunjinProf) ? st.yunjinProf : '灵') : '';
-    const zyEl = document.getElementById('fZhenyi');
-    const zhenyi = st.realm >= 7 && zyEl ? zyEl.value.trim() : '';
     const aiFields = [];
     if (!name) aiFields.push({ label: '名姓', path: '/主角/姓名' });
     if (!look) aiFields.push({ label: '形貌气度', path: '正文描摹' });
     if (!role) aiFields.push({ label: '势力内身份', path: '/主角/职阶' });
     if (!bg) aiFields.push({ label: '背景来历与关系', path: '/主角/出身 与 /人物' });
     if (st.realm >= 7 && !yunjin) aiFields.push({ label: '运劲法门', path: '/主角/境界/运劲与玄经' });
-    if (st.realm >= 7 && !zhenyi) aiFields.push({ label: '武道真意', path: '/主角/境界/武道真意' });
     if (silver == null) aiFields.push({ label: '起手银两', path: '/主角/银两' });
     if (!weapon) aiFields.push({ label: '随身兵刃', path: '/主角/手持兵刃' });
     if (!scene) aiFields.push({ label: '第一幕完整开场', path: '首幕正文(≥600字)' });
@@ -2849,7 +2827,7 @@
       realmStage: st.realm > 0 ? (['初入', '稳固', '圆满'].includes(st.realmStage) ? st.realmStage : '初入') : '无',
       realmName: formatRealmLabel(st.realm, st.realmStage),
       fameMode,
-      yunjin, yunjinProf, zhenyi,
+      yunjin, yunjinProf,
       traits: pickedTraits,
       silver, weapon, livelihood: st.livelihood, arts,
       look, scene, aiFields
@@ -2864,9 +2842,6 @@
       ? (p.yunjin
         ? `｜运劲：${p.yunjin}（领悟度：${p.yunjinProf || '灵'}）`
         : (p.realm >= 7 ? '｜运劲：【天道推演：七八生宜择一公开运劲并写入 /主角/境界/运劲与玄经】' : '｜运劲：暂未修习（六生可后求）'))
-      : '';
-    const zyStr = p.realm >= 7
-      ? `｜武道真意：${p.zhenyi || '【天道推演：依主修招式与运劲凝练4~8字真意并写入 /主角/境界/武道真意】'}`
       : '';
     const silverStr = p.silver != null
       ? `${p.silver}文（约 ${(p.silver / 1000).toFixed(2).replace(/\.?0+$/, '')} 两银）`
@@ -2885,7 +2860,7 @@
       `首幕开场人称：${p.povLabel}（仅规范本轮开场白视角；后续正文人称交由预设负责）`,
       `名姓：${p.name || '【天道推演：依身世州府拟定名姓并写入 /主角/姓名】'}${p.alias ? '（字号：' + p.alias + '）' : ''}｜${p.gender}｜${p.age}岁（${p.birthMonth}月生）`,
       `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}｜身份：${p.role || '【天道推演：拟定并写入 /主角/职阶】'}`,
-      `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}${yjStr}${zyStr}`,
+      `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}${yjStr}`,
       ...(fameLine ? [fameLine] : []),
       ...(p.traits && p.traits.length ? [`先天命格：${p.traits.join('、')}（已落账写入 /主角/先天特质，数值由后台引擎实算，正文与人际自然体现）`] : []),
       `盘缠与器物：${silverStr}｜兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜营生：' + p.livelihood + '（初入行）' : ''}`,
@@ -2901,7 +2876,7 @@
 
   function updatePreview() {
     const p = collectPayload();
-    const total = 15 + (p.realm >= 5 ? 1 : 0) + (p.realm >= 7 ? 2 : (p.realm === 6 ? 1 : 0));
+    const total = 15 + (p.realm >= 5 ? 1 : 0) + (p.realm >= 6 ? 1 : 0);
     const aiN = p.aiFields.length;
     document.getElementById('aiCountBar').innerHTML = aiN
       ? `<span class="cr-chop" style="margin-right:10px;">入世清点</span>开场白人称：<strong>${POV_META[p.pov].short}</strong> ｜ 已填妥 <strong>${total - aiN}</strong> 项，留白 <strong>${aiN}</strong> 项（${p.aiFields.map(x => x.label).join('、')}）；可先点<strong>一键推演全部留白</strong>现推再改，或直接封卷由首幕补全。`
@@ -2995,11 +2970,9 @@
         }
         const mainArt = pickMainCombatArt(p.arts);
         const yjName = p.realm >= 6 && p.yunjin ? String(p.yunjin).trim() : '';
-        const zyName = p.realm >= 7 && p.zhenyi ? String(p.zhenyi).trim() : '';
         sd.主角.境界 = Object.assign(sd.主角.境界 || {}, {
           境: p.realm,
           阶段: p.realm > 0 ? (p.realmStage || '初入') : '无',
-          武道真意: zyName,
           运劲与玄经: yjName,
           主修招式: mainArt ? mainArt.name : ''
         });
@@ -3029,12 +3002,12 @@
             ? [
                 `已习得${yjName ? `《${yjName}》` : '正经运劲法门'}且至少一门核心武学悟至「意」`,
                 `${aim}在势均力敌的交锋中以运劲凝气收束离体真气，稳稳立定自身路数`,
-                '以运劲统御六十四脉离体真气，借切身磨砺凝出属于自己的「武道真意」，踏过六破七「离体束气关」'
+                '以运劲统御六十四脉离体真气，借切身磨砺初立自身武道路数，踏过六破七「离体束气关」'
               ]
           : (realm === 8)
             ? [
                 '百廿八脉圆融通畅无虚浮岔脉，且至少三门已习武学悟至「意」境',
-                `${aim}在足以印证本心的难局中守住武道真意，历经真实天地观澜或本心蜕变`,
+                `${aim}在足以印证本心的难局中稳住招意与心神，历经真实天地观澜或本心蜕变`,
                 '以完整契合的《玄经》重编百廿八脉为叩玄鼎炉，褪去尘衣引动天地玄气破入玄一·缁衣（初入）'
               ]
           : [
@@ -3178,8 +3151,6 @@
     st.yunjin = '';
     st.yunjinProf = '灵';
     st.yunjinCustomized = false;
-    const zyIn = document.getElementById('fZhenyi');
-    if (zyIn) zyIn.value = '';
     const ban = document.getElementById('importBanner');
     if (ban) ban.style.display = 'none';
     const foldBadge = document.getElementById('officialFoldBadge');
@@ -3224,8 +3195,8 @@
   const SURNAMES = ['沈','陆','顾','谢','周','林','苏','贺','温','姜','裴','岑','孟','楚','杜','魏','严','程','许','江','傅','秦','韩','梁','叶','季','薛','纪'];
   const MALE_GIVEN = ['砚书','清川','知行','景和','明远','长风','子安','寒舟','青崖','泊舟','临川','修远','南乔','怀瑾','承泽','云深','扶摇','枕流','松雪','听澜','望舒','玄清','知微','暮川'];
   const FEMALE_GIVEN = ['清沅','明月','疏影','晚晴','知夏','云舒','素问','青黛','若水','微澜','寒露','映雪','南枝','秋水','扶疏','枕月','霜华','芷若','景宁','归鸿','轻舟','舒窈','沉璧','书瑶'];
-  const FIELD_LABELS = { name: '名姓', look: '形貌气度', role: '势力内身份', bg: '背景来历', zhenyi: '武道真意', silver: '起手银两', weapon: '随身兵刃', scene: '第一幕开场白' };
-  const FIELD_INPUT_IDS = { name: 'fName', look: 'fLook', role: 'fRole', bg: 'fBg', zhenyi: 'fZhenyi', silver: 'fSilver', weapon: 'fWeapon', scene: 'fScene' };
+  const FIELD_LABELS = { name: '名姓', look: '形貌气度', role: '势力内身份', bg: '背景来历', silver: '起手银两', weapon: '随身兵刃', scene: '第一幕开场白' };
+  const FIELD_INPUT_IDS = { name: 'fName', look: 'fLook', role: 'fRole', bg: 'fBg', silver: 'fSilver', weapon: 'fWeapon', scene: 'fScene' };
 
   function pickOne(arr, avoid) {
     if (!arr || !arr.length) return '';
@@ -3307,26 +3278,6 @@
       if (/拳|掌|指|擒拿|腿/.test(k)) return pickOne(['缠手牛皮护腕', '无', '精钢指虎护手']);
       if (/奇门|扇|鞭|暗器|毒|音/.test(k)) return pickOne(['乌木折骨铁扇', '精钢点穴判官笔', '牛筋熟铁九节鞭']);
       return pickOne([`${facName === '江湖散人' ? '寻常' : facName + '制式'}青钢长剑`, '松纹精铁细剑', '素鞘长剑']);
-    }
-    if (field === 'zhenyi') {
-      const k = firstArt ? String(firstArt.kind || '') : '';
-      const hint = `${facName} ${firstArt ? firstArt.name : ''} ${p.yunjin || ''}`;
-      let pool = ['孤鸿寒江意', '秋水澄锋意', '沧浪归流意'];
-      if (/真武|两仪|太虚|太和/.test(hint)) pool = ['太和守圆意', '松风化雨意', '阴阳分流意'];
-      else if (/白帝|飞霜|长天|太白/.test(hint)) pool = ['飞霜澄明意', '雪岭孤剑意', '素霜破甲意'];
-      else if (/移花|回风引|风华/.test(hint)) pool = ['回风碎玉意', '玉露清音意', '落花返照意'];
-      else if (/五毒|忘川|乌头/.test(hint)) pool = ['幽瘴噬骨意', '万蛊蛰伏意', '玄毒沉渊意'];
-      else if (/修罗|断魄/.test(hint)) pool = ['断魄绝脉意', '幽夜孤刃意', '寒刃封喉意'];
-      else if (/玉真|半夏/.test(hint)) pool = ['半夏润脉意', '朝露寒萍意', '涧雪明心意'];
-      else if (/唐门|偃师|千机/.test(hint)) pool = ['千机偃师意', '无声惊蛰意', '灵丝破机意'];
-      else if (/青城|扶摇/.test(hint)) pool = ['扶摇连绵意', '幽谷疾风意', '松崖惊鸿意'];
-      else if (/丐帮|叠浪|吞风|鲸吞/.test(hint)) pool = ['叠浪吞江意', '醉卧长风意', '浊浪拍岸意'];
-      else if (/书院|衍圣|四照|明德|青衿/.test(hint)) pool = ['青衿守心意', '春风化竹意', '文心定澜意'];
-      else if (/军|镇西|玄甲|杨家|破虏/.test(hint)) pool = ['铁血破阵意', '孤枪镇关意', '朔风烈甲意'];
-      else if (/刀/.test(k)) pool = ['断浪裂风意', '朔雪横刀意', '烈火斩岳意'];
-      else if (/枪|棍|棒|戟|长兵|阵/.test(k)) pool = ['破阵惊雷意', '长虹贯日意', '镇岳凝锋意'];
-      else if (/拳|掌|指|擒拿|爪/.test(k)) pool = ['江海纳川意', '寸劲破磐意', '风雷入掌意'];
-      return pickOne(pool, curVal);
     }
     if (field === 'bg') {
       const roleStr = p.role || localDeduceField('role', p);
@@ -3421,9 +3372,11 @@
     '戚梦洲': '戚梦洲（明面）：先皇后嫡长女、今上亲姐，对外体弱礼佛、深居汴京永宁长公主府。',
     '沈知白': '沈知白（明面）：大景武成监少监兼实权掌院，行事克制务实，在京中教官与武生间威望甚高。',
     '曹寂': '曹寂（明面）：大景内廷谨小慎微的低阶老宦官。',
-    '七时': '七时（明面）：杭州城内精明热情的客栈东家。',
+    '七时': '七时（明面）：混迹杭州与汴京市井赌坊的滑头女贼（四生修为，人称七姐或七姨）。',
     '绯夜玥': '绯夜玥（明面）：西域来客，行踪神秘。',
-    '李雾月': '李雾月（明面）：姑苏平江坊素月医庐的白发女大夫，天生白化畏日，医术高明、性情清冷克制。'
+    '陆离': '陆离（明面）：九华栖凤集与青阳村一带游方病弱女医（未开脉），常免费施针赠药，乡人多称陆大夫。',
+    '长夜欢': '长夜欢（明面）：长租杭州西湖金雀画舫尾楼「隔雨轩」的神秘富贵女客，偶隔帘替三层暗拍鉴宝掌眼。',
+    '温瓷': '温瓷（明面）：杭州余杭温氏多年前传闻病殁的旧族女，坊间少人提及。'
   };
 
   function sanitizeWbForDeduce(raw, maxLen) {
@@ -3480,8 +3433,8 @@
       const nm = String(e.name || e.comment || '').trim();
       if (!nm) continue;
       byName.set(nm, String(e.content || ''));
-      if (nm.startsWith('人物详情_')) {
-        const cn = nm.slice('人物详情_'.length).trim();
+      if (nm.startsWith('骨相_') || nm.startsWith('人物详情_')) {
+        const cn = nm.replace(/^(?:骨相_|人物详情_)/, '').trim();
         if (cn.length >= 2) charEntries.push({ charName: cn, entryName: nm, content: String(e.content || '') });
       }
     }
@@ -3634,7 +3587,6 @@
         `主角基础：性别=${p.gender}，年龄=${p.age}岁，生辰=${p.birthMonth}月，州府=${p.prov}（起手地：${p.loc}），归属势力=${p.faction}（${(fac && fac.desc) || ''}），修为=${p.realmName}（境${p.realm}），已习武学=${artStr}，营生=${p.livelihood}`,
         p.realm >= 5 ? `江湖扬名口径：${p.fameMode === 'hidden' ? '藏拙匿迹（未入《流年鉴》公榜，旁人仅视作寻常江湖客）' : '已显锋名世（按年龄境界入《虬榜》《鸷榜》或《龑榜》）'}` : '',
         p.yunjin ? `运劲法门=${p.yunjin}（${p.yunjinProf || '灵'}）` : '',
-        p.zhenyi ? `已填武道真意=${p.zhenyi}` : '',
         p.name ? `已填姓名：${p.name}` : '',
         p.look ? `已填形貌：${p.look}` : '',
         p.role ? `已填势力职阶：${p.role}` : '',
@@ -3656,7 +3608,6 @@
           role: '请只输出一个简洁的势力内身份或职阶称谓（4~14字，如“真武内门弟子”“江陵武庠寒门武生”，不要解释）。',
           bg: '请只输出一段 150~240 字的古风身世来历与起手渊源（贴合所选州府、势力、修为与武学）。写作准则：① 凡提及具名师长、同门、掌柜或旧识，必须严格从上方【既有公开人物名录】中选用并核准其性别身份，严禁杜撰书外不存在的门派高层或同门姓名；② 只写已发生的客观经历与日常起手位置，严禁替作者概括 NPC 的性格外貌标签（如“素来古板”“嘴硬心软”），严禁替玩家锁死性格，严禁提前写死与核心江湖人物的熟络破冰或提前剧透其反差底牌（把初见与相识的乐趣留给正文）；③ 严禁现代词、不要标题。',
           weapon: '请只输出一件贴合所选武学与门派的古风随身兵刃名称（2~10字，若纯拳脚或未开脉可写“无”，不要解释）。',
-          zhenyi: '请只输出一个贴合所选门派、主修武学与运劲法门的4~8字古风「武道真意」名号（如“孤鸿寒江意”“松风化雨意”，只输出名号本身，不要引号或解释）。',
           scene: `请严格按「${p.povLabel}」与${p.startDateLabel}时令，输出一篇 550~750 字的纯正古风武侠第一幕开场白（3~5个自然段，细写风物天气、当下处境与自然引子）。写作准则：① 具名出场或提及的人物必须严格取自上方【既有公开人物名录】（最多 1~3 位贴合当下地点的真人物，严禁编造不存在的掌门/长老/师妹/捕头姓名）；② 若带出江湖风声或事件引子，优先自然呼应上方【本州既有主线公开风声】之一，严禁另行杜撰书外原创支线；③ 在场人物台词必须符合其视角与当下急缓，严禁借角色或路人之口替作者背诵他人性格、外貌清单或完整履历，严禁替玩家定性格，严禁现代词与结尾反问句，不要任何前后说明或标签。`
         };
         sysPrompt = '你是《刀剑遣流年》大景武侠入世卷的静默推演笔录官。严格遵循所提供的本卡世界书设定与公开人物名录，绝不自创书外具名 NPC 或假主线，只输出所要求的纯正文内容，绝不输出代码块、前缀说明或无关寒暄。';
@@ -3669,7 +3620,6 @@
           if (f === 'bg') return '"bg": "150~240字客观出身来历，不背NPC性格标签、不锁死主角性格、不提前写熟核心人物或剧透反差底牌"';
           if (f === 'silver') return '"silver": "纯数字两数，如 4.5"';
           if (f === 'weapon') return '"weapon": "2~10字随身兵刃或无"';
-          if (f === 'zhenyi') return '"zhenyi": "4~8字古风武道真意名号"';
           if (f === 'scene') return `"scene": "550~700字按${p.povLabel}与${p.startDateLabel}起幕的古风开场白，分段用\\n\\n，人物台词只说视角内该说的话、不替作者背人设，结尾严禁设问句"`;
           return '';
         }).filter(Boolean).join(',\n  ');
@@ -3702,7 +3652,6 @@
         if (f === 'name') val = val.split(/[\s，。,；;]/)[0].slice(0, 8);
         if (f === 'weapon') val = val.split(/[\r\n，。,；;]/)[0].slice(0, 18);
         if (f === 'role') val = val.split(/[\r\n。]/)[0].slice(0, 26);
-        if (f === 'zhenyi') val = val.split(/[\r\n，。,；;]/)[0].slice(0, 16);
         applyDeducedValues({ [f]: val || localDeduceField(f, p) }, '当前酒馆模型');
       } else {
         let parsed = null;
@@ -3740,10 +3689,8 @@
 
   function getMissingFieldsForBatch(scope) {
     const p = collectPayload();
-    const step3List = st.realm >= 7 ? ['zhenyi', 'silver', 'weapon'] : ['silver', 'weapon'];
-    const allList = st.realm >= 7
-      ? ['name', 'look', 'role', 'bg', 'zhenyi', 'silver', 'weapon', 'scene']
-      : ['name', 'look', 'role', 'bg', 'silver', 'weapon', 'scene'];
+    const step3List = ['silver', 'weapon'];
+    const allList = ['name', 'look', 'role', 'bg', 'silver', 'weapon', 'scene'];
     const list = scope === 'step2'
       ? ['name', 'look', 'role', 'bg']
       : (scope === 'step3' ? step3List : allList);
@@ -3791,7 +3738,7 @@
     });
   }
 
-  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene', 'fZhenyi'].forEach(id => {
+  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     const handler = () => {
@@ -3870,14 +3817,13 @@
       : p.arts.map(a => `${a.name}（${a.lineage}·${a.kind}｜${a.prof}）`).join('、');
     const wpnStr = p.weapon == null ? '待天道推演' : (p.weapon === '无' || p.weapon === '赤手空拳' ? '无（赤手空拳）' : p.weapon);
     const yjPart = (p.realm >= 6 && p.yunjin) ? `｜运劲法门：${p.yunjin}（${p.yunjinProf || '灵'}）` : '';
-    const zyPart = (p.realm >= 7 && p.zhenyi) ? `｜武道真意：${p.zhenyi}` : '';
     const lines = [
       '<主角入世档案>',
-      '系统指令: 本文仅锚定主角经「入世卷」封卷定下的既成身世、外貌穿戴、起手身份与入世前过往交集，纵使开场楼层滚出上下文亦须记住这些事实，严禁吃身世设定。但须严格区分“入世前起点”与“当下发展”：主角临场性情由玩家当下言行决定，与开局旧交的亲疏、态度与情感随剧情自然演变，绝不把开局状态锁死为永久关系；所有 NPC 的外貌、脾性与言行一律以其独立《人物详情》与《人物性情》为准。',
+      '系统指令: 本文仅锚定主角经「入世卷」封卷定下的既成身世、外貌穿戴、起手身份与入世前过往交集，纵使开场楼层滚出上下文亦须记住这些事实，严禁吃身世设定。但须严格区分“入世前起点”与“当下发展”：主角临场性情由玩家当下言行决定，与开局旧交的亲疏、态度与情感随剧情自然演变，绝不把开局状态锁死为永久关系；所有 NPC 的外貌、脾性与言行一律以其独立《骨相》/《人物详情》与《心相》/《人物性情》为准。',
       `名姓: ${p.name || '（由首幕天道推演补全，以当前变量为准）'}${p.alias ? '（字号：' + p.alias + '）' : ''}`,
       `性别与岁数: ${p.gender}｜开局 ${p.age} 岁（${p.birthMonth} 月生）｜入世时令：${p.startDateLabel}`,
       `起手州府与势力: ${p.prov} · ${p.loc}｜归属：${p.faction}｜身份：${p.role || '（以当前变量为准）'}`,
-      `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}${yjPart}${zyPart}${p.realm >= 5 ? (p.fameMode === 'hidden' ? '｜江湖扬名：藏拙匿迹（未入公榜）' : '｜江湖扬名：已显锋名世（入当期公榜梯次）') : ''}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
+      `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}${yjPart}${p.realm >= 5 ? (p.fameMode === 'hidden' ? '｜江湖扬名：藏拙匿迹（未入公榜）' : '｜江湖扬名：已显锋名世（入当期公榜梯次）') : ''}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
     ];
     if (p.look) lines.push(`形貌气度: ${p.look}`);
     if (p.bg) lines.push(`背景来历与开局关系: ${p.bg}`);
@@ -4225,7 +4171,6 @@
       yunjin: getSelectedYunjin(),
       yunjinProf: st.yunjinProf || '灵',
       yunjinCustomized: Boolean(st.yunjinCustomized),
-      zhenyi: (document.getElementById('fZhenyi') && document.getElementById('fZhenyi').value) || '',
       livelihood: st.livelihood,
       pickedArts: picked,
       presetExtraArts: (st.presetExtraArts || []).map(a => Object.assign({}, a)),
@@ -4290,7 +4235,6 @@
     setVal('fBg', snap.bg || '');
     setVal('fSilver', snap.silver != null ? snap.silver : '');
     setVal('fWeapon', snap.weapon || '');
-    setVal('fZhenyi', snap.zhenyi || '');
     setVal('fScene', snap.scene || '');
 
     // 还原先天命格（兼容按 ID 还原与按名称兜底还原，并将已选命格并入当前签池立即可见）
@@ -4767,7 +4711,7 @@
   }
 
   // 任何字段变动时轻防抖写入自动草稿，防止误刷新丢失长段开场白
-  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene', 'fZhenyi'].forEach(id => {
+  ['fName', 'fAlias', 'fGender', 'fAge', 'fBirthMonth', 'fLook', 'fRole', 'fBg', 'fSilver', 'fWeapon', 'fScene'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', scheduleDraftSave);
   });

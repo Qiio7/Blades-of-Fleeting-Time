@@ -279,19 +279,18 @@ function coerceRealmObj(val) {
     const r = Number.isFinite(Number(out.境)) ? Math.max(0, Math.min(12, Math.round(Number(out.境)))) : 1;
     out.境 = r;
     out.阶段 = parseRealmStage(out.阶段, r);
-    if (out.武道真意 == null) out.武道真意 = '';
     return out;
   }
   if (typeof val === 'number' && Number.isFinite(val)) {
     const r = Math.max(0, Math.min(12, Math.round(val)));
-    return { 境: r, 阶段: parseRealmStage('', r), 武道真意: '' };
+    return { 境: r, 阶段: parseRealmStage('', r) };
   }
   if (typeof val === 'string') {
     const m = REALM_STR_PAIRS.find(([kw]) => val.includes(kw));
     const r = m ? m[1] : 1;
-    return { 境: r, 阶段: parseRealmStage(val, r), 武道真意: '' };
+    return { 境: r, 阶段: parseRealmStage(val, r) };
   }
-  return { 境: 1, 阶段: '初入', 武道真意: '' };
+  return { 境: 1, 阶段: '初入' };
 }
 
 function coerceVitalObj(val) {
@@ -657,6 +656,7 @@ const DUAL_IDENTITY_PAIRS = [
   { surface: '沈知白', truth: '戚梦洲', unrevealedKey: '沈知白', revealedKey: '戚梦洲', preserveSoloTruth: true },
   { surface: '七时', truth: '绯夜玥', unrevealedKey: '七时', revealedKey: '七时', preserveSoloTruth: false },
   { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', keepSoloTruthIfLegacyBond: true },
+  { surface: '长夜欢', truth: '温瓷', unrevealedKey: '长夜欢', revealedKey: '长夜欢', preserveSoloTruth: false },
 ];
 
 const NPC_STAGE_RANK = { '无': 0, '初入': 1, '稳固': 2, '圆满': 3 };
@@ -680,7 +680,7 @@ function mergeNpcRecord(baseRaw, incRaw, revealed) {
   const rB = coerceRealmObj(inc.境界);
   const bestRealm = (rB.境 > rA.境 || (rB.境 === rA.境 && (NPC_STAGE_RANK[rB.阶段] || 0) > (NPC_STAGE_RANK[rA.阶段] || 0)))
     ? rB
-    : { ...rA, 武道真意: rA.武道真意 || rB.武道真意 || '' };
+    : rA;
 
   const hpA = coerceVitalObj(base.气血);
   const hpB = coerceVitalObj(inc.气血);
@@ -873,7 +873,6 @@ function createStatDataSchema(z = getZod()) {
     z.object({
       境: z.number().int().min(0).max(12).default(1),
       阶段: 境内阶段枚举.default('无'),
-      武道真意: z.string().default(''),
     })
   );
 
@@ -973,7 +972,6 @@ function createStatDataSchema(z = getZod()) {
       境界: z.preprocess(coerceRealmObj, z.object({
         境: z.number().int().min(0).max(12).default(1),
         阶段: 境内阶段枚举.default('无'),
-        武道真意: z.string().default(''),
         运劲与玄经: z.string().default(''),
         主修招式: z.string().default(''),
       })),
@@ -981,6 +979,9 @@ function createStatDataSchema(z = getZod()) {
         下一目标: z.string().default(''),
         目标条件: z.preprocess(stripMetaArr, z.array(目标条件项)).transform((arr) => arr.slice(0, 3)).default([]),
         气脉积淀: z.preprocess((v) => coerceInt(v, 0, 0, 100), z.number().int().min(0).max(100)).default(0),
+        实绩计数: z.preprocess((v) => coerceInt(v, 0, 0, 99), z.number().int().min(0).max(99)).default(0),
+        末次真战日: z.string().default(''),
+        立意叩关: z.boolean().default(false),
         虐菜累计: z.preprocess((v) => coerceInt(v, 0, 0, 30), z.number().int().min(0).max(30)).default(0),
         调息累计: z.preprocess((v) => coerceInt(v, 0, 0, 20), z.number().int().min(0).max(20)).default(0),
         待演破境: z.string().default(''),

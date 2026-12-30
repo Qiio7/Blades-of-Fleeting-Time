@@ -304,7 +304,7 @@
     if (!userText || !truth || !truth.PROVINCES) return null;
     const text = String(userText).replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|"[^"\n]*(?:"|$)/g, ' ');
     const deferred = /[？?]|不想|不打算|不准备|没有|并未|未曾|绝不|假如|如果|倘若|要是|设想|梦见|回忆|计划|打算|准备|想要|想去|明日|明天|改日|待会|等到|^若|届时|曾经|听说|说道|说[：:]/;
-    const action = /^(?:我(?:已(?:经)?|现在|即刻|当即)?\s*)?(?:(?:骑马|快马|策马|坐船|步行)?(?:动身|启程|出发)(?:前往|去)?|(?:正在|已|骑马|快马|策马|坐船|步行)(?:赶往|前往|赴|抵达)|我去)\s*/;
+    const action = /^(?:我(?:已(?:经)?|现在|即刻|当即)?\s*)?(?:(?:骑马|快马|策马|坐船|步行)?(?:动身|启程|出发)(?:前往|赶往|赴|去)?|(?:正在|已|骑马|快马|策马|坐船|步行)(?:赶往|前往|赴|抵达)|我去)\s*/;
     const provinces = new RegExp(`^(${Object.keys(truth.PROVINCES).join('|')}|进京|入京|京城|开封)`);
     let target = null;
     let txt = '';
@@ -422,6 +422,21 @@
     return `<engine_jianghu_echo>${parts.join('；')}。</engine_jianghu_echo>`;
   }
 
+  function resolveHeroTravelDiscountPct(hero) {
+    const truth = getTruth();
+    const list = truth && typeof truth.resolveHeroTraits === 'function' ? truth.resolveHeroTraits(hero) : [];
+    let pct = 0;
+    const names = [];
+    for (const t of list) {
+      const d = Number(t && t.fx && t.fx.travelDiscountPct);
+      if (Number.isFinite(d) && d !== 0) {
+        pct += d;
+        names.push(t.displayName || t.name);
+      }
+    }
+    return { pct: Math.max(-50, Math.min(50, pct)), names };
+  }
+
   function buildPreTurnFact(statData, userText, opts = {}) {
     const curTime = (statData && statData.时序) || { 年: 2, 月: 3, 日: 1, 时辰: '辰' };
     const curProv = (statData && statData.所在 && statData.所在.州) || '襄州';
@@ -436,6 +451,13 @@
       const pathDesc = samePath
         ? `最短路线：${fr.path.join(' → ')}`
         : `步行最短路线：${fr.path.join(' → ')}；骑马最短路线：${hr.path.join(' → ')}`;
+      const traitTravel = resolveHeroTravelDiscountPct(statData && statData.主角);
+      const traitMult = 1 - traitTravel.pct / 100;
+      const effFootDays = traitTravel.pct !== 0 ? Math.max(1, Math.round(fr.daysFoot * traitMult)) : fr.daysFoot;
+      const effHorseDays = traitTravel.pct !== 0 ? Math.max(1, Math.round(hr.daysHorse * traitMult)) : hr.daysHorse;
+      const traitClause = traitTravel.pct !== 0
+        ? `（先天特质「${traitTravel.names.join('、')}」脚程${traitTravel.pct > 0 ? '省 ' + traitTravel.pct + '%' : '多耗 ' + Math.abs(traitTravel.pct) + '%'}）`
+        : '';
       const mount = statData && statData.主角 && statData.主角.坐骑与伴兽;
       let mountClause = '';
       if (mount && typeof mount === 'object' && mount.名称) {
@@ -443,13 +465,13 @@
         const tired = mount.体况 === '疲惫' || mount.体况 === '受伤';
         const effDisc = tired ? Math.round(rawDisc * 0.5) : rawDisc;
         if (effDisc > 0) {
-          const baseDays = Math.max(1, hr.daysHorse || fr.daysFoot || 1);
+          const baseDays = Math.max(1, effHorseDays || effFootDays || 1);
           const mountDays = Math.max(1, Math.round(baseDays * (1 - effDisc / 100)));
           mountClause = `；若乘自有「${mount.名称}」（${mount.品阶}·体况${mount.体况 || '寻常'}，脚力减免 ${effDisc}%）实需 ${mountDays} 日`;
         }
       }
       lines.push(
-        `【路网硬校验】自${curProv}往${travel.target}${pathDesc}；步行需 ${fr.daysFoot} 日（约 ${fr.daysFoot * 120} 文路费）、骑马需 ${hr.daysHorse} 日（约 ${hr.daysHorse * 260} 文路费）${mountClause}。仅作行程估算；未抵达不改州，仅按正文已成立的耗时与实付盘缠落账。`
+        `【路网硬校验】自${curProv}往${travel.target}${pathDesc}；步行需 ${effFootDays} 日（约 ${effFootDays * 120} 文路费）、骑马需 ${effHorseDays} 日（约 ${effHorseDays * 260} 文路费）${traitClause}${mountClause}。仅作行程估算；未抵达不改州，仅按正文已成立的耗时与实付盘缠落账。`
       );
     }
 
@@ -529,7 +551,9 @@
       const mtDisc = (mt0 && typeof mt0 === 'object' && mt0.名称)
         ? Math.max(0, Math.min(70, Number(mt0.脚力减免) || 0)) * ((mt0.体况 === '疲惫' || mt0.体况 === '受伤') ? 0.5 : 1)
         : 0;
-      const effMinDays = minRt && minRt.reachable ? Math.max(1, Math.round(minRt.daysHorse * (1 - mtDisc / 100))) : 999;
+      const traitTravel = resolveHeroTravelDiscountPct(statData && statData.主角);
+      const traitMult = 1 - traitTravel.pct / 100;
+      const effMinDays = minRt && minRt.reachable ? Math.max(1, Math.round(minRt.daysHorse * traitMult * (1 - mtDisc / 100))) : 999;
       if (minRt && minRt.reachable && deltaDays >= effMinDays) {
         statData.所在 = statData.所在 || {};
         statData.所在.州 = parsed.州;
@@ -696,6 +720,14 @@
     };
 
     let pendingEchoKeys = [];
+    let prevDonePlotCount = -1;
+
+    function countDonePlots(sd) {
+      const arr = sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)
+        ? sd.江湖.剧情线.已完成
+        : [];
+      return arr.filter(x => x && x !== '$__META_EXTENSIBLE__$').length;
+    }
 
     async function readEchoShownKeys() {
       try {
@@ -742,15 +774,17 @@
       } catch (_) {}
     }
 
-    subEvent(evBeforeGen, async () => {
-      abortedTurnGuard = null;
-      pendingEchoKeys = [];
+    subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
+        abortedTurnGuard = null;
+        pendingEchoKeys = [];
+        pendingTurnActive = true;
         if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
-        if (isExtraAnalysis()) return;
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
+        prevDonePlotCount = countDonePlots(vars.stat_data);
         let userText = '';
         if (typeof getMsgs === 'function') {
           const rows = await getMsgs(-1);
@@ -769,7 +803,8 @@
     let lastSettledKey = '';
     let fallbackTimer = null;
     let verifyTimer = null;
-    let mvuUpdating = false;
+    let pendingTurnActive = false;
+    let settling = false;
     let settlingPromise = null;
     let cachedLastAiRow = null;
     let abortedTurnGuard = null;
@@ -857,9 +892,12 @@
 
     function applyAllPostTurnMutations(statData, aiText) {
       const tRes = settleTurnTime(statData, aiText);
+      const curDonePlotCount = countDonePlots(statData);
+      const plotJustCompleted = prevDonePlotCount >= 0 && curDonePlotCount > prevDonePlotCount;
+      prevDonePlotCount = curDonePlotCount;
       const cult = rootScope.DJQLN_CULTIVATION || (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION);
       if (cult && typeof cult.settleTurnCultivation === 'function') {
-        cult.settleTurnCultivation(statData, aiText);
+        cult.settleTurnCultivation(statData, aiText, { forceGuaranteed: plotJustCompleted });
       }
       const worldSit = rootScope.DJQLN_WORLD_SITUATION || (rootScope.parent && rootScope.parent.DJQLN_WORLD_SITUATION);
       if (worldSit && typeof worldSit.settleTurnSituation === 'function') {
@@ -887,6 +925,12 @@
       };
     }
 
+    function isMeridianProtectedFromRollback(curMer, expMer) {
+      const curSt = curMer && typeof curMer === 'object' ? String(curMer.状态 || '') : '';
+      const expSt = expMer && typeof expMer === 'object' ? String(expMer.状态 || '') : '';
+      return curSt === '虚浮岔脉' && expSt === '通畅';
+    }
+
     function fieldsAlreadyPersisted(sd, exp) {
       if (!sd || !exp) return true;
       const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -894,7 +938,7 @@
       if (exp.年龄 !== undefined && sd.主角 && sd.主角.年龄 !== exp.年龄) return false;
       if (exp.气血 !== undefined && (!sd.主角 || !sameJson(sd.主角.气血, exp.气血))) return false;
       if (exp.真气 !== undefined && (!sd.主角 || !sameJson(sd.主角.真气, exp.真气))) return false;
-      if (exp.经脉 !== undefined && (!sd.主角 || !sameJson(sd.主角.经脉, exp.经脉))) return false;
+      if (exp.经脉 !== undefined && (!sd.主角 || (!isMeridianProtectedFromRollback(sd.主角.经脉, exp.经脉) && !sameJson(sd.主角.经脉, exp.经脉)))) return false;
       if (exp.悟机 !== undefined && (!sd.主角 || !sameJson(sd.主角.悟机, exp.悟机))) return false;
       if (exp.待报突破 !== undefined && (!sd.主角 || !sameJson(sd.主角.待报突破, exp.待报突破))) return false;
       if (exp.天下大势 !== undefined && (!sd.江湖 || sd.江湖.天下大势 !== exp.天下大势)) return false;
@@ -908,7 +952,9 @@
         if (exp.年龄 !== undefined) sd.主角.年龄 = exp.年龄;
         if (exp.气血 !== undefined) sd.主角.气血 = exp.气血;
         if (exp.真气 !== undefined) sd.主角.真气 = exp.真气;
-        if (exp.经脉 !== undefined) sd.主角.经脉 = exp.经脉;
+        if (exp.经脉 !== undefined && !isMeridianProtectedFromRollback(sd.主角.经脉, exp.经脉)) {
+          sd.主角.经脉 = exp.经脉;
+        }
         if (exp.悟机 !== undefined) sd.主角.悟机 = exp.悟机;
         if (exp.待报突破 !== undefined) sd.主角.待报突破 = exp.待报突破;
       }
@@ -978,53 +1024,59 @@
     }
 
     function handleMvuUpdateEnded(mvuVars) {
-      mvuUpdating = false;
+      if (settling || isExtraAnalysis() || !pendingTurnActive) return;
+      pendingTurnActive = false;
+      settling = true;
       clearFallback();
       clearVerify();
 
-      // Timeline 1 (MagVarUpdate emits VARIABLE_UPDATE_ENDED(variables) BEFORE replaceMvuData(variables)):
-      // Mutate mvuVars.stat_data SYNCHRONOUSLY in-place so MVU's own immediate save persists our time/wuji/situation with zero race!
-      const syncRow = readLatestAiRowSync();
-      if (isAbortedTurn(syncRow)) return;
-      if (mvuVars && mvuVars.stat_data && syncRow && syncRow.message && !syncRow.is_user) {
-        const key = makeTurnKey(syncRow);
-        if (key === lastSettledKey) return;
-        lastSettledKey = key;
-        const floorId = syncRow.message_id != null ? syncRow.message_id : 'last';
-        const postMeta = applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message);
-        const echoKeysToPersist = pendingEchoKeys.slice();
-        pendingEchoKeys = [];
-        if (/<jianghu_gazette>/i.test(syncRow.message)) {
-          const fyNow = isFengyunWindow(mvuVars.stat_data.时序 || {});
-          if (fyNow) echoKeysToPersist.push(`fy:${Math.max(1, Number((mvuVars.stat_data.时序 || {}).年) || 2)}:${fyNow.month}`);
+      try {
+        // Timeline 1 (MagVarUpdate emits VARIABLE_UPDATE_ENDED(variables) BEFORE replaceMvuData(variables)):
+        // Mutate mvuVars.stat_data SYNCHRONOUSLY in-place so MVU's own immediate save persists our time/wuji/situation with zero race!
+        const syncRow = readLatestAiRowSync();
+        if (isAbortedTurn(syncRow)) return;
+        if (mvuVars && mvuVars.stat_data && syncRow && syncRow.message && !syncRow.is_user) {
+          const key = makeTurnKey(syncRow);
+          if (key === lastSettledKey) return;
+          lastSettledKey = key;
+          const floorId = syncRow.message_id != null ? syncRow.message_id : 'last';
+          const postMeta = applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message);
+          const echoKeysToPersist = pendingEchoKeys.slice();
+          pendingEchoKeys = [];
+          if (/<jianghu_gazette>/i.test(syncRow.message)) {
+            const fyNow = isFengyunWindow(mvuVars.stat_data.时序 || {});
+            if (fyNow) echoKeysToPersist.push(`fy:${Math.max(1, Number((mvuVars.stat_data.时序 || {}).年) || 2)}:${fyNow.month}`);
+          }
+          const expected = snapshotSettledFields(mvuVars.stat_data);
+
+          // Timeline 2 safety net (if this MVU version emitted VARIABLE_UPDATE_ENDED AFTER replaceMvuData):
+          // Verify storage 180ms later; if our in-place mutations weren't saved by MVU, persist the EXACT already-rolled values once (no re-roll!).
+          verifyTimer = setTimeout(async () => {
+            verifyTimer = null;
+            try {
+              const slot = await readLatest();
+              if (!slot || !slot.vars || !slot.vars.stat_data) return;
+              if (!fieldsAlreadyPersisted(slot.vars.stat_data, expected)) {
+                applySettledFieldsDeterministic(slot.vars.stat_data, expected);
+                await slot.save();
+              }
+              await persistChatAuditMeta(postMeta.auditWarns, postMeta.restNote);
+              if (echoKeysToPersist.length) await persistEchoShownKeys(echoKeysToPersist);
+              saveRumorSnapshot(floorId, slot.vars.stat_data);
+            } catch (_) {}
+          }, 180);
+          return;
         }
-        const expected = snapshotSettledFields(mvuVars.stat_data);
 
-        // Timeline 2 safety net (if this MVU version emitted VARIABLE_UPDATE_ENDED AFTER replaceMvuData):
-        // Verify storage 180ms later; if our in-place mutations weren't saved by MVU, persist the EXACT already-rolled values once (no re-roll!).
-        verifyTimer = setTimeout(async () => {
+        // Fallback when MVU emitted VARIABLE_UPDATE_ENDED without passing mvuVars or before row cache populated:
+        // Wait 180ms so MVU finishes its own replaceMvuData first, then settle cleanly.
+        verifyTimer = setTimeout(() => {
           verifyTimer = null;
-          try {
-            const slot = await readLatest();
-            if (!slot || !slot.vars || !slot.vars.stat_data) return;
-            if (!fieldsAlreadyPersisted(slot.vars.stat_data, expected)) {
-              applySettledFieldsDeterministic(slot.vars.stat_data, expected);
-              await slot.save();
-            }
-            await persistChatAuditMeta(postMeta.auditWarns, postMeta.restNote);
-            if (echoKeysToPersist.length) await persistEchoShownKeys(echoKeysToPersist);
-            saveRumorSnapshot(floorId, slot.vars.stat_data);
-          } catch (_) {}
+          settleLatestTurn();
         }, 180);
-        return;
+      } finally {
+        settling = false;
       }
-
-      // Fallback when MVU emitted VARIABLE_UPDATE_ENDED without passing mvuVars or before row cache populated:
-      // Wait 180ms so MVU finishes its own replaceMvuData first, then settle cleanly.
-      verifyTimer = setTimeout(() => {
-        verifyTimer = null;
-        settleLatestTurn();
-      }, 180);
     }
 
     let mvuBound = false;
@@ -1036,7 +1088,6 @@
         mvuBound = true;
         if (evStart) {
           subEvent(evStart, () => {
-            mvuUpdating = true;
             clearFallback();
           });
         }
@@ -1056,6 +1107,7 @@
     subEvent(evGenStopped, () => {
       clearFallback();
       clearVerify();
+      pendingTurnActive = false;
       const row = readLatestAiRowSync();
       if (row) {
         abortedTurnGuard = {
@@ -1082,23 +1134,32 @@
         }
       } catch (_) {}
       if (isAbortedTurn(lastRow)) return;
+      if (!isExtraAnalysis() && lastRow && lastRow.message) {
+        pendingTurnActive = true;
+      }
 
       if (tryBindMvu()) {
         // When MVU is present (including Extra Model Parsing which may take 5-20s with no <UpdateVariable> in main text),
         // NEVER race ahead on MESSAGE_RECEIVED with a short timer — settle strictly on Mvu.events.VARIABLE_UPDATE_ENDED.
         return;
       }
+      pendingTurnActive = false;
       return settleLatestTurn();
     });
 
-    subEvent(evChatChanged, () => {
+    subEvent(evChatChanged, async () => {
       clearFallback();
       clearVerify();
-      mvuUpdating = false;
+      pendingTurnActive = false;
+      settling = false;
       lastSettledKey = '';
       cachedLastAiRow = null;
       abortedTurnGuard = null;
       pendingEchoKeys = [];
+      prevDonePlotCount = -1;
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
+      } catch (_) {}
     });
 
     const cleanup = () => {

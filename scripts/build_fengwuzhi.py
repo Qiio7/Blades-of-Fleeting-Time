@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY") == "1"
+INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY", "1") != "0"
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "Source"
@@ -335,6 +335,16 @@ def parse_portrait_cfg() -> dict[str, Any]:
             entry["caption"] = "云滇 · 孤行神秘散人"
         elif k == "苏绛雪" or "阴灵" in cap:
             entry["caption"] = "江南 · 红枫荒渡雾夜素衣女"
+        elif k == "涂山小雀":
+            entry["caption"] = "九华 · 栖凤集山野嗜酒丫头"
+        elif k == "雾岛萤":
+            entry["caption"] = "东越 · 宁海西巷外乡渔女"
+        elif k == "阿依古丽":
+            entry["caption"] = "燕云 · 绝尘镇西域胡姬舞女"
+        elif k == "长夜欢":
+            entry["caption"] = "杭州 · 西湖金雀画舫隔雨轩神秘女客"
+        elif k == "陆离":
+            entry["caption"] = "九华 · 栖凤集游方女医"
         else:
             entry["caption"] = scrub_text(cap)
         clean_chars[k] = entry
@@ -373,7 +383,18 @@ def clean_character_skills(raw_skills: str, name: str) -> list[str]:
             if "金针" in it:
                 out.append("《渡魂金针》（医道针术）")
             continue
-        cleaned = re.sub(r"（[^）]*(?:蛰龙会|残经|摘戒|平日只使|邪法|魔教|沈知白|五毒)[^）]*）", "", it)
+        if name == "涂山小雀":
+            continue
+        if name == "长夜欢":
+            if "无相" in it or "李空厌" in it or "蛰龙" in it:
+                continue
+        if name == "雾岛萤" and any(k in it for k in ("忍", "天风", "东瀛", "暗杀", "苦无", "烟遁")):
+            continue
+        if name == "厉声" and any(k in it for k in ("修罗", "血影", "断魄")):
+            continue
+        if name == "阿依古丽" and any(k in it for k in ("娑罗", "赤莲", "魔", "密宗")):
+            continue
+        cleaned = re.sub(r"（[^）]*(?:蛰龙会|残经|摘戒|平日只使|邪法|魔教|沈知白|五毒|天风流|修罗楼|娑罗教|血观音|李空厌)[^）]*）", "", it)
         cleaned = scrub_text(cleaned)
         if cleaned:
             out.append(cleaned)
@@ -389,6 +410,8 @@ def clean_character_appearance(raw_app: str, name: str) -> str:
         return "二十九岁，身量在女子中极高挑，肩平腰窄、骨架劲韧。深眉骨直鼻，黑眸修长，肤色冷白，常着素白暗纹常服、簪素玉，冷肃沉静，自带镇场气度。"
     elif name == "陆离":
         return "二十七岁，身量纤瘦单薄，穿宽大素白广袖麻纱长裙，腕间缠一串沉香佛珠，走动时带苦药香与冷梅气。肤色冷白，眉眼纤柔下垂、眼尾带一点湿红，垂眸轻声慢语，看似温婉病弱。"
+    elif name == "涂山小雀":
+        return "约十五六岁模样，身量纤巧灵动，眉眼弯弯带几分山野狡黠，常穿洗得泛旧的粗布短衫与红绳扎发，腰间总挂一只拍得锃亮的大漆酒葫芦，走起路来轻快带风。"
     return scrub_text(s)
 
 
@@ -414,7 +437,11 @@ PAST_OVERRIDES: dict[str, str] = {
     "静姝": "姑苏虞氏嫡长女，先帝晚年虞贵人，两年前先帝崩逝后礼送西郊慈云别庵带发清修，平日极少出庵，深居简出。",
     "裴枯": "原系江南偏门毒医一脉弟子，因私炼毒功被师门逐出吴地，约十余年前沿大江溯汉水逃入襄州深山废庄匿迹炼毒，极少在均州城内露面。",
     "陆离": "生于江南没落杏林世家，自幼体弱多病，常在祖宅研读医方、辨识百草。近十载离乡游方，久居九华栖凤集与青阳村一带行医赠药，平日深居简出、鲜少谈及旧年家事。",
-    "照影": "两年前流落杭州的北地孤女，熟稔古玩字画鉴真与旧京清音琵琶。初登金雀画舫时因当场识破一匣仿造官窑玉杯而获钱九爷留用，自此居于尾楼「隔雨轩」隔帘抚琴煮茶，偶替三层暗拍掌眼辨伪，从不向客旅提及来历。",
+    "长夜欢": "一掷千金长租杭州西湖金雀画舫尾楼「隔雨轩」两载的神秘富贵女客，熟稔古玩字画鉴真与江南琵琶。画舫东家钱九爷亦对其客气三分，偶请她隔帘替三层暗拍掌眼辨伪，从不向客旅提及来历。",
+    "涂山小雀": "常年混迹九华栖凤集老酒坊与后山荒野的嗜酒野丫头，乡人多呼其「小雀」。自幼不知何处流落山野，贪杯嘴馋、鬼灵精怪，常帮酒坊打杂换酒喝，谁也说不清她的来历。",
+    "雾岛萤": "自称流落闽海的外乡孤女，说话略带海岛尾音，平日里在东越宁海西巷与商行码头打零工、帮衬渔户度日，性子安静少言。",
+    "厉声": "早年出身江淮草莽，咽喉留有旧刀疤、嗓音沙哑难辨，近岁常在九华池州渡口与外路江湖间独来独往，行事冷僻，鲜少在人前显露跟脚。",
+    "阿依古丽": "生于西域绿洲集市，幼随香料驼队沿碎叶至燕云商道东行，长驻绝尘镇与苍梧酒肆献舞卖艺，能歌善舞、熟识塞外商客风俗。",
 }
 
 PAST_FORBIDDEN_CLAUSE_RE = re.compile(
@@ -434,7 +461,7 @@ def clean_character_past(raw_past: str, name: str) -> str:
         s = s.replace("，却清醒纵容大珰高德海牵制外戚，把身家性命与大景底牌全系于返京化名掌管武成监的亲姐戚梦洲", "，却在朝堂多方势力制衡间艰难周旋，守住福宁殿安稳")
     elif name == "耿河":
         s = s.replace("，却不知其女儿身", "")
-    elif name == "戚昭仪":
+    elif name == "戚云澜":
         s = s.replace("一面将静园化作永宁长公主在江南的暗眼，只待证据凑齐便反手敲打外戚", "一面暗中照应旧故，静观江南局势")
     elif name == "杜长青":
         s = s.replace("，却尚不知后山太上师叔江照野暗中已投蛰龙会", "")
@@ -511,7 +538,7 @@ def parse_characters(portrait_cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 s = ln.strip()
                 if s.startswith("性情与言行"):
                     break
-                m = re.match(r"^(境界|武道真意|身份|所属势力|年龄|性别|外貌|出身与往事|使用武学|兵刃)[:：]\s*(.+)$", s)
+                m = re.match(r"^(境界|身份|所属势力|年龄|性别|外貌|出身与往事|使用武学|兵刃)[:：]\s*(.+)$", s)
                 if m:
                     fields[m.group(1)] = m.group(2).strip()
 
@@ -551,7 +578,22 @@ def parse_characters(portrait_cfg: dict[str, Any]) -> list[dict[str, Any]]:
             elif name == "段尺":
                 identity = "太湖芦荡叛帮枭匪（外号“水底鬼尺”，原云帆水帮二把头，涉十年前惊雷堡旧案）"
             elif name == "厉声":
-                identity = "修罗楼血影使（执掌池州外围刺杀暗桩的资深头领）"
+                faction = "江湖散人"
+                realm = "六生（稳固）"
+                identity = "池州渡口与外路江湖间行踪冷僻的干瘦凶客"
+            elif name == "雾岛萤":
+                faction = "江湖散人"
+                realm = "五生（初入）"
+                identity = "东越宁海西巷与码头打零工的外乡渔女杂役（带海岛尾音）"
+            elif name == "阿依古丽":
+                faction = "江湖散人"
+                realm = "五生（稳固）"
+                identity = "长驻燕云绝尘镇与苍梧酒肆的西域胡姬舞女兼酒肆歌客"
+            elif name == "涂山小雀":
+                faction = "江湖散人"
+                realm = "未开脉"
+                identity = "九华栖凤集老酒坊一带混迹的嗜酒野丫头（乡人多唤其「小雀」）"
+                weapon = "大漆酒葫芦（寻常杂物）"
             elif name == "温行舟":
                 identity = "杭州余杭温氏三少爷（大当家温如晦嫡三子，常驻钱塘与西湖代管商号杂务）"
             elif name == "苏绛雪":
@@ -559,11 +601,14 @@ def parse_characters(portrait_cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 identity = "姑苏十里红枫荒渡雾夜偶现的素衣绣女（坊间百年志怪传闻）"
                 realm = "未明（传闻难测）"
             elif name == "陆离":
+                faction = "江湖散人"
                 realm = "未开脉（体弱）"
                 identity = "九华栖凤集与青阳村一带游方病弱女医（常免费施针赠药，乡人多称陆大夫）"
                 weapon = "银针药囊（寻常医具）"
-            elif name == "照影":
-                identity = "杭州西湖金雀画舫尾楼「隔雨轩」清音女客兼三层暗拍隔帘鉴宝暗眼"
+            elif name == "长夜欢":
+                faction = "金雀画舫"
+                realm = "三生（稳固）"
+                identity = "杭州西湖金雀画舫尾楼「隔雨轩」神秘富贵女客兼三层暗拍隔帘鉴宝客卿"
             elif name == "幽月楼" or faction == "幽月楼":
                 identity = scrub_text(identity)
 
@@ -575,7 +620,7 @@ def parse_characters(portrait_cfg: dict[str, Any]) -> list[dict[str, Any]]:
             weapon = scrub_text(weapon)
             skills = clean_character_skills(fields.get("使用武学", ""), name)
 
-            age_str = fields.get("年龄", "")
+            age_str = "约十六岁" if name == "涂山小雀" else fields.get("年龄", "")
             gender = fields.get("性别", "")
 
             portrait_info = pchars.get(name)
@@ -619,7 +664,7 @@ STORY_THRESHOLD_LABELS = {
     "雨夜空戏楼": "一生及以上", "红轿冥婚夜": "一生及以上", "金雀错牌": "一生及以上",
     "素月看诊趣": "一生及以上（轻趣）",
     "秋坪会剑趣": "一生及以上（需先经玉华血药劫）",
-    "万花洁癖劫": "一生及以上（需先经东越大案）",
+    "万花洁癖劫": "六生及以上（需先经东越大案）",
     "锦官火锅局": "一生及以上（需先经巴蜀大案）",
     "樊楼微服趣": "一生及以上（需先经京城大案）",
     "凌霄偷雪酿": "一生及以上（需先经白帝大案）",

@@ -62,6 +62,19 @@ const rumorEng = require('../src/engine/rumor_snapshot_engine');
     }
   }
   assert.strictEqual(checked, 36);
+
+  // 3b. 游医三档委托文案必须与报酬一致（名家绝不可标「义诊」却写 30~100 两）
+  const sdDocInit = { 所在: { 州: '襄州', 具体地点: '襄阳坊市' }, 主角: { 银两: 2500, 营生: {} }, 交锋: { 是否交锋: false } };
+  const docInitJob = econEng.generateJobBoard(sdDocInit).find(j => j.kind === '游医');
+  assert.ok(docInitJob && docInitJob.title.includes('坐堂助诊') && !docInitJob.title.includes('义诊'), `Init healer job title mismatch: ${docInitJob && docInitJob.title}`);
+
+  const sdDocMaster = { 所在: { 州: '襄州', 具体地点: '襄阳坊市' }, 主角: { 银两: 2500, 营生: { 游医: '名家' } }, 交锋: { 是否交锋: false } };
+  const docMasterJob = econEng.generateJobBoard(sdDocMaster).find(j => j.kind === '游医');
+  assert.ok(docMasterJob && docMasterJob.title.includes('延请会诊') && !docMasterJob.title.includes('义诊'), `Master healer job must not be labeled 义诊: ${docMasterJob && docMasterJob.title}`);
+  assert.ok(docMasterJob.payText.includes('30 两') && docMasterJob.payText.includes('100 两'), `Master healer payText mismatch: ${docMasterJob.payText}`);
+
+  const charityFact = econEng.buildPreTurnEconomyFact(sdDocMaster, '我为城南穷苦街坊义诊，义诊后收取诊金。');
+  assert.ok(charityFact.includes('民间义诊') && charityFact.includes('数百文'), `Expected charity clinic note for master healer 义诊, got: ${charityFact}`);
 }
 
 // 4. Dead & off-scene NPCs MUST NEVER be pulled into combat (even if present in PUBLIC_CHARS)
@@ -160,9 +173,10 @@ const rumorEng = require('../src/engine/rumor_snapshot_engine');
   assert.strictEqual(rumorEng.restoreFloorSnapshot(5, 'chat_B').主角.银两, 9999);
 }
 
-// 9. Packaged v0.9.0 card check: ALL 167 faction arts have strict ZOD lineage & zero 朝传式合击 anywhere
+// 9. Packaged latest card check: ALL faction arts have strict ZOD lineage & zero 朝传式合击 anywhere
 {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v1.1.0_Hotfix1.json');
+  const { resolveLatestCardPath } = require('./_card_path');
+  const { cardPath } = resolveLatestCardPath();
   const raw = fs.readFileSync(cardPath, 'utf8');
   assert.strictEqual(raw.includes('朝传式合击'), false, 'Invalid ZOD lineage 朝传式合击 must not appear in card');
   const card = JSON.parse(raw);

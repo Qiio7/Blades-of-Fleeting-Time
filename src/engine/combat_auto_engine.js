@@ -338,7 +338,7 @@
     const m = actor && actor.坐骑与伴兽;
     if (!m || typeof m !== 'object' || !m.名称) return { bonus: 0, realmEq: 0, label: '' };
     const kind = String(m.类型 || m.类别 || '');
-    const realmEq = Number(m.折合境 ?? m.战力折合境 ?? 0);
+    const realmEq = Number(m.折合境界 ?? m.折合境 ?? m.战力折合境 ?? 0);
     if (!kind.includes('异兽') && realmEq < 4) return { bonus: 0, realmEq: 0, label: '' };
     const cond = String(m.体况 || '充盈');
     if (cond.includes('重伤') || cond.includes('昏迷') || cond.includes('死亡')) return { bonus: 0, realmEq: 0, label: '' };
@@ -904,6 +904,7 @@
       { surface: '沈知白', truth: '戚梦洲', revealPlots: [] },
       { surface: '七时', truth: '绯夜玥', revealPlots: ['金雀错牌'] },
       { surface: '公子阙', truth: '李空厌', revealPlots: ['龙首开面局'] },
+      { surface: '长夜欢', truth: '温瓷', revealPlots: [] },
     ];
     const npcs = {};
     for (const [k, v] of Object.entries(statData.人物 || {})) {
@@ -1041,10 +1042,10 @@
       } catch (_) { return false; }
     };
 
-    subEvent(evBeforeGen, async () => {
+    subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
         if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
-        if (isExtraAnalysis()) return;
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         let userText = '';

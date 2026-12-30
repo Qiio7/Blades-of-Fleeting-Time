@@ -304,4 +304,29 @@ for (const text of ['她说：「现在拔剑迎战！」', '我打算明日拔�
   assert.ok(d2.ok && d2.remain === 0 && sd.行囊['破旧草鞋'] === undefined);
 }
 
+// 5. Storyline completion Wuji opportunity bypasses RNG roll and preserves accumulated pity
+{
+  const sdW = {
+    主角: {
+      境界: { 境: 4, 阶段: '初入' },
+      悟机: { 当前: 2, 保底计数: 3 },
+      先天特质: [],
+    },
+  };
+  const tagText = '<悟机契机>生死磨砺：嵊溪古碑前硬接潮声化劲</悟机契机>';
+  // Normal turn with bad roll (0.99) MUST miss and bump pity 3 -> 4
+  const normalRes = cultEng.settleTurnCultivation(sdW, tagText, { rng: () => 0.99 });
+  assert.strictEqual(normalRes.wujiRes.granted, false);
+  assert.strictEqual(sdW.主角.悟机.当前, 2);
+  assert.strictEqual(sdW.主角.悟机.保底计数, 4);
+
+  // Storyline completion turn (forceGuaranteed: true) MUST grant +1 even on roll=0.99 AND preserve pity=4!
+  const storyRes = cultEng.settleTurnCultivation(sdW, tagText, { rng: () => 0.99, forceGuaranteed: true });
+  assert.strictEqual(storyRes.wujiRes.granted, true);
+  assert.strictEqual(storyRes.wujiRes.storylineReward, true);
+  assert.strictEqual(storyRes.wujiRes.amount, 1);
+  assert.strictEqual(sdW.主角.悟机.当前, 3);
+  assert.strictEqual(sdW.主角.悟机.保底计数, 4, 'Storyline guaranteed Wuji must preserve accumulated normal pity');
+}
+
 console.log('[PASS] engines v0.5.0: Custom Art (5/12/20/36 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/BlackMarket/Mounts/BeastCare/BagUse all passed!');

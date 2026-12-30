@@ -5,7 +5,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const cardPath = path.join(ROOT, 'build', '刀剑遣流年_v3.5.3.json');
+const { resolveLatestCardPath } = require('./_card_path');
+const { cardPath } = resolveLatestCardPath();
 const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
 const creatorRule = card.data.extensions.regex_scripts.find(
@@ -166,10 +167,6 @@ function createHarness() {
   reg('input', 'fYunjinCustom', { value: '' });
   reg('div', 'yunjinTraitHint');
   reg('div', 'fYunjinProf');
-  reg('div', 'zhenyiSec');
-  reg('input', 'fZhenyi', { value: '' });
-  reg('button', 'deduceZhenyiBtn', { dataset: { deduce: 'zhenyi' } });
-  reg('button', 'btnClearZhenyi', { dataset: { clear: 'fZhenyi' } });
   reg('h2', 'artsHeading');
   reg('div', 'artList');
   reg('div', 'livRow');
@@ -500,12 +497,11 @@ function createHarness() {
       : realmNames[realm] + (stage === '初入' ? '·稳固' : '·圆满'));
   assert.strictEqual(realm, 1, 'Default realm should stay 1 (一生)');
   assert.strictEqual(stage, '初入', 'Default stage should stay 初入');
-  assert.strictEqual(hero.境界.武道真意, '', 'Realm 1 must keep 武道真意 empty');
+  assert.strictEqual(hero.境界.武道真意, undefined, 'Realm 1 must not emit 武道真意');
   assert.strictEqual(hero.境界.运劲与玄经, '', 'Realm 1 must keep 运劲与玄经 empty');
   const yjKeys = Object.keys(hero.武学.运劲与玄经 || {}).filter(k => k !== '$meta');
   assert.deepStrictEqual(yjKeys, [], 'Realm 1 must keep 武学.运劲与玄经 empty (excluding $meta)');
   assert.strictEqual(h.byId.get('yunjinSec').style.display, 'none', 'Realm 1 must hide #yunjinSec');
-  assert.strictEqual(h.byId.get('zhenyiSec').style.display, 'none', 'Realm 1 must hide #zhenyiSec');
   assert.strictEqual(hero.破境.下一目标, expected);
   assert.strictEqual(Array.from(hero.破境.目标条件, g => g.类型).join('/'), (stage === '圆满' && realm > 0 && expected) ? '火候/试锋/契机' : '');
   assert.ok(hero.破境.目标条件.every(g => g.状态 === '未完成'));
@@ -532,7 +528,7 @@ function createHarness() {
     'Host timer must trigger refresh:affected for floor 0'
   );
 
-  // 6. Verify Lv.8 (八生·圆满): 蕴意 art visibility, canonical yunjin auto-populate, zhenyi deduce/sync, 主修招式 picking 招式 over 身法, and 8·圆满 nextTarget
+  // 6. Verify Lv.8 (八生·圆满): 蕴意 art visibility, canonical yunjin auto-populate, 武道真意 stays empty (de-systematized), 主修招式 picking 招式 over 身法, and 8·圆满 nextTarget
   function findChildBtns(node, out = []) {
     for (const ch of node.children) {
       if (ch.tagName === 'BUTTON') out.push(ch);
@@ -550,7 +546,6 @@ function createHarness() {
   await btnLv8.click();
 
   assert.strictEqual(h8.byId.get('yunjinSec').style.display, 'block', 'Lv.8 must show #yunjinSec');
-  assert.strictEqual(h8.byId.get('zhenyiSec').style.display, 'block', 'Lv.8 must show #zhenyiSec');
   assert.strictEqual(h8.byId.get('fYunjinSel').value, '太和', 'Lv.8 真武 must auto-populate canonical 太和');
 
   const artsAtLv8 = h8.byId.get('artList').children;
@@ -580,17 +575,14 @@ function createHarness() {
   assert.ok(yiYjBtn, 'Lv.8 must provide 意 proficiency toggle on #fYunjinProf');
   await yiYjBtn.click();
 
-  // Verify zhenyi deduction works & custom zhenyi syncs cleanly
-  await h8.byId.get('deduceZhenyiBtn').click();
-  assert.ok(h8.byId.get('fZhenyi').value.trim().length > 0, '#deduceZhenyiBtn must populate #fZhenyi');
-  h8.byId.get('fZhenyi').value = '太和守圆意';
+  // Verify Lv.8 launches cleanly without legacy 武道真意 field
   h8.byId.get('fName').value = '陆沉舟';
   await h8.byId.get('btnLaunch').click();
 
   const hero8 = h8.getChatVars().stat_data.主角;
   assert.strictEqual(hero8.境界.境, 8);
   assert.strictEqual(hero8.境界.阶段, '圆满');
-  assert.strictEqual(hero8.境界.武道真意, '太和守圆意');
+  assert.strictEqual(hero8.境界.武道真意, undefined, 'Lv.8 must not emit 武道真意');
   assert.strictEqual(hero8.境界.运劲与玄经, '太和');
   assert.strictEqual(hero8.境界.主修招式, '真武两仪剑', '主修招式 must pick first 招式 rather than 身法 移星踏斗');
   assert.ok(hero8.武学.身法['移星踏斗'], '身法 移星踏斗 must be stored in 武学.身法');
@@ -608,25 +600,23 @@ function createHarness() {
   const goals8Text = hero8.破境.目标条件.map(g => g.内容).join(' ');
   assert.ok(goals8Text.includes('三门') && goals8Text.includes('意') && goals8Text.includes('《玄经》'), `8·圆满 goals must reference 三门意境招式 & 《玄经》, got: ${goals8Text}`);
 
-  // Switching back down to Lv.1 hides both high-realm sections and keeps yunjin/zhenyi empty
+  // Switching back down to Lv.1 hides high-realm section and keeps yunjin/zhenyi empty
   const btnLv1Back = findChildBtns(h8.byId.get('realmBar')).find(b => b.innerHTML.includes('一生'));
   await btnLv1Back.click();
   assert.strictEqual(h8.byId.get('yunjinSec').style.display, 'none', 'Switching back to Lv.1 must hide #yunjinSec');
-  assert.strictEqual(h8.byId.get('zhenyiSec').style.display, 'none', 'Switching back to Lv.1 must hide #zhenyiSec');
   await h8.byId.get('btnLaunch').click();
   const heroBack1 = h8.getChatVars().stat_data.主角;
   assert.strictEqual(heroBack1.境界.境, 1);
-  assert.strictEqual(heroBack1.境界.武道真意, '', 'Switching back to Lv.1 must sync 武道真意 = ""');
+  assert.strictEqual(heroBack1.境界.武道真意, undefined, 'Switching back to Lv.1 must not emit 武道真意');
   assert.strictEqual(heroBack1.境界.运劲与玄经, '', 'Switching back to Lv.1 must sync 运劲与玄经 = ""');
   const yjBackKeys = Object.keys(heroBack1.武学.运劲与玄经 || {}).filter(k => k !== '$meta');
   assert.deepStrictEqual(yjBackKeys, [], 'Switching back to Lv.1 must keep 武学.运劲与玄经 empty (excluding $meta)');
 
-  // 7. Verify Lv.6 (六生·圆满): yunjin optional, zhenyi hidden, 下一目标 = 七生·初入 + custom yunjin for 江湖散人
+  // 7. Verify Lv.6 (六生·圆满): yunjin optional, 下一目标 = 七生·初入 + custom yunjin for 江湖散人
   const h6 = createHarness();
   const btnLv6 = findChildBtns(h6.byId.get('realmBar')).find(b => b.innerHTML.includes('六生'));
   await btnLv6.click();
   assert.strictEqual(h6.byId.get('yunjinSec').style.display, 'block', 'Lv.6 must show #yunjinSec');
-  assert.strictEqual(h6.byId.get('zhenyiSec').style.display, 'none', 'Lv.6 must keep #zhenyiSec hidden');
   assert.strictEqual(h6.byId.get('fYunjinSel').value, '', 'Lv.6 must allow empty optional yunjin');
   const btn6Ym = findChildBtns(h6.byId.get('realmStageBar')).find(b => b.textContent.includes('圆满'));
   await btn6Ym.click();
@@ -635,14 +625,14 @@ function createHarness() {
   const hero6 = h6.getChatVars().stat_data.主角;
   assert.strictEqual(hero6.境界.境, 6);
   assert.strictEqual(hero6.境界.运劲与玄经, '');
-  assert.strictEqual(hero6.境界.武道真意, '');
+  assert.strictEqual(hero6.境界.武道真意, undefined);
   assert.strictEqual(hero6.破境.下一目标, '七生·初入');
   assert.deepStrictEqual(hero6.先天特质, [], '凡胎素骨 launch must keep stat_data.主角.先天特质 = []');
   assert.strictEqual(h6.getChatVars().djqln_traits_locked, true, '凡胎素骨 launch must lock backfill');
   assert.strictEqual(h6.getChatVars().djqln_traits_skipped, true, '凡胎素骨 launch must set djqln_traits_skipped = true so HUD hides backfill banner');
   assert.deepStrictEqual(h6.getChatVars().djqln_backfilled_traits, [], '凡胎素骨 launch must keep djqln_backfilled_traits = []');
   const goals6Text = hero6.破境.目标条件.map(g => g.内容).join(' ');
-  assert.ok(goals6Text.includes('运劲') && goals6Text.includes('武道真意'), `6·圆满 goals must reference 运劲 & 武道真意, got: ${goals6Text}`);
+  assert.ok(goals6Text.includes('运劲') && goals6Text.includes('意') && !goals6Text.includes('武道真意'), `6·圆满 goals must reference 运劲 & 意 without 武道真意, got: ${goals6Text}`);
 
   // 8. Verify launching WITH picked trait writes non-skipped chat backup too
   const hTr = createHarness();

@@ -76,7 +76,7 @@ PREFIX_META: dict[str, tuple[str, str, int]] = {
     "qinw": ("秦绾", "江南 · 姑苏平江坊听雪坊头牌琴姬", 20),
     "qis": ("七时", "杭州 · 市井滑头女贼", 20),
     "qixs": ("祁小霜", "秦川 · 白帝阁雪宫外门守碑弟子", 20),
-    "qizy": ("戚昭仪", "江南 · 静海大长公主", 20),
+    "qizy": ("戚云澜", "江南 · 静海大长公主", 20),
     "rongsx": ("容素弦", "东越 · 移花仙宫药阁兼音律大长老", 20),
     "saren": ("萨仁", "徐海 · 北元黑狼帐年轻女萨满祭司", 20),
     "shangmz": ("商明珠", "东越 · 闽海潮生帮少帮主", 20),
@@ -101,7 +101,7 @@ PREFIX_META: dict[str, tuple[str, str, int]] = {
     "yinch": ("阴重华", "云滇 · 孤行神秘散人", 20),
     "youne": ("尤奴儿", "云滇 · 五毒教毒蛛使", 20),
     "yucw": ("虞采薇", "江南 · 叠翠茶庄少东家", 20),
-    "zhaoy": ("照影", "杭州 · 西湖金雀画舫隔雨轩清音女客", 20),
+    "zhaoy": ("长夜欢", "杭州 · 西湖金雀画舫隔雨轩神秘女客", 20),
 }
 
 # Alias short / variant filename prefixes -> canonical prefix in PREFIX_META / nai_portrait_prompts.json

@@ -324,10 +324,14 @@
       } catch (_) { return false; }
     };
 
-    subEvent(evBeforeGen, async () => {
+    let pendingTurnActive = false;
+    let settling = false;
+
+    subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
+        pendingTurnActive = true;
         if (typeof uninject === 'function') await uninject(['djqln_world_situation']);
-        if (isExtraAnalysis()) return;
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
@@ -365,9 +369,16 @@
       const evEnd = mvu && mvu.events && mvu.events.VARIABLE_UPDATE_ENDED;
       if (!mvuBound && evEnd) {
         mvuBound = true;
-        subEvent(evEnd, () => {
+        subEvent(evEnd, async () => {
           if (sitTimer) { clearTimeout(sitTimer); sitTimer = null; }
-          runSettle();
+          if (settling || isExtraAnalysis() || !pendingTurnActive) return;
+          pendingTurnActive = false;
+          settling = true;
+          try {
+            await runSettle();
+          } finally {
+            settling = false;
+          }
         });
       }
       return mvuBound;
@@ -383,14 +394,21 @@
 
     subEvent(evMsgRecv, () => {
       if (sitTimer) { clearTimeout(sitTimer); sitTimer = null; }
+      if (!isExtraAnalysis()) pendingTurnActive = true;
       if (hasTimeCoordinator()) return;
       if (tryBindMvu()) return;
+      pendingTurnActive = false;
       return runSettle();
     });
 
-    subEvent(evChatChanged, () => {
+    subEvent(evChatChanged, async () => {
       if (sitTimer) { clearTimeout(sitTimer); sitTimer = null; }
+      pendingTurnActive = false;
+      settling = false;
       runtimeState.pendingGazette = null;
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_world_situation']);
+      } catch (_) {}
     });
 
     const cleanup = () => {

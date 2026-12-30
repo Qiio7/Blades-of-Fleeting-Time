@@ -7,7 +7,7 @@ Build the dedicated 《刀剑遣流年》 SillyTavern preset based on the author
   1) `COT_DESC` includes `thinking_chain_djqln` subtitle description.
   2) `CARD_COT` maps `/刀剑遣流年|大景/i` -> `thinking_chain_djqln` (so auto-CoT locks onto our CoT instead of reverting to universal!).
   3) `THEME_CSS` (`--erii-*` light & dark tokens) is unified to 《刀剑遣流年》 Song-dynasty celadon / rice-paper / antique-gold / cinnabar aesthetic.
-- Switches default Game Mode to `困难` (`opt_game_mode_hard`) and disables `绘梨衣·悄悄话` (`erii_companion`) by default.
+- Switches default Game Mode to `普通` (`opt_game_mode_normal`; players can opt into `opt_game_mode_hard` manually) and disables `绘梨衣·悄悄话` (`erii_companion`) by default.
 - Injects 7 original 《刀剑遣流年》 wuxia styles at the top of `sec_style` (`opt_style_djqln_07` 素笺古韵 default ON, disabling `opt_style_jiangnan`).
 - Injects `⚔️ 时空页眉·大景历` right next to `scene_card_fmt` (enabled=True), disabling Gregorian `scene_card_fmt`.
 - Disables preset's `[12]/[13] ✿ 时空页眉` display regexes so they never collide with the card's `[美化]大景时空页眉`, and reskins all remaining preset beautification regexes (`草稿本`、`灵光小剧场`、`备忘`、`与此同时`、`悄悄话`、`paper`、`选项栏`及 7 个流式态) to 《刀剑遣流年》宋韵青瓷宣纸配色。
@@ -17,8 +17,8 @@ import copy
 import json
 from pathlib import Path
 
-PRESET_VERSION = "3.1.0"
-FILE_VERSION = "3.1.0"
+PRESET_VERSION = "3.1.1"
+FILE_VERSION = "3.1.1"
 ROOT = Path(__file__).resolve().parent.parent
 BASE_PRESET = ROOT / "261130.json"
 PRESET_SRC_DIR = ROOT / "Source" / "Preset"
@@ -100,7 +100,9 @@ V21_CHANGELOG_ENTRY = (
     "  · 思维链深度去重精简（1,368 字，零格式复读、零破境条文抄写）、预设两段原创脚本统一升级至 v3.0.0、卡内备用思维链默认关闭；\n"
     "  · 同步《刀剑遣流年_v3.0.0.json》786 条世界书：全库 480+ 门玄经/运劲/招式雅化重构（玄经运劲写意、招式长短错落）与 2 字绿灯防误触保护、十全《山海异兽录》（螭吻黑猫等四兽日常微相 + 全异兽灵犀传念）、21 份日程与动态榜单回响、流年匣宋版书刻重构（研武星轨排布、赏画底舱去折行、坊市暗市/良驹异兽养护与发话前一键撤回）。\n"
     "- 2026-12-22（v3.1.0 · 先天命格 + 十三境战力重制 + 暖墨流年匣视觉定版）：\n"
-    "  · 同步《刀剑遣流年_v3.1.0.json》：十三境非线性战力公式全面重制、独立「演武」一级页签（单挑对决 + 多人群战合围与场地衰减）、46 条四色「先天命格」7 点掷签系统与老档一次性补录、暖玄黑暗色卡片精调、流年匣五页鎏金降噪与竖排宋版秘籍预览卡、MVU 变量极限瘦身与 <offstage_npc_cards> 独立投影。"
+    "  · 同步《刀剑遣流年_v3.1.0.json》：十三境非线性战力公式全面重制、独立「演武」一级页签（单挑对决 + 多人群战合围与场地衰减）、46 条四色「先天命格」7 点掷签系统与老档一次性补录、暖玄黑暗色卡片精调、流年匣五页鎏金降噪与竖排宋版秘籍预览卡、MVU 变量极限瘦身与 <offstage_npc_cards> 独立投影。\n"
+    "- 2026-12-27（v3.1.1 · 断墨续笔抗 MVU 抢跑修复）：\n"
+    "  · 修复「断墨续笔」续写 API 调用失效（改用官方 ctx.generate('continue', { automatic_trigger: true }) 并补齐兜底链）；彻底隔离 dryRun 与 MVU 额外模型 quiet 生成，支持后台解析完成后自动补发续写，并加固开关探测与截断检测（含 <scene_card> 与 <UpdateVariable> 3100ms 节流避让）。"
 )
 
 DJQLN_STYLES = [
@@ -378,6 +380,12 @@ def patch_storybook_script(script_text: str) -> str:
     out = out.replace(OLD_ERII_THEME_LIGHT, NEW_ERII_THEME_LIGHT, 1)
     out = out.replace(OLD_ERII_THEME_DARK, NEW_ERII_THEME_DARK, 1)
 
+    # 6. Do not let MVU quiet / dryRun generations clear the manual "一键续写" alert banner
+    gen_started_old = '    on("GENERATION_STARTED", clearUnfinished);'
+    gen_started_new = '    on("GENERATION_STARTED", (type, _opts, dryRun) => { if (!dryRun && String(type || "").toLowerCase() !== "quiet") clearUnfinished(); });'
+    assert gen_started_old in out, "GENERATION_STARTED clearUnfinished anchor not found in preset script!"
+    out = out.replace(gen_started_old, gen_started_new, 1)
+
     return out
 
 
@@ -437,7 +445,7 @@ def main() -> None:
     # Flip defaults in prompts[]:
     # - CoT: disable thinking_chain_universal -> enable thinking_chain_djqln
     # - Scene header: disable scene_card_fmt -> enable scene_card_fmt_djqln
-    # - Game mode: enable opt_game_mode_hard (困难), disable all other game modes
+    # - Game mode: enable opt_game_mode_normal (普通), disable opt_game_mode_hard & all other game modes
     # - Companion whisper: disable erii_companion & opt_companion_time
     # - Style: disable opt_style_jiangnan -> enable opt_style_djqln_07 (素笺古韵)
     # - Tail: disable old erii_tail_gemini (fake <think>) -> enable djqln_tail_native_reasoning
@@ -446,7 +454,7 @@ def main() -> None:
         "scene_card_fmt",
         "opt_game_mode_hatred",
         "opt_game_mode_bite",
-        "opt_game_mode_normal",
+        "opt_game_mode_hard",
         "opt_game_mode_jiahao",
         "opt_game_mode_god",
         "erii_companion",
@@ -462,7 +470,7 @@ def main() -> None:
         ident = p.get("identifier")
         if ident in disable_ids:
             p["enabled"] = False
-        elif ident == "opt_game_mode_hard":
+        elif ident == "opt_game_mode_normal":
             p["enabled"] = True
         elif ident == "erii_jb_register":
             p["content"] = jb_register_v21_text
@@ -534,7 +542,7 @@ def main() -> None:
             ident = item.get("identifier")
             if ident in disable_ids:
                 item = {**item, "enabled": False}
-            elif ident == "opt_game_mode_hard":
+            elif ident == "opt_game_mode_normal":
                 item = {**item, "enabled": True}
 
             # Insert `━━ 草稿模式（互斥·必选）━━` right before `cot_skeleton`
@@ -593,7 +601,7 @@ def main() -> None:
             script_id="djqln-ctx-engine-v21",
             name="🪶 绘梨衣·卷前漫谈与备忘遮屏",
             content=script_ctx_engine_code,
-            info="绘绘遣流年 v3.1.0 原创：卷前漫谈 3K/6K 固定缓存垫底（《水母、旧卡带与雨天窗玻璃》）、近 6 楼全文+远楼备忘接力、400 急救遮屏过关（只改 API 发送副本，不删本地原文）。",
+            info="绘绘遣流年 v3.1.1 原创：卷前漫谈 3K/6K 固定缓存垫底（《水母、旧卡带与雨天窗玻璃》）、近 6 楼全文+远楼备忘接力、400 急救遮屏过关（只改 API 发送副本，不删本地原文）。",
             enabled=True,
         )
     )
@@ -602,7 +610,7 @@ def main() -> None:
             script_id="djqln-delivery-autocont-v21",
             name="📜 绘梨衣·断墨续笔与交稿匣",
             content=script_delivery_code,
-            info="绘绘遣流年 v3.1.0 原创：缺标签自动续写（断墨续笔，每楼最多 2 次）+ SillyTavern 原生 registerFunctionTool 交稿匣工具通道防截断（erii_submit_manuscript，默认关闭按需开启）。",
+            info="绘绘遣流年 v3.1.1 原创：缺标签自动续写（断墨续笔，抗 MVU 额外分析 quiet 抢跑，每楼最多 2 次）+ SillyTavern 原生 registerFunctionTool 交稿匣工具通道防截断（erii_submit_manuscript，默认关闭按需开启）。",
             enabled=True,
         )
     )
@@ -661,8 +669,8 @@ def main() -> None:
     assert order_map.get(PAD_3K_ID) is True and order_map.get(PAD_6K_ID) is False
     assert order_map.get(AUTO_CONTINUE_ID) is True and order_map.get(MEMO_RELAY_ID) is False
     assert order_map.get(SHIELD_400_ID) is False and order_map.get(DELIVERY_BOX_ID) is False
-    assert order_map.get("opt_game_mode_hard") is True
-    assert order_map.get("opt_game_mode_bite") is False and order_map.get("opt_game_mode_hatred") is False
+    assert order_map.get("opt_game_mode_normal") is True
+    assert order_map.get("opt_game_mode_hard") is False and order_map.get("opt_game_mode_bite") is False and order_map.get("opt_game_mode_hatred") is False
     assert order_map.get("erii_companion") is False and order_map.get("opt_companion_time") is False
     assert order_map.get("opt_style_djqln_07") is True and order_map.get("opt_style_djqln_01") is False
     assert order_map.get("opt_style_jiangnan") is False
@@ -682,7 +690,7 @@ def main() -> None:
         and o["identifier"]
         in {TAIL_4NC_ID, "erii_greeting", "erii_tail_claude_think", "erii_tail_gemini", "65148a8b-0ea5-4ed2-a207-1f74916ce09c", "erii_planning_start"}
     ]
-    assert active_modes == ["opt_game_mode_hard"], f"Unexpected active_modes: {active_modes}"
+    assert active_modes == ["opt_game_mode_normal"], f"Unexpected active_modes: {active_modes}"
     assert active_styles == ["opt_style_djqln_07"], f"Unexpected active_styles: {active_styles}"
     assert active_tails == [TAIL_4NC_ID], f"Unexpected active_tails: {active_tails}"
 

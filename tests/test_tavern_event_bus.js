@@ -12,7 +12,8 @@ const vm = require('vm');
  * enforce negation guards, and never mutate martial arts on "他没指点我。".
  */
 async function main() {
-  const cardPath = path.resolve(__dirname, '..', 'build', '刀剑遣流年_v3.6.7.json');
+  const { resolveLatestCardPath } = require('./_card_path');
+  const { cardPath } = resolveLatestCardPath();
   const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
 
   const listeners = new Map();

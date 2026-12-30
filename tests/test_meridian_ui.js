@@ -94,15 +94,17 @@ testCase('未开脉', {
   assert(!html.includes('djh-mj-dawn'), 'Dawn glow must not appear at realm 0');
 });
 
-// Case 2: 四生·初入 (4)
+// Case 2: 四生·初入 (4) — 无树干线、无圆点，纯错落行草朱砂点亮当前境
 testCase('四生·初入', {
   主角: { 境界: { 境: 4, 阶段: '初入' }, 经脉: { 状态: '通畅', 受损处: [] }, 武学: { 招式: { 清风剑: { 传承: '馆传', 领悟度: '灵' } }, 运劲与玄经: {} } },
 }, (info, html) => {
   assert(html.includes('凡躯脉树图'));
-  assert(html.includes('stroke-dasharray="49.25 100"'), 'Exact Bezier progress expected for 四生·初入');
+  assert(!html.includes('stroke-dasharray="49.15 100"'), 'Mortal tree must NOT render overlay branch line');
+  assert(!html.includes('djh-mj-pulse-ring'), 'Mortal tree must NOT render branch dots or pulse rings');
+  assert(html.includes('djh-mj-lbl is-cur is-st-init'), 'Current mortal realm must highlight calligraphy word in cinnabar');
+  assert(html.includes('djh-mj-ch1') && html.includes('djh-mj-ch2'), 'Mortal calligraphy words must use staggered two-char layout');
+  assert(html.includes('>壹<') && html.includes('>肆<') && html.includes('>捌<'), 'Mortal calligraphy words must use uppercase Chinese numerals (壹～捌)');
   assert(html.includes('凝') && html.includes('实'));
-  assert(!html.includes('fill="#b43a33"'), 'Mortal node must NOT show corner red dot');
-  assert(!html.includes('djh-mj-brittle-ring'));
   assert(!html.includes('djh-mj-dawn'));
 });
 
@@ -126,7 +128,7 @@ testCase('八生·圆满虚浮', {
   },
 }, (info, html) => {
   assert(html.includes('凡躯脉树图'));
-  assert(html.includes('djh-mj-brittle-ring'), 'Brittle ring expected when 虚浮岔脉');
+  assert(html.includes('djh-mj-lbl is-brittle'), 'Brittle calligraphy style expected when 虚浮岔脉');
   assert(html.includes('《玄经》 · 尚未修习（硬锁）'));
   assert(html.includes('武学入「意」 · 1/3 未备（硬锁）'));
   assert(html.includes('脉') && html.includes('阻'));
@@ -156,7 +158,7 @@ testCase('玄二·稳固', {
   assert(!html.includes('玄一 ·'), 'Xuanmen canvas should show concise two-char names only');
   assert(html.includes('>缁衣<') && html.includes('>抟身<') && html.includes('>谒阙<') && html.includes('>天楼<'));
   assert(!html.includes('djh-mj-sub-lbl'), 'Meridian nodes must NOT render cluttered secondary sub-labels');
-  assert(hudSrc.includes('Liu Jian Mao Cao') && hudSrc.includes('.djh-mj-lbl'), 'Meridian labels should use beast calligraphy font');
+  assert(hudSrc.includes('Zhi Mang Xing') && hudSrc.includes('.djh-mj-lbl'), 'Meridian labels should use Zhi Mang Xing calligraphy font');
   assert(html.includes('djhMjXuanAura'), 'Xuanmen should use pure gold aura');
   assert(html.includes('djh-mj-lbl is-xuan is-future') && html.includes('djh-mj-lbl is-xuan is-lit'), 'Xuanmen realm 10 should light ONLY 抟身');
   assert(!html.includes('djh-mj-dawn'), 'Dawn glow must NOT appear before 天楼(12)');
@@ -192,7 +194,57 @@ const toggleHtml = renderMeridian({
 });
 assert(toggleHtml.includes('凡躯脉树图'), 'Manual toggle back to mortal tree failed');
 assert(toggleHtml.includes('瞻玄门登楼 →'));
-assert(toggleHtml.includes('stroke-dasharray="100 100"'), 'Realm 10 looking back at mortal tree should show 100% lit');
+assert(!toggleHtml.includes('stroke-dasharray="100 100"'), 'Mortal tree must remain line-free when viewed from realm 10');
 assert(toggleHtml.includes('djh-mj-pop') && toggleHtml.includes('百廿八脉凡躯尽头'), 'Node popover detail missing');
 
-console.log('PASS test_meridian_ui.js (7/7 scenarios + read-only guard + asset integrity)');
+// Case 8: 圆满满溢且硬关隘全备 -> 亮起可点击「立意叩关」方印，且已立叩关切换为「已立叩关」；严禁出现 RPG 数字
+testCase('六生圆满可立叩关', {
+  主角: {
+    境界: { 境: 6, 阶段: '圆满' },
+    经脉: { 状态: '通畅', 受损处: [] },
+    破境: { 下一目标: '七生·初入', 实绩计数: 3, 气脉积淀: 100, 立意叩关: false },
+    武学: {
+      招式: { 行路剑: { 传承: '馆传', 领悟度: '意' } },
+      运劲与玄经: { 太和: { 类别: '运劲', 领悟度: '灵' } },
+    },
+  },
+}, (info, html) => {
+  assert.strictEqual(info.canArmBreakthrough, true);
+  assert.strictEqual(info.armedBreakthrough, false);
+  assert(html.includes('data-mj-breakthrough="1"'), 'Must render clickable 立意叩关 seal button');
+  assert(html.includes('>立<') && html.includes('>叩<') && html.includes('>关<'));
+  const visibleText = html.replace(/<[^>]+>/g, ' ');
+  assert(!/\b\d+\s*\/\s*[234]\s*桩|\b\d+%/.test(visibleText), `Meridian UI must NOT show RPG numeric progress in visible text: ${visibleText}`);
+});
+
+testCase('已立叩关状态', {
+  主角: {
+    境界: { 境: 6, 阶段: '圆满' },
+    经脉: { 状态: '通畅', 受损处: [] },
+    破境: { 下一目标: '七生·初入', 实绩计数: 3, 气脉积淀: 100, 立意叩关: true },
+    武学: {
+      招式: { 行路剑: { 传承: '馆传', 领悟度: '意' } },
+      运劲与玄经: { 太和: { 类别: '运劲', 领悟度: '灵' } },
+    },
+  },
+}, (info, html) => {
+  assert.strictEqual(info.armedBreakthrough, true);
+  assert(html.includes('is-action is-armed'), 'Armed seal must render is-armed class');
+  assert(html.includes('已立叩关 · 候下轮破境大戏'));
+});
+
+// Case 9: 缺硬关隘显示「前往研武 →」按钮 + 未满溢时给出雅致提示
+testCase('六生缺锁提示与前往研武', {
+  主角: {
+    境界: { 境: 6, 阶段: '圆满' },
+    经脉: { 状态: '通畅', 受损处: [] },
+    破境: { 下一目标: '七生·初入', 实绩计数: 1, 气脉积淀: 33, 立意叩关: false },
+    武学: { 招式: { 行路剑: { 传承: '馆传', 领悟度: '灵' } }, 运劲与玄经: {} },
+  },
+}, (info, html) => {
+  assert.strictEqual(info.canArmBreakthrough, false);
+  assert(html.includes('data-mj-goto-train="1"') && html.includes('前往研武 →'), 'Missing jump-to-train button');
+  assert(html.includes('djh-mj-wayhint') && html.includes('寻常闲谈与静坐难催新枝'), 'Missing graceful wuxia hint');
+});
+
+console.log('PASS test_meridian_ui.js (10/10 scenarios + 立意叩关 + read-only guard + asset integrity)');

@@ -30,7 +30,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY") == "1"
+INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY", "1") != "0"
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "Source"
@@ -105,7 +105,7 @@ CHAR_NATIVE_ALIASES: dict[str, list[str]] = {
     "戚明玉": ["明玉郡主"],
     "孙铁砧": ["铁砧老爹"],
     "陆离": ["血观音", "陆大夫"],
-    "照影": ["萧令微", "隔雨轩"],
+    "长夜欢": ["温瓷", "隔雨轩"],
     "崔佩玖": ["肃王妃", "听梅小院"],
     "崔廷砚": ["清河居士"],
     "涂山小雀": ["小雀", "小雀姑娘", "酒蒙子狐妖"],
@@ -130,7 +130,7 @@ FACTION_EXTRA_KEYS: dict[str, list[str]] = {
     "蜀中唐门": ["唐门", "唐家堡"],
     "大景武成监": ["武成监", "藏兵阁"],
     "北元黑狼帐": ["黑狼帐", "金雕骑"],
-    "西域娑罗教": ["娑罗教", "荒沙古刹"],
+    "娑罗教": ["西域娑罗教", "荒沙古刹"],
     "天风流": ["鬼哭屿", "东瀛倭寇"],
     "昭武镇西军": ["镇西军", "昭武关"],
     "肃王府玄甲军": ["肃王府", "玄甲军"],
@@ -177,7 +177,7 @@ GREEN_OVERVIEW_KEYS: dict[str, list[str]] = {
 
 # Precision native keywords for green Rules & Frontend specs (zero noisy 1-char words!)
 GREEN_RULE_KEYS: dict[str, list[str]] = {
-    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "拔刃", "挥剑", "挥刀", "抽刀", "出枪", "飞镖", "出招", "出掌", "扑来", "杀向", "刺去", "劈落", "劈向", "刺向", "格开", "抢攻", "过招", "拆招", "偷袭", "围攻", "合围", "围杀", "混战", "突围", "约战", "对决", "/切磋(?!(?:一下|一番|下)?(?:琴|棋|书|画|医|药|毒|算|茶|诗|词))/u", "擂台", "死斗", "格挡", "厮杀", "搏杀", "迎战", "截杀", "破壁", "对招"],
+    "规则_战力与交锋": ["交手", "拔剑", "拔刀", "拔刃", "挥剑", "挥刀", "抽刀", "出枪", "飞镖", "出招", "出掌", "扑来", "杀向", "刺去", "劈落", "劈向", "刺向", "格开", "抢攻", "过招", "拆招", "偷袭", "突袭", "奇袭", "制伏", "擒拿", "封穴", "点穴", "围攻", "合围", "围杀", "混战", "突围", "约战", "对决", "/切磋(?!(?:一下|一番|下)?(?:琴|棋|书|画|医|药|毒|算|茶|诗|词))/u", "擂台", "死斗", "格挡", "厮杀", "搏杀", "迎战", "截杀", "破壁", "对招"],
     "规则_境界与破境": ["突破", "破境", "破关", "冲关", "冲脉", "压实", "走火", "破芽", "幕间", "闭关", "岔脉", "洗脉", "走火入魔", "运劲", "玄经", "练功", "吐纳", "调息", "丹田", "经脉", "叩玄", "真试锋"],
     "规则_伤病与救治": ["受伤", "内伤", "重伤", "轻伤", "中伤", "中毒", "解毒", "疗伤", "止血", "包扎", "流血", "跌打", "金疮药", "医馆", "抓药", "大夫", "郎中", "针灸", "正骨", "洗脉", "辟瘴", "暗疾", "吐血", "经脉受损"],
     "规则_经济与生计": ["银子", "银两", "白银", "碎银", "铜钱", "盘缠", "赏银", "酬银", "物价", "赊账", "房钱", "诊金", "工钱", "结账", "赌坊", "押大", "押小", "行市", "当铺", "钱庄", "打尖", "雇车", "雇船", "买药", "跑镖", "营生", "委托榜", "暗市"],
@@ -189,7 +189,7 @@ GREEN_RULE_KEYS: dict[str, list[str]] = {
     "规则_奇遇险地与天材地宝": ["奇遇", "险地", "秘境", "古洞", "洞府", "遗迹", "试炼", "传承", "宝藏", "天材地宝", "老参", "异草", "雪莲", "挖宝", "暗窟", "沉船", "碑林"],
     "规则_随机人物与小势力生成": ["随机人物", "路人", "过客", "无名小卒", "山贼", "土匪", "散人", "喽啰", "遭遇战", "江湖客", "陌生武者", "小帮派", "新帮派", "小门派", "江湖小派", "无名小派", "小武馆", "黑店", "路边打听"],
     "规则_NPC动态成长与传闻": ["传闻", "听风", "茶楼打听", "打听消息", "打听近况", "江湖风声", "江湖近况", "故人近况", "重逢", "数月后", "半年后", "一年后", "说书人"],
-    "规则_招式领悟与悟机": ["悟机", "领悟度", "招式领悟", "破招", "研武", "拆招", "磨招", "切磋", "喂招", "指点", "试剑", "演武", "练功", "演练", "对练", "感悟", "剑意", "刀意", "拳意", "枪意", "掌意", "招意", "顿悟", "悟道", "自创武学", "自创招式", "武道真意"],
+    "规则_招式领悟与悟机": ["悟机", "领悟度", "招式领悟", "破招", "研武", "拆招", "磨招", "切磋", "喂招", "指点", "试剑", "演武", "练功", "演练", "对练", "感悟", "剑意", "刀意", "拳意", "枪意", "掌意", "招意", "顿悟", "悟道", "自创武学", "自创招式"],
     "规则_玄经运劲推演与自创": ["自创运劲", "自创玄经", "推演运劲", "推演玄经", "运劲法门", "叩玄鼎炉", "重编经脉", "拆经下放", "破笼之路", "开山证经", "玄经来历", "玄经起源", "百廿八脉", "128脉", "束气导刃", "无名功法", "无名秘籍", "补全残篇"],
     "规则_开宗立派与堂口经营": ["开宗立派", "开山立派", "自立门户", "建派", "立宗", "立派", "创派", "开宗", "门派成立", "招收弟子", "招徒", "掌门议事", "立匾", "踢馆", "束脩"],
     "规则_江湖盛会与节庆运作": ["灯会", "庙会", "祭海", "万寿大典", "浴佛", "诗剑会", "潜龙会", "论剑会", "论武", "比武", "试剑", "大比", "秋猎", "机巧会", "大拍", "武举", "盛会"],
@@ -353,14 +353,16 @@ def make_entry(
     order: int = 100,
     position: int = 0,
     keys: list[str] | None = None,
+    secondary_keys: list[str] | None = None,
     scan_depth: int | None = None,
 ) -> dict:
     final_keys = keys if keys is not None else []
+    final_sec_keys = secondary_keys if secondary_keys is not None else []
     is_green_kw = (not constant) and bool(final_keys)
     return {
         "uid": uid,
         "key": final_keys,
-        "keysecondary": [],
+        "keysecondary": final_sec_keys,
         "comment": comment,
         "content": scope_ejs_entry(content),
         "constant": constant,
@@ -466,7 +468,7 @@ def build_dispatcher_characters(all_bios: dict[str, str], all_personas: dict[str
   const _npcs = getvar('stat_data.人物', {{ defaults: {{}} }}) || {{}};
   const _bioEntries = {bios_json};
   const _heartEntries = {personas_json};
-  const _aliasToCanon = {{ '沈知白': '戚梦洲', '小雀': '涂山小雀', '萧令微': '照影' }};
+  const _aliasToCanon = {{ '沈知白': '戚梦洲', '小雀': '涂山小雀', '温瓷': '长夜欢', '公子阙': '李空厌', '绯夜玥': '七时' }};
   const _on = async (name) => {{ try {{ await activewi(name, true); }} catch (e) {{}} }};
   for (const [name, npc] of Object.entries(_npcs)) {{
     if (!npc || typeof npc !== 'object') continue;
@@ -555,7 +557,7 @@ STORY_GATES = {
     "金雀错牌": {"min": 1},
     "素月看诊趣": {"min": 1},
     "秋坪会剑趣": {"min": 1, "req": ["玉华血药劫"]},
-    "万花洁癖劫": {"min": 1, "any": ["嵊溪残碑", "百花琴劫"]},
+    "万花洁癖劫": {"min": 6, "any": ["嵊溪残碑", "百花琴劫"]},
     "锦官火锅局": {"min": 1, "any": ["天门千机试", "断丝画眉"]},
     "樊楼微服趣": {"min": 1, "any": ["慈宁丹案", "武成秋闱大比"]},
     "凌霄偷雪酿": {"min": 1, "any": ["残剑问天", "冻蛟开匣", "凌霄问梅"]},
@@ -958,7 +960,7 @@ def main() -> int:
             ks = [p.stem]
         add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=100, keys=ks)
 
-    # 4. Factions (46)
+    # 4. Factions (46) + 武成监藏兵阁三层懒加载总目 (3)
     factions: list[str] = []
     for prov in PROVINCES:
         fdir = SOURCE / "World Lore" / "Factions" / prov
@@ -967,6 +969,30 @@ def main() -> int:
             factions.append(fname)
             ks = [fname] + FACTION_EXTRA_KEYS.get(fname, [])
             add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=105, keys=ks)
+
+    # 藏兵阁三层分册：采用酒馆原生「主词 AND 次词」双锁（selective: True, selectiveLogic: 0），
+    # 平时在外州聊破局关/玄经谱/破绽绝对 0 误触，进了藏兵阁说自然口语按楼层精准唤醒
+    wucheng_catalogs = [
+        (
+            "藏兵阁_一层正本总目",
+            ["藏兵阁"],
+            ["一层", "一楼", "正本", "馆传", "朝传", "武庠", "官修", "吐纳", "借谱", "借阅", "借练", "阅谱"],
+        ),
+        (
+            "藏兵阁_二层拆解注本",
+            ["藏兵阁"],
+            ["二层", "二楼", "注本", "拆解", "破绽", "破招", "反制", "换谱", "查谱", "查阅", "上五门", "魔道", "外番", "访学"],
+        ),
+        (
+            "藏兵阁_三层玄经与运劲谱",
+            ["藏兵阁"],
+            ["三层", "三楼", "玄经", "运劲", "秘库", "残档", "赐阅", "评注"],
+        ),
+    ]
+    for c_stem, c_keys, c_sec_keys in wucheng_catalogs:
+        cp = SOURCE / "World Lore" / "Factions" / "汴京" / f"{c_stem}.txt"
+        if cp.exists():
+            add(c_stem, cp.read_text(encoding="utf-8"), constant=False, order=106, keys=c_keys, secondary_keys=c_sec_keys)
 
     # 5. Characters (骨相/人物详情 with precision native keys + 心相/人物性情 with EMPTY keys, dispatcher-only;
     #    Source/Polyphony/<prov>/骨相_*.txt & 心相_*.txt take priority over legacy Source/Character/<prov>/ files)

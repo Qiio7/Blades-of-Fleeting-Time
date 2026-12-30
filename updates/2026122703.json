@@ -1,4 +1,4 @@
 {
-  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122703,\"to\":2026122704,\"toVersion\":\"3.6.7\",\"sha256\":\"ae483f79c4c10ed0c494a44e9d7944d1be6d8d35af2e7d43e8c9440e54bdaf10\",\"patchSize\":2940722,\"opCount\":42,\"notes\":\"v3.6.7：彻底修复涂山小雀/小雀等双重身份角色分裂出两个人物档案及战斗乱读问题（ZOD 自动双名归并并兼容老档自愈、补全未揭晓前年龄与绝密武学防剧透遮罩、战斗引擎同体去重）。\",\"publishedAt\":\"2026-12-27T13:56:22.897Z\"}",
-  "signature": "YcbN0/FS3B+IYolJCFDNy9qdGYemkXY4hRVEFKHV4x6ECYUStKXRMqCBAiqLsbIR1mAp06haNBhAnVPc0xbixA=="
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026122703,\"to\":2026123101,\"toVersion\":\"4.0.0\",\"sha256\":\"ab70dbc9407c9132012a56d47e03216d924bd99d9aeb7d053ab36033fcd1dae2\",\"patchSize\":14442405,\"opCount\":2437,\"notes\":\"v4.0.0 正式版：284 骨相与 143 心相复调重制全面实装；岁录脉境双画卷与整桩实绩静默破境上线；全 45 条剧情线经济收口与悟机契机必得；大景武成监藏兵阁三层懒加载；10 类内嵌卡片宽容解析与暗夜配色重构；全库彻底清除武道真意并兼容老存档。\",\"publishedAt\":\"2026-12-30T16:38:05.542Z\"}",
+  "signature": "dtBC3H0t567SAox9GJoD/J09XbTKlvpY+IubAMdlFLnWd5FJK500rl/n1gVpIs1K1NnEjFLG8jzjkBEPFNRDDA=="
 }

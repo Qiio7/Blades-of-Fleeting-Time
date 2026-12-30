@@ -22,6 +22,29 @@
   const BUDGET_WARN_CHARS = 48000;
   const BUDGET_LEAN_CHARS = 72000;
 
+  function getTruth() {
+    if (rootScope.DJQLN_TRUTH) return rootScope.DJQLN_TRUTH;
+    try {
+      if (rootScope.parent && rootScope.parent.DJQLN_TRUTH) return rootScope.parent.DJQLN_TRUTH;
+    } catch (e) {}
+    if (typeof require === 'function') {
+      try { return require('./static_truth'); } catch (e) {}
+    }
+    return null;
+  }
+
+  function resolveEffectiveCooldown(statData) {
+    let cd = COOLDOWN_TURNS;
+    try {
+      const truth = getTruth();
+      const list = truth && typeof truth.resolveHeroTraits === 'function' ? truth.resolveHeroTraits(statData && statData.主角) : [];
+      if (list.some(t => t && t.fx && t.fx.rumorBoost)) {
+        cd = Math.max(1, COOLDOWN_TURNS - 1);
+      }
+    } catch (_) {}
+    return cd;
+  }
+
   function resolveTavernEvent(key, fallbackLower) {
     try {
       const te = (typeof tavern_events !== 'undefined' && tavern_events)
@@ -97,7 +120,7 @@
     '雨夜空戏楼': { min: 1 }, '红轿冥婚夜': { min: 1 }, '青灯醉狐录': { min: 1 },
     '画中绛衣魅': { min: 1 }, '金雀错牌': { min: 1 }, '素月看诊趣': { min: 1 },
     '秋坪会剑趣': { min: 1, req: ['玉华血药劫'] },
-    '万花洁癖劫': { min: 1, any: ['嵊溪残碑', '百花琴劫'] },
+    '万花洁癖劫': { min: 6, any: ['嵊溪残碑', '百花琴劫'] },
     '锦官火锅局': { min: 1, any: ['天门千机试', '断丝画眉'] },
     '樊楼微服趣': { min: 1, any: ['慈宁丹案', '武成秋闱大比'] },
     '凌霄偷雪酿': { min: 1, any: ['残剑问天', '冻蛟开匣', '凌霄问梅'] },
@@ -257,9 +280,10 @@
     // Gate 3: Only in town/tavern/dock/market!
     if (!isTownScene(statData)) return null;
 
-    // Gate 4: Cooldown check
+    // Gate 4: Cooldown check (shortened by 1 turn if hero has fx.rumorBoost, min 1)
     const curCd = cooldownTurns != null ? cooldownTurns : snapshotStore.idleTurnsSinceRumor;
-    if (curCd < COOLDOWN_TURNS) return null;
+    const reqCd = resolveEffectiveCooldown(statData);
+    if (curCd < reqCd) return null;
 
     const curProv = (statData.所在 && statData.所在.州) || '襄州';
     const npcs = statData.人物 || {};
@@ -463,10 +487,14 @@
       } catch (_) { return false; }
     };
 
-    subEvent(evBeforeGen, async () => {
+    let pendingTurnActive = false;
+    let settling = false;
+
+    subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
+        pendingTurnActive = true;
         if (typeof uninject === 'function') await uninject(['djqln_rumor_fact']);
-        if (isExtraAnalysis()) return;
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
@@ -565,9 +593,16 @@
       const evEnd = mvu && mvu.events && mvu.events.VARIABLE_UPDATE_ENDED;
       if (!mvuBound && evEnd) {
         mvuBound = true;
-        subEvent(evEnd, () => {
+        subEvent(evEnd, async () => {
           if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
-          captureLatestFloorSnapshot();
+          if (settling || isExtraAnalysis() || !pendingTurnActive) return;
+          pendingTurnActive = false;
+          settling = true;
+          try {
+            await captureLatestFloorSnapshot();
+          } finally {
+            settling = false;
+          }
         });
       }
       return mvuBound;
@@ -583,17 +618,24 @@
 
     subEvent(evMsgRecv, () => {
       if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+      if (!isExtraAnalysis()) pendingTurnActive = true;
       if (hasTimeCoordinator()) return;
       if (tryBindMvu()) return;
+      pendingTurnActive = false;
       return captureLatestFloorSnapshot();
     });
     subEvent(evMsgSwiped, restoreLatestFloorIfNonMvu);
     subEvent(evMsgDeleted, restoreLatestFloorIfNonMvu);
-    subEvent(evChatChanged, () => {
+    subEvent(evChatChanged, async () => {
       if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+      pendingTurnActive = false;
+      settling = false;
       snapshotStore.idleTurnsSinceRumor = COOLDOWN_TURNS;
       snapshotStore.rumorLog = [];
       snapshotStore.seenRumorIds = new Set();
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_rumor_fact']);
+      } catch (_) {}
     });
 
     const cleanup = () => {

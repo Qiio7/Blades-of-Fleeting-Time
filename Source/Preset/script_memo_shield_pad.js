@@ -107,16 +107,49 @@
     '嗯，绘梨衣把小黄鸭放回枕头边，把刚才那页闲聊纸合上收进抽屉。刚才的闲话到此为止，绝不串进正文半个字。现在开始只按角色卡、世界书与已落定的剧情来写。'
   ];
 
+  const checkOrderEnabled = (presetObj, id) => {
+    const po = presetObj?.prompt_order;
+    if (!Array.isArray(po) || !po.length) return undefined;
+    const entry = po.find((x) => String(x?.character_id) === '100001') || po[po.length - 1] || po[0];
+    if (!Array.isArray(entry?.order)) return undefined;
+    const item = entry.order.find((x) => x?.identifier === id);
+    return item ? item.enabled === true : undefined;
+  };
+
+  const checkPromptsEnabled = (presetObj, id) => {
+    const prompts = presetObj?.prompts;
+    if (!Array.isArray(prompts) || !prompts.length) return undefined;
+    const item = prompts.find((p) => (p?.id ?? p?.identifier) === id);
+    return item ? item.enabled === true : undefined;
+  };
+
   const isPromptOn = (ctx, id) => {
     try {
-      const po = ctx?.chatCompletionSettings?.prompt_order;
-      if (!Array.isArray(po) || !po.length) return false;
-      const entry = po.find((x) => String(x?.character_id) === '100001') || po[po.length - 1];
-      const item = (entry?.order || []).find((x) => x?.identifier === id);
-      return item ? item.enabled === true : false;
-    } catch (_) {
-      return false;
-    }
+      const presetFns = [];
+      if (typeof getPreset === 'function') presetFns.push(getPreset);
+      if (typeof host.getPreset === 'function' && host.getPreset !== getPreset) presetFns.push(host.getPreset);
+      for (const fn of presetFns) {
+        try {
+          const p = fn('in_use');
+          if (!p) continue;
+          const byOrder = checkOrderEnabled(p, id);
+          if (byOrder !== undefined) return byOrder;
+          const byPrompts = checkPromptsEnabled(p, id);
+          if (byPrompts !== undefined) return byPrompts;
+        } catch (_) {}
+      }
+
+      const settingsList = [ctx?.chatCompletionSettings, host?.oai_settings].filter(Boolean);
+      for (const s of settingsList) {
+        const byOrder = checkOrderEnabled(s, id);
+        if (byOrder !== undefined) return byOrder;
+      }
+      for (const s of settingsList) {
+        const byPrompts = checkPromptsEnabled(s, id);
+        if (byPrompts !== undefined) return byPrompts;
+      }
+    } catch (_) {}
+    return false;
   };
 
   const extractBlock = (text, tag) => {
@@ -299,7 +332,7 @@
   evSrc.on(evType, onSettingsReady);
 
   host[SLOT] = {
-    version: '3.0.0',
+    version: '3.1.1',
     dispose() {
       try { evSrc.removeListener?.(evType, onSettingsReady); } catch (_) {}
       try { evSrc.off?.(evType, onSettingsReady); } catch (_) {}

@@ -48,43 +48,87 @@
   });
   const PITY_LIMIT = 5;
 
-  // ── 纯修为「气脉积淀」独立可调配置表（彻底与悟机/破招解耦）──
+  // ── 整桩实绩破境引擎配置（B 整桩打底 + C 小阶静默/大境立意叩关 + A 演武笺兜底与单日限桩）──
   const REALM_SHORT_NAMES = Object.freeze([
     '未开脉', '一生', '二生', '三生', '四生', '五生', '六生', '七生', '八生',
     '玄一', '玄二', '玄三', '天楼',
   ]);
-  const HUOHOU_CFG = Object.freeze({
-    realmScale: Object.freeze({
-      0: 1.0, 1: 1.0, 2: 1.0, 3: 1.0,
-      4: 0.88, 5: 0.88,
-      6: 0.76, 7: 0.76,
-      8: 0.65,
-      9: 0.55, 10: 0.55, 11: 0.55,
+  const MILESTONE_CFG = Object.freeze({
+    stakesByRealm: Object.freeze({
+      0: 2,
+      1: 2, 2: 2, 3: 2,
+      4: 3, 5: 3, 6: 3,
+      7: 4, 8: 4,
+      9: 2, 10: 2, 11: 2,
       12: 0,
     }),
-    combat: Object.freeze({
-      higher: 24,
-      higherHardBonus: 6,
-      equal: 18,
-      equalHardBonus: 4,
-      lower1: 9,
-      lower1HardBonus: 3,
-      lowFoe: 3,
-      sparMult: 0.5,
-    }),
-    story: Object.freeze({
-      actAdvance: 14,
-      plotComplete: 24,
-    }),
-    rest: Object.freeze({
-      minHours: 4,
-      shortRest: 4,
-      crossDay: 7,
-    }),
-    lowFoeCap: 30,
-    restCap: 20,
-    legacyFullSeed: 65,
+    sameDayCombatCap: 1,
   });
+  const HUOHOU_CFG = MILESTONE_CFG;
+
+  function getNeededStakes(rIdx) {
+    const r = Math.max(0, Math.min(12, Number(rIdx) || 0));
+    return MILESTONE_CFG.stakesByRealm[r] != null ? MILESTONE_CFG.stakesByRealm[r] : 3;
+  }
+
+  function getDateKey(ts) {
+    if (!ts || typeof ts !== 'object') return '';
+    const yr = Math.max(1, Number(ts.年) || 1);
+    const mo = Math.max(1, Math.min(12, Number(ts.月) || 1));
+    const dy = Math.max(1, Math.min(30, Number(ts.日) || 1));
+    return `${yr}-${mo}-${dy}`;
+  }
+
+  function parseChineseRealmIdx(text) {
+    const s = String(text || '');
+    if (!s) return null;
+    const patterns = [
+      [12, /天楼/],
+      [11, /玄三|谒阙/],
+      [10, /玄二|抟身/],
+      [9, /玄一|缁衣/],
+      [8, /八生/],
+      [7, /七生/],
+      [6, /六生/],
+      [5, /五生/],
+      [4, /四生/],
+      [3, /三生/],
+      [2, /二生/],
+      [1, /一生/],
+      [0, /未开脉|凡俗/],
+    ];
+    let best = null;
+    for (const [idx, re] of patterns) {
+      if (re.test(s)) {
+        best = best === null ? idx : Math.max(best, idx);
+      }
+    }
+    return best;
+  }
+
+  /**
+   * 兜底解析正文 <combat_panel> 演武笺：即使模型单轮打完忘记切换 /交锋/是否交锋，
+   * 仍可准确抓出本场实战与 [敌方|...] 中的敌方最高境界。
+   */
+  function parseCombatPanelFromText(aiText) {
+    const txt = String(aiText || '');
+    const m = txt.match(/<combat_panel\b[^>]*>([\s\S]*?)<\/combat_panel\s*>/i);
+    if (!m) return { found: false, foeMaxRealm: null, isSpar: false };
+    const body = m[1].replace(/［/g, '[').replace(/］/g, ']').replace(/｜/g, '|');
+    let foeMaxRealm = null;
+    const foeLineM = body.match(/\[\s*(?:敌方|对手|敌手)\s*\|([^\]]+)\]/);
+    if (foeLineM) {
+      foeMaxRealm = parseChineseRealmIdx(foeLineM[1]);
+    } else {
+      const bothM = body.match(/\[\s*(?:交锋双方|交战双方|参战双方|双方|对阵)\s*\|([^\]]+)\]/);
+      if (bothM) {
+        const sides = bothM[1].split(/\s*(?:×|✕|✖|vs\.?|VS\.?|对阵)\s*/);
+        if (sides.length >= 2) foeMaxRealm = parseChineseRealmIdx(sides.slice(1).join(' '));
+      }
+    }
+    const isSpar = /切磋|点到为止|演武比试|论道过招|切磋论道/.test(body);
+    return { found: true, foeMaxRealm, isSpar };
+  }
 
   function createCombatAcc() {
     return { active: false, foeMaxRealm: null, totalHpDrop: 0, totalQiDrop: 0, anyRealCombat: false };
@@ -97,17 +141,6 @@
     acc.totalHpDrop = 0;
     acc.totalQiDrop = 0;
     acc.anyRealCombat = false;
-  }
-
-  function calcAbsHour(ts) {
-    if (!ts || typeof ts !== 'object') return 0;
-    const shichenMap = { '子': 0, '丑': 2, '寅': 4, '卯': 6, '辰': 8, '巳': 10, '午': 12, '未': 14, '申': 16, '酉': 18, '戌': 20, '亥': 22 };
-    const yr = Math.max(1, Number(ts.年) || 1);
-    const mo = Math.max(1, Math.min(12, Number(ts.月) || 1));
-    const dy = Math.max(1, Math.min(30, Number(ts.日) || 1));
-    const hr = shichenMap[String(ts.时辰 || '辰')] != null ? shichenMap[String(ts.时辰 || '辰')] : 8;
-    const ke = Math.max(1, Math.min(8, Number(ts.刻) || 1));
-    return (((yr - 1) * 360 + (mo - 1) * 30 + (dy - 1)) * 24) + hr + ((ke - 1) * 0.25);
   }
 
   function hasHeavyInjuryOrPoison(hero) {
@@ -153,24 +186,66 @@
     statData.主角.破境 = statData.主角.破境 || { 下一目标: '', 目标条件: [] };
     const bt = statData.主角.破境;
     if (!Number.isFinite(Number(bt.气脉积淀))) bt.气脉积淀 = 0;
+    if (!Number.isFinite(Number(bt.实绩计数))) bt.实绩计数 = 0;
+    if (typeof bt.末次真战日 !== 'string') bt.末次真战日 = '';
+    if (typeof bt.立意叩关 !== 'boolean') bt.立意叩关 = Boolean(bt.立意叩关);
     if (!Number.isFinite(Number(bt.虐菜累计))) bt.虐菜累计 = 0;
     if (!Number.isFinite(Number(bt.调息累计))) bt.调息累计 = 0;
     if (typeof bt.待演破境 !== 'string') bt.待演破境 = '';
     return bt;
   }
 
+  function syncMilestoneVisual(bt, rIdx, merClean) {
+    const need = getNeededStakes(rIdx);
+    if (need <= 0) {
+      bt.气脉积淀 = 100;
+      return;
+    }
+    const cnt = Math.max(0, Number(bt.实绩计数) || 0);
+    const pct = Math.round((cnt / need) * 100);
+    bt.气脉积淀 = merClean ? Math.min(100, pct) : Math.min(99, pct);
+  }
+
   /**
-   * 捕获本轮发送前快照（纯只读），用于结算纯修为「气脉积淀」真实状态差。
+   * 老存档一次性温和折算：仅当从未写入过 实绩计数 且旧档已有气脉积淀或圆满已完成目标时按比例保留进度。
+   */
+  function migrateLegacyProgressIfNeeded(statData, prevSnap) {
+    const p = statData && statData.主角;
+    if (!p) return false;
+    const b = p.境界 || {};
+    const bt = ensureBreakthroughObj(statData);
+    const rIdx = Math.max(0, Math.min(12, Number(b.境) || 0));
+    const stage = String(b.阶段 || (rIdx === 0 ? '无' : '初入'));
+    const need = getNeededStakes(rIdx);
+    if (need <= 0 || Number(bt.实绩计数) > 0) return false;
+    const missingField = prevSnap ? (prevSnap.hasMilestoneField === false) : !Object.prototype.hasOwnProperty.call(bt, '实绩计数');
+    if (!missingField) return false;
+    const oldPct = Math.max(0, Math.min(100, Number(bt.气脉积淀) || 0));
+    const hasDoneGoal = stage === '圆满' && Array.isArray(bt.目标条件) && bt.目标条件.some(g => g && g.状态 === '已完成');
+    if (hasDoneGoal || oldPct >= 95) {
+      bt.实绩计数 = need;
+      return true;
+    }
+    if (oldPct > 0) {
+      const converted = Math.min(need, Math.max(1, Math.floor((oldPct / 100) * need)));
+      bt.实绩计数 = converted;
+      return true;
+    }
+    if (stage === '圆满' && prevSnap && prevSnap.hasHuohouField === false && rIdx >= 1 && rIdx <= 11) {
+      bt.实绩计数 = Math.max(1, need - 1);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * 捕获本轮发送前快照（纯只读），用于结算整桩实绩真实状态差。
    */
   function captureRealmTurnSnapshot(statData) {
     const p = (statData && statData.主角) || {};
     const b = p.境界 || {};
     const cf = (statData && statData.交锋) || {};
     const plot = (statData && statData.江湖 && statData.江湖.剧情线) || {};
-    const curPlot = String(plot.当前 || '').trim();
-    const curAct = curPlot && plot.节点状态 && plot.节点状态[curPlot]
-      ? String(plot.节点状态[curPlot].当前幕 || '')
-      : '';
     const donePlots = Array.isArray(plot.已完成)
       ? plot.已完成.filter(x => x && x !== '$__META_EXTENSIBLE__$').length
       : 0;
@@ -184,11 +259,10 @@
       inCombat: Boolean(cf.是否交锋),
       combatMode: String(cf.伤害口径 || '实战'),
       foeMaxRealm: detectFoeMaxRealm(statData),
-      totalHours: calcAbsHour(statData && statData.时序),
-      activePlot: curPlot,
-      activeAct: curAct,
+      dateKey: getDateKey(statData && statData.时序),
       donePlotsCount: donePlots,
       hasHuohouField: Boolean(bt && Object.prototype.hasOwnProperty.call(bt, '气脉积淀') && bt.气脉积淀 != null),
+      hasMilestoneField: Boolean(bt && Object.prototype.hasOwnProperty.call(bt, '实绩计数') && bt.实绩计数 != null),
     };
   }
 
@@ -254,16 +328,186 @@
   }
 
   /**
-   * 结算本轮纯修为「气脉积淀」（绝不触碰悟机与破招）：
-   * - 战斗改为「单场收官只结算一次」：交锋中只累计本场峰值（不发分），仅在 是否交锋 由 true 转 false 时一次性发分；
-   * - 严禁将非战斗掉血/耗气误判为战斗磨砺；
-   * - 调息须流逝至少 4 小时（2 个时辰）且非交锋/非收官同轮，每个小阶累计仍严格封顶 20；
-   * - 小阶（初入→稳固→圆满）：蓄满 100 且经脉通畅时自动晋升并写入 待演破境；
-   * - 跨大境 / 玄门登阶（选项 A）：不在后台静默跳境，留给 buildBreakthroughReadyBlock 亮绿灯演出大戏。
+   * 判定单场战斗是否配得上当前境界的一桩硬实绩（凡躯与玄门彻底分轨）：
+   * - 1~3 生（筑基）：非切磋真战，对手 >= rIdx - 1（或对手未知但确有真实耗血/耗气）；
+   * - 4~6 生（中坚）：非切磋真战，对手 >= rIdx，或对手 == rIdx - 1 且构成苦战；
+   * - 7~8 生（名宿）：非切磋真战，对手 >= rIdx（同境或越境名宿真战）；
+   * - 9~11 境（玄门）：对手必须为同级或更高玄门（>= rIdx），允许玄门同阶切磋论道；凡躯恒 0 桩。
+   */
+  function isQualifiedCombatMilestone(rIdx, foeR, isSpar, totalHpDrop, totalQiDrop) {
+    if (rIdx >= 12) return false;
+    if (rIdx >= 9) {
+      return foeR !== null && foeR >= rIdx;
+    }
+    if (isSpar) return false;
+    if (rIdx >= 7) {
+      return foeR !== null && foeR >= rIdx;
+    }
+    if (rIdx >= 4) {
+      if (foeR === null) return false;
+      if (foeR >= rIdx) return true;
+      if (foeR === rIdx - 1 && (totalHpDrop >= 18 || totalQiDrop >= 25)) return true;
+      return false;
+    }
+    // 0 ~ 3 生
+    if (foeR !== null) return foeR >= Math.max(0, rIdx - 1);
+    return totalHpDrop >= 8 || totalQiDrop >= 12;
+  }
+
+  /**
+   * 判定流年匣研武破招/自创是否配得上当前境界的整桩实绩（堵死 3 悟机刷拙→灵漏洞）：
+   * - 0~3 生：破入 灵/意/心/道 或任意自创 → +1 桩；
+   * - 4~6 生：拙→灵 恒 0 桩；破入 意 / 自创脉传及以上 → +1 桩；破入 心/道 → +2 桩；
+   * - 7~8 生：拙→灵 恒 0 桩；破入 意 / 自创蕴意或运劲 → +1 桩；破入 心/道 或自创心传/玄经 → +2 桩；
+   * - 9~11 境（玄门）：仅认破入 心 (+1)、破入 道 (+2)、自创心传 (+1)、自创《玄经》 (+2)。
+   */
+  function evalMartialMilestoneDelta(rIdx, action = {}) {
+    const r = Math.max(0, Math.min(12, Number(rIdx) || 0));
+    if (r >= 12) return 0;
+    const kind = String(action.kind || '');
+    if (kind === 'prof') {
+      const np = String(action.newProf || '');
+      if (r <= 3) return ['灵', '意', '心', '道'].includes(np) ? 1 : 0;
+      if (r <= 8) {
+        if (np === '心' || np === '道') return 2;
+        if (np === '意') return 1;
+        return 0;
+      }
+      // 玄门 9~11
+      if (np === '道') return 2;
+      if (np === '心') return 1;
+      return 0;
+    }
+    if (kind === 'custom_art') {
+      const lin = String(action.lineage || '');
+      if (r <= 3) return 1;
+      if (r <= 6) return ['脉传', '朝传', '蕴意', '心传'].includes(lin) ? 1 : 0;
+      if (r <= 8) {
+        if (lin === '心传') return 2;
+        return lin === '蕴意' ? 1 : 0;
+      }
+      return lin === '心传' ? 1 : 0;
+    }
+    if (kind === 'custom_yunjin') {
+      return r <= 8 ? 1 : 0;
+    }
+    if (kind === 'custom_xuanjing') {
+      return 2;
+    }
+    return 0;
+  }
+
+  /**
+   * 累加整桩实绩并执行静默小阶晋升（表现层 C：小阶静默蔓延，不弹破境笺）。
+   */
+  function applyMilestoneStakes(statData, stakesDelta, reasons = []) {
+    if (!statData || !statData.主角) return { changed: false, gained: 0, promoted: false };
+    const p = statData.主角;
+    const b = p.境界 || (p.境界 = { 境: 0, 阶段: '无' });
+    const bt = ensureBreakthroughObj(statData);
+    const rIdx = Math.max(0, Math.min(12, Number(b.境) || 0));
+    const stage = String(b.阶段 || (rIdx === 0 ? '无' : '初入'));
+    const need = getNeededStakes(rIdx);
+    const mer = p.经脉 || {};
+    const mStatus = typeof mer === 'string' ? mer : String(mer.状态 || '通畅');
+    const merClean = mStatus === '通畅';
+
+    if (rIdx >= 12 || need <= 0) {
+      syncMilestoneVisual(bt, rIdx, merClean);
+      return { changed: false, gained: 0, promoted: false };
+    }
+
+    const delta = Math.max(0, Math.floor(Number(stakesDelta) || 0));
+    const prevCnt = Math.max(0, Number(bt.实绩计数) || 0);
+    const nextRaw = prevCnt + delta;
+
+    let promoted = false;
+    let changed = delta > 0;
+
+    if (!merClean) {
+      // 虚浮岔脉或受损：实绩封顶于满桩前，绝不自动晋升
+      bt.实绩计数 = Math.min(Math.max(0, need - 1), nextRaw);
+      if (bt.实绩计数 !== prevCnt) changed = true;
+    } else if (rIdx >= 1 && rIdx <= 11 && (stage === '初入' || stage === '稳固') && nextRaw >= need) {
+      const nextStage = stage === '初入' ? '稳固' : '圆满';
+      const rName = REALM_SHORT_NAMES[rIdx];
+      b.阶段 = nextStage;
+      bt.下一目标 = nextStage === '稳固'
+        ? `${rName}·圆满`
+        : `${REALM_SHORT_NAMES[rIdx + 1]}·初入`;
+      bt.立意叩关 = false;
+      bt.虐菜累计 = 0;
+      bt.调息累计 = 0;
+      bt.实绩计数 = nextStage === '稳固'
+        ? Math.min(1, Math.max(0, nextRaw - need))
+        : 0;
+      const whyTxt = reasons.length ? reasons.join('、') : '水到渠成';
+      bt.待演破境 = `${rName}·${stage} → ${rName}·${nextStage}（${whyTxt}）`;
+      promoted = true;
+      changed = true;
+    } else {
+      bt.实绩计数 = Math.min(need, nextRaw);
+      if (bt.实绩计数 !== prevCnt) changed = true;
+    }
+
+    syncMilestoneVisual(bt, rIdx, merClean);
+    return {
+      changed,
+      gained: delta,
+      promoted,
+      newStage: promoted ? b.阶段 : stage,
+      stakes: bt.实绩计数,
+      needStakes: need,
+      huohou: bt.气脉积淀,
+    };
+  }
+
+  function awardMartialMilestone(statData, action, label) {
+    if (!statData || !statData.主角 || !statData.主角.境界) return { gained: 0, promoted: false };
+    const rIdx = Math.max(0, Math.min(12, Number(statData.主角.境界.境) || 0));
+    const delta = evalMartialMilestoneDelta(rIdx, action);
+    if (delta <= 0) return { gained: 0, promoted: false };
+    return applyMilestoneStakes(statData, delta, [label || '研武精进']);
+  }
+
+  /**
+   * 玩家于脉境点击「立意叩关」/取消叩关（仅限圆满或未开脉且实绩满溢、硬关隘全备时可启用）。
+   */
+  function armMajorBreakthrough(statData, armed = true) {
+    if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
+    const p = statData.主角;
+    const b = p.境界 || {};
+    const bt = ensureBreakthroughObj(statData);
+    const rIdx = Math.max(0, Math.min(12, Number(b.境) || 0));
+    const stage = String(b.阶段 || (rIdx === 0 ? '无' : '初入'));
+    if (!armed) {
+      bt.立意叩关 = false;
+      return { ok: true, armed: false };
+    }
+    if (rIdx >= 12) return { ok: false, reason: '已登天楼绝巅，无须再叩关' };
+    if (rIdx >= 1 && stage !== '圆满') return { ok: false, reason: '须先养实至本境「圆满」，方可立意叩问下一大境' };
+    const need = getNeededStakes(rIdx);
+    const stakes = Math.max(0, Number(bt.实绩计数) || 0);
+    if (stakes < need) return { ok: false, reason: '本境圆满气脉尚未蓄至满溢，尚须再历硬实绩' };
+    const gate = checkMajorRealmGates(statData);
+    if (!gate.readyToUnlock) {
+      return { ok: false, reason: `大境关隘尚有未备：${gate.missing.join('；')}` };
+    }
+    bt.立意叩关 = true;
+    return { ok: true, armed: true, nextRealmName: gate.nextRealmName };
+  }
+
+  /**
+   * 结算本轮整桩实绩（彻底废除调息、虐菜刷分与碎分累积）：
+   * - 来源 ① 够分量的真战（支持 是否交锋 true→false 收官 + <combat_panel> 演武笺双通道兜底；同一游戏日最多计 1 桩）；
+   * - 来源 ② 完结官方江湖风波（硬变量 /江湖/剧情线/已完成 长度 +1 → +1 桩）；
+   * - 来源 ③ 研武破招/自创武学（由 attemptBreakthrough / createCustom* 在落印瞬间实时入账，不受模型影响）；
+   * - 小阶满桩且经脉通畅时静默晋升（不弹 <breakthrough_panel>）；
+   * - 跨大境满桩且硬关隘全备时亮绿灯，玩家亦可点「立意叩关」强制下轮演大戏。
    */
   function settleTurnHuohou(prevSnap, statData, aiText = '', combatCtx = null) {
     if (!statData || !statData.主角 || typeof statData.主角 !== 'object') {
-      return { changed: false, gained: 0, promoted: false, clearedPending: false };
+      return { changed: false, gained: 0, stakesGained: 0, promoted: false, clearedPending: false };
     }
     const p = statData.主角;
     const b = p.境界 || (p.境界 = { 境: 0, 阶段: '无' });
@@ -271,8 +515,8 @@
     let changed = false;
     let clearedPending = false;
 
-    // 1. AI 已输出 <breakthrough_panel> 时清空待演回执
-    if (bt.待演破境 && /<breakthrough_panel>[\s\S]*?<\/breakthrough_panel>/i.test(String(aiText || ''))) {
+    // 1. 小阶静默提示仅透传一轮，下轮结束即自动清空（不再强等 <breakthrough_panel>）
+    if (bt.待演破境) {
       bt.待演破境 = '';
       clearedPending = true;
       changed = true;
@@ -282,28 +526,28 @@
     const stage = String(b.阶段 || (rIdx === 0 ? '无' : '初入'));
     const curStep = realmStepOf(b);
 
-    // 2. 老存档处于圆满且从未初始化过气脉积淀时做一次温和兼容水化
-    if (prevSnap && prevSnap.hasHuohouField === false && stage === '圆满' && Number(bt.气脉积淀) === 0 && rIdx >= 1 && rIdx <= 11) {
-      const hasDoneGoal = Array.isArray(bt.目标条件) && bt.目标条件.some(g => g && g.状态 === '已完成');
-      bt.气脉积淀 = hasDoneGoal ? 100 : HUOHOU_CFG.legacyFullSeed;
+    // 2. 老存档温和折算
+    if (migrateLegacyProgressIfNeeded(statData, prevSnap)) {
       changed = true;
     }
 
-    // 3. 若本轮已由 AI 完成跨大境或连破（如收到绿灯或大机缘），清零旧积淀计数并结束本轮累加
+    // 3. 若本轮已由 AI 完成跨大境或连破，清零实绩计数、叩关标记与战斗累计器
     if (prevSnap && curStep > prevSnap.realmStep) {
+      bt.实绩计数 = 0;
       bt.气脉积淀 = 0;
+      bt.立意叩关 = false;
       bt.虐菜累计 = 0;
       bt.调息累计 = 0;
       resetCombatAcc(combatCtx);
-      return { changed: true, gained: 0, promoted: false, aiAdvanced: true, clearedPending };
+      return { changed: true, gained: 0, stakesGained: 0, promoted: false, aiAdvanced: true, clearedPending };
     }
 
     if (rIdx >= 12) {
-      return { changed, gained: 0, promoted: false, clearedPending };
+      syncMilestoneVisual(bt, rIdx, true);
+      return { changed, gained: 0, stakesGained: 0, promoted: false, clearedPending };
     }
 
     const snap = prevSnap || captureRealmTurnSnapshot(statData);
-    const scale = HUOHOU_CFG.realmScale[rIdx] != null ? HUOHOU_CFG.realmScale[rIdx] : 0.7;
     const cf = (statData && statData.交锋) || {};
     const curHp = Number((p.气血 && p.气血.当前 != null) ? p.气血.当前 : 100);
     const curQi = Number((p.真气 && p.真气.当前 != null) ? p.真气.当前 : 100);
@@ -314,129 +558,75 @@
     const combatEnded = wasInCombat && !curInCombat;
     const curFoeR = detectFoeMaxRealm(statData);
     const isRoundSpar = (snap.combatMode === '切磋' || cf.伤害口径 === '切磋');
+    const panelInfo = parseCombatPanelFromText(aiText);
 
-    let totalGain = 0;
+    let stakesGained = 0;
     const reasons = [];
+    const curDateKey = getDateKey(statData && statData.时序) || snap.dateKey || '';
 
-    // 来源 A：实战交锋磨砺（交锋进行中仅累计不发分；单场收官时一次性结算；虐菜本阶累计封顶 30）
+    // 来源 ①：够分量的真战（多回合交锋仅在收官结算；单轮未开是否交锋时由 <combat_panel> 兜底；同一游戏日限 1 桩）
     if (curInCombat) {
       if (combatCtx && typeof combatCtx === 'object') {
         combatCtx.active = true;
-        const roundFoe = curFoeR !== null ? curFoeR : snap.foeMaxRealm;
+        const roundFoe = curFoeR !== null ? curFoeR : (panelInfo.foeMaxRealm !== null ? panelInfo.foeMaxRealm : snap.foeMaxRealm);
         if (roundFoe !== null) {
           combatCtx.foeMaxRealm = combatCtx.foeMaxRealm === null ? roundFoe : Math.max(combatCtx.foeMaxRealm, roundFoe);
         }
         combatCtx.totalHpDrop = (Number(combatCtx.totalHpDrop) || 0) + hpDrop;
         combatCtx.totalQiDrop = (Number(combatCtx.totalQiDrop) || 0) + qiDrop;
-        if (!isRoundSpar) combatCtx.anyRealCombat = true;
+        if (!isRoundSpar && !panelInfo.isSpar) combatCtx.anyRealCombat = true;
       }
-    } else if (combatEnded) {
+    } else if (combatEnded || panelInfo.found) {
       const hasAcc = Boolean(combatCtx && combatCtx.active);
-      const foeCandidates = [hasAcc ? combatCtx.foeMaxRealm : null, curFoeR, snap.foeMaxRealm].filter(v => v !== null && v !== undefined);
+      const foeCandidates = [
+        hasAcc ? combatCtx.foeMaxRealm : null,
+        panelInfo.foeMaxRealm,
+        curFoeR,
+        snap.foeMaxRealm,
+      ].filter(v => v !== null && v !== undefined);
       const foeR = foeCandidates.length ? Math.max(...foeCandidates) : null;
-      const effFoeR = foeR !== null ? foeR : Math.max(0, rIdx - 1);
-      const diff = effFoeR - rIdx;
       const totalHpDrop = (hasAcc ? (Number(combatCtx.totalHpDrop) || 0) : 0) + hpDrop;
       const totalQiDrop = (hasAcc ? (Number(combatCtx.totalQiDrop) || 0) : 0) + qiDrop;
-      const hardFight = totalHpDrop >= 20 || totalQiDrop >= 28;
-      const isSpar = hasAcc ? (!combatCtx.anyRealCombat && isRoundSpar) : isRoundSpar;
-      let baseGain = 0;
-      let isLowFoe = false;
-      if (diff >= 1) {
-        baseGain = HUOHOU_CFG.combat.higher + (hardFight ? HUOHOU_CFG.combat.higherHardBonus : 0);
-        reasons.push('越境搏杀');
-      } else if (diff === 0) {
-        baseGain = HUOHOU_CFG.combat.equal + (hardFight ? HUOHOU_CFG.combat.equalHardBonus : 0);
-        reasons.push('同境砺锋');
-      } else if (diff === -1) {
-        baseGain = HUOHOU_CFG.combat.lower1 + (hardFight ? HUOHOU_CFG.combat.lower1HardBonus : 0);
-        reasons.push('交手磨砺');
-      } else {
-        baseGain = HUOHOU_CFG.combat.lowFoe;
-        isLowFoe = true;
-        reasons.push('出手行气');
+      const isSpar = combatEnded
+        ? (hasAcc ? (!combatCtx.anyRealCombat && (isRoundSpar || panelInfo.isSpar)) : (isRoundSpar || panelInfo.isSpar))
+        : (isRoundSpar || panelInfo.isSpar);
+
+      if (isQualifiedCombatMilestone(rIdx, foeR, isSpar, totalHpDrop, totalQiDrop)) {
+        const alreadyToday = Boolean(curDateKey && bt.末次真战日 === curDateKey);
+        if (!alreadyToday) {
+          stakesGained += 1;
+          if (curDateKey) bt.末次真战日 = curDateKey;
+          reasons.push(rIdx >= 9 ? (isSpar ? '玄门论道' : '宗师交锋') : (foeR !== null && foeR > rIdx ? '越境真战' : '同境砺锋'));
+        }
       }
-      if (isSpar) baseGain *= HUOHOU_CFG.combat.sparMult;
-      let g = Math.max(1, Math.round(baseGain * scale));
-      if (isLowFoe) {
-        const room = Math.max(0, HUOHOU_CFG.lowFoeCap - Math.max(0, Number(bt.虐菜累计) || 0));
-        g = Math.min(g, room);
-        if (g > 0) bt.虐菜累计 = Math.min(HUOHOU_CFG.lowFoeCap, (Number(bt.虐菜累计) || 0) + g);
-      }
-      if (g > 0) totalGain += g;
       resetCombatAcc(combatCtx);
     }
 
-    // 来源 B：江湖风波推进（剧情线推幕 / 完结）
+    // 来源 ②：官方江湖风波完结（铁硬变量 /江湖/剧情线/已完成 长度增加 → +1 桩）
     const plot = (statData && statData.江湖 && statData.江湖.剧情线) || {};
-    const curPlot = String(plot.当前 || '').trim();
-    const curAct = curPlot && plot.节点状态 && plot.节点状态[curPlot]
-      ? String(plot.节点状态[curPlot].当前幕 || '')
-      : '';
     const donePlots = Array.isArray(plot.已完成)
       ? plot.已完成.filter(x => x && x !== '$__META_EXTENSIBLE__$').length
       : 0;
     if (donePlots > snap.donePlotsCount) {
-      const g = Math.max(1, Math.round(HUOHOU_CFG.story.plotComplete * scale));
-      totalGain += g;
-      reasons.push('江湖历劫');
-    } else if (curPlot && curPlot === snap.activePlot && curAct && snap.activeAct && curAct !== snap.activeAct) {
-      const g = Math.max(1, Math.round(HUOHOU_CFG.story.actAdvance * scale));
-      totalGain += g;
-      reasons.push('风波历练');
+      const deltaPlots = donePlots - snap.donePlotsCount;
+      stakesGained += deltaPlots;
+      reasons.push('风波定鼎');
     }
 
-    // 来源 C：战后调息 / 跨日行功（须非交锋且非战斗收官同轮、真实流逝 >= 4 小时，本阶累计封顶 20）
-    const curHours = calcAbsHour(statData && statData.时序);
-    const elapsedHours = Math.max(0, curHours - snap.totalHours);
-    if (!curInCombat && !combatEnded && elapsedHours >= HUOHOU_CFG.rest.minHours) {
-      const rawRest = elapsedHours >= 12 ? HUOHOU_CFG.rest.crossDay : HUOHOU_CFG.rest.shortRest;
-      const room = Math.max(0, HUOHOU_CFG.restCap - Math.max(0, Number(bt.调息累计) || 0));
-      const g = Math.min(Math.max(1, Math.round(rawRest * scale)), room);
-      if (g > 0) {
-        bt.调息累计 = Math.min(HUOHOU_CFG.restCap, (Number(bt.调息累计) || 0) + g);
-        totalGain += g;
-        reasons.push('调息沉淀');
-      }
-    }
+    // 来源 ③（调息/虐菜已彻底废除）：此处不再按时间流逝或虐菜发桩
 
-    const mer = p.经脉 || {};
-    const mStatus = typeof mer === 'string' ? mer : String(mer.状态 || '通畅');
-    const merClean = mStatus === '通畅';
-
-    let promoted = false;
-    if (totalGain > 0 || (Number(bt.气脉积淀) >= 100 && merClean && (stage === '初入' || stage === '稳固'))) {
-      const prevVal = Math.max(0, Number(bt.气脉积淀) || 0);
-      const rawTotal = prevVal + totalGain;
-      if (!merClean) {
-        bt.气脉积淀 = Math.min(99, rawTotal);
-      } else if (rIdx >= 1 && rIdx <= 11 && (stage === '初入' || stage === '稳固') && rawTotal >= 100) {
-        const nextStage = stage === '初入' ? '稳固' : '圆满';
-        const rName = REALM_SHORT_NAMES[rIdx];
-        b.阶段 = nextStage;
-        bt.下一目标 = nextStage === '稳固'
-          ? `${rName}·圆满`
-          : `${REALM_SHORT_NAMES[rIdx + 1]}·初入`;
-        bt.虐菜累计 = 0;
-        bt.调息累计 = 0;
-        bt.气脉积淀 = nextStage === '稳固'
-          ? Math.min(15, Math.max(0, Math.round((rawTotal - 100) * 0.5)))
-          : 0;
-        const whyTxt = reasons.length ? reasons.join('、') : '积淀满溢';
-        bt.待演破境 = `${rName}·${stage} → ${rName}·${nextStage}（${whyTxt}）`;
-        promoted = true;
-      } else {
-        bt.气脉积淀 = Math.min(100, rawTotal);
-      }
-      changed = true;
-    }
+    const applyRes = applyMilestoneStakes(statData, stakesGained, reasons);
+    if (applyRes.changed) changed = true;
 
     return {
       changed,
-      gained: totalGain,
+      gained: stakesGained,
+      stakesGained,
       reasons,
-      promoted,
-      newStage: promoted ? b.阶段 : stage,
+      promoted: Boolean(applyRes.promoted),
+      newStage: applyRes.promoted ? b.阶段 : stage,
+      stakes: bt.实绩计数,
+      needStakes: getNeededStakes(rIdx),
       huohou: bt.气脉积淀,
       clearedPending,
     };
@@ -446,7 +636,7 @@
     const bt = statData && statData.主角 && statData.主角.破境;
     const rec = bt && typeof bt.待演破境 === 'string' ? bt.待演破境.trim() : '';
     if (!rec) return '';
-    return `<engine_pending_realm>\n【小阶水到渠成 · 后台已自动落账】${rec}。请于本轮正文中顺势用简练写实笔触带过根基坐实或满溢之感，并独立成段输出对应的 <breakthrough_panel> 破境笺；严禁在 <JSONPatch> 中重复修改 /主角/境界。\n</engine_pending_realm>`;
+    return `<engine_pending_realm>\n【小阶静默稳实 · 后台已水到渠成】${rec}。请于本轮正文中以一两笔克制写实描写自然带过脉象更实或气满枝头之感即可；严禁为小阶输出 <breakthrough_panel> 破境笺（破境笺仅用于跨大境与连破），亦严禁在 <JSONPatch> 中重复修改 /主角/境界。\n</engine_pending_realm>`;
   }
 
   function buildBreakthroughReadyBlock(statData) {
@@ -456,13 +646,19 @@
     const bt = p.破境 || {};
     const r = Math.max(0, Math.min(12, Number(b.境) || 0));
     const st = String(b.阶段 || '无');
+    const need = getNeededStakes(r);
+    const stakes = Math.max(0, Number(bt.实绩计数) || 0);
     const acc = Math.max(0, Number(bt.气脉积淀) || 0);
-    if (r >= 12 || acc < 100) return '';
+    if (r >= 12) return '';
     if (r >= 1 && st !== '圆满') return '';
+    if (stakes < need && acc < 100) return '';
     const gate = checkMajorRealmGates(statData);
     if (!gate.readyToUnlock) return '';
     const fromLabel = r === 0 ? '未开脉' : `${REALM_SHORT_NAMES[r]}·圆满`;
-    return `<engine_breakthrough_ready>\n【跨大境破关绿灯】主角当前「${fromLabel}」气脉已蓄至满溢，且硬关隘全部既备（${gate.met.join('、')}）。请于合适的激战、调息或剧情高潮中自然演出破入「${gate.nextRealmName}·初入」的完整破关经过，输出 <breakthrough_panel> 破境笺，并同步更新 /主角/境界（境 +1、阶段 "初入"、回补气血真气）。\n</engine_breakthrough_ready>`;
+    if (bt.立意叩关 === true) {
+      return `<engine_breakthrough_ready>\n【玩家已立意叩关 · 本轮必演破境大戏】主角当前「${fromLabel}」实绩已满、硬关隘全部既备（${gate.met.join('、')}），且玩家已在脉境亲手落印「立意叩关」。请务必于本轮正文中完整演出冲关破入「${gate.nextRealmName}·初入」的破境重头戏，独立成段输出 <breakthrough_panel> 破境笺，并在同轮 <JSONPatch> 同步更新 /主角/境界（境 +1、阶段 "初入"、回补气血真气、清空 /主角/破境/目标条件）。\n</engine_breakthrough_ready>`;
+    }
+    return `<engine_breakthrough_ready>\n【跨大境破关绿灯】主角当前「${fromLabel}」实绩已满且硬关隘全部既备（${gate.met.join('、')}）。若本轮正逢激战、调息或剧情高潮，可自然演出破入「${gate.nextRealmName}·初入」的完整破关经过、输出 <breakthrough_panel> 破境笺并同步更新 /主角/境界（境 +1、阶段 "初入"、回补气血真气）；若当下尚非破境氛围，亦可顺其自然留待玩家后续叩关。\n</engine_breakthrough_ready>`;
   }
 
   function getTruth() {
@@ -579,9 +775,9 @@
   }
 
   /**
-   * 结算一次真实悟机契机（含境界阶梯提速、动态保底与八生/玄门高档双倍暴击）。
+   * 结算一次真实悟机契机（含境界阶梯提速、动态保底、剧情线完结免掷骰必得与八生/玄门高档双倍暴击）。
    */
-  function evaluateWujiOpportunity(statData, { kind = '偶有所得', reason = '', rng = defaultRng } = {}) {
+  function evaluateWujiOpportunity(statData, { kind = '偶有所得', reason = '', rng = defaultRng, forceGuaranteed = false } = {}) {
     if (!statData || !statData.主角) return { granted: false, amount: 0, wujiTotal: 0, pity: 0, pityLimit: PITY_LIMIT };
     statData.主角.悟机 = statData.主角.悟机 || { 当前: 0, 保底计数: 0 };
     const w = statData.主角.悟机;
@@ -591,10 +787,10 @@
     let effPityLimit = Math.max(2, prof.pityLimit + (tMod.pityDelta || 0));
     if (tMod.pityCap !== null) effPityLimit = Math.min(effPityLimit, tMod.pityCap);
     const baseChance = OPP_CHANCE[kind] || 0.25;
-    const chance = Math.min(prof.maxChance, Number((baseChance + prof.bonus + tMod.bonus).toFixed(4)));
+    const chance = forceGuaranteed ? 1 : Math.min(prof.maxChance, Number((baseChance + prof.bonus + tMod.bonus).toFixed(4)));
     const pity = Math.max(0, Number(w.保底计数) || 0);
-    const guaranteed = pity >= effPityLimit;
-    const roll = Number(rng());
+    const guaranteed = Boolean(forceGuaranteed) || (pity >= effPityLimit);
+    const roll = guaranteed ? 0 : Number(rng());
     const hit = guaranteed || (roll < chance);
 
     if (hit) {
@@ -605,18 +801,20 @@
         if (bonusRoll < prof.doubleChance) amount = 2;
       }
       w.当前 = (Number(w.当前) || 0) + amount;
-      w.保底计数 = 0;
+      // 剧情线结线免掷骰必得不清空日常保底计数，避免浪费玩家前面攒下的保底
+      if (!forceGuaranteed) w.保底计数 = 0;
       return {
         granted: true,
         amount,
         guaranteed,
+        storylineReward: Boolean(forceGuaranteed),
         kind,
         reason,
         chance,
         realmTier: prof.label,
         pityLimit: effPityLimit,
         wujiTotal: w.当前,
-        pity: 0,
+        pity: Number(w.保底计数) || 0,
       };
     }
     w.保底计数 = Math.min(effPityLimit, pity + 1);
@@ -624,6 +822,7 @@
       granted: false,
       amount: 0,
       guaranteed: false,
+      storylineReward: false,
       kind,
       reason,
       chance,
@@ -755,6 +954,7 @@
     const rec = `【自创运劲法门】〈${cleanName}〉（无品级运劲·初成入「灵」｜消耗 ${CUSTOM_YUNJIN_COST} 份悟机｜主性相：${cleanAspect}｜法度：${cleanMethod}｜与自身武学百分之百招经同源）`;
     pending.push(rec);
     statData.主角.待报突破 = pending;
+    const mRes = awardMartialMilestone(statData, { kind: 'custom_yunjin' }, '自创运劲');
 
     return {
       ok: true,
@@ -765,6 +965,8 @@
       spentWuji: CUSTOM_YUNJIN_COST,
       remainWuji: statData.主角.悟机.当前,
       record: rec,
+      milestoneGained: mRes.gained || 0,
+      realmPromoted: Boolean(mRes.promoted),
     };
   }
 
@@ -814,6 +1016,7 @@
     const rec = `【开山证经·自创《玄经》】〈${cleanName}〉（无品级玄经·初成即入「意」｜消耗 ${CUSTOM_XUANJING_COST} 份悟机｜天地性相：${cleanAspect}｜玄气异象：${cleanPhenom}｜真实偏性代价：${cleanFlaw}｜江湖震动联动：显锋后司玄阁造册、武成监藏兵阁品评入谱、蛰龙会暗中盯梢）`;
     pending.push(rec);
     statData.主角.待报突破 = pending;
+    const mRes = awardMartialMilestone(statData, { kind: 'custom_xuanjing' }, '开山证经');
 
     return {
       ok: true,
@@ -824,6 +1027,8 @@
       spentWuji: CUSTOM_XUANJING_COST,
       remainWuji: statData.主角.悟机.当前,
       record: rec,
+      milestoneGained: mRes.gained || 0,
+      realmPromoted: Boolean(mRes.promoted),
     };
   }
 
@@ -899,8 +1104,19 @@
     const rec = `〈${artName}〉${curProf} → ${nextProf}（消耗 ${cost} 份悟机）`;
     cleanPending.push(rec);
     statData.主角.待报突破 = cleanPending;
+    const mRes = awardMartialMilestone(statData, { kind: 'prof', oldProf: curProf, newProf: nextProf, lineage, cat }, `研武破入「${nextProf}」`);
 
-    return { ok: true, artName, oldProf: curProf, newProf: nextProf, spentWuji: cost, remainWuji: statData.主角.悟机.当前, record: rec };
+    return {
+      ok: true,
+      artName,
+      oldProf: curProf,
+      newProf: nextProf,
+      spentWuji: cost,
+      remainWuji: statData.主角.悟机.当前,
+      record: rec,
+      milestoneGained: mRes.gained || 0,
+      realmPromoted: Boolean(mRes.promoted),
+    };
   }
 
   /**
@@ -958,6 +1174,7 @@
     const rec = `【自创武学】〈${cleanName}〉（${lineage}·${validCat}｜初成即入「${tier.initProf}」｜消耗 ${tier.cost} 份悟机｜路数：${cleanEssence}）`;
     pending.push(rec);
     statData.主角.待报突破 = pending;
+    const mRes = awardMartialMilestone(statData, { kind: 'custom_art', lineage, cat: validCat }, `自创${lineage}`);
 
     return {
       ok: true,
@@ -968,6 +1185,8 @@
       spentWuji: tier.cost,
       remainWuji: statData.主角.悟机.当前,
       record: rec,
+      milestoneGained: mRes.gained || 0,
+      realmPromoted: Boolean(mRes.promoted),
     };
   }
 
@@ -999,6 +1218,7 @@
         kind: om[1],
         reason: (om[2] || '').trim(),
         rng: opts && typeof opts.rng === 'function' ? opts.rng : defaultRng,
+        forceGuaranteed: Boolean(opts && opts.forceGuaranteed),
       });
     }
 
@@ -1185,12 +1405,12 @@
 
     let lastTurnSnap = null;
 
-    subEvent(evBeforeGen, async () => {
+    subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
         if (typeof uninject === 'function') {
           await uninject(['djqln_pending_prof', 'djqln_meridian_guard', 'djqln_pending_realm', 'djqln_breakthrough_ready']);
         }
-        if (isExtraAnalysis()) return;
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         initExemptTurn = await isInitOrOpeningChat(vars.stat_data);
@@ -1282,7 +1502,7 @@
   }
 
   const API = Object.freeze({
-    VERSION: '2.7.1',
+    VERSION: '3.0.0',
     WUJI_COST,
     LINEAGE_BREAK_COST,
     NEXT_PROF,
@@ -1291,7 +1511,13 @@
     CUSTOM_XUANJING_COST,
     OPP_CHANCE,
     PITY_LIMIT,
+    MILESTONE_CFG,
     HUOHOU_CFG,
+    getNeededStakes,
+    parseCombatPanelFromText,
+    isQualifiedCombatMilestone,
+    evalMartialMilestoneDelta,
+    armMajorBreakthrough,
     getRealmWujiProfile,
     getBreakthroughWujiCost,
     checkCustomArtGate,

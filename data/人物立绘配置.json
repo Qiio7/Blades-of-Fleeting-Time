@@ -14,7 +14,9 @@
     "https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{basePath}/{file}"
   ],
   "autoFetchManifest": true,
-  "aliases": {},
+  "aliases": {
+    "温瓷": "长夜欢"
+  },
   "characters": {
     "七时": {
       "files": [
@@ -558,7 +560,7 @@
         "rongsx_nsfw_02.webp"
       ]
     },
-    "小茴": {
+    "姜茴": {
       "files": [
         "xiaoh_01.webp",
         "xiaoh_02.webp",
@@ -567,7 +569,7 @@
         "xiaoh_05.webp"
       ],
       "focusY": 20,
-      "caption": "江南 · 素月医庐采药女童",
+      "caption": "江南 · 素月医庐女药徒",
       "slots": {
         "card": 0,
         "closeup": 3,
@@ -694,7 +696,7 @@
         "bahj_nsfw_02.webp"
       ]
     },
-    "徐令仪": {
+    "徐霁华": {
       "files": [
         "xuly_01.webp",
         "xuly_02.webp",
@@ -754,7 +756,7 @@
         "qimy_nsfw_02.webp"
       ]
     },
-    "戚昭仪": {
+    "戚云澜": {
       "files": [
         "qizy_01.webp",
         "qizy_02.webp",
@@ -1287,7 +1289,7 @@
         "chengs_nsfw_03.webp"
       ]
     },
-    "照影": {
+    "长夜欢": {
       "files": [
         "zhaoy_01.webp",
         "zhaoy_02.webp",
@@ -1297,7 +1299,7 @@
         "zhaoy_06.webp"
       ],
       "focusY": 20,
-      "caption": "杭州 · 西湖金雀画舫隔雨轩清音女客",
+      "caption": "杭州 · 西湖金雀画舫隔雨轩神秘女客",
       "slots": {
         "card": 0,
         "closeup": 3,
