@@ -720,13 +720,13 @@
     };
 
     let pendingEchoKeys = [];
-    let prevDonePlotCount = -1;
+    let prevDonePlotNames = null;
 
-    function countDonePlots(sd) {
+    function listDonePlots(sd) {
       const arr = sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)
         ? sd.江湖.剧情线.已完成
         : [];
-      return arr.filter(x => x && x !== '$__META_EXTENSIBLE__$').length;
+      return arr.filter(x => x && x !== '$__META_EXTENSIBLE__$').map(x => String(x).trim()).filter(Boolean);
     }
 
     async function readEchoShownKeys() {
@@ -784,7 +784,7 @@
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
-        prevDonePlotCount = countDonePlots(vars.stat_data);
+        prevDonePlotNames = listDonePlots(vars.stat_data);
         let userText = '';
         if (typeof getMsgs === 'function') {
           const rows = await getMsgs(-1);
@@ -892,12 +892,19 @@
 
     function applyAllPostTurnMutations(statData, aiText) {
       const tRes = settleTurnTime(statData, aiText);
-      const curDonePlotCount = countDonePlots(statData);
-      const plotJustCompleted = prevDonePlotCount >= 0 && curDonePlotCount > prevDonePlotCount;
-      prevDonePlotCount = curDonePlotCount;
+      const curDonePlots = listDonePlots(statData);
+      let newlyDonePlots = [];
+      if (Array.isArray(prevDonePlotNames)) {
+        const prevSet = new Set(prevDonePlotNames);
+        newlyDonePlots = curDonePlots.filter(nm => !prevSet.has(nm));
+      }
+      prevDonePlotNames = curDonePlots;
       const cult = rootScope.DJQLN_CULTIVATION || (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION);
       if (cult && typeof cult.settleTurnCultivation === 'function') {
-        cult.settleTurnCultivation(statData, aiText, { forceGuaranteed: plotJustCompleted });
+        cult.settleTurnCultivation(statData, aiText, {
+          forceGuaranteed: newlyDonePlots.length > 0,
+          newlyDonePlots,
+        });
       }
       const worldSit = rootScope.DJQLN_WORLD_SITUATION || (rootScope.parent && rootScope.parent.DJQLN_WORLD_SITUATION);
       if (worldSit && typeof worldSit.settleTurnSituation === 'function') {
@@ -1156,7 +1163,7 @@
       cachedLastAiRow = null;
       abortedTurnGuard = null;
       pendingEchoKeys = [];
-      prevDonePlotCount = -1;
+      prevDonePlotNames = null;
       try {
         if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
       } catch (_) {}

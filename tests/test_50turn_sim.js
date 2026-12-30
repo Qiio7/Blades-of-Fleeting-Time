@@ -397,7 +397,7 @@ for (let turn = 1; turn <= 50; turn++) {
         sd.交锋.是否交锋 = false;
         assert.strictEqual(cultEng.settleTurnHuohou(s0, sd, '', combatAcc).gained, 0, 'Low-foe must yield 0 stakes');
       }
-      assert.strictEqual(sd.主角.破境.实绩计数, 0, 'Low-foe must keep 实绩计数 at 0');
+      assert.strictEqual(sd.主角.破境.实绩计数, 3, '圆满 stays full even when low-foe grants 0 stakes');
       sd.人物.草寇.在场 = false;
     } else if (turn === 23) {
       // Break 行路剑 灵->意 (馆传 costs 12 Wuji -> +1 stake!) + create custom 运劲 (costs 18 Wuji -> +1 stake!)
@@ -448,15 +448,15 @@ for (let turn = 1; turn <= 50; turn++) {
       assert.strictEqual(brittle, true, 'T26: 2-step chain jump must mark 虚浮岔脉');
       assert.strictEqual(sd.主角.经脉.状态, '虚浮岔脉');
       // Brittle meridian must cap stakes below full and block green light
-      sd.主角.破境.实绩计数 = 3;
-      sd.主角.破境.气脉积淀 = 75;
+      sd.主角.破境.实绩计数 = 2;
+      sd.主角.破境.气脉积淀 = 67;
       sd.交锋.是否交锋 = true;
       sd.交锋.参战方 = ['七生强敌'];
       sd.人物.七生强敌 = { 在场: true, 生死: '存活', 客观关系: '敌对', 好感: -80, 情谊: '无', 境界: { 境: 7, 阶段: '稳固' }, 心声: '' };
       const s0 = cultEng.captureRealmTurnSnapshot(sd);
       sd.交锋.是否交锋 = false;
       cultEng.settleTurnHuohou(s0, sd, '', combatAcc);
-      assert.strictEqual(sd.主角.破境.实绩计数, 3, 'T26: 虚浮岔脉 must cap 实绩计数 at need - 1 (3)');
+      assert.strictEqual(sd.主角.破境.实绩计数, 2, 'T26: 虚浮岔脉 must cap 实绩计数 at need - 1 (2)');
       assert.ok(sd.主角.破境.气脉积淀 <= 99, 'T26: 虚浮岔脉 must cap 气脉积淀 <= 99');
       assert.strictEqual(cultEng.buildBreakthroughReadyBlock(sd), '', 'T26: 虚浮岔脉 must block major green light');
       sd.人物.七生强敌.在场 = false;

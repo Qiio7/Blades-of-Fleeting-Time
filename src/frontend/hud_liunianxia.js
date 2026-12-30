@@ -9837,14 +9837,22 @@
 
     const bt = p.破境 || {};
     const goals = Array.isArray(bt.目标条件) ? bt.目标条件.filter(Boolean) : [];
-    const stakesTable = [2, 2, 2, 2, 3, 3, 3, 4, 4, 2, 2, 2, 0];
-    const needStakes = stakesTable[rIdx] != null ? stakesTable[rIdx] : 3;
+    const needStakes = rIdx === 0
+      ? 2
+      : (rIdx >= 12
+        ? 0
+        : (rIdx >= 7 && rIdx <= 8
+          ? 3
+          : (rIdx >= 4 && rIdx <= 6 && stage !== '初入' ? 3 : 2)));
     const hasStakesField = Object.prototype.hasOwnProperty.call(bt, '实绩计数') && bt.实绩计数 != null;
     const stakes = Math.max(0, Number(bt.实绩计数) || 0);
-    const huohou = (hasStakesField && needStakes > 0)
-      ? Math.max(0, Math.min(merClean ? 100 : 99, Math.round((stakes / needStakes) * 100)))
-      : Math.max(0, Math.min(100, Number(bt.气脉积淀) || 0));
-    const stakesFull = needStakes <= 0 ? true : (hasStakesField ? stakes >= needStakes : huohou >= 100);
+    const isFullStage = rIdx >= 1 && stage === '圆满';
+    const huohou = isFullStage
+      ? (merClean ? 100 : 99)
+      : ((hasStakesField && needStakes > 0)
+        ? Math.max(0, Math.min(merClean ? 100 : 99, Math.round((stakes / needStakes) * 100)))
+        : Math.max(0, Math.min(100, Number(bt.气脉积淀) || 0)));
+    const stakesFull = needStakes <= 0 ? true : (isFullStage ? merClean : (hasStakesField ? stakes >= needStakes : huohou >= 100));
     const huohouWord = stakesFull && merClean
       ? '满溢待破'
       : (huohou >= 75 ? '将满未溢' : (huohou >= 50 ? '气脉渐盈' : (huohou >= 20 ? '蓄势初成' : '气脉初凝')));
@@ -9954,7 +9962,9 @@
     } else if (rIdx < 12 && !stakesFull) {
       wayHint = rIdx >= 9
         ? '凡躯敌手已难砺锋：宜与玄门同阶交锋论道、本命招式入「心/道」或定鼎一方大风波。'
-        : '寻常闲谈与静坐难催新枝：宜逢旗鼓相当之真战、于研武破入高境或走完一桩江湖风波。';
+        : (rIdx >= 7
+          ? '寻常闲谈与静坐难催新枝：宜逢同境/高境真战或名宿论剑、于研武破入高境或完结大线风波。'
+          : '寻常闲谈与静坐难催新枝：宜逢旗鼓相当之真战、于研武破入高境或走完一桩江湖风波。');
     }
 
     return {

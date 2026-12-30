@@ -50,17 +50,25 @@ function makeHero(opts = {}) {
   };
 }
 
-// 1. 阶梯所需桩数：筑基(1~3)=2、中坚(4~6)=3、名宿(7~8)=4、玄门(9~11)=2、天楼=0
+// 1. 阶梯所需桩数：未开脉=2、一～三生 2+2、四～六生 2+3、七～八生 3+3、玄门 2+2、天楼=0
 {
-  assert.strictEqual(cult.getNeededStakes(1), 2);
-  assert.strictEqual(cult.getNeededStakes(3), 2);
-  assert.strictEqual(cult.getNeededStakes(4), 3);
-  assert.strictEqual(cult.getNeededStakes(6), 3);
-  assert.strictEqual(cult.getNeededStakes(7), 4);
-  assert.strictEqual(cult.getNeededStakes(8), 4);
-  assert.strictEqual(cult.getNeededStakes(9), 2);
-  assert.strictEqual(cult.getNeededStakes(11), 2);
-  assert.strictEqual(cult.getNeededStakes(12), 0);
+  assert.strictEqual(cult.getNeededStakes(0, '无'), 2);
+  assert.strictEqual(cult.getNeededStakes(1, '初入'), 2);
+  assert.strictEqual(cult.getNeededStakes(3, '稳固'), 2);
+  assert.strictEqual(cult.getNeededStakes(4, '初入'), 2);
+  assert.strictEqual(cult.getNeededStakes(4, '稳固'), 3);
+  assert.strictEqual(cult.getNeededStakes(6, '稳固'), 3);
+  assert.strictEqual(cult.getNeededStakes(7, '初入'), 3);
+  assert.strictEqual(cult.getNeededStakes(8, '稳固'), 3);
+  assert.strictEqual(cult.getNeededStakes(9, '初入'), 2);
+  assert.strictEqual(cult.getNeededStakes(11, '稳固'), 2);
+  assert.strictEqual(cult.getNeededStakes(12, '初入'), 0);
+  // 自创耗气回归按传承档位匹配
+  assert.strictEqual(cult.CREATE_ART_TIERS['馆传'].qiCost, 4);
+  assert.strictEqual(cult.CREATE_ART_TIERS['山传'].qiCost, 7);
+  assert.strictEqual(cult.CREATE_ART_TIERS['脉传'].qiCost, 12);
+  assert.strictEqual(cult.CREATE_ART_TIERS['蕴意'].qiCost, 22);
+  assert.strictEqual(cult.CREATE_ART_TIERS['心传'].qiCost, 30);
 }
 
 // 2. 研武破招按境界挑含金量：堵死 4生+ 用 3 悟机狂刷「拙→灵」漏洞；破入「意」才计 1 桩
@@ -113,14 +121,16 @@ function makeHero(opts = {}) {
   assert.strictEqual(resSameDay.gained, 0, '同一游戏日连战不得重复发桩');
   assert.strictEqual(sd.主角.破境.实绩计数, 1);
 
-  // 次日（2-3-2）再战 -> 正常再计 1 桩！
+  // 次日（2-3-2）再战 -> 正常再计 1 桩，且四生·初入满 2 桩直接静默晋升至稳固！
   sd.时序.日 = 2;
   sd.交锋.是否交锋 = true;
   const snapNextDay = cult.captureRealmTurnSnapshot(sd);
   sd.交锋.是否交锋 = false;
   const resNextDay = cult.settleTurnHuohou(snapNextDay, sd, '', acc);
   assert.strictEqual(resNextDay.gained, 1, '次日真战应正常计 1 桩');
-  assert.strictEqual(sd.主角.破境.实绩计数, 2);
+  assert.strictEqual(resNextDay.promoted, true, '四生·初入满 2 桩应静默晋升稳固');
+  assert.strictEqual(sd.主角.境界.阶段, '稳固');
+  assert.strictEqual(sd.主角.破境.实绩计数, 0);
 }
 
 // 4. <combat_panel> 演武笺兜底：模型未开 是否交锋 也能抓真战并解析敌方境界（且拒绝杂鱼与切磋）
@@ -298,7 +308,7 @@ function makeHero(opts = {}) {
   const snap = cult.captureRealmTurnSnapshot(legacySd);
   assert.strictEqual(snap.hasMilestoneField, false);
   cult.settleTurnHuohou(snap, legacySd, '');
-  assert(legacySd.主角.破境.实绩计数 >= 2, `老存档 70% 积淀应折算保留 >=2 桩，实际 ${legacySd.主角.破境.实绩计数}`);
+  assert(legacySd.主角.破境.实绩计数 >= 1, `老存档 70% 积淀应折算保留 >=1 桩，实际 ${legacySd.主角.破境.实绩计数}`);
 }
 
 // 11. EJS 压缩投影确认全部内部破境字段对 AI 彻底隐身
@@ -309,4 +319,79 @@ function makeHero(opts = {}) {
   }
 }
 
-console.log('PASS test_meridian_huohou.js (11/11 milestone v3.0.0 engine + combat_panel + Xuanmen + 立意叩关 checks)');
+// 12. 稳固→圆满直满待破（不再清零逼人重刷第三轮）
+{
+  const sd = makeHero({
+    r: 4, stage: '稳固',
+    bt: { 实绩计数: 2, 气脉积淀: 67, 下一目标: '四生·圆满' },
+    cf: { 是否交锋: true, 伤害口径: '实战', 参战方: ['强敌'] },
+    npcs: { 强敌: { 在场: true, 生死: '存活', 境界: { 境: 4, 阶段: '圆满' }, 客观关系: '仇敌' } },
+  });
+  const snap = cult.captureRealmTurnSnapshot(sd);
+  sd.交锋.是否交锋 = false;
+  const res = cult.settleTurnHuohou(snap, sd, '');
+  assert.strictEqual(res.promoted, true);
+  assert.strictEqual(sd.主角.境界.阶段, '圆满');
+  assert.strictEqual(sd.主角.破境.实绩计数, 3, '稳固→圆满必须保持满桩而非清零');
+  assert.strictEqual(sd.主角.破境.气脉积淀, 100, '稳固→圆满气脉积淀应直接 100%');
+  assert(cult.buildBreakthroughReadyBlock(sd).includes('<engine_breakthrough_ready>'), '刚升圆满且经脉通畅应立即可叩关');
+  // 旧存档圆满且实绩计数=0 亦应允许直接亮绿灯叩关
+  sd.主角.破境.实绩计数 = 0;
+  assert.strictEqual(cult.armMajorBreakthrough(sd, true).ok, true);
+}
+
+// 13. 四～八生无名强敌血战兜底 & 七八生开放同境/高境名宿论剑切磋
+{
+  assert.strictEqual(cult.isQualifiedCombatMilestone(5, null, false, 22, 0), true, '五生打无名死士掉血>=22应兜底计桩');
+  assert.strictEqual(cult.isQualifiedCombatMilestone(5, null, false, 10, 10), false, '五生无名轻摩擦不得计桩');
+  assert.strictEqual(cult.isQualifiedCombatMilestone(5, null, true, 30, 40), false, '五生切磋不得计桩');
+  assert.strictEqual(cult.isQualifiedCombatMilestone(7, null, false, 0, 38), true, '七生打无名强敌耗气>=38应兜底计桩');
+  assert.strictEqual(cult.isQualifiedCombatMilestone(7, 7, true, 5, 5), true, '七生与同境名宿正式论剑应计桩');
+  assert.strictEqual(cult.isQualifiedCombatMilestone(8, 7, true, 5, 5), false, '八生与七生论剑低于本境不计桩');
+}
+
+// 14. 45 剧情线分档：堵死玄门刷趣味线 + S 级六生大主线直给 +2 桩
+{
+  assert.strictEqual(Object.keys(cult.PLOT_TIER_MAP).length, 45, 'PLOT_TIER_MAP 应完整覆盖全部 45 条剧情线');
+  const sdX = makeHero({ r: 11, stage: '初入', bt: { 实绩计数: 0, 气脉积淀: 0 } });
+  const snapFun = cult.captureRealmTurnSnapshot(sdX);
+  sdX.江湖.剧情线.已完成.push('秋坪会剑趣');
+  assert.strictEqual(cult.settleTurnHuohou(snapFun, sdX, '').gained, 0, '玄三宗师刷趣味线必须 0 桩');
+
+  const snapHigh = cult.captureRealmTurnSnapshot(sdX);
+  sdX.江湖.剧情线.已完成.push('龙首开面局');
+  const rHigh = cult.settleTurnHuohou(snapHigh, sdX, '');
+  assert.strictEqual(rHigh.gained, 2, '完结 S 级大主线应直给 2 桩');
+  assert.strictEqual(rHigh.promoted, true, '玄三满 2 桩应直接进稳固');
+}
+
+// 15. 悟机获取放宽：跨大境直发（+1/+2/+3）、真战无标签兜底检定、高境多倍顿悟
+{
+  const sdM = makeHero({ r: 8, stage: '圆满', bt: { 实绩计数: 3, 气脉积淀: 100 } });
+  sdM.主角.悟机 = { 当前: 10, 保底计数: 2 };
+  const sM = cult.captureRealmTurnSnapshot(sdM);
+  sdM.主角.境界.境 = 9;
+  sdM.主角.境界.阶段 = '初入';
+  const adv = cult.settleTurnHuohou(sM, sdM, '<breakthrough_panel>八叩玄</breakthrough_panel>');
+  assert.strictEqual(adv.majorWujiBonus, 3, '踏入玄一应直发 3 份顿悟悟机');
+  assert.strictEqual(sdM.主角.悟机.当前, 13);
+  assert.strictEqual(sdM.主角.悟机.保底计数, 2, '跨大境直发悟机不清空保底');
+
+  // 真战无 <悟机契机> 兜底检定（rng 恒 0.01 → 命中且玄门普通档双倍 +2）
+  sdM.交锋 = { 是否交锋: true, 伤害口径: '实战', 参战方: ['玄一对手'] };
+  sdM.人物.玄一对手 = { 在场: true, 生死: '存活', 境界: { 境: 9, 阶段: '稳固' }, 客观关系: '敌对' };
+  const sF = cult.captureRealmTurnSnapshot(sdM);
+  sdM.交锋.是否交锋 = false;
+  const fRes = cult.settleTurnHuohou(sF, sdM, '', null, { rng: () => 0.01 });
+  assert.ok(fRes.combatWujiFallback && fRes.combatWujiFallback.granted, '合格真战无标签应触发后台兜底悟机检定');
+  assert.strictEqual(fRes.combatWujiFallback.amount, 2, '玄门普通档低掷骰应触发双倍 +2');
+
+  // 玄门高档保底 2 份、25% 暴击 3 份
+  const pX = cult.getRealmWujiProfile(9);
+  assert.strictEqual(pX.pityLimit, 2);
+  assert.strictEqual(pX.highBase, 2);
+  const gX = cult.evaluateWujiOpportunity(sdM, { kind: '生死磨砺', rng: () => 0.1 });
+  assert.strictEqual(gX.amount, 3, '玄门高档 rng=0.1 < 0.25 应暴击 +3 份悟机');
+}
+
+console.log('PASS test_meridian_huohou.js (15/15 milestone v3.1 engine + 无名兜底 + 论剑 + 剧情分档 + 悟机放宽 checks)');

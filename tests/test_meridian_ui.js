@@ -233,17 +233,28 @@ testCase('已立叩关状态', {
   assert(html.includes('已立叩关 · 候下轮破境大戏'));
 });
 
-// Case 9: 缺硬关隘显示「前往研武 →」按钮 + 未满溢时给出雅致提示
+// Case 9: 缺硬关隘显示「前往研武 →」按钮 + 稳固未满溢时给出雅致提示
 testCase('六生缺锁提示与前往研武', {
   主角: {
     境界: { 境: 6, 阶段: '圆满' },
     经脉: { 状态: '通畅', 受损处: [] },
-    破境: { 下一目标: '七生·初入', 实绩计数: 1, 气脉积淀: 33, 立意叩关: false },
+    破境: { 下一目标: '七生·初入', 实绩计数: 3, 气脉积淀: 100, 立意叩关: false },
     武学: { 招式: { 行路剑: { 传承: '馆传', 领悟度: '灵' } }, 运劲与玄经: {} },
   },
 }, (info, html) => {
   assert.strictEqual(info.canArmBreakthrough, false);
   assert(html.includes('data-mj-goto-train="1"') && html.includes('前往研武 →'), 'Missing jump-to-train button');
+});
+
+testCase('六生稳固未满提示', {
+  主角: {
+    境界: { 境: 6, 阶段: '稳固' },
+    经脉: { 状态: '通畅', 受损处: [] },
+    破境: { 下一目标: '六生·圆满', 实绩计数: 1, 气脉积淀: 33, 立意叩关: false },
+    武学: { 招式: { 行路剑: { 传承: '馆传', 领悟度: '灵' } }, 运劲与玄经: {} },
+  },
+}, (info, html) => {
+  assert.strictEqual(info.stakesFull, false);
   assert(html.includes('djh-mj-wayhint') && html.includes('寻常闲谈与静坐难催新枝'), 'Missing graceful wuxia hint');
 });
 

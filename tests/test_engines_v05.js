@@ -86,7 +86,7 @@ assert.strictEqual(cMai.ok, true);
 assert.strictEqual(cMai.spentWuji, 12);
 assert.strictEqual(cMai.initProf, '灵');
 assert.strictEqual(st.主角.武学.招式['听雨断流剑'].领悟度, '灵');
-assert.strictEqual(st.主角.武学.招式['听雨断流剑'].耗气, 14);
+assert.strictEqual(st.主角.武学.招式['听雨断流剑'].耗气, 12);
 
 // 七生 + 2 意 -> 可自创蕴意（耗 20 → 初成入「灵」，不再一步送满）
 st.主角.境界 = { 境: 7, 阶段: '初入' };
@@ -119,7 +119,7 @@ st.主角.悟机.当前 += cMiyi.spentWuji; // keep downstream Wuji assertion in
   assert.ok(xjSt.主角.武学.运劲与玄经['霜渊长歌'].特质.includes(longFl), 'Xuanjing flaw up to 120 chars must not be truncated');
 }
 
-// 八生圆满 + 2 意 1 心 -> 可自创心传（耗 36 → 初成入「意」，且耗气 8 贴合低武写实）
+// 八生圆满 + 2 意 1 心 -> 可自创心传（耗 36 → 初成入「意」，耗气 30 对齐心传档位）
 st.主角.境界 = { 境: 8, 阶段: '圆满' };
 assert.strictEqual(cultEng.createCustomArt(st, { name: '青萍斩月剑', cat: '招式', style: '剑', lineage: '心传' }).ok, false, 'Without 1 心 art, 心传 must be blocked');
 st.主角.武学.招式['测例刀法'].领悟度 = '心';
@@ -128,7 +128,7 @@ assert.strictEqual(cXin.ok, true);
 assert.strictEqual(cXin.spentWuji, 36);
 assert.strictEqual(cXin.initProf, '意');
 assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].领悟度, '意');
-assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].耗气, 14);
+assert.strictEqual(st.主角.武学.招式['青萍斩月剑'].耗气, 30);
 assert.strictEqual(st.主角.悟机.当前, 17); // 90 - 5 - 12 - 20 - 36 = 17
 // 再花 15 悟机把自创心传磨入「心」
 const xinToXin = cultEng.attemptBreakthrough(st, '招式', '青萍斩月剑');
@@ -327,6 +327,20 @@ for (const text of ['她说：「现在拔剑迎战！」', '我打算明日拔�
   assert.strictEqual(storyRes.wujiRes.amount, 1);
   assert.strictEqual(sdW.主角.悟机.当前, 3);
   assert.strictEqual(sdW.主角.悟机.保底计数, 4, 'Storyline guaranteed Wuji must preserve accumulated normal pity');
+
+  // S-tier storyline completion WITHOUT <悟机契机> tag MUST still grant +3 directly and keep pity=4!
+  const noTagRes = cultEng.settleTurnCultivation(sdW, '本轮未吐悟机标签', { rng: () => 0.99, newlyDonePlots: ['龙首开面局'] });
+  assert.strictEqual(noTagRes.wujiRes.granted, true);
+  assert.strictEqual(noTagRes.wujiRes.amount, 3);
+  assert.strictEqual(sdW.主角.悟机.当前, 6);
+  assert.strictEqual(sdW.主角.悟机.保底计数, 4, 'Direct storyline Wuji must preserve accumulated pity');
+
+  // S-tier storyline WITH <悟机契机> tag takes max (no double stacking): total +3, not +4!
+  const bothRes = cultEng.settleTurnCultivation(sdW, tagText, { rng: () => 0.99, newlyDonePlots: ['龙首开面局'] });
+  assert.strictEqual(bothRes.wujiRes.granted, true);
+  assert.strictEqual(bothRes.wujiRes.amount, 3);
+  assert.strictEqual(sdW.主角.悟机.当前, 9);
+  assert.strictEqual(sdW.主角.悟机.保底计数, 4);
 }
 
 console.log('[PASS] engines v0.5.0: Custom Art (5/12/20/36 instant mastery) + Combat Auto-Resolver + Dual-Track Casino/Market/BlackMarket/Mounts/BeastCare/BagUse all passed!');
