@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026123104,\"to\":2026123104,\"toVersion\":\"4.0.3\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v4.0.3 世界书架构与变量引擎深度优化：将 MVU 三件套与正文/卡片输出格式迁至 @D0 System 并开启 ignore_budget 保护（彻底修复长对话衰减与 Prompt Caching 击穿）；全库 815 条世界书落地四层深度分区并统一 role=0 与防递归；变量投影升级为可读缩进 YAML 并新增按需剧情/待报锚点；精简变量输出格式瘦身 54% 并为更新规则接入冷门模块 EJS 动态按需折叠；修复最新 3 楼变量保留深度（minDepth 3→6）。\",\"publishedAt\":\"2026-12-30T19:11:06.329Z\"}",
+  "signature": "jUJPhnadiO9g1kokbFvFyVkWtUwOBdZFpboE80oFUPW14w5lgbEIC0wtwWKKYVveKc/qzlABcMIvd95L/ECjSw=="
+}

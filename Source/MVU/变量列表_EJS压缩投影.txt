@@ -50,6 +50,12 @@ _%>
     const st = r.阶段 && r.阶段 !== '无' ? r.阶段 : '';
     return st ? (base + st) : base;
   };
+  const stringifyState = (obj) => {
+    if (typeof YAML !== 'undefined' && YAML && typeof YAML.stringify === 'function') {
+      return YAML.stringify(obj, { blockQuote: 'literal' }).trim();
+    }
+    return JSON.stringify(obj, null, 2);
+  };
 
   // 1. 清理 $meta 占位符与历史冗余键
   const stripMeta = (obj) => {
@@ -326,9 +332,24 @@ _%>
     if (_traitBriefMap[_k]) _traitLines.push('- ' + _traitBriefMap[_k]);
     else if (_k) _traitLines.push('- ' + _k + '：开局先天特质，于叙事与人际互动中自然体现。');
   }
+
+  // 10. 按需动态状态锚点（仅在有在跑剧情线或待报突破时输出，平时 0 字节）
+  const _anchorLines = [];
+  const _curPlotName = (raw && raw.江湖 && raw.江湖.剧情线) ? String(raw.江湖.剧情线.当前 || '').trim() : '';
+  if (_curPlotName) {
+    const _curPlotNode = (raw.江湖.剧情线.节点状态 && typeof raw.江湖.剧情线.节点状态 === 'object') ? raw.江湖.剧情线.节点状态[_curPlotName] : null;
+    const _curPlotAct = (_curPlotNode && _curPlotNode.当前幕) ? String(_curPlotNode.当前幕).trim() : '第一幕';
+    _anchorLines.push('在跑剧情线：' + _curPlotName + '（当前幕：' + _curPlotAct + '）；只推本线不混插他线，完结当轮须走五步原子落账（结局记录/已完成/删节点状态/清空当前）。');
+  }
+  const _pendingList = (raw && raw.主角 && Array.isArray(raw.主角.待报突破))
+    ? raw.主角.待报突破.filter((x) => x && x !== '$__META_EXTENSIBLE__$').map((x) => String(x).trim()).filter(Boolean)
+    : [];
+  if (_pendingList.length) {
+    _anchorLines.push('待报突破：' + _pendingList.join('、') + '；正文演完顿悟并出 <proficiency_panel> 后，同轮清空 /主角/待报突破。');
+  }
 _%>
 <status_current_variable>
-<%- JSON.stringify(view) %>
+<%- stringifyState(view) %>
 </status_current_variable>
 <%_ if (_restNote) { _%>
 <engine_rest_recovery>
@@ -352,6 +373,11 @@ _%>
 不在场与已死人物简表（共 <%= offstageLines.length %> 人；完整对象仍在真实存档中，返场只需 replace /人物/{姓名}/在场 为 true，严禁重新 add 覆盖）:
 <%- offstageLines.join('\n') %>
 </offstage_npc_cards>
+<%_ } _%>
+<%_ if (_anchorLines.length) { _%>
+<active_turn_anchor>
+<%- _anchorLines.join('\n') %>
+</active_turn_anchor>
 <%_ } _%>
 <%_ } _%>
 本段为只读状态投影：完整存档仍保留全部离场人物档案、行囊原文及已完结节点。更新变量须遵循《变量更新规则》：只对本轮确有变化的叶子路径输出 RFC 6902 补丁，严禁以简表或父对象覆盖完整节点；/主角/悟机 及 /主角/破境/实绩计数、末次真战日、气脉积淀、立意叩关、待演破境 永久只读，流年匣与赌坊已落账变动不重复增扣。

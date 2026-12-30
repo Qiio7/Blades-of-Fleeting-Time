@@ -28,8 +28,8 @@ from datetime import datetime
 from pathlib import Path
 
 INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY", "1") != "0"
-APP_VERSION = "4.0.2"
-FILE_VERSION = "4.0.2"
+APP_VERSION = "4.0.3"
+FILE_VERSION = "4.0.3"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -499,7 +499,7 @@ def make_th_script(name: str, content: str, *, info: str = "", buttons: list[dic
 
 
 def convert_worldbook_to_v3(wb: dict) -> dict:
-    pos_map = {0: "before_char", 1: "after_char"}
+    pos_map = {0: "before_char", 1: "after_char", 4: "after_char"}
     entries_out = []
     raw_entries = wb.get("entries", {})
     it = raw_entries.values() if isinstance(raw_entries, dict) else raw_entries
@@ -535,7 +535,8 @@ def convert_worldbook_to_v3(wb: dict) -> dict:
                 "use_group_scoring": bool(e.get("useGroupScoring", False)),
                 "case_sensitive": e.get("caseSensitive", None),
                 "automation_id": e.get("automationId", ""),
-                "role": e.get("role", 0),
+                "role": 0 if e.get("role") is None else e.get("role"),
+                "ignore_budget": bool(e.get("ignoreBudget", False)),
                 "vectorized": bool(e.get("vectorized", False)),
                 "sticky": e.get("sticky", 0),
                 "cooldown": e.get("cooldown", 0),
@@ -1302,7 +1303,7 @@ def main() -> None:
             "只发送最新3楼的变量更新",
             r"/<UpdateVariable>[\s\S]*?<\/UpdateVariable>/gm",
             "",
-            markdown_only=False, prompt_only=True, min_depth=3,
+            markdown_only=False, prompt_only=True, min_depth=6,
         ),
         make_regex(
             "过滤截断历史变量块",

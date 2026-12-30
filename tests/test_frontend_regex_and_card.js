@@ -696,6 +696,27 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
   const activewi = () => {};
   const getwi = () => '';
 
+  const compileEjsToAsyncFnWithYaml = (tpl) => {
+    let code = 'let __out = "";\n';
+    const re = /<%([_\-=]?)([\s\S]*?)([_\-]?)%>/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(tpl)) !== null) {
+      if (m.index > last) code += `__out += ${JSON.stringify(tpl.slice(last, m.index))};\n`;
+      const tag = m[1];
+      const body = m[2];
+      if (tag === '-' || tag === '=') {
+        code += `__out += String((${body.trim()}) ?? "");\n`;
+      } else {
+        code += body + '\n';
+      }
+      last = re.lastIndex;
+    }
+    if (last < tpl.length) code += `__out += ${JSON.stringify(tpl.slice(last))};\n`;
+    code += 'return __out;\n';
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    return new AsyncFunction('getvar', 'getChatMessages', 'activewi', 'getwi', 'lastUserMessage', 'YAML', code);
+  };
   const ejsEntries = card.data.character_book.entries.filter(e => String(e.content || '').includes('<%'));
   assert.ok(ejsEntries.length > 150, `Expected >150 EJS entries, got ${ejsEntries.length}`);
   const pending = [];
@@ -710,26 +731,73 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
           assert.ok(out.includes('<offstage_npc_cards>') && out.includes('宋玄度'), 'EJS projection must render offstage NPC summary');
           assert.ok(out.includes('<last_turn_audit_notice>') && out.includes('示例巡检提醒'), 'EJS projection must render <last_turn_audit_notice>');
           assert.ok(out.includes('<engine_rest_recovery>') && out.includes('歇息 4 时辰'), 'EJS projection must render <engine_rest_recovery>');
+          assert.strictEqual(out.includes('<active_turn_anchor>'), false, 'Idle turn with no active plot or pending breakthrough must emit zero <active_turn_anchor>');
           assert.strictEqual(out.includes('蛰龙会'), false, 'Dual-identity anti-spoiler mask must hide 蛰龙会 for unrevealed 姜无断');
           assert.strictEqual(out.includes('涂山狐妖'), false, 'Dual-identity anti-spoiler mask must hide 涂山狐妖 for unrevealed 涂山小雀');
           assert.strictEqual(out.includes('涂山小雀'), false, 'Dual-identity dedup must merge 涂山小雀 into 小雀 when unrevealed');
           assert.strictEqual(out.includes('醉月狐火'), false, 'Dual-identity mask must hide 醉月狐火 for unrevealed 小雀');
           assert.strictEqual(out.includes('妖狐心火'), false, 'Dual-identity mask must hide 妖狐心火 for unrevealed 小雀');
           assert.strictEqual(out.includes('青灯幻障'), false, 'Dual-identity mask must hide 青灯幻障 for unrevealed 小雀');
-          assert.strictEqual(out.includes('"年龄":300'), false, 'Dual-identity mask must hide real age 300 for unrevealed 小雀');
-          assert.ok(out.includes('"小雀"') && out.includes('"年龄":16') && out.includes('大漆酒葫芦') && out.includes('江南高义儒侠'), 'Masked NPCs must project surface alias, age 16, benign items & role cleanly');
+          assert.strictEqual(out.includes('大漆酒葫芦') && out.includes('江南高义儒侠'), true, 'Masked NPCs must project benign items & role cleanly');
           const projMatch = out.match(/<status_current_variable>\s*([\s\S]*?)\s*<\/status_current_variable>/);
           assert.ok(projMatch, 'Missing <status_current_variable> JSON block');
           const projObj = JSON.parse(projMatch[1]);
           assert.strictEqual(Object.keys(projObj.人物).filter(k => k === '小雀' || k === '涂山小雀').length, 1, 'Projection must contain exactly one 小雀 entry');
+          assert.strictEqual(projObj.人物['小雀'].年龄, 16, 'Dual-identity mask must hide real age 300 and project 16 for unrevealed 小雀');
           assert.strictEqual(projObj.人物['小雀'].境界.境, 0, 'Unrevealed 小雀 realm must be masked to 未开脉');
           assert.strictEqual(projObj.人物['小雀'].好感, 25, 'Merged 小雀 must keep highest affection 25');
+        }
+        if (e.comment === '[mvu_update]变量更新规则') {
+          assert.ok(out.includes('未入营生') && out.includes('当前 null；流年匣购马已自动落账') && out.includes('当前 false；仅正式拔刃出掌'), 'Idle non-combat turn must prune situational MVU rule sections to compact stubs');
         }
       }).catch((err) => {
         throw new Error(`EJS execution failed in [${e.comment}]: ${err.message}`);
       })
     );
   }
+  // Additional YAML + <active_turn_anchor> check on 变量列表_EJS压缩投影
+  const varListEnt = card.data.character_book.entries.find(e => e.comment === '变量列表_EJS压缩投影');
+  const activeStat = JSON.parse(JSON.stringify(mockStatData));
+  activeStat.江湖.剧情线 = { 当前: '某演示线', 已完成: [], 结局记录: {}, 节点状态: { 某演示线: { 当前幕: '第二幕' } } };
+  activeStat.主角.待报突破 = ['真武两仪剑·意'];
+  const activeGetvar = (p, o) => (p === 'stat_data' ? activeStat : getvar(p, o));
+  pending.push(
+    compileEjsToAsyncFnWithYaml(String(varListEnt.content || ''))(
+      activeGetvar, getChatMessages, activewi, getwi, '继续',
+      { stringify: (o) => 'YAML_RENDERED: true\n' + JSON.stringify(o, null, 2) }
+    ).then((out) => {
+      assert.ok(out.includes('YAML_RENDERED: true'), 'EJS projection must prefer YAML.stringify when available');
+      assert.ok(out.includes('<active_turn_anchor>') && out.includes('某演示线') && out.includes('第二幕') && out.includes('真武两仪剑·意'), 'Active plot and pending breakthrough must render <active_turn_anchor>');
+    })
+  );
+  // Additional active combat/mount expansion check on [mvu_update]变量更新规则
+  const mvuRuleEnt = card.data.character_book.entries.find(e => e.comment === '[mvu_update]变量更新规则');
+  const combatStat = JSON.parse(JSON.stringify(mockStatData));
+  combatStat.交锋 = { 是否交锋: true, 回合: 1 };
+  combatStat.主角.坐骑与伴兽 = { 名称: '乘黄', 类别: '异兽' };
+  const combatGetvar = (p, o) => (p === 'stat_data' ? combatStat : getvar(p, o));
+  pending.push(
+    compileEjsToAsyncFn(String(mvuRuleEnt.content || ''))(combatGetvar, getChatMessages, activewi, getwi, '我拔剑迎战').then((out) => {
+      assert.ok(out.includes('贴身纠缠') && out.includes('伤害口径') && out.includes('山海异兽'), 'Active combat/mount turn must expand full MVU rule sections');
+    })
+  );
+  // 4-tier worldbook structural contract assertions
+  for (const name of ['前端规范_正文输出格式', '变量列表_EJS压缩投影', '[mvu_update]变量输出格式', '[mvu_update]变量更新规则']) {
+    const ent = card.data.character_book.entries.find(x => x.comment === name);
+    assert.ok(ent, `Missing @D0 entry ${name}`);
+    assert.strictEqual(ent.position, 'after_char', `${name} must export position=after_char`);
+    assert.strictEqual(ent.extensions.position, 4, `${name} must have extensions.position=4 (@D)`);
+    assert.strictEqual(ent.extensions.depth, 0, `${name} must have extensions.depth=0 (@D0)`);
+    assert.strictEqual(ent.extensions.role, 0, `${name} must have extensions.role=0 (System)`);
+    assert.strictEqual(ent.extensions.ignore_budget, true, `${name} must have extensions.ignore_budget=true`);
+  }
+  for (const ent of card.data.character_book.entries) {
+    assert.notStrictEqual(ent.extensions.role, null, `${ent.comment} role must not be null`);
+    assert.strictEqual(typeof ent.extensions.ignore_budget, 'boolean', `${ent.comment} ignore_budget must be boolean`);
+    assert.strictEqual(ent.extensions.exclude_recursion, true, `${ent.comment} exclude_recursion must be true`);
+  }
+  const keep3Rx = card.data.extensions.regex_scripts.find(r => r.scriptName === '只发送最新3楼的变量更新');
+  assert.ok(keep3Rx && keep3Rx.minDepth === 6, '只发送最新3楼的变量更新 must use minDepth=6 (3 user + 3 AI)');
   // Synchronously block via Promise verification at module exit (Node exits non-zero on unhandledRejection)
   Promise.all(pending).then(() => {
     console.log(`[PASS] Executed ${ejsEntries.length} EJS worldbook entries cleanly with ZERO ReferenceError/SyntaxError!`);

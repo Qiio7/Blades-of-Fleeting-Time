@@ -352,6 +352,9 @@ def make_entry(
     disable: bool = False,
     order: int = 100,
     position: int = 0,
+    depth: int = 4,
+    role: int = 0,
+    ignore_budget: bool = False,
     keys: list[str] | None = None,
     secondary_keys: list[str] | None = None,
     scan_depth: int | None = None,
@@ -373,12 +376,12 @@ def make_entry(
         "order": order,
         "position": position,
         "disable": disable,
-        "excludeRecursion": not constant,
+        "excludeRecursion": True,
         "preventRecursion": True,
         "delayUntilRecursion": False,
         "probability": 100,
         "useProbability": True,
-        "depth": 4,
+        "depth": depth,
         "group": "",
         "groupOverride": False,
         "groupWeight": 100,
@@ -387,7 +390,8 @@ def make_entry(
         "matchWholeWords": False if is_green_kw else None,
         "useGroupScoring": None,
         "automationId": "",
-        "role": None,
+        "role": role,
+        "ignoreBudget": ignore_budget,
         "sticky": 0,
         "cooldown": 0,
         "delay": 0,
@@ -918,24 +922,35 @@ def main() -> int:
         entries[str(uid)] = make_entry(uid, comment, content, **kwargs)
         uid += 1
 
-    # 1. Overview (12: 3 constant + 9 green/state)
+    # 1. Overview (12: 3 constant @ before_char + 9 green/state @ after_char)
     for p in sorted((SOURCE / "Overview").glob("*.txt")):
         is_const = p.stem in CONSTANT_OVERVIEWS
         ks = [] if is_const else GREEN_OVERVIEW_KEYS.get(p.stem, [p.stem.split("_", 1)[-1]])
-        add(p.stem, p.read_text(encoding="utf-8"), constant=is_const, order=20 if is_const else 40, keys=ks)
+        add(
+            p.stem,
+            p.read_text(encoding="utf-8"),
+            constant=is_const,
+            order=20 if is_const else 40,
+            position=0 if is_const else 1,
+            keys=ks,
+        )
 
-    # 2. Rules & Frontend Specs (26: 5 active constant + 1 default-off fallback CoT + 20 green)
+    # 2. Rules & Frontend Specs (L3 @D4 System behavioral rules; L4 @D0 System frontend specs & fallback CoT)
     for p in sorted((SOURCE / "Rules").glob("*.txt")):
         is_const = p.stem in CONSTANT_RULES
         is_fallback_cot = "后台思维链" in p.stem
-        if p.stem == "规则_扮演与文风":
-            ord_val = 10
-        elif p.stem == "前端规范_正文输出格式":
-            ord_val = 11
-        elif is_fallback_cot:
-            ord_val = 999
+        is_const_fw = p.stem == "前端规范_正文输出格式"
+        is_green_fw = p.stem.startswith("前端规范_") and not is_const_fw
+        if is_fallback_cot:
+            ord_val, depth_val, ign_budget = 999, 0, False
+        elif is_const_fw:
+            ord_val, depth_val, ign_budget = 190, 0, True
+        elif is_green_fw:
+            ord_val, depth_val, ign_budget = 192, 0, False
+        elif p.stem == "规则_扮演与文风":
+            ord_val, depth_val, ign_budget = 10, 4, False
         else:
-            ord_val = 15 if is_const else 60
+            ord_val, depth_val, ign_budget = (15 if is_const else 60), 4, False
         ks = [] if is_const else GREEN_RULE_KEYS.get(p.stem, [p.stem.split("_", 1)[-1]])
         add(
             p.stem,
@@ -943,10 +958,14 @@ def main() -> int:
             constant=is_const,
             disable=is_fallback_cot,
             order=ord_val,
+            position=4,
+            depth=depth_val,
+            role=0,
+            ignore_budget=ign_budget,
             keys=ks,
         )
 
-    # 3. Regions + Overview + Lean Rosters (25)
+    # 3. Regions + Overview + Lean Rosters (25 @ after_char)
     for p in sorted((SOURCE / "World Lore" / "Region").glob("*.txt")):
         if p.stem.startswith("区域详情_"):
             prov = p.stem.replace("区域详情_", "", 1)
@@ -958,9 +977,9 @@ def main() -> int:
             ks = ["十二州", "大景十二州", "路网", "跨州赶路", "官道天数", "天下几州"]
         else:
             ks = [p.stem]
-        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=100, keys=ks)
+        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=100, position=1, keys=ks)
 
-    # 4. Factions (46) + 武成监藏兵阁三层懒加载总目 (3)
+    # 4. Factions (46) + 武成监藏兵阁三层懒加载总目 (3) @ after_char
     factions: list[str] = []
     for prov in PROVINCES:
         fdir = SOURCE / "World Lore" / "Factions" / prov
@@ -968,7 +987,7 @@ def main() -> int:
             fname = p.stem.replace("势力详情_", "", 1)
             factions.append(fname)
             ks = [fname] + FACTION_EXTRA_KEYS.get(fname, [])
-            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=105, keys=ks)
+            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=105, position=1, keys=ks)
 
     # 藏兵阁三层分册：采用酒馆原生「主词 AND 次词」双锁（selective: True, selectiveLogic: 0），
     # 平时在外州聊破局关/玄经谱/破绽绝对 0 误触，进了藏兵阁说自然口语按楼层精准唤醒
@@ -992,9 +1011,9 @@ def main() -> int:
     for c_stem, c_keys, c_sec_keys in wucheng_catalogs:
         cp = SOURCE / "World Lore" / "Factions" / "汴京" / f"{c_stem}.txt"
         if cp.exists():
-            add(c_stem, cp.read_text(encoding="utf-8"), constant=False, order=106, keys=c_keys, secondary_keys=c_sec_keys)
+            add(c_stem, cp.read_text(encoding="utf-8"), constant=False, order=106, position=1, keys=c_keys, secondary_keys=c_sec_keys)
 
-    # 5. Characters (骨相/人物详情 with precision native keys + 心相/人物性情 with EMPTY keys, dispatcher-only;
+    # 5. Characters (骨相/人物详情 @ after_char with precision native keys + 心相/人物性情 @D4 System with EMPTY keys, dispatcher-only;
     #    Source/Polyphony/<prov>/骨相_*.txt & 心相_*.txt take priority over legacy Source/Character/<prov>/ files)
     all_bios: dict[str, str] = {}
     all_personas: dict[str, str] = {}
@@ -1009,7 +1028,7 @@ def main() -> int:
             entry_name = src_bio.stem
             all_bios[cname] = entry_name
             ks = CHAR_KEY_OVERRIDES.get(cname, [cname] + CHAR_NATIVE_ALIASES.get(cname, []))
-            add(entry_name, src_bio.read_text(encoding="utf-8"), constant=False, order=110, keys=ks)
+            add(entry_name, src_bio.read_text(encoding="utf-8"), constant=False, order=110, position=1, keys=ks)
         persona_map: dict[str, Path] = {}
         for p in sorted(cdir.glob("人物性情_*.txt")):
             cname = p.stem.replace("人物性情_", "", 1)
@@ -1024,9 +1043,9 @@ def main() -> int:
         for cname in sorted(persona_map):
             p = persona_map[cname]
             all_personas[cname] = p.stem
-            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=115, keys=[])
+            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=115, position=4, depth=4, role=0, keys=[])
 
-    # 6. Atomic Items / Xuanjing / Weapons / Relics / Yunjin
+    # 6. Atomic Items / Xuanjing / Weapons / Relics / Yunjin @ after_char
     items_meta: list[tuple[str, str]] = []
     for p in sorted((SOURCE / "World Lore" / "Items").glob("*.txt")):
         raw_kw = p.stem.split("_", 1)[1] if "_" in p.stem else p.stem
@@ -1042,41 +1061,41 @@ def main() -> int:
             ks = [raw_kw]
         state_kw = raw_kw if p.stem.startswith(("玄经详考_", "运劲详考_", "武学详考_")) else (raw_kw if p.stem not in ITEM_NATIVE_KEY_OVERRIDES else ks[0])
         items_meta.append((p.stem, state_kw))
-        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=120, keys=ks)
+        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=120, position=1, keys=ks)
 
-    # 7. Storylines (41: exact storyline title native key + inner EJS single-active lock!)
+    # 7. Storylines (45 @D4 System: exact storyline title native key + inner EJS single-active lock!)
     story_by_prov: dict[str, list[str]] = {prov: [] for prov in PROVINCES}
     for prov in PROVINCES:
         sdir = SOURCE / "World Lore" / "Storylines" / prov
         for p in sorted(sdir.glob("剧情线_*.txt")):
             sname = p.stem.replace("剧情线_", "", 1)
             story_by_prov[prov].append(sname)
-            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=130, keys=[sname])
+            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=130, position=4, depth=4, role=0, keys=[sname])
 
-    # 8. Rankings & Villain Board (4), Standalone Secret Realms (8), Schedules (21), Festivals (14), Livelihoods (8)
+    # 8. Rankings & Villain Board (4), Standalone Secret Realms (9), Schedules (21), Festivals (14), Livelihoods (8) @ after_char
     rankings_dir = SOURCE / "World Lore" / "Rankings"
     if rankings_dir.exists():
         for p in sorted(rankings_dir.glob("*.txt")):
             ks = RANKING_KEYS.get(p.stem, [p.stem.split("_", 1)[-1]])
-            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=133, keys=ks)
+            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=133, position=1, keys=ks)
 
     realms_dir = SOURCE / "World Lore" / "SecretRealms"
     if realms_dir.exists():
         for p in sorted(realms_dir.glob("秘境_*.txt")):
             ks = SECRET_REALM_KEYS.get(p.stem, [p.stem.replace("秘境_", "", 1)])
-            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=134, keys=ks)
+            add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=134, position=1, keys=ks)
 
     schedules: list[str] = []
     for p in sorted((SOURCE / "World Lore" / "Schedules").glob("日程_*.txt")):
         schedules.append(p.stem)
         ks = SCHEDULE_KEYS.get(p.stem, [p.stem.replace("日程_", "", 1)])
-        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=135, keys=ks)
+        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=135, position=1, keys=ks)
 
     festivals: list[str] = []
     for p in sorted((SOURCE / "World Lore" / "Festivals").glob("节日_*.txt")):
         festivals.append(p.stem)
         ks = FESTIVAL_KEYS.get(p.stem, [p.stem.replace("节日_", "", 1)])
-        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=136, keys=ks)
+        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=136, position=1, keys=ks)
 
     livelihood_kw_map = {
         "营生_镖师": ("镖师", ["走镖", "镖师", "镖局", "押镖", "趟子手", "铁马局"]),
@@ -1092,7 +1111,7 @@ def main() -> int:
     for p in sorted((SOURCE / "World Lore" / "Livelihoods").glob("营生_*.txt")):
         var_k, kws = livelihood_kw_map[p.stem]
         lives_meta.append((p.stem, var_k))
-        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=137, keys=kws)
+        add(p.stem, p.read_text(encoding="utf-8"), constant=False, order=137, position=1, keys=kws)
 
     # 9. 5 Auto-Generated @@generate_before activewi Leaf-Dispatchers (constant=True, disable=True, keys=[])
     dispatchers = [
@@ -1141,12 +1160,12 @@ def main() -> int:
     Path(tpath).unlink(missing_ok=True)
     if res.returncode != 0:
         raise RuntimeError(f"Syntax error in 变量列表_EJS压缩投影: {res.stderr}")
-    add("变量列表_EJS压缩投影", varlist_code, constant=True, order=200, keys=[])
-    add("[mvu_update]变量输出格式", (mvu_dir / "[mvu_update]变量输出格式.txt").read_text(encoding="utf-8"), constant=True, order=201, keys=[])
-    add("[mvu_update]变量更新规则", (mvu_dir / "[mvu_update]变量更新规则.txt").read_text(encoding="utf-8"), constant=True, order=202, keys=[])
+    add("变量列表_EJS压缩投影", varlist_code, constant=True, order=200, position=4, depth=0, role=0, ignore_budget=True, keys=[])
+    add("[mvu_update]变量输出格式", (mvu_dir / "[mvu_update]变量输出格式.txt").read_text(encoding="utf-8"), constant=True, order=201, position=4, depth=0, role=0, ignore_budget=True, keys=[])
+    add("[mvu_update]变量更新规则", (mvu_dir / "[mvu_update]变量更新规则.txt").read_text(encoding="utf-8"), constant=True, order=202, position=4, depth=0, role=0, ignore_budget=True, keys=[])
     cfg_override_path = mvu_dir / "[config_override]额外模型解析配置.txt"
     if cfg_override_path.exists():
-        add("[config_override]", cfg_override_path.read_text(encoding="utf-8"), constant=False, disable=True, order=203, keys=[])
+        add("[config_override]", cfg_override_path.read_text(encoding="utf-8"), constant=False, disable=True, order=203, position=0, keys=[])
 
     # 11. Mega-prompt EJS collision guard: compile ALL non-dispatcher EJS entries concatenated into ONE shared JS scope!
     ejs_bodies = [
