@@ -19,9 +19,6 @@
     try {
       if (!hostDoc || !hostDoc.head) return;
       const STYLE_ID = 'djqln-inline-cards-style';
-      if (hostDoc.getElementById(STYLE_ID)) return;
-      const st = hostDoc.createElement('style');
-      st.id = STYLE_ID;
       const extraCss = [
         '.dj-xc-raw,.custom-dj-xc-raw{display:none!important}',
         '.dj-xc-extra-notes{margin-top:8px;padding-top:6px;border-top:1px dashed var(--dj-card-line,rgba(176,138,71,.34))}',
@@ -31,9 +28,15 @@
         '.dj-xc-extra-row b::before{content:"◇ ";font-size:9px;opacity:.75}',
         '@media (max-width:640px){.dj-xc-extra-row{grid-template-columns:1fr;gap:2px}}'
       ].join('\n');
-      const cardCss = (INLINE_CARD_CSS && INLINE_CARD_CSS !== '__DJ_INLINE_CARD_STYLES__') ? INLINE_CARD_CSS : '';
-      st.textContent = extraCss + (cardCss ? '\n' + cardCss : '');
-      hostDoc.head.appendChild(st);
+      const cardCss = (INLINE_CARD_CSS && !INLINE_CARD_CSS.startsWith('__DJ_INLINE_CARD')) ? INLINE_CARD_CSS : '';
+      const fullCss = extraCss + (cardCss ? '\n' + cardCss : '');
+      let st = hostDoc.getElementById(STYLE_ID);
+      if (!st) {
+        st = hostDoc.createElement('style');
+        st.id = STYLE_ID;
+        hostDoc.head.appendChild(st);
+      }
+      if (st.textContent !== fullCss) st.textContent = fullCss;
     } catch (_) {}
   }
 

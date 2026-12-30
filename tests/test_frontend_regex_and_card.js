@@ -352,6 +352,40 @@ for (const cname of ['[封卷]刀剑遣流年 · 已封卷（显示）', '[美�
   for (const sel of ['.dj-bt-card', '.dj-pf-card', '.dj-cb-card', '.dj-gz-wrap', '.dj-rm-wrap', '.dj-fs-wrap', '.dj-nb-wrap', '.dj-sa-wrap', '.dj-lv-wrap', '.dj-bd-wrap']) {
     assert.ok(injectedCss.includes(sel), `INLINE_CARD_CSS missing selector ${sel}`);
   }
+  assert.strictEqual(hs.split('.dj-bt-card{').length - 1, 1, 'INLINE_CARD_CSS must not be duplicated by token replacement (self-comparison regression)');
+
+  // Runtime regression: extract real compiled INLINE_CARD_CSS + ensureInlineCardStyles() and verify full injection & in-place refresh
+  {
+    const stStart = hs.indexOf('  const INLINE_CARD_CSS = ');
+    const stEnd = hs.indexOf('\n  function parseInlineCardFields(raw) {', stStart);
+    assert.ok(stStart >= 0 && stEnd > stStart, 'Could not extract ensureInlineCardStyles from built HUD');
+    const styleFnSrc = hs.slice(stStart, stEnd);
+    const makeMockDoc = (presetEl) => {
+      const els = new Map();
+      if (presetEl) els.set(presetEl.id, presetEl);
+      return {
+        head: {
+          appendChild(node) { if (node.id) els.set(node.id, node); return node; },
+        },
+        getElementById(id) { return els.get(id) || null; },
+        createElement() { return { id: '', textContent: '' }; },
+        _els: els,
+      };
+    };
+    const docFresh = makeMockDoc(null);
+    const runEnsureFresh = new Function('hostDoc', 'BLADE_COMBAT_IMG', `${styleFnSrc}\nensureInlineCardStyles();`);
+    runEnsureFresh(docFresh, 'art://combat');
+    const stNode = docFresh.getElementById('djqln-inline-cards-style');
+    assert.ok(stNode, 'ensureInlineCardStyles must inject #djqln-inline-cards-style');
+    assert.ok(stNode.textContent.includes('.dj-xc-raw'), 'Injected style must include .dj-xc-raw');
+    for (const sel of ['.dj-bt-card', '.dj-pf-card', '.dj-cb-card', '.dj-gz-wrap', '.dj-rm-wrap', '.dj-fs-wrap', '.dj-nb-wrap', '.dj-sa-wrap', '.dj-lv-wrap', '.dj-bd-wrap']) {
+      assert.ok(stNode.textContent.includes(sel), `Injected style missing ${sel} (dropped beautification regression)`);
+    }
+    const staleEl = { id: 'djqln-inline-cards-style', textContent: '.dj-xc-raw{display:none}' };
+    const docStale = makeMockDoc(staleEl);
+    runEnsureFresh(docStale, 'art://combat');
+    assert.ok(staleEl.textContent.includes('.dj-cb-card') && staleEl.textContent.includes('.dj-gz-wrap'), 'ensureInlineCardStyles must refresh stale style tag in place');
+  }
 
   const pStart = hs.indexOf('  function parseInlineCardFields(raw) {');
   const rEnd = hs.indexOf('\n  function renderInlineCards() {', pStart);

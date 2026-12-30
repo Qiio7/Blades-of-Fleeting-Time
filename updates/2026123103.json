@@ -1,0 +1,4 @@
+{
+  "payload": "{\"product\":\"djqln-live\",\"channel\":\"stable\",\"key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo21rbQPqxTdbveWVyoyfFMrFPeGkKGl7OQdqgxYMa3Y08LZ1sveET3tEvE0pO47vA7k6O0Hi5LjCfmbMOgYzeg==\",\"from\":2026123103,\"to\":2026123103,\"toVersion\":\"4.0.2\",\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"notes\":\"v4.0.2 热修与变量稳定性优化：彻底修复 10 类内嵌演出卡片掉样式（掉美化）并净瘦身 91 KB（老档更新即原地恢复样式）；升级 MVU <Analysis> 为 9 项逐行点名核对清单并支持新人物默认字段省写，大幅降低中杯模型漏人物/漏物品/漏武学概率；统一肃清 MVU 输出格式、思维链、门派/战力/破境规则与压缩投影中残留的小阶破境笺规则冲突与旧版人物详情命名。\",\"publishedAt\":\"2026-12-30T18:48:12.809Z\"}",
+  "signature": "x27F4AVA56wUtZEqrRFrElRx45UjH9VuIcmtK5gjsfiHq+CgjFCTrOa1510J9RD6/2mGRZh/Wli7fcgyqDx2bA=="
+}

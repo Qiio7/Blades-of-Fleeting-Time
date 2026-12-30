@@ -135,6 +135,8 @@
   if (oldRoot) oldRoot.remove();
   const oldStyle = hostDoc.getElementById('djqln-hud-style');
   if (oldStyle) oldStyle.remove();
+  const oldInlineCardStyle = hostDoc.getElementById('djqln-inline-cards-style');
+  if (oldInlineCardStyle) oldInlineCardStyle.remove();
 
   let destroyed = false;
   const disposers = [];

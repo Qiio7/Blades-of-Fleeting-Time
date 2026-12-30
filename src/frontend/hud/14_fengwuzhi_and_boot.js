@@ -885,6 +885,8 @@
     try {
       const sh = hostDoc.getElementById('djqln-cards-theme-shield');
       if (sh) sh.remove();
+      const ic = hostDoc.getElementById('djqln-inline-cards-style');
+      if (ic) ic.remove();
     } catch (_) {}
     try {
       if (hostWin[LIFECYCLE_KEY] && hostWin[LIFECYCLE_KEY].destroy === destroy) {
