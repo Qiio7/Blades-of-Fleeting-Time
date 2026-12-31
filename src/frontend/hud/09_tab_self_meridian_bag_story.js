@@ -343,10 +343,13 @@
       }
       if (goals.length && rIdx !== 6 && rIdx !== 8 && rIdx !== 9 && rIdx !== 10 && rIdx !== 11) {
         checks.splice(1, checks.length - 1);
+        let allGoalsDone = true;
         goals.slice(0, 2).forEach((g) => {
           const done = g.状态 === '已完成';
+          if (!done) allGoalsDone = false;
           checks.push({ ok: done, text: `${g.类型 || '关隘'} · ${g.内容 || g.项 || g}（${done ? '既成' : '未竟'}）` });
         });
+        if (!allGoalsDone) majorGatesMet = false;
       }
     }
 

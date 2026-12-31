@@ -190,27 +190,62 @@
   }
 
   /**
+   * 剥离草稿思考块与变量更新块，确保正则仅基于正式正文结算，绝不误吞草稿中的模拟标签。
+   */
+  function stripNonStoryBlocks(text) {
+    return String(text || '')
+      .replace(/<erii_draft\b[^>]*>[\s\S]*?<\/erii_draft\s*>/gi, '')
+      .replace(/<UpdateVariable\b[^>]*>[\s\S]*?<\/UpdateVariable\s*>/gi, '');
+  }
+
+  /**
    * 兜底解析正文 <combat_panel> 演武笺：即使模型单轮打完忘记切换 /交锋/是否交锋，
-   * 仍可准确抓出本场实战与 [敌方|...] 中的敌方最高境界。
+   * 仍可准确抓出全部实战并汇总 [敌方|...] 中的敌方最高境界（避开招式/兵器名误匹配及否定切磋词）。
    */
   function parseCombatPanelFromText(aiText) {
-    const txt = String(aiText || '');
-    const m = txt.match(/<combat_panel\b[^>]*>([\s\S]*?)<\/combat_panel\s*>/i);
-    if (!m) return { found: false, foeMaxRealm: null, isSpar: false };
-    const body = m[1].replace(/［/g, '[').replace(/］/g, ']').replace(/｜/g, '|');
+    const txt = stripNonStoryBlocks(aiText);
+    const matches = [...txt.matchAll(/<combat_panel\b[^>]*>([\s\S]*?)<\/combat_panel\s*>/gi)];
+    if (!matches.length) return { found: false, foeMaxRealm: null, isSpar: false };
     let foeMaxRealm = null;
-    const foeLineM = body.match(/\[\s*(?:敌方|对手|敌手)\s*\|([^\]]+)\]/);
-    if (foeLineM) {
-      foeMaxRealm = parseChineseRealmIdx(foeLineM[1]);
-    } else {
-      const bothM = body.match(/\[\s*(?:交锋双方|交战双方|参战双方|双方|对阵)\s*\|([^\]]+)\]/);
-      if (bothM) {
-        const sides = bothM[1].split(/\s*(?:×|✕|✖|vs\.?|VS\.?|对阵)\s*/);
-        if (sides.length >= 2) foeMaxRealm = parseChineseRealmIdx(sides.slice(1).join(' '));
+    let anyNonSpar = false;
+    const sparRe = /(?:切磋|点到为止|演武比试|论道过招|切磋论道|试招)/g;
+    const negSparPrefixRe = /(?:并非|绝非|不是|不再|非|无意|拒绝)[\u4e00-\u9fa5]{0,2}$/;
+
+    for (const m of matches) {
+      const body = m[1].replace(/［/g, '[').replace(/］/g, ']').replace(/｜/g, '|');
+      let panelFoeRealm = null;
+      const foeLineM = body.match(/\[\s*(?:敌方|对手|敌手)\s*\|([^\]]+)\]/);
+      if (foeLineM) {
+        const segs = foeLineM[1].split('|').map(s => s.trim()).filter(Boolean);
+        // 优先只扫境界所在第二段（兼容单段写法），防止兵器/招式名中的「天楼/三生」误匹配
+        const realmText = segs.length >= 2 ? segs[1] : segs[0];
+        panelFoeRealm = parseChineseRealmIdx(realmText);
+      } else {
+        const bothM = body.match(/\[\s*(?:交锋双方|交战双方|参战双方|双方|对阵)\s*\|([^\]]+)\]/);
+        if (bothM) {
+          const sides = bothM[1].split(/\s*(?:×|✕|✖|vs\.?|VS\.?|对阵)\s*/);
+          if (sides.length >= 2) {
+            const rightSegs = sides.slice(1).join(' ').split('|').map(s => s.trim()).filter(Boolean);
+            panelFoeRealm = parseChineseRealmIdx(rightSegs.length >= 2 ? rightSegs[1] : rightSegs.join(' '));
+          }
+        }
       }
+      if (panelFoeRealm !== null) {
+        foeMaxRealm = foeMaxRealm === null ? panelFoeRealm : Math.max(foeMaxRealm, panelFoeRealm);
+      }
+      let panelIsSpar = false;
+      let sm;
+      sparRe.lastIndex = 0;
+      while ((sm = sparRe.exec(body)) !== null) {
+        const before = body.slice(Math.max(0, sm.index - 8), sm.index);
+        if (!negSparPrefixRe.test(before)) {
+          panelIsSpar = true;
+          break;
+        }
+      }
+      if (!panelIsSpar) anyNonSpar = true;
     }
-    const isSpar = /切磋|点到为止|演武比试|论道过招|切磋论道/.test(body);
-    return { found: true, foeMaxRealm, isSpar };
+    return { found: true, foeMaxRealm, isSpar: !anyNonSpar };
   }
 
   function createCombatAcc() {
@@ -228,10 +263,17 @@
 
   function hasHeavyInjuryOrPoison(hero) {
     const injs = Array.isArray(hero && hero.伤势) ? hero.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
-    return injs.some(ij => /重伤|危殆|内伤|经脉|毒|蛊/.test(String((ij && (ij.严重度 || ij.类型 || ij.名称)) || ij)));
+    return injs.some(ij => {
+      if (ij && typeof ij === 'object') {
+        if (ij.已处理 === true && /轻伤|微伤/.test(String(ij.严重度 || ''))) return false;
+        const txt = `${ij.严重度 || ''} ${ij.类别 || ij.类型 || ''} ${ij.名称 || ''}`;
+        return /重伤|危殆|内伤|经脉|毒|蛊/.test(txt);
+      }
+      return /重伤|危殆|内伤|经脉|毒|蛊/.test(String(ij));
+    });
   }
 
-  function detectFoeMaxRealm(statData) {
+  function detectFoeMaxRealm(statData, prevSnap = null) {
     const npcs = (statData && statData.人物 && typeof statData.人物 === 'object') ? statData.人物 : {};
     const cf = (statData && statData.交锋) || {};
     const heroName = String((statData && statData.主角 && statData.主角.姓名) || '').trim();
@@ -239,13 +281,22 @@
     let best = null;
     for (const part of parts) {
       if (!part) continue;
-      if (typeof part === 'object' && part.境界 && Number.isFinite(Number(part.境界.境))) {
+      if (typeof part === 'object') {
         const pname = String(part.姓名 || '').trim();
         if (pname && pname === heroName) continue;
-        best = best === null ? Number(part.境界.境) : Math.max(best, Number(part.境界.境));
+        // 若显式标记阵营，仅采纳敌方（绝不把高境我方队友误算成敌方境界）
+        if (part.阵营 && part.阵营 !== '敌方') continue;
+        if (part.境界 && Number.isFinite(Number(part.境界.境))) {
+          best = best === null ? Number(part.境界.境) : Math.max(best, Number(part.境界.境));
+          continue;
+        }
+        const npc = pname ? npcs[pname] : null;
+        if (npc && npc.境界 && Number.isFinite(Number(npc.境界.境))) {
+          best = best === null ? Number(npc.境界.境) : Math.max(best, Number(npc.境界.境));
+        }
         continue;
       }
-      const nm = String(typeof part === 'string' ? part : (part.姓名 || '')).trim();
+      const nm = String(part).trim();
       if (!nm || nm === heroName) continue;
       const npc = npcs[nm];
       if (npc && npc.境界 && Number.isFinite(Number(npc.境界.境))) {
@@ -253,11 +304,13 @@
       }
     }
     if (best !== null) return best;
+    const prevHostileSet = new Set(Array.isArray(prevSnap && prevSnap.hostileNames) ? prevSnap.hostileNames : []);
     for (const [nm, npc] of Object.entries(npcs)) {
       if (nm === '$meta' || !npc || typeof npc !== 'object') continue;
-      if (npc.在场 !== true || npc.生死 === '已死') continue;
+      const wasHostile = prevHostileSet.has(nm);
+      if (!wasHostile && (npc.在场 !== true || npc.生死 === '已死')) continue;
       const rel = String(npc.客观关系 || '');
-      if (/敌|仇|凶|匪|贼|杀|魔|对手/.test(rel) && npc.境界 && Number.isFinite(Number(npc.境界.境))) {
+      if ((wasHostile || /敌|仇|凶|匪|贼|杀|魔|对手/.test(rel)) && npc.境界 && Number.isFinite(Number(npc.境界.境))) {
         best = best === null ? Number(npc.境界.境) : Math.max(best, Number(npc.境界.境));
       }
     }
@@ -294,7 +347,7 @@
   }
 
   /**
-   * 老存档一次性温和折算：仅当从未写入过 实绩计数 且旧档已有气脉积淀或圆满已完成目标时按比例保留进度。
+   * 老存档一次性温和折算：兼容 Zod .default(0) 已提前补出 实绩计数: 0 的真实场景。
    */
   function migrateLegacyProgressIfNeeded(statData, prevSnap) {
     const p = statData && statData.主角;
@@ -306,9 +359,10 @@
     const need = getNeededStakes(rIdx, stage);
     if (need <= 0 || Number(bt.实绩计数) > 0) return false;
     const missingField = prevSnap ? (prevSnap.hasMilestoneField === false) : !Object.prototype.hasOwnProperty.call(bt, '实绩计数');
-    if (!missingField) return false;
     const oldPct = Math.max(0, Math.min(100, Number(bt.气脉积淀) || 0));
     const hasDoneGoal = stage === '圆满' && Array.isArray(bt.目标条件) && bt.目标条件.some(g => g && g.状态 === '已完成');
+    const looksLegacyStale = !bt.末次真战日 && (oldPct > 0 || stage === '圆满' || hasDoneGoal);
+    if (!missingField && !looksLegacyStale) return false;
     if (stage === '圆满' || hasDoneGoal || oldPct >= 95) {
       bt.实绩计数 = need;
       return true;
@@ -337,6 +391,10 @@
     const cf = (statData && statData.交锋) || {};
     const donePlotsList = listDonePlots(statData);
     const bt = p.破境 && typeof p.破境 === 'object' ? p.破境 : null;
+    const npcs = (statData && statData.人物 && typeof statData.人物 === 'object') ? statData.人物 : {};
+    const hostileNames = Object.entries(npcs)
+      .filter(([nm, npc]) => nm !== '$meta' && npc && typeof npc === 'object' && npc.在场 === true && npc.生死 !== '已死' && /敌|仇|凶|匪|贼|杀|魔|对手/.test(String(npc.客观关系 || '')))
+      .map(([nm]) => nm);
     return {
       realmStep: realmStepOf(b),
       rIdx: Math.max(0, Math.min(12, Number(b.境) || 0)),
@@ -346,6 +404,7 @@
       inCombat: Boolean(cf.是否交锋),
       combatMode: String(cf.伤害口径 || '实战'),
       foeMaxRealm: detectFoeMaxRealm(statData),
+      hostileNames,
       dateKey: getDateKey(statData && statData.时序),
       donePlotsCount: donePlotsList.length,
       donePlotsList,
@@ -515,7 +574,7 @@
     let changed = delta > 0;
 
     if (!merClean) {
-      // 虚浮岔脉或受损：实绩封顶于满桩前，绝不自动晋升
+      // 虚浮岔脉或受损：实绩封顶于满桩前（need - 1），绝不自动晋升亦不亮破境绿灯
       bt.实绩计数 = Math.min(Math.max(0, need - 1), nextRaw);
       if (bt.实绩计数 !== prevCnt) changed = true;
     } else if (rIdx >= 1 && rIdx <= 11 && (stage === '初入' || stage === '稳固') && nextRaw >= need) {
@@ -624,12 +683,22 @@
     const stage = String(b.阶段 || (rIdx === 0 ? '无' : '初入'));
     const curStep = realmStepOf(b);
 
-    // 2. 老存档温和折算
-    if (migrateLegacyProgressIfNeeded(statData, prevSnap)) {
+    // 2. 破境漏清零铁律自愈（无论 prevSnap 是否存在：若已是初入/稳固却仍残留 立意叩关:true，必是旧版跨大境漏清，立刻洗净）
+    if (rIdx >= 1 && stage !== '圆满' && bt.立意叩关 === true && !(prevSnap && curStep > prevSnap.realmStep)) {
+      bt.立意叩关 = false;
+      bt.实绩计数 = 0;
+      bt.气脉积淀 = 0;
+      bt.调息累计 = 0;
+      bt.虐菜累计 = 0;
+      bt.末次真战日 = '';
+      bt.下一目标 = stage === '初入'
+        ? `${REALM_SHORT_NAMES[rIdx]}·稳固`
+        : `${REALM_SHORT_NAMES[rIdx]}·圆满`;
+      resetCombatAcc(combatCtx);
       changed = true;
     }
 
-    // 3. 若本轮已由 AI 完成跨大境或连破，清零实绩计数、叩关标记与战斗累计器；真实跨大境直发破境顿悟悟机
+    // 3. 若本轮已由 AI 完成跨大境或连破，按新境界规范同步实绩/目标/叩关标记；真实跨大境直发破境顿悟悟机并清末次真战日
     if (prevSnap && curStep > prevSnap.realmStep) {
       let majorWujiBonus = 0;
       if (rIdx > prevSnap.rIdx) {
@@ -638,14 +707,33 @@
           p.悟机 = p.悟机 || { 当前: 0, 保底计数: 0 };
           p.悟机.当前 = (Number(p.悟机.当前) || 0) + majorWujiBonus;
         }
+        bt.末次真战日 = '';
       }
-      bt.实绩计数 = 0;
-      bt.气脉积淀 = 0;
       bt.立意叩关 = false;
       bt.虐菜累计 = 0;
       bt.调息累计 = 0;
+      if (rIdx >= 12) {
+        bt.实绩计数 = 0;
+        bt.气脉积淀 = 100;
+        bt.下一目标 = '';
+      } else if (stage === '圆满') {
+        bt.实绩计数 = getNeededStakes(rIdx, '圆满');
+        bt.气脉积淀 = 100;
+        bt.下一目标 = `${REALM_SHORT_NAMES[rIdx + 1]}·初入`;
+      } else {
+        bt.实绩计数 = 0;
+        bt.气脉积淀 = 0;
+        bt.下一目标 = stage === '初入'
+          ? `${REALM_SHORT_NAMES[rIdx]}·稳固`
+          : `${REALM_SHORT_NAMES[rIdx]}·圆满`;
+      }
       resetCombatAcc(combatCtx);
       return { changed: true, gained: 0, stakesGained: 0, promoted: false, aiAdvanced: true, majorWujiBonus, clearedPending };
+    }
+
+    // 4. 老存档温和折算
+    if (migrateLegacyProgressIfNeeded(statData, prevSnap)) {
+      changed = true;
     }
 
     if (rIdx >= 12) {
@@ -662,8 +750,10 @@
     const curInCombat = Boolean(cf.是否交锋);
     const wasInCombat = Boolean(snap.inCombat);
     const combatEnded = wasInCombat && !curInCombat;
-    const curFoeR = detectFoeMaxRealm(statData);
-    const isRoundSpar = (snap.combatMode === '切磋' || cf.伤害口径 === '切磋');
+    const curFoeR = detectFoeMaxRealm(statData, snap);
+    const isRoundSpar = curInCombat
+      ? (cf.伤害口径 === '切磋')
+      : (combatEnded ? (snap.combatMode === '切磋' || cf.伤害口径 === '切磋') : false);
     const panelInfo = parseCombatPanelFromText(aiText);
 
     let stakesGained = 0;
@@ -671,6 +761,9 @@
     const curDateKey = getDateKey(statData && statData.时序) || snap.dateKey || '';
     let combatQualified = false;
     let combatFoeR = null;
+    const merNow = p.经脉 || {};
+    const merCleanNow = (typeof merNow === 'string' ? merNow : String(merNow.状态 || '通畅')) === '通畅';
+    const canGainStakeNow = rIdx < 12 && !(rIdx >= 1 && stage === '圆满') && merCleanNow;
 
     // 来源 ①：够分量的真战 / 七八生与玄门名宿论剑（同一游戏日限 1 桩）
     if (curInCombat) {
@@ -690,23 +783,31 @@
         hasAcc ? combatCtx.foeMaxRealm : null,
         panelInfo.foeMaxRealm,
         curFoeR,
-        snap.foeMaxRealm,
+        combatEnded ? snap.foeMaxRealm : null,
       ].filter(v => v !== null && v !== undefined);
       const foeR = foeCandidates.length ? Math.max(...foeCandidates) : null;
       const totalHpDrop = (hasAcc ? (Number(combatCtx.totalHpDrop) || 0) : 0) + hpDrop;
       const totalQiDrop = (hasAcc ? (Number(combatCtx.totalQiDrop) || 0) : 0) + qiDrop;
       const isSpar = combatEnded
         ? (hasAcc ? (!combatCtx.anyRealCombat && (isRoundSpar || panelInfo.isSpar)) : (isRoundSpar || panelInfo.isSpar))
-        : (isRoundSpar || panelInfo.isSpar);
+        : Boolean(panelInfo.isSpar);
+
+      // 战毕自动将伤害口径复位为「实战」，防旧切磋残留污染后续单轮实战
+      if (combatEnded && cf && typeof cf === 'object' && cf.伤害口径 === '切磋') {
+        cf.伤害口径 = '实战';
+        changed = true;
+      }
 
       if (isQualifiedCombatMilestone(rIdx, foeR, isSpar, totalHpDrop, totalQiDrop)) {
         const alreadyToday = Boolean(curDateKey && bt.末次真战日 === curDateKey);
         if (!alreadyToday) {
-          stakesGained += 1;
           combatQualified = true;
           combatFoeR = foeR;
-          if (curDateKey) bt.末次真战日 = curDateKey;
-          reasons.push(rIdx >= 9 ? (isSpar ? '玄门论道' : '宗师交锋') : (isSpar ? '名宿论剑' : (foeR !== null && foeR > rIdx ? '越境真战' : '同境砺锋')));
+          if (canGainStakeNow) {
+            stakesGained += 1;
+            if (curDateKey) bt.末次真战日 = curDateKey;
+            reasons.push(rIdx >= 9 ? (isSpar ? '玄门论道' : '宗师交锋') : (isSpar ? '名宿论剑' : (foeR !== null && foeR > rIdx ? '越境真战' : '同境砺锋')));
+          }
         }
       }
       resetCombatAcc(combatCtx);
@@ -731,7 +832,8 @@
 
     // 来源 ③（合格真战/论剑无 <悟机契机> 且本轮未结剧情线 → 后台兜底一次正常悟机检定）
     let combatWujiFallback = null;
-    const hasWujiTag = /<悟机契机>\s*(偶有所得|水到渠成|生死磨砺|玄境观澜)/.test(String(aiText || ''));
+    const storyOnlyText = stripNonStoryBlocks(aiText);
+    const hasWujiTag = /<悟机契机(?:\s[^>]*)?>/.test(storyOnlyText);
     if (combatQualified && !hasWujiTag && newlyDonePlots.length === 0) {
       combatWujiFallback = evaluateWujiOpportunity(statData, {
         kind: (combatFoeR !== null && combatFoeR > rIdx) ? '生死磨砺' : '水到渠成',
@@ -764,7 +866,7 @@
     const bt = statData && statData.主角 && statData.主角.破境;
     const rec = bt && typeof bt.待演破境 === 'string' ? bt.待演破境.trim() : '';
     if (!rec) return '';
-    return `<engine_pending_realm>\n【小阶静默稳实 · 后台已水到渠成】${rec}。请于本轮正文中以一两笔克制写实描写自然带过脉象更实或气满枝头之感即可；严禁为小阶输出 <breakthrough_panel> 破境笺（破境笺仅用于跨大境与连破），亦严禁在 <JSONPatch> 中重复修改 /主角/境界。\n</engine_pending_realm>`;
+    return `<engine_pending_realm>\n【小阶静默稳实 · 后台已水到渠成】${rec}。请于本轮正文中以一两笔克制写实描写自然带过脉象更实或气满枝头之感即可；严禁为小阶输出 <breakthrough_panel> 破境笺（破境笺仅用于跨大境与连破），亦严禁在 <JSONPatch> 中重复修改 /主角/境界（若同轮另收到 <engine_breakthrough_ready> 跨大境绿灯，则跨大境破关不受小阶禁改限制）。\n</engine_pending_realm>`;
   }
 
   function buildBreakthroughReadyBlock(statData) {
@@ -808,6 +910,8 @@
     const list = truth && typeof truth.resolveHeroTraits === 'function' ? truth.resolveHeroTraits(hero) : [];
     const rTxt = String(reason || '');
     const mainArt = String((hero && hero.境界 && hero.境界.主修招式) || '');
+    const mainArtObj = (hero && hero.武学 && hero.武学.招式 && mainArt) ? hero.武学.招式[mainArt] : null;
+    const mainStyle = mainArtObj && mainArtObj.流派 ? String(mainArtObj.流派) : '';
     for (const t of list) {
       const fx = t.fx || {};
       if (typeof fx.wujiPityCap === 'number') {
@@ -821,7 +925,8 @@
           bonus += Number(fx.wujiBonus);
         } else {
           const checkTxt = rTxt + ' ' + mainArt;
-          const ok = (fx.wpnStyle === '剑' && /剑/.test(checkTxt))
+          const ok = (mainStyle && mainStyle === fx.wpnStyle)
+            || (fx.wpnStyle === '剑' && /剑/.test(checkTxt))
             || (fx.wpnStyle === '刀' && /刀/.test(checkTxt))
             || (fx.wpnStyle === '枪棍' && /枪|棍|戟|杖/.test(checkTxt))
             || (fx.wpnStyle === '拳脚' && /拳|掌|指|腿|爪/.test(checkTxt))
@@ -1049,7 +1154,7 @@
   function createCustomYunjin(statData, { name, aspect = '凝寒', method = '顺本命招意收束离体真气，导刃归脉', setPrimary = true } = {}) {
     if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
     const cleanName = String(name || '').trim().replace(/[<>《》〈〉]/g, '');
-    if (!cleanName || cleanName.length < 2 || cleanName.length > 14) {
+    if (!cleanName || cleanName.length < 2 || cleanName.length > 14 || /^(?:\$meta|__proto__|constructor|prototype)$/i.test(cleanName)) {
       return { ok: false, reason: '运劲法门名须为 2 至 14 字雅名' };
     }
     const gate = checkCustomYunjinGate(statData);
@@ -1059,7 +1164,7 @@
 
     statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
     statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || { $meta: { extensible: true } };
-    if (statData.主角.武学.运劲与玄经[cleanName]) {
+    if (Object.prototype.hasOwnProperty.call(statData.主角.武学.运劲与玄经, cleanName)) {
       return { ok: false, reason: `已修有同名法门〈${cleanName}〉` };
     }
 
@@ -1106,7 +1211,7 @@
   function createCustomXuanjing(statData, { name, aspect = '秋霜肃杀', phenomenon = '周身数丈玄气凝作霜岚清鸣', flaw = '', setPrimary = true } = {}) {
     if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
     const cleanName = String(name || '').trim().replace(/[<>《》〈〉]/g, '');
-    if (!cleanName || cleanName.length < 2 || cleanName.length > 14) {
+    if (!cleanName || cleanName.length < 2 || cleanName.length > 14 || /^(?:\$meta|__proto__|constructor|prototype)$/i.test(cleanName)) {
       return { ok: false, reason: '玄经名须为 2 至 14 字雅名' };
     }
     const cleanFlaw = String(flaw || '').trim().slice(0, 120);
@@ -1121,7 +1226,7 @@
 
     statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
     statData.主角.武学.运劲与玄经 = statData.主角.武学.运劲与玄经 || { $meta: { extensible: true } };
-    if (statData.主角.武学.运劲与玄经[cleanName]) {
+    if (Object.prototype.hasOwnProperty.call(statData.主角.武学.运劲与玄经, cleanName)) {
       return { ok: false, reason: `已修有同名玄经〈${cleanName}〉` };
     }
 
@@ -1255,7 +1360,7 @@
   function createCustomArt(statData, { name, cat = '招式', style = '剑', lineage = '脉传', essence = '自创独门路数' } = {}) {
     if (!statData || !statData.主角) return { ok: false, reason: '存档未就绪' };
     const cleanName = String(name || '').trim().replace(/[<>《》〈〉]/g, '');
-    if (!cleanName || cleanName.length < 2 || cleanName.length > 14) {
+    if (!cleanName || cleanName.length < 2 || cleanName.length > 14 || /^(?:\$meta|__proto__|constructor|prototype)$/i.test(cleanName)) {
       return { ok: false, reason: '招式名须为 2 至 14 字纯中文或雅名' };
     }
     const tier = CREATE_ART_TIERS[lineage];
@@ -1268,7 +1373,7 @@
     const validCat = ['招式', '身法', '秘艺'].includes(cat) ? cat : '招式';
     statData.主角.武学 = statData.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
     statData.主角.武学[validCat] = statData.主角.武学[validCat] || { $meta: { extensible: true } };
-    if (statData.主角.武学[validCat][cleanName]) {
+    if (Object.prototype.hasOwnProperty.call(statData.主角.武学[validCat], cleanName)) {
       return { ok: false, reason: `已习得同名武学〈${cleanName}〉` };
     }
 
@@ -1325,17 +1430,24 @@
    */
   function settleTurnCultivation(statData, aiText, opts = {}) {
     if (!statData || !statData.主角) return null;
-    const text = String(aiText || '');
+    const text = stripNonStoryBlocks(aiText);
 
     let cleared = 0;
-    const panelMatches = [...text.matchAll(/<proficiency_panel>([\s\S]*?)<\/proficiency_panel>/gi)];
+    const panelMatches = [...text.matchAll(/<proficiency_panel\b[^>]*>([\s\S]*?)<\/proficiency_panel\s*>/gi)];
     if (panelMatches.length && Array.isArray(statData.主角.待报突破) && statData.主角.待报突破.length) {
-      // ONLY inspect text inside <proficiency_panel>...</proficiency_panel> so mentioning an un-performed art in prose NEVER accidentally clears its pending breakthrough!
-      const panelText = panelMatches.map(m => m[1]).join('\n');
+      // ONLY inspect text inside <proficiency_panel>...</proficiency_panel> and avoid short-name substring collision (e.g. 清风 vs 清风剑)
+      const panelText = panelMatches.map(m => m[1]).join('\n').replace(/［/g, '[').replace(/］/g, ']').replace(/｜/g, '|');
+      const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const before = statData.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$');
       const remaining = before.filter(rec => {
         const m = rec.match(/〈([^〉]+)〉/);
-        return !(m && panelText.includes(m[1]));
+        if (!m) return true;
+        const nm = m[1].trim();
+        if (!nm) return true;
+        const exactBracket = new RegExp(`\\[\\s*(?:招式|招式名|武学|武学名|法门|功法|身法|秘艺|玄经|运劲)\\s*\\|\\s*${escRe(nm)}\\s*(?:[\\]|·｜]|$)`);
+        const exactBook = new RegExp(`[《〈「『]${escRe(nm)}[》〉」』]`);
+        const exactBoundary = new RegExp(`(?:^|[\\s|｜:：、，,])${escRe(nm)}(?:$|[\\s|｜·、，,（(])`);
+        return !(exactBracket.test(panelText) || exactBook.test(panelText) || exactBoundary.test(panelText));
       });
       cleared = before.length - remaining.length;
       statData.主角.待报突破 = remaining;
@@ -1349,11 +1461,14 @@
       : ((opts && opts.forceGuaranteed) ? 1 : 0);
 
     let wujiRes = null;
-    const om = text.match(/<悟机契机>\s*(偶有所得|水到渠成|生死磨砺|玄境观澜)(?:\s*[｜|:：]([^<]+))?\s*<\/悟机契机>/);
-    if (om) {
+    const omStrict = text.match(/<悟机契机(?:\s[^>]*)?>\s*(偶有所得|水到渠成|生死磨砺|玄境观澜)(?:\s*[｜|:：]([^<]+))?\s*<\/悟机契机\s*>/);
+    const omLoose = !omStrict ? text.match(/<悟机契机(?:\s[^>]*)?>\s*([^<]+?)\s*<\/悟机契机\s*>/) : null;
+    if (omStrict || omLoose) {
+      const kind = omStrict ? omStrict[1] : '偶有所得';
+      const reason = omStrict ? (omStrict[2] || '').trim() : (omLoose[1] || '').trim();
       wujiRes = evaluateWujiOpportunity(statData, {
-        kind: om[1],
-        reason: (om[2] || '').trim(),
+        kind,
+        reason,
         rng: opts && typeof opts.rng === 'function' ? opts.rng : defaultRng,
         forceGuaranteed: Boolean((opts && opts.forceGuaranteed) || plotWuji > 0),
       });
@@ -1414,36 +1529,15 @@
       notes.push(`经脉当前为「${mStatus}」（新枝虚浮或脉损），在未经真硬仗磨合、静心化气或名医洗脉压实回「通畅」前，严禁判定稳妥跨入下一大境；若强冲必触折枝反噬。`);
     }
 
-    if (st === '圆满') {
-      const yjEntries = listYunjinEntries(statData);
-      const hasAnyYj = yjEntries.length > 0;
-      const hasXuanjing = yjEntries.some(x => x.obj && x.obj.类别 === '玄经');
-      const yiCount = countProfAtLeast(statData, '意');
-      const xinCount = countProfAtLeast(statData, '心');
-      const daoCount = countProfAtLeast(statData, '道');
-
-      if (r === 6) {
-        const miss = [];
-        if (!hasAnyYj) miss.push('尚未习得运劲法门');
-        if (yiCount < 1) miss.push(`核心武学入「意」不足（${yiCount}/1）`);
-        if (miss.length) {
-          notes.push(`六破七「离体束气关」硬锁未备：${miss.join('、')}；缺锁强冲必致离体真气四散倒卷伤脉。`);
-        }
-      } else if (r === 8) {
-        const miss = [];
-        if (!hasXuanjing) miss.push('尚未修习完整契合的《玄经》');
-        if (yiCount < 3) miss.push(`武学入「意」不足（${yiCount}/3）`);
-        if (miss.length) {
-          notes.push(`八叩玄「百廿八脉叩玄关」硬锁未备：${miss.join('、')}；缺锁强冲必致玄气倒灌重创心脉。`);
-        }
-      } else if (r === 9 || r === 10) {
-        if (xinCount < 1) {
-          notes.push(`玄门登阶硬锁未备：尚无核心武学达「心」（${xinCount}/1），严禁判定晋升下一玄门玉阶。`);
-        }
-      } else if (r === 11) {
-        if (daoCount < 1) {
-          notes.push(`叩问天楼硬锁未备：尚无本命核心武学达「道」（${daoCount}/1），严禁判定登临天楼。`);
-        }
+    if (r === 0 || st === '圆满') {
+      const gate = checkMajorRealmGates(statData);
+      const extraMiss = gate.missing.filter(x => !x.includes('经脉当前为'));
+      if (extraMiss.length) {
+        const gateLabel = r === 6 ? '六破七「离体束气关」'
+          : (r === 8 ? '八叩玄「百廿八脉叩玄关」'
+            : (r === 9 || r === 10 ? '玄门登阶'
+              : (r === 11 ? '叩问天楼' : `跨入「${gate.nextRealmName}」`)));
+        notes.push(`${gateLabel}硬锁未备：${extraMiss.join('、')}；缺锁强冲必致真气反噬或走火。`);
       }
     }
 
@@ -1452,12 +1546,13 @@
   }
 
   /**
-   * 方案丙轻量护栏 ②：侦测单轮跨阶连破（步进 >= 2），自动标记新枝「虚浮岔脉」，防连破无代价。
+   * 方案丙轻量护栏 ②：侦测单轮跨阶连破（步进 >= 2），自动标记新枝「虚浮岔脉」，防连破无代价（含未开脉 0 一步连破）。
    */
   function enforceChainBreakthroughBrittle(prevStep, statData) {
     if (!statData || !statData.主角 || !statData.主角.境界) return false;
+    if (prevStep == null || prevStep < 0) return false;
     const curStep = realmStepOf(statData.主角.境界);
-    if (prevStep > 0 && curStep - prevStep >= 2) {
+    if (curStep - prevStep >= 2) {
       statData.主角.经脉 = statData.主角.经脉 || { 状态: '通畅', 受损处: [] };
       if (statData.主角.经脉.状态 === '通畅') {
         statData.主角.经脉.状态 = '虚浮岔脉';
@@ -1516,8 +1611,6 @@
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
     const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
     const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
-    const mvuEvents = (typeof Mvu !== 'undefined' && Mvu && Mvu.events) || (rootScope.Mvu && rootScope.Mvu.events) || (rootScope.parent && rootScope.parent.Mvu && rootScope.parent.Mvu.events);
-    const evMvuEnd = (mvuEvents && mvuEvents.VARIABLE_UPDATE_ENDED) || 'mag_variable_update_ended';
     const getMsgs = typeof getChatMessages === 'function' ? getChatMessages : (rootScope.getChatMessages || (rootScope.parent && rootScope.parent.getChatMessages));
     let lastKnownRealmStep = 0;
     let initExemptTurn = false;
@@ -1525,6 +1618,20 @@
     let settling = false;
     let lastSettledMsgKey = '';
     const combatAcc = createCombatAcc();
+
+    const hasTimeCoordinator = () => {
+      try {
+        return Boolean(rootScope.DJQLN_TIME || (rootScope.parent && rootScope.parent.DJQLN_TIME));
+      } catch (_) { return false; }
+    };
+    const resolveMvu = () => {
+      try {
+        return (typeof Mvu !== 'undefined' && Mvu)
+          || rootScope.Mvu
+          || (rootScope.parent && rootScope.parent.Mvu)
+          || null;
+      } catch (_) { return null; }
+    };
 
     const isInitOrOpeningChat = async (sd) => {
       const heroName = String((sd && sd.主角 && sd.主角.姓名) || '').trim();
@@ -1570,7 +1677,12 @@
 
     subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
-        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) {
+          if (typeof uninject === 'function') {
+            await uninject(['djqln_pending_prof', 'djqln_meridian_guard', 'djqln_pending_realm', 'djqln_breakthrough_ready']);
+          }
+          return;
+        }
         if (typeof uninject === 'function') {
           await uninject(['djqln_pending_prof', 'djqln_meridian_guard', 'djqln_pending_realm', 'djqln_breakthrough_ready']);
         }
@@ -1596,11 +1708,13 @@
     });
 
     const settleBrittleAfterUpdate = async (mvuVars) => {
-      if (settling || isExtraAnalysis() || !pendingTurnActive) return;
+      // 当 Engine 04 (DJQLN_TIME) 存在时，实绩/连破/破境归零全由 04 在 MVU 同步窗口原子执行，绝不双跑撞车
+      if (hasTimeCoordinator()) return;
+      if (settling || !pendingTurnActive) return;
       pendingTurnActive = false;
       settling = true;
       try {
-        const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
+        const mvu = resolveMvu();
         const rv = typeof replaceVariables === 'function' ? replaceVariables : (rootScope.replaceVariables || (rootScope.parent && rootScope.parent.replaceVariables));
         const vars = (mvuVars && mvuVars.stat_data) ? mvuVars : await readLatestVars();
         if (!vars || !vars.stat_data) return;
@@ -1610,6 +1724,7 @@
           if (typeof getMsgs === 'function') {
             const rows = await getMsgs(-1);
             const last = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+            if (!last || last.is_user === true || last.role === 'user') return;
             aiText = String(typeof last === 'string' ? last : (last && (last.message || last.mes) || ''));
             if (last && typeof last === 'object' && last.message_id != null) {
               msgKey = `${last.message_id}:${last.swipe_id ?? ''}`;
@@ -1621,7 +1736,7 @@
         const exempt = initExemptTurn || await isInitOrOpeningChat(vars.stat_data);
         initExemptTurn = false;
         let dirty = false;
-        if (!exempt && lastKnownRealmStep > 0 && enforceChainBreakthroughBrittle(lastKnownRealmStep, vars.stat_data)) {
+        if (!exempt && lastKnownRealmStep >= 0 && enforceChainBreakthroughBrittle(lastKnownRealmStep, vars.stat_data)) {
           dirty = true;
         }
         if (!exempt) {
@@ -1630,7 +1745,7 @@
         }
         lastKnownRealmStep = realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界);
         lastTurnSnap = captureRealmTurnSnapshot(vars.stat_data);
-        if (dirty) {
+        if (dirty && !mvuVars) {
           if (mvu && typeof mvu.replaceMvuData === 'function') {
             await mvu.replaceMvuData(vars, { type: 'message', message_id: 'latest' });
           } else if (typeof rv === 'function') {
@@ -1642,10 +1757,28 @@
         settling = false;
       }
     };
-    subEvent(evMvuEnd, settleBrittleAfterUpdate);
+    let mvuBound = false;
+    function tryBindMvu() {
+      const mvu = resolveMvu();
+      const evEnd = mvu && mvu.events && mvu.events.VARIABLE_UPDATE_ENDED;
+      if (!mvuBound && evEnd) {
+        mvuBound = true;
+        subEvent(evEnd, (mvuVars) => settleBrittleAfterUpdate(mvuVars));
+      }
+      return mvuBound;
+    }
+    if (!tryBindMvu()) {
+      const waitInit = typeof waitGlobalInitialized === 'function'
+        ? waitGlobalInitialized
+        : (rootScope.waitGlobalInitialized || (rootScope.parent && rootScope.parent.waitGlobalInitialized));
+      if (typeof waitInit === 'function') {
+        Promise.resolve(waitInit('Mvu')).then(tryBindMvu).catch(() => {});
+      }
+    }
     subEvent(evMsgRecv, () => {
-      const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
-      if (mvu && mvu.events && mvu.events.VARIABLE_UPDATE_ENDED) return;
+      if (hasTimeCoordinator()) return;
+      if (!isExtraAnalysis()) pendingTurnActive = true;
+      if (tryBindMvu()) return;
       return settleBrittleAfterUpdate(null);
     });
 
@@ -1654,6 +1787,10 @@
         const fn = disposers.pop();
         try { fn(); } catch (_) {}
       }
+      try {
+        if (rootScope.DJQLN_CULTIVATION === API) delete rootScope.DJQLN_CULTIVATION;
+        if (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION === API) delete rootScope.parent.DJQLN_CULTIVATION;
+      } catch (_) {}
     };
     try {
       if (typeof rootScope.addEventListener === 'function') {

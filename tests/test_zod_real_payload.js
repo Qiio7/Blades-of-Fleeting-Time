@@ -521,4 +521,46 @@ assert.strictEqual(aliasSplit.人物['阴重华'].境界.境, 11, 'Merged 阴重
 assert.strictEqual(Object.prototype.hasOwnProperty.call(aliasSplit.人物, '斗笠客'), false, 'Generic custom 表层姓名 phantom must merge back into canonical key');
 assert.strictEqual(aliasSplit.人物['某隐士'].好感, 8, 'Merged 某隐士 must keep fresher phantom 好感 8');
 
-console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + dual-identity merge & alias phantom healing + combat dedup + combat engines) validated cleanly with ZERO ZOD errors!');
+// === v4.0.5 专项回归：$meta 剥离、已死 NPC 不复活、字符串 "false" 布尔、心传·灵、数量0不复活 ===
+const v405Check = schema.parse({
+  ...JSON.parse(JSON.stringify(artDescParsed)),
+  主角: {
+    ...JSON.parse(JSON.stringify(artDescParsed.主角)),
+    武学: {
+      运劲与玄经: { $meta: { extensible: true } },
+      招式: { $meta: { extensible: true }, '试锋剑': '心传·灵' },
+      身法: { $meta: { extensible: true } },
+      秘艺: { $meta: { extensible: true } },
+    },
+  },
+  行囊: {
+    '耗尽金疮药': { 名称: '耗尽金疮药', 类别: '丹药', 品阶: '寻常', 数量: 0, 效用: '已用尽' },
+    '空位物': null,
+    '常备干粮': { 名称: '常备干粮', 类别: '杂物', 品阶: '寻常', 数量: 2, 效用: '干粮' },
+  },
+  人物: {
+    '李雾月': { 在场: 'false', 身份已揭晓: 'false', 性别: '女', 年龄: 18, 生死: '已死', 境界: { 境: 0, 阶段: '无' }, 好感: 10 },
+    '素月大夫': { 心声: '旧念尚存。' },
+  },
+  江湖: {
+    天下大势: '承平暗涌',
+    日程: [],
+    剧情线: {
+      当前: '', 已触发: [], 已完成: [],
+      结局记录: { $meta: { extensible: true }, '玉华血药劫': '查明' },
+      节点状态: { $meta: { extensible: true } },
+    },
+  },
+});
+assert.strictEqual(v405Check.主角.武学.招式['$meta'], undefined, '$meta must be stripped from 主角.武学.招式');
+assert.strictEqual(v405Check.主角.武学.招式['试锋剑'].领悟度, '灵', '"心传·灵" must coerce to 灵, NOT 心');
+assert.strictEqual(v405Check.江湖.剧情线.结局记录['$meta'], undefined, '$meta must be stripped from 结局记录');
+assert.strictEqual(v405Check.江湖.剧情线.节点状态['$meta'], undefined, '$meta must be stripped from 节点状态');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(v405Check.行囊, '耗尽金疮药'), false, '数量 0 bag item must NOT resurrect');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(v405Check.行囊, '空位物'), false, 'null bag item must NOT resurrect');
+assert.strictEqual(v405Check.人物['李雾月'].生死, '已死', 'Dead NPC merged with minimal phantom must stay 已死');
+assert.strictEqual(v405Check.人物['李雾月'].年龄, 18, 'Under-20 NPC merged with age-less phantom must NOT age up to 20');
+assert.strictEqual(v405Check.人物['李雾月'].境界.境, 0, 'Realm-0 NPC merged with realm-less phantom must NOT bump to 1');
+assert.strictEqual(v405Check.人物['李雾月'].身份已揭晓, false, 'String "false" must coerce to boolean false');
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + dual-identity merge & alias phantom healing + v4.0.5 $meta/dead-guard/bool/prof/bag regressions + combat dedup + combat engines) validated cleanly with ZERO ZOD errors!');

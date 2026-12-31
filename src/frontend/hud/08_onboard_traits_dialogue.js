@@ -325,28 +325,39 @@
         renderTraitBackfillSheet();
       });
     });
+    let backfillBusy = false;
     const finishBackfill = async (names) => {
-      const clean = cleanTraitArr(names);
-      await mutateStat(s => {
-        s.主角 = s.主角 || {};
-        s.主角.先天特质 = clean.slice(0, 12);
-      });
-      await writeChatTraitState({ locked: true, skipped: clean.length === 0, traits: clean });
-      if (clean.length) {
-        await appendTraitsToProtagonistArchive(clean);
+      if (backfillBusy) return;
+      backfillBusy = true;
+      const okB = $id('djhTraitConfirm');
+      const skB = $id('djhTraitSkip');
+      if (okB) okB.disabled = true;
+      if (skB) skB.disabled = true;
+      try {
+        const clean = cleanTraitArr(names);
+        await mutateStat(s => {
+          s.主角 = s.主角 || {};
+          s.主角.先天特质 = clean.slice(0, 12);
+        });
+        await writeChatTraitState({ locked: true, skipped: clean.length === 0, traits: clean });
+        if (clean.length) {
+          await appendTraitsToProtagonistArchive(clean);
+        }
+        ui.traitsLocked = true;
+        ui.traitPickedIds = [];
+        ui.traitLockedIds = [];
+        ui.traitWarn = '';
+        ui.traitCheat = false;
+        ui.traitShowAll = false;
+        if (clean.length) {
+          await recordHudAction(`玩家在岁录完成了先天命格补录：${clean.join('、')}（已落账写入 /主角/先天特质 与《主角入世档案》，战斗/悟机/坊市数值由后台实算，严禁清空或改写）。`);
+        }
+        const b = $id('djhTraitBack');
+        if (b) b.classList.remove('open');
+        render();
+      } finally {
+        backfillBusy = false;
       }
-      ui.traitsLocked = true;
-      ui.traitPickedIds = [];
-      ui.traitLockedIds = [];
-      ui.traitWarn = '';
-      ui.traitCheat = false;
-      ui.traitShowAll = false;
-      if (clean.length) {
-        recordHudAction(`玩家在岁录完成了先天命格补录：${clean.join('、')}（已落账写入 /主角/先天特质 与《主角入世档案》，战斗/悟机/坊市数值由后台实算，严禁清空或改写）。`);
-      }
-      const b = $id('djhTraitBack');
-      if (b) b.classList.remove('open');
-      render();
     };
     const skipBtn = $id('djhTraitSkip');
     if (skipBtn) skipBtn.addEventListener('click', () => finishBackfill([]));
@@ -384,7 +395,7 @@
       }
     };
     hostWin.__DJQLN_KONAMI_HANDLER__ = onKonami;
-    hostDoc.addEventListener('keydown', onKonami, true);
+    onTarget(hostDoc, 'keydown', onKonami, true);
   })();
   function openTraitBackfillModal() {
     if (destroyed || ui.traitsLocked) return;
@@ -498,7 +509,7 @@
     });
   }
 
-  const STORY_BLOCK_TAGS = new Set(['DIV', 'P', 'BLOCKQUOTE', 'ARTICLE', 'SECTION', 'HEADER', 'FOOTER', 'UL', 'OL', 'LI', 'TABLE', 'HR', 'STYLE', 'SCRIPT', 'DETAILS', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+  const STORY_BLOCK_TAGS = new Set(['DIV', 'P', 'PRE', 'BLOCKQUOTE', 'ARTICLE', 'SECTION', 'HEADER', 'FOOTER', 'UL', 'OL', 'LI', 'TABLE', 'HR', 'STYLE', 'SCRIPT', 'DETAILS', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
 
   // 兼容酒馆真实 DOM：marked.js / DOMPurify 常把 .custom-dj-story-body 内的正文输出为散落文本节点 + \n\n 或 <br>（或单 <p> 内含多个 <br>），统一规范为语义 <p> 后再执行对白与丹青剧场渲染
   function normalizeStoryBodyParagraphs(body) {
@@ -600,6 +611,7 @@
     try {
       const bodies = hostDoc.querySelectorAll('#chat .dj-story-body, #chat .custom-dj-story-body, .dj-story-body, .custom-dj-story-body');
       bodies.forEach((body) => {
+        if (typeof isMessageCurrentlyGenerating === 'function' && isMessageCurrentlyGenerating(body)) return;
         normalizeStoryBodyParagraphs(body);
         const ps = body.querySelectorAll('p');
         ps.forEach((p) => {

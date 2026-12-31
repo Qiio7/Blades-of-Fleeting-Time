@@ -157,8 +157,12 @@
     let sect = (n && n.表层势力) || (n && n.势力) || '';
     if (!(n && n.表层势力) && rule && rule.sect && (!sect || (rule.secretRe && rule.secretRe.test(String(sect))))) sect = rule.sect;
     let realmObj = n && n.境界;
-    if (rule && rule.realm && realmObj && typeof realmObj === 'object' && Number(realmObj.境 || 0) > rule.realm.境) {
-      realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段 };
+    if (rule && rule.realm && realmObj) {
+      if (typeof realmObj === 'object' && Number(realmObj.境 || 0) > rule.realm.境) {
+        realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段 };
+      } else if (typeof realmObj === 'string') {
+        realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段 };
+      }
     }
     const age = (rule && rule.age && Number(n && n.年龄 || 0) > 40) ? rule.age : (n && n.年龄);
     let thought = (n && n.心声 && String(n.心声).trim()) || '';
@@ -245,7 +249,11 @@
       return '无';
     };
     const filterSecretMap = (raw, re) => {
-      if (!raw || !re || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+      if (!raw) return raw;
+      if (typeof raw === 'string') return re && re.test(raw) ? '' : raw;
+      if (Array.isArray(raw)) return raw.filter(x => !re || !re.test(String(typeof x === 'string' ? x : (x && x.名称) || '')));
+      if (!re || typeof raw !== 'object') return raw;
+      if (typeof raw.名称 === 'string' && re.test(raw.名称)) return '';
       const out = {};
       for (const [k, v] of Object.entries(raw)) {
         if (!re.test(String(k))) out[k] = v;
@@ -254,18 +262,19 @@
     };
     const yunjin = (mv.masked && mv.hideArts) ? '无' : fmtYunjin(mv.masked && mv.secretRe ? filterSecretMap(rawYunjin, mv.secretRe) : rawYunjin);
     const zhaoshi = (mv.masked && mv.hideArts) ? '无' : fmtZhaoshi(mv.masked && mv.secretRe ? filterSecretMap(n.常用招式, mv.secretRe) : n.常用招式);
-    const wpn = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
+    const rawWpnStr = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
+    const wpn = (mv.masked && (mv.hideArts || (mv.secretRe && mv.secretRe.test(String(rawWpnStr))))) ? '无' : rawWpnStr;
     const items = n.随身物 && typeof n.随身物 === 'object' && !Array.isArray(n.随身物)
       ? Object.entries(n.随身物).filter(([k, v]) => k !== '$meta' && !(mv.masked && mv.secretRe && mv.secretRe.test(String((v && v.名称) || k))))
       : [];
     const itemText = typeof n.随身物 === 'string'
-      ? (n.随身物.trim() && n.随身物.trim() !== '无' ? n.随身物.trim() : '无')
+      ? ((n.随身物.trim() && n.随身物.trim() !== '无' && !(mv.masked && mv.secretRe && mv.secretRe.test(n.随身物))) ? n.随身物.trim() : '无')
       : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
     const injs = Array.isArray(n.伤势) ? n.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
     const thought = mv.thought;
-    const cgSpecDisp = resolvePortraitSpec(dispName, { allowNsfw: true, sd: ui.stat || {} });
+    const cgSpecDisp = resolvePortraitSpec(dispName, { allowNsfw: !mv.masked, sd: ui.stat || {} });
     const portraitKey = cgSpecDisp ? dispName : name;
-    const cgSpec = cgSpecDisp || resolvePortraitSpec(name, { allowNsfw: true, sd: ui.stat || {} });
+    const cgSpec = cgSpecDisp || resolvePortraitSpec(name, { allowNsfw: !mv.masked, sd: ui.stat || {} });
     const ambImgHtml = cgSpec ? portraitImgTag(cgSpec, '', 'object-position:50% 22%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ') : '';
 
     return `
@@ -500,7 +509,7 @@
     const mt = p.坐骑与伴兽 && typeof p.坐骑与伴兽 === 'object' && p.坐骑与伴兽.名称 ? p.坐骑与伴兽 : null;
     const inCombat = !!(sd.交锋 && sd.交锋.是否交锋);
     const codex = (econ && econ.SHANHAI_BEAST_CODEX) || [];
-    const costs = econ ? econ.getCareCosts(mt) : { feed: 500, feast: 2000, heal: 2000, armor: 35000 };
+    const costs = econ ? econ.getCareCosts(mt, sd) : { feed: 500, feast: 2000, heal: 2000, armor: 35000 };
     const matchedCodex = mt ? codex.find(x => mt.名称.includes(x.name)) : null;
     const mtSeal = matchedCodex ? matchedCodex.seal : (mt && mt.类别 === '异兽' ? '兽' : '驹');
     const undoBtn = renderUndoButtonHtml();
@@ -515,7 +524,7 @@
       const bondInfo = (mt.类别 === '异兽' && econ && typeof econ.getBeastBondTier === 'function')
         ? econ.getBeastBondTier(aff)
         : null;
-      const condPct = cond === '健旺' ? 100 : (cond === '寻常' ? 78 : (cond === '疲惫' ? 42 : 20));
+      const condPct = (cond === '充盈' || cond === '健旺') ? 100 : (cond === '寻常' ? 78 : (cond === '疲惫' ? 42 : 20));
       bodyHtml = `
         <div class="djh-beast-showcase">
           <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
@@ -994,9 +1003,13 @@
       else { verdictTag = '正面落败'; verdict = '劲势悬殊硬接不住，遭重手轰退宜早觅退路。'; verdictTone = 'red'; dmgEst = '己损约 34 ｜ 敌损 0'; }
     }
 
-    const npcsAll = Object.entries(sd.人物 || {})
-      .filter(([k, v]) => k !== '$meta' && v && typeof v === 'object' && v.生死 !== '死亡')
-      .sort(([, a], [, b]) => (b.在场 ? 1 : 0) - (a.在场 ? 1 : 0));
+    const npcsAll = getDedupedNpcEntries(sd)
+      .filter(([, v]) => v && typeof v === 'object' && v.生死 !== '已死')
+      .map(([nm, obj]) => {
+        const mv = maskNpcForHud(nm, obj, sd);
+        return { key: nm, dispName: mv.dispName, realmObj: mv.realmObj, inScene: Boolean(obj.在场) };
+      })
+      .sort((a, b) => (b.inScene ? 1 : 0) - (a.inScene ? 1 : 0));
 
     const renderCampBox = (sideKey, title, teamArr, evalRes) => {
       const idx = isGroup ? Math.max(0, Math.min(teamArr.length - 1, (sp.selIdx && sp.selIdx[sideKey]) || 0)) : 0;
@@ -1021,9 +1034,9 @@
             </div>
             <select class="djh-select" ${sideKey === 'b' && !isGroup ? 'id="djhSparPickNpc"' : ''} data-spar-pick-npc="${sideKey}" style="width:auto;max-width:162px;padding:2px 4px;font-size:11.5px;">
               <option value="">${isGroup ? '+ 从档案添人…' : '载入已入档人物…'}</option>
-              ${npcsAll.map(([nm, obj]) => {
-                const nr = Number((obj.境界 && obj.境界.境) ?? 1);
-                return `<option value="${esc(nm)}" ${!isGroup && sideKey === 'b' && sp.pickNpc === nm ? 'selected' : ''}>${obj.在场 ? '[在场] ' : ''}${esc(nm)} · ${esc((REALM_INFO[nr] || REALM_INFO[0])[0])}</option>`;
+              ${npcsAll.map((it) => {
+                const nr = Number((it.realmObj && typeof it.realmObj === 'object' ? it.realmObj.境 : 1) ?? 1);
+                return `<option value="${esc(it.key)}" ${!isGroup && sideKey === 'b' && sp.pickNpc === it.key ? 'selected' : ''}>${it.inScene ? '[在场] ' : ''}${esc(it.dispName)} · ${esc((REALM_INFO[nr] || REALM_INFO[0])[0])}</option>`;
               }).join('')}
             </select>
           </div>

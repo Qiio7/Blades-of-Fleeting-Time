@@ -3,7 +3,7 @@
   一_分工与输出位置:
     - 时空页眉 <scene_card>、正文 <content>、对白 {角色名}「…」 及全部正文演出卡片触发格式统一归《前端规范_正文输出格式》管辖，本条不再复述。
     - 后台 Engine 04 以正式 <scene_card> 与 /时序 双向核验时间；仅在思考或 <Analysis> 中提及时间不能替代正式 <scene_card>。
-    - 除纯场外问答或独立额外模型负责更新外，每轮剧情回复必须在 </content> 之后、完成印记之前输出恰好一套 <UpdateVariable>...</UpdateVariable>，合并本轮全部状态变动；严禁另起第二份数组或 StatusUpdate。
+    - 凡当前轮次由你负责更新变量时（非纯场外问答；且若开启独立额外模型解析，则在解析调用里同样适用），必须在 </content> 之后、完成印记之前输出完整成对的 <UpdateVariable>...</UpdateVariable>（严禁省略开头 <UpdateVariable> 标签，亦严禁另起第二份数组或 StatusUpdate），合并本轮全部状态变动。
     - 破境与悟机提示: <悟机契机> 与 /主角/悟机、/主角/破境 内部计数只读，严禁在 <JSONPatch> 中手改；常规小阶收到 <engine_pending_realm> 静默带过且严禁输出 <breakthrough_panel>（仅跨大境或四类大机缘乘势连破时输出）。
 
   二_UpdateVariable_强制结构与_JSONPatch_规则:

@@ -116,11 +116,14 @@
       if (eLongshou.includes('雪夜斩龙')) shadowSurge = 10;
       else shadowSurge = 78;
     }
-    if (isDead(statData, '李空厌')) shadowSurge = Math.min(shadowSurge, 12);
+    if (isDead(statData, '李空厌') || isDead(statData, '公子阙')) shadowSurge = Math.min(shadowSurge, 12);
 
-    // Honor explicit manual macro state floor if already escalated by storyline patch
-    if (curTrend === '烽火南燃') northWar = Math.max(northWar, 76);
-    else if (curTrend === '北疆告急') northWar = Math.max(northWar, 56);
+    // 仅在未达成平定条件时尊重剧情补丁手动拉升的大势地板；一旦玩家真正平定北疆/朝堂/暗涌则自动解锁允许回落
+    const isStabilized = northWar <= 22 && courtTension <= 26 && shadowSurge <= 25;
+    if (!isStabilized) {
+      if (curTrend === '烽火南燃') northWar = Math.max(northWar, 76);
+      else if (curTrend === '北疆告急') northWar = Math.max(northWar, 56);
+    }
 
     northWar = clamp(northWar, 0, 100);
     courtTension = clamp(courtTension, 0, 100);
@@ -138,7 +141,8 @@
 
     // Per-province public alerts & war price multipliers
     const provinceAlerts = {};
-    const canghaiBad = /(?:失手|袖手|断线)/.test(String(ends['沧海焚舶_上'] || ''));
+    const canghaiBad = /(?:失手|袖手|断线)/.test(String(ends['沧海焚舶_上'] || ''))
+      || /(?:失手|袖手|断线)/.test(String(ends['沧海焚舶_下'] || ''));
     for (const p of ['襄州', '汴京', '江南', '杭州', '东越', '九华', '荆州', '巴蜀', '云滇', '秦川', '燕云', '徐海']) {
       let badge = '';
       let priceMult = 1.0;
@@ -258,7 +262,6 @@
     if (runtimeState.pendingGazette) {
       const g = runtimeState.pendingGazette;
       lines.push(`【天下大势状态摘要】存档大势由「${g.oldTrend}」转为「${g.newTrend}」；以下仅为可选的背景摘要，不代表本轮现场新发生事件，不强制正文呈现或增加未记录事实。若正文自然出现邸报，再按需呈现 <jianghu_gazette>：《大景邸报》${g.bulletin}`);
-      runtimeState.pendingGazette = null;
     }
 
     if (pAlert.badge) {
@@ -329,7 +332,10 @@
 
     subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
-        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) {
+          if (typeof uninject === 'function') await uninject(['djqln_world_situation']);
+          return;
+        }
         pendingTurnActive = true;
         if (typeof uninject === 'function') await uninject(['djqln_world_situation']);
         const slot = await readLatest();
@@ -392,8 +398,19 @@
       }
     }
 
+    const evGenStopped = resolveTavernEvent('GENERATION_STOPPED', 'generation_stopped');
+    subEvent(evGenStopped, async () => {
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_world_situation']);
+      } catch (_) {}
+    });
+
     subEvent(evMsgRecv, () => {
       if (sitTimer) { clearTimeout(sitTimer); sitTimer = null; }
+      runtimeState.pendingGazette = null;
+      try {
+        if (typeof uninject === 'function') uninject(['djqln_world_situation']);
+      } catch (_) {}
       if (!isExtraAnalysis()) pendingTurnActive = true;
       if (hasTimeCoordinator()) return;
       if (tryBindMvu()) return;

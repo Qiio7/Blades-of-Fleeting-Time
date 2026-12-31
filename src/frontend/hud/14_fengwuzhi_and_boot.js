@@ -121,17 +121,44 @@
     return JSON.stringify(obj).toLowerCase().includes(q.toLowerCase());
   }
 
+  function maskFwChar(ch) {
+    if (!ch || typeof ch !== 'object') return ch;
+    const sd = ui.stat || {};
+    const liveNpc = (sd.人物 && sd.人物[ch.name]) || null;
+    const uiView = resolveUiNpcView(ch.name, sd);
+    const mv = uiView.mv || {};
+    const rule = typeof HUD_HIDDEN_ID_MAP === 'object' && HUD_HIDDEN_ID_MAP ? HUD_HIDDEN_ID_MAP[ch.name] : null;
+    const doneArr = (sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成 : [];
+    const revealed = Boolean((liveNpc && liveNpc.身份已揭晓 === true) || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some(p => doneArr.includes(p))));
+    if (revealed || (!mv.masked && !rule)) return ch;
+    const dispName = (mv.masked && mv.dispName) || (rule && rule.alias) || ch.name;
+    const realmStr = (rule && rule.realm) ? getRealmName(rule.realm) : (mv.realmObj && typeof mv.realmObj === 'object' ? getRealmName(mv.realmObj) : ch.realm);
+    const sectStr = (rule && rule.sect) || (mv.masked ? mv.sect : ch.faction) || ch.faction;
+    const roleStr = (rule && rule.role) || (mv.masked ? mv.role : ch.identity) || ch.identity;
+    return {
+      ...ch,
+      _origName: ch.name,
+      name: dispName,
+      faction: sectStr,
+      realm: realmStr,
+      identity: roleStr,
+      public_skills: (rule && rule.hideArts) ? [] : (ch.public_skills || []),
+    };
+  }
+
   function fwTabHits(data, q) {
     if (!q) return null;
     const provHits = (data.provinces || []).filter(p => fwMatch(p, q)).length + (data.factions || []).filter(f => fwMatch(f, q)).length;
-    const charHits = (data.characters || []).filter(c => fwMatch(c, q)).length;
+    const charHits = (data.characters || []).map(maskFwChar).filter(c => fwMatch(c, q)).length;
     const storyHits = (data.storylines || []).filter(s => fwMatch(s, q)).length;
     const almHits = (data.rankings || []).filter(r => fwMatch(r, q)).length
       + (data.livelihoods || []).filter(l => fwMatch(l, q)).length
       + (data.festivals || []).filter(f => fwMatch(f, q)).length
       + (data.secret_realms || []).filter(sr => fwMatch(sr, q)).length;
+    const econ = getEconEngine();
+    const beastHits = ((econ && econ.SHANHAI_BEAST_CODEX) || []).filter(b => `${b.name}${b.owner}${b.prov}${b.role}${b.realmEq}${b.brief}`.toLowerCase().includes(q.toLowerCase())).length;
     const ovHits = (data.overview || []).filter(o => fwMatch(o, q)).length;
-    return { provinces: provHits, characters: charHits, storylines: storyHits, almanac: almHits, overview: ovHits };
+    return { provinces: provHits, characters: charHits, storylines: storyHits, almanac: almHits, beasts: beastHits, overview: ovHits };
   }
 
   function fwCloudHint(label) {
@@ -246,10 +273,10 @@
 
   function renderFwCharacters(data, q) {
     const provs = data.provinces || [];
-    const chars = data.characters || [];
+    const chars = (data.characters || []).map(maskFwChar);
     let portraitTotal = 0;
     const withSpec = chars.map(ch => {
-      const spec = resolvePortraitSpec(ch.name, { slot: 'scene' });
+      const spec = resolvePortraitSpec(ch.name, { slot: 'scene', allowNsfw: false, sd: ui.stat || {} });
       if (spec) portraitTotal++;
       return { ch, spec };
     });
@@ -299,8 +326,9 @@
     `;
   }
 
-  function renderFwCharDetail(ch) {
-    const spec = resolvePortraitSpec(ch.name);
+  function renderFwCharDetail(rawCh) {
+    const ch = maskFwChar(rawCh);
+    const spec = resolvePortraitSpec(ch.name, { allowNsfw: false, sd: ui.stat || {} });
     const hasArt = Boolean(spec);
     const pure = fwState.detailPure && hasArt;
     const artInner = hasArt
@@ -597,7 +625,16 @@
     if (!body) return;
     const data = getFwData();
     const q = fwState.q.trim();
-    const charMap = new Map((data.characters || []).map(c => [c.name, c]));
+    const charMap = new Map();
+    (data.characters || []).forEach(c => {
+      const mc = maskFwChar(c);
+      charMap.set(c.name, mc);
+      if (mc && mc.name && mc.name !== c.name) charMap.set(mc.name, mc);
+    });
+    if (fwState.detailChar && !charMap.has(fwState.detailChar)) {
+      fwState.detailChar = '';
+      fwState.detailPure = false;
+    }
 
     if (fwState.detailChar && charMap.has(fwState.detailChar)) {
       body.innerHTML = renderFwCharDetail(charMap.get(fwState.detailChar));
@@ -688,7 +725,9 @@
       renderFwBody();
     }));
     body.querySelectorAll('[data-fw-char]').forEach(b => b.addEventListener('click', () => {
-      fwState.detailChar = b.dataset.fwChar;
+      const nm = b.dataset.fwChar;
+      if (!charMap.has(nm)) return;
+      fwState.detailChar = nm;
       fwState.detailPure = false;
       updateFwChrome();
       renderFwBody();
@@ -896,6 +935,7 @@
     try {
       if (hostWin.__DJQLN_DLG_OBSERVER__) delete hostWin.__DJQLN_DLG_OBSERVER__;
       if (hostWin.__DJQLN_GEAR_HANDLER__) delete hostWin.__DJQLN_GEAR_HANDLER__;
+      if (hostWin.__DJQLN_KONAMI_HANDLER__) delete hostWin.__DJQLN_KONAMI_HANDLER__;
     } catch (_) {}
   }
 

@@ -507,6 +507,63 @@ async function testSlowMvuRaceAndSwipeSafety(card) {
   chainWork.stat_data.主角.境界 = { 境: 6, 阶段: '初入', 主修招式: '真武两仪剑' };
   await emit(Mvu.events.VARIABLE_UPDATE_ENDED, chainWork, mvuLatest);
   assert.strictEqual(chainWork.stat_data.主角.经脉.状态, '虚浮岔脉', 'Genuine mid-game chain breakthrough must still mark 虚浮岔脉');
+
+  // === v4.0.5 专项回归：Qinmo 现场 A（Timeline 1 同步写入 + MESSAGE_RECEIVED + 真战 <combat_panel> 必计 1 桩） ===
+  chatMessages.push({ message_id: 5, role: 'user', message: '我拔剑迎战黑衣刀客！' });
+  await emit('generation_after_commands');
+  chatMessages.push({
+    message_id: 6, swipe_id: 0, role: 'assistant',
+    message: '<scene_card>元狩二年三月初三 · 午时｜清明｜昼｜晴｜襄州·真武山｜自由游历</scene_card>\n<content><combat_panel>\n[战场|山门窄道]\n[己方|沈清舟｜三生·稳固｜两仪剑]\n[敌方|黑衣刀客｜四生·初入｜雁翎刀]\n[境差态势|越境硬战]\n[关键一招|侧身封腕]\n[战果消耗|气血-12，敌退]\n</combat_panel></content>',
+  });
+  await emit('message_received');
+  const qAWork = JSON.parse(JSON.stringify(mvuLatest));
+  qAWork.stat_data.主角.境界 = { 境: 3, 阶段: '稳固', 主修招式: '真武两仪剑' };
+  qAWork.stat_data.主角.破境 = { 下一目标: '三生·圆满', 目标条件: [], 气脉积淀: 0, 实绩计数: 0, 末次真战日: '', 立意叩关: false, 虐菜累计: 0, 调息累计: 0, 待演破境: '' };
+  qAWork.stat_data.主角.经脉 = { 状态: '通畅', 受损处: [] };
+  qAWork.stat_data.主角.气血 = { 当前: 88, 上限: 100 };
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, qAWork, mvuLatest);
+  mvuLatest = JSON.parse(JSON.stringify(qAWork));
+  await new Promise(r => setTimeout(r, 240));
+  assert.strictEqual(mvuLatest.stat_data.主角.破境.实绩计数, 1, 'Qinmo A: Timeline 1 sync combat_panel must settle 实绩计数=1');
+  assert.strictEqual(mvuLatest.stat_data.主角.破境.气脉积淀, 50, 'Qinmo A: 气脉积淀 must sync to 50');
+  assert.strictEqual(mvuLatest.stat_data.主角.破境.末次真战日, '2-3-3', 'Qinmo A: 末次真战日 must persist');
+
+  // === v4.0.5 专项回归：Qinmo 现场 B（三生·圆满 立意叩关:true -> AI 破入四生·初入 必须自动归零） ===
+  const qBOld = JSON.parse(JSON.stringify(mvuLatest));
+  qBOld.stat_data.主角.境界 = { 境: 3, 阶段: '圆满', 主修招式: '真武两仪剑' };
+  qBOld.stat_data.主角.破境 = { 下一目标: '四生·初入', 目标条件: [], 气脉积淀: 100, 实绩计数: 2, 末次真战日: '', 立意叩关: true, 虐菜累计: 0, 调息累计: 0, 待演破境: '' };
+  chatMessages.push({ message_id: 7, swipe_id: 0, role: 'assistant', message: '<scene_card>元狩二年三月初四 · 辰时｜清明｜晨｜晴｜襄州·真武山｜自由游历</scene_card>\n<content>破入四生初入。</content>' });
+  await emit('message_received');
+  const qBWork = JSON.parse(JSON.stringify(qBOld));
+  qBWork.stat_data.主角.境界 = { 境: 4, 阶段: '初入', 主修招式: '真武两仪剑' };
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, qBWork, qBOld);
+  assert.strictEqual(qBWork.stat_data.主角.破境.实绩计数, 0, 'Qinmo B: 破入四生·初入后 实绩计数 必须归 0');
+  assert.strictEqual(qBWork.stat_data.主角.破境.气脉积淀, 0, 'Qinmo B: 破入四生·初入后 气脉积淀 必须归 0');
+  assert.strictEqual(qBWork.stat_data.主角.破境.立意叩关, false, 'Qinmo B: 破入四生·初入后 立意叩关 必须归 false');
+  mvuLatest = JSON.parse(JSON.stringify(qBWork));
+
+  // === v4.0.5 专项回归：无 prevSnap 的极端脏档自愈（初入却残留 立意叩关:true） ===
+  const dirtySd = {
+    主角: { 姓名: '沈清舟', 境界: { 境: 4, 阶段: '初入' }, 破境: { 下一目标: '四生·稳固', 目标条件: [], 气脉积淀: 100, 实绩计数: 2, 末次真战日: '', 立意叩关: true, 虐菜累计: 0, 调息累计: 0, 待演破境: '' }, 经脉: { 状态: '通畅', 受损处: [] } },
+    交锋: { 是否交锋: false }, 时序: { 年: 2, 月: 3, 日: 5, 时辰: '辰', 刻: 1 }, 江湖: { 剧情线: { 已完成: [] } },
+  };
+  sandbox.DJQLN_CULTIVATION.settleTurnHuohou(null, dirtySd, '');
+  assert.strictEqual(dirtySd.主角.破境.实绩计数, 0, 'Dirty legacy save self-heal must reset 实绩计数');
+  assert.strictEqual(dirtySd.主角.破境.气脉积淀, 0, 'Dirty legacy save self-heal must reset 气脉积淀');
+  assert.strictEqual(dirtySd.主角.破境.立意叩关, false, 'Dirty legacy save self-heal must reset 立意叩关');
+
+  // === v4.0.5 专项回归：cancelPendingVerify 阻断 180ms verifyTimer 回滚 HUD 刚改的悟机 ===
+  const oldWujiCancel = mvuLatest.stat_data.主角.悟机.当前;
+  chatMessages.push({ message_id: 8, swipe_id: 0, role: 'assistant', message: '<scene_card>元狩二年三月初四 · 午时｜清明｜昼｜晴｜襄州·真武山｜自由游历</scene_card>\n<content>午后练剑。</content>' });
+  await emit('message_received');
+  const detachedCancel = JSON.parse(JSON.stringify(mvuLatest));
+  await emit(Mvu.events.VARIABLE_UPDATE_ENDED, detachedCancel, mvuLatest);
+  // 模拟玩家在 180ms 内于流年匣耗悟机落印并调用 cancelPendingVerify()
+  assert.strictEqual(typeof sandbox.DJQLN_TIME.cancelPendingVerify, 'function', 'Engine 04 must expose cancelPendingVerify');
+  sandbox.DJQLN_TIME.cancelPendingVerify();
+  mvuLatest.stat_data.主角.悟机.当前 = oldWujiCancel + 5;
+  await new Promise(r => setTimeout(r, 240));
+  assert.strictEqual(mvuLatest.stat_data.主角.悟机.当前, oldWujiCancel + 5, 'cancelPendingVerify must prevent 180ms verifyTimer from rolling back HUD Wuji edits');
 }
 
 main().catch(err => {

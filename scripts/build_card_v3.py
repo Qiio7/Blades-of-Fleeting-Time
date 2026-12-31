@@ -28,8 +28,8 @@ from datetime import datetime
 from pathlib import Path
 
 INCLUDE_POLYPHONY = os.environ.get("DJQLN_INCLUDE_POLYPHONY", "1") != "0"
-APP_VERSION = "4.0.4"
-FILE_VERSION = "4.0.4"
+APP_VERSION = "4.0.5"
+FILE_VERSION = "4.0.5"
 ROOT = Path(__file__).resolve().parent.parent
 ART_DIR = ROOT / "assets" / "art"
 OPT_DIR = ART_DIR / "optimized"
@@ -349,7 +349,7 @@ def extract_rumor_pool(public_chars: dict[str, dict]) -> dict:
     """Build anti-spoiler 不由己 rumor pool from public characters & 38 storylines."""
     # Exclude ultra-secret hidden boss / dead ghost from generic daytime sighting pool
     EXCLUDE_CHAR_RUMORS = {"李空厌", "苏绛雪", "戚晏", "李持盈", "曹寂", "张梦白", "白衡", "陆怀远"}
-    SURFACE_ALIAS = {"戚梦洲": "沈知白", "涂山小雀": "小雀"}
+    SURFACE_ALIAS = {"戚梦洲": "沈知白", "涂山小雀": "小雀", "阴重华": "阴散人"}
     chars_pool: list[dict] = []
     for name, info in sorted(public_chars.items()):
         if name in EXCLUDE_CHAR_RUMORS:
@@ -1415,11 +1415,11 @@ def main() -> None:
     ]
 
     mvu_loader_th = (
-        "// Guard against duplicate MVU instances (wait 400ms for global MVU/@beta to mount first), with dual CDN fallback\n"
+        "// Guard against duplicate MVU instances (short 120ms wait for global MVU/@beta), with dual CDN fallback\n"
         "(async () => {\n"
-        "  const hasMvu = () => { try { return Boolean(globalThis.Mvu || (globalThis.parent && globalThis.parent.Mvu)); } catch (e) { return false; } };\n"
+        "  const hasMvu = () => { try { return Boolean(globalThis.Mvu || (globalThis.parent && globalThis.parent.Mvu) || (globalThis.top && globalThis.top.Mvu)); } catch (e) { return false; } };\n"
         "  if (hasMvu()) return;\n"
-        "  await new Promise((r) => setTimeout(r, 400));\n"
+        "  await new Promise((r) => setTimeout(r, 120));\n"
         "  if (hasMvu()) return;\n"
         "  const path = '/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js';\n"
         "  for (const host of ['testingcf.jsdelivr.net', 'cdn.jsdelivr.net']) {\n"
@@ -1430,22 +1430,48 @@ def main() -> None:
     zod_src = (ROOT / "src" / "schema" / "stat_data.zod.js").read_text(encoding="utf-8")
     zod_th = (
         zod_src
-        + "\n\n// Pinned mvu_zod commit SHA with dual CDN mirror fallback\n"
+        + "\n\n// Wait for MVU global initialization before registering schema, with dual CDN mirror fallback\n"
         + "(async () => {\n"
+        + "  const waitMvu = async () => {\n"
+        + "    try {\n"
+        + "      const w = (typeof waitGlobalInitialized === 'function' && waitGlobalInitialized)\n"
+        + "        || globalThis.waitGlobalInitialized\n"
+        + "        || (globalThis.parent && globalThis.parent.waitGlobalInitialized);\n"
+        + "      if (typeof w === 'function') {\n"
+        + "        await Promise.race([Promise.resolve(w('Mvu')), new Promise((r) => setTimeout(r, 10000))]);\n"
+        + "      }\n"
+        + "    } catch (e) {}\n"
+        + "  };\n"
         + "  const path = '/gh/StageDog/tavern_resource@a796a5da2cc5993182d2ed44ddefac156e11af1c/dist/util/mvu_zod.js';\n"
         + "  let registerMvuSchema = null;\n"
+        + "  let modZ = null;\n"
         + "  for (const host of ['testingcf.jsdelivr.net', 'cdn.jsdelivr.net']) {\n"
         + "    try {\n"
         + "      const mod = await import(`https://${host}${path}`);\n"
-        + "      if (mod && typeof mod.registerMvuSchema === 'function') { registerMvuSchema = mod.registerMvuSchema; break; }\n"
+        + "      if (mod && typeof mod.registerMvuSchema === 'function') {\n"
+        + "        registerMvuSchema = mod.registerMvuSchema;\n"
+        + "        modZ = mod.z || null;\n"
+        + "        break;\n"
+        + "      }\n"
         + "    } catch (e) {}\n"
         + "  }\n"
-        + "  if (typeof registerMvuSchema === 'function' && typeof z !== 'undefined') {\n"
-        + "    try {\n"
-        + "      registerMvuSchema(createStatDataSchema(z));\n"
-        + "    } catch (err) {\n"
-        + "      console.error('[刀剑遣流年 ZOD] registerMvuSchema failed:', err);\n"
-        + "    }\n"
+        + "  await waitMvu();\n"
+        + "  const zRef = (typeof z !== 'undefined' && z)\n"
+        + "    || globalThis.z\n"
+        + "    || (globalThis.parent && globalThis.parent.z)\n"
+        + "    || modZ;\n"
+        + "  if (typeof registerMvuSchema !== 'function') {\n"
+        + "    console.error('[刀剑遣流年 ZOD] registerMvuSchema load failed from all mirrors.');\n"
+        + "    return;\n"
+        + "  }\n"
+        + "  if (!zRef) {\n"
+        + "    console.error('[刀剑遣流年 ZOD] Zod global (z) not found; schema registration skipped.');\n"
+        + "    return;\n"
+        + "  }\n"
+        + "  try {\n"
+        + "    registerMvuSchema(createStatDataSchema(zRef));\n"
+        + "  } catch (err) {\n"
+        + "    console.error('[刀剑遣流年 ZOD] registerMvuSchema failed:', err);\n"
         + "  }\n"
         + "})();\n"
     )

@@ -408,6 +408,7 @@
   } catch (_) {}
 
   function renderReaderSheet() {
+    if (destroyed) return;
     const sheet = $id('djhReaderSheet');
     if (!sheet) return;
     const curFsNum = Math.max(13, Math.min(22, Math.round((parseFloat(ui.storyFs) || 16) * 2) / 2));

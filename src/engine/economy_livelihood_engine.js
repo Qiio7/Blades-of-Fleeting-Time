@@ -448,10 +448,12 @@
   function resolveGearGrade(itemName, it, catDef) {
     const bagGrade = String((it && it.品阶) || '');
     const catGrade = String((catDef && catDef.grade) || '');
-    const blob = `${itemName || ''}${bagGrade}${(it && it.效用) || ''}${catGrade}`;
-    if (/神兵/.test(blob)) return '神兵';
-    if (/名器/.test(blob) || ['名器', '奇珍', '珍品'].includes(bagGrade) || ['名器', '奇珍', '珍品'].includes(catGrade)) return '名器';
+    if (bagGrade === '神兵' || catGrade === '神兵') return '神兵';
+    if (['名器', '奇珍', '珍品'].includes(bagGrade) || ['名器', '奇珍', '珍品'].includes(catGrade)) return '名器';
     if (bagGrade === '精良' || catGrade === '精良') return '精良';
+    const nameTxt = String(itemName || '');
+    if (/神兵/.test(nameTxt)) return '神兵';
+    if (/名器/.test(nameTxt)) return '名器';
     return '寻常';
   }
 
@@ -590,6 +592,25 @@
         hp.当前 = Math.min(hp.上限 || 100, (Number(hp.当前) || 0) + 25);
         notes.push('气血略复');
       }
+      if (Array.isArray(statData.主角.伤势)) {
+        if (/解毒|清瘴/.test(itemName)) {
+          for (const inj of statData.主角.伤势) {
+            if (inj && typeof inj === 'object' && (inj.类别 === '毒蛊' || /毒|瘴|蛊/.test(String(inj.名称 || '')))) {
+              inj.已处理 = true;
+            }
+          }
+        } else if (/续命|大还疗伤|金疮|百年赤雪参/.test(itemName)) {
+          for (const inj of statData.主角.伤势) {
+            if (inj && typeof inj === 'object' && inj.已处理 === false && (inj.类别 === '外伤' || inj.类别 === '内伤' || /续命|大还|百年/.test(itemName))) {
+              inj.已处理 = true;
+            }
+          }
+        }
+      }
+      if (statData.主角.生死 === '重伤垂危' && Number(hp.当前) >= 25) {
+        statData.主角.生死 = '存活';
+        notes.push('脱险苏醒');
+      }
       statData.主角.气血 = hp;
       statData.主角.真气 = qi;
       consumeOne();
@@ -724,9 +745,13 @@
   }
 
   function rollCasinoBet(statData, { kind = 'big', stakeWen = 200, rng = defaultRng } = {}) {
+    const stake = Math.floor(Number(stakeWen));
+    if (!Number.isFinite(stake) || stake <= 0) {
+      return { ok: false, invalid: true, haveWen: Math.max(0, Number((statData && statData.主角 && statData.主角.银两) || 0)), stakeWen: 0 };
+    }
     const have = Math.max(0, Number((statData && statData.主角 && statData.主角.银两) || 0));
-    if (have < stakeWen) {
-      return { ok: false, insufficient: true, haveWen: have, stakeWen };
+    if (have < stake) {
+      return { ok: false, insufficient: true, haveWen: have, stakeWen: stake };
     }
     const die = () => Math.floor(rng() * 6) + 1;
     const dice = [die(), die(), die()];
@@ -741,9 +766,9 @@
       if (kind === 'odd' && sum % 2 === 1) win = true;
       if (kind === 'even' && sum % 2 === 0) win = true;
     }
-    const delta = win ? stakeWen * mult : -stakeWen;
+    const delta = win ? stake * mult : -stake;
     statData.主角.银两 = Math.max(0, have + delta);
-    return { ok: true, kind, stakeWen, dice, sum, isTriple, win, deltaWen: delta, afterWen: statData.主角.银两 };
+    return { ok: true, kind, stakeWen: stake, dice, sum, isTriple, win, deltaWen: delta, afterWen: statData.主角.银两 };
   }
 
   function pickRoadOmen(rng = defaultRng) {
@@ -805,7 +830,10 @@
       const [kind] = livMatch;
       const livs = (statData && statData.主角 && statData.主角.营生) || {};
       const rank = livs[kind] || '初入行';
-      const [lo, hi] = (LIVELIHOOD_PAY[kind] && LIVELIHOOD_PAY[kind][rank]) || [1000, 3000];
+      const [rawLo, rawHi] = (LIVELIHOOD_PAY[kind] && LIVELIHOOD_PAY[kind][rank]) || [1000, 3000];
+      const payMult = getHeroEconTraitMod(statData).livelihoodPayMult || 1.0;
+      const lo = Math.round(rawLo * payMult);
+      const hi = Math.round(rawHi * payMult);
       const charityNote = (kind === '游医' && rank !== '初入行' && /义诊/.test(actionText))
         ? '（注：本次为面向寻常街坊的民间义诊，仅收乡邻随喜薄礼或数百文茶水钱，绝非大户高人重金延请会诊，不可照名家/熟手厚礼硬塞数十两。）'
         : '';
@@ -843,14 +871,45 @@
     };
 
     const chatOpt = { type: 'chat' };
+    const patchChatVars = async (updater) => {
+      const uv = typeof updateVariablesWith === 'function'
+        ? updateVariablesWith
+        : (rootScope.updateVariablesWith || (rootScope.parent && rootScope.parent.updateVariablesWith));
+      if (typeof uv === 'function') {
+        try {
+          await uv((v) => {
+            const o = (v && typeof v === 'object') ? v : {};
+            updater(o);
+            return o;
+          }, chatOpt);
+          return true;
+        } catch (_) {}
+      }
+      if (typeof gv === 'function' && typeof rv === 'function') {
+        const cur = await gv(chatOpt);
+        const next = (cur && typeof cur === 'object') ? { ...cur } : {};
+        updater(next);
+        const res = await rv(next, chatOpt);
+        return res !== false;
+      }
+      return false;
+    };
     const readSlot = async (floorId) => {
       const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
-      const messageOpt = { type: 'message', message_id: floorId };
-      const sources = Number.isInteger(floorId) && floorId >= 0 ? [
-        [mvu?.getMvuData?.bind(mvu), mvu?.replaceMvuData?.bind(mvu), messageOpt],
-        [gv, rv, messageOpt],
-      ] : [];
-      sources.push([gv, rv, chatOpt]);
+      const sources = [];
+      if (Number.isInteger(floorId) && floorId >= 0) {
+        const messageOpt = { type: 'message', message_id: floorId };
+        sources.push(
+          [mvu?.getMvuData?.bind(mvu), mvu?.replaceMvuData?.bind(mvu), messageOpt],
+          [gv, rv, messageOpt],
+        );
+      }
+      const latestOpt = { type: 'message', message_id: 'latest' };
+      sources.push(
+        [mvu?.getMvuData?.bind(mvu), mvu?.replaceMvuData?.bind(mvu), latestOpt],
+        [gv, rv, latestOpt],
+        [gv, rv, chatOpt],
+      );
       for (const [get, replace, opt] of sources) {
         if (typeof get !== 'function') continue;
         try {
@@ -874,10 +933,26 @@
 
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
     const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
+    const evGenStopped = resolveTavernEvent('GENERATION_STOPPED', 'generation_stopped');
     let generationQueue = Promise.resolve();
     let chatEpoch = 0;
     let sentHud = null;
-    subEvent(resolveTavernEvent('CHAT_CHANGED', 'chat_changed'), () => { chatEpoch++; sentHud = null; });
+    let lastSentHudBackup = null;
+    const clearEconInjects = async () => {
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_economy_fact', 'djqln_hud_action_receipt']);
+      } catch (_) {}
+    };
+    subEvent(resolveTavernEvent('CHAT_CHANGED', 'chat_changed'), () => {
+      chatEpoch++;
+      sentHud = null;
+      lastSentHudBackup = null;
+      clearEconInjects();
+    });
+    subEvent(evGenStopped, () => {
+      sentHud = null;
+      clearEconInjects();
+    });
     const prepareGeneration = async (epoch, capturedRow) => {
       try {
         const msg = await capturedRow;
@@ -932,15 +1007,25 @@
             if (curFloor !== null && Number.isInteger(x.floor) && curFloor > x.floor + 1) return false;
             return true;
           });
-          if (freshPending.length !== rawPending.length && typeof rv === 'function') {
-            await rv({ ...(chatV || {}), djqln_hud_pending_actions: freshPending }, chatOpt);
+          if (freshPending.length > 5 && curFloor !== null) {
+            for (let i = 5; i < freshPending.length; i++) {
+              if (freshPending[i] && typeof freshPending[i] === 'object') {
+                freshPending[i] = { ...freshPending[i], floor: curFloor };
+              }
+            }
+          }
+          if (freshPending.length !== rawPending.length || (freshPending.length > 5 && curFloor !== null)) {
+            await patchChatVars((o) => { o.djqln_hud_pending_actions = freshPending; });
           }
           hudBatch = freshPending.slice(0, 5);
-          if (hudBatch.length && Number.isInteger(msg?.message_id)) {
+          const isSwipeReplay = !hudBatch.length && !userText && lastSentHudBackup
+            && lastSentHudBackup.epoch === epoch && curFloor !== null && lastSentHudBackup.replyFloor === curFloor;
+          const effectiveBatch = isSwipeReplay ? lastSentHudBackup.batch : hudBatch;
+          if (effectiveBatch.length && Number.isInteger(msg?.message_id)) {
             const receipt = [
               '<engine_hud_action_receipt>',
               '【流年匣实算回执】玩家在上一间隙已于流年匣亲手完成以下操作（对应银两与物件/宗门均已实账更新，严禁在 JSONPatch 中重复扣款），请在本轮正文中自然带过并承接旁人反应：',
-              ...hudBatch.map(x => `- ${typeof x === 'string' ? x : x.summary}`),
+              ...effectiveBatch.map(x => `- ${typeof x === 'string' ? x : x.summary}`),
               '</engine_hud_action_receipt>',
             ].join('\n');
             toInject.push({ id: 'djqln_hud_action_receipt', position: 'in_chat', depth: 1, role: 'system', content: receipt });
@@ -961,7 +1046,10 @@
       } catch (_) { return false; }
     };
     subEvent(evBeforeGen, (type, options, dryRun) => {
-      if (dryRun === true || options?.dryRun === true || isExtraAnalysis()) return;
+      if (dryRun === true || options?.dryRun === true || isExtraAnalysis()) {
+        if (isExtraAnalysis()) clearEconInjects();
+        return;
+      }
       const epoch = chatEpoch;
       const capturedRow = latestRow().then(row => row && { ...row }, () => null);
       generationQueue = generationQueue.then(() => prepareGeneration(epoch, capturedRow));
@@ -975,22 +1063,27 @@
         try {
           const row = await reply;
           const sent = sentHud;
-          if (!sent || sent.epoch !== epoch || epoch !== chatEpoch || typeof rv !== 'function') return;
+          await clearEconInjects();
+          if (!sent || sent.epoch !== epoch || epoch !== chatEpoch || (typeof rv !== 'function' && typeof updateVariablesWith !== 'function')) return;
           if (!row || row.is_system || row.is_user === true || (row.role && row.role !== 'assistant')) return;
           const recvId = Number(messageId);
           if (Number.isInteger(recvId) && recvId !== row.message_id) return;
           if (row.message_id < sent.floorId || (sent.userTurn && row.message_id === sent.floorId)) return;
-          const chatV = await gv(chatOpt);
-          if (epoch !== chatEpoch || !Array.isArray(chatV?.djqln_hud_pending_actions)) return;
-          const remaining = [...chatV.djqln_hud_pending_actions];
-          for (const item of sent.batch) {
-            const index = remaining.findIndex(x => typeof item === 'string' ? x === item : x?.id === item.id);
-            if (index >= 0) remaining.splice(index, 1);
-          }
-          if (remaining.length !== chatV.djqln_hud_pending_actions.length) {
-            const result = await rv({ ...chatV, djqln_hud_pending_actions: remaining }, chatOpt);
-            if (result === false) return;
-          }
+          let removedAny = false;
+          const ok = await patchChatVars((o) => {
+            if (!Array.isArray(o.djqln_hud_pending_actions)) return;
+            const remaining = [...o.djqln_hud_pending_actions];
+            for (const item of sent.batch) {
+              const index = remaining.findIndex(x => typeof item === 'string' ? x === item : x?.id === item.id);
+              if (index >= 0) remaining.splice(index, 1);
+            }
+            if (remaining.length !== o.djqln_hud_pending_actions.length) {
+              o.djqln_hud_pending_actions = remaining;
+              removedAny = true;
+            }
+          });
+          if (removedAny && !ok) return;
+          lastSentHudBackup = { epoch, replyFloor: row.message_id, batch: sent.batch };
           if (sentHud === sent) sentHud = null;
         } catch (_) {}
       });

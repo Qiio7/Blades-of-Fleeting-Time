@@ -70,12 +70,34 @@ function coerceKe(val) {
   return 1;
 }
 
+function coerceBool(val, defVal = false) {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val !== 0 && !Number.isNaN(val);
+  if (typeof val === 'string') {
+    const s = val.trim().toLowerCase();
+    if (!s || s === 'false' || s === '0' || s === '否' || s === '无' || s === 'null' || s === 'undefined' || s === 'no') return false;
+    if (s === 'true' || s === '1' || s === '是' || s === 'yes') return true;
+    return defVal;
+  }
+  return val == null ? defVal : Boolean(val);
+}
+
+function stripMetaRecord(val) {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (k === '$meta' || k === '$__META_EXTENSIBLE__$') continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 function coerceLifeStatus(val) {
   const s = String(val ?? '').trim();
   if (['存活', '重伤垂危', '已死'].includes(s)) return s;
   if (!s) return '存活';
   if (/^(?:未死|没死|未死亡|未身亡|没有身亡|尚存活|活着)$/.test(s)) return '存活';
-  if (/^(?:垂危|濒死|将死|未断气|性命垂危|生命垂危|重伤濒死)$/.test(s)) return '重伤垂危';
+  if (/^(?:垂危|濒死|将死|未断气|性命垂危|生命垂危|重伤濒死|昏迷|重伤)$/.test(s)) return '重伤垂危';
   if (/^(?:死|身亡|阵亡|毙命|死亡|已身亡|已阵亡|已死亡|当场毙命)$/.test(s)) return '已死';
   return val;
 }
@@ -272,13 +294,28 @@ function parseRealmStage(text, realmNum) {
 function coerceRealmObj(val) {
   if (val && typeof val === 'object' && !Array.isArray(val)) {
     const out = { ...val };
+    let rawStageHint = out.阶段;
     if (typeof out.境 === 'string') {
-      const m = REALM_STR_PAIRS.find(([kw]) => out.境.includes(kw));
-      out.境 = m ? m[1] : (Number.isFinite(Number(out.境)) ? Math.max(0, Math.min(12, Math.round(Number(out.境)))) : 1);
+      const s = out.境.trim();
+      if (!s) {
+        out.境 = 1;
+      } else {
+        const m = REALM_STR_PAIRS.find(([kw]) => s.includes(kw));
+        if (m) {
+          out.境 = m[1];
+          if (!rawStageHint) rawStageHint = s;
+        } else if (Number.isFinite(Number(s))) {
+          out.境 = Math.max(0, Math.min(12, Math.round(Number(s))));
+        } else {
+          out.境 = 1;
+        }
+      }
+    } else if (out.境 === null || out.境 === undefined) {
+      out.境 = 1;
     }
-    const r = Number.isFinite(Number(out.境)) ? Math.max(0, Math.min(12, Math.round(Number(out.境)))) : 1;
+    const r = (typeof out.境 === 'number' && Number.isFinite(out.境)) ? Math.max(0, Math.min(12, Math.round(out.境))) : 1;
     out.境 = r;
-    out.阶段 = parseRealmStage(out.阶段, r);
+    out.阶段 = parseRealmStage(rawStageHint, r);
     return out;
   }
   if (typeof val === 'number' && Number.isFinite(val)) {
@@ -307,11 +344,20 @@ function coerceVitalObj(val) {
 }
 
 function coerceShichen(val) {
+  const valid = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
   if (typeof val === 'string') {
-    const c = val.replace(/时.*$/, '').trim();
-    if (['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'].includes(c)) return c;
+    const s = val.trim();
+    if (/正午|晌午/.test(s)) return '午';
+    if (/子夜|半夜|午夜/.test(s)) return '子';
+    if (/五更|黎明|破晓/.test(s)) return '寅';
+    if (/拂晓|清早|清晨/.test(s)) return '卯';
+    if (/黄昏|傍晚|日暮/.test(s)) return '酉';
+    const c = s.replace(/[时初正末刻].*$/, '').trim();
+    if (valid.includes(c)) return c;
+    const hit = valid.find((k) => s.includes(k));
+    if (hit) return hit;
   }
-  return val;
+  return '辰';
 }
 
 function coerceLineage(val) {
@@ -323,9 +369,19 @@ function coerceLineage(val) {
 }
 
 function coerceProf(val) {
-  const s = String(val || '');
+  const raw = String(val || '').trim();
+  if (!raw) return '拙';
+  // 优先剥离传承名与常见复合词，防止「心传·灵」「蕴意·拙」「剑道·灵」被误判为「心/意/道」
+  const cleaned = raw
+    .replace(/心传|蕴意|朝传|脉传|山传|馆传|剑道|刀道|武道|心法|道统|意境/g, ' ')
+    .trim();
+  const segs = cleaned.split(/[·｜|/:：\s]+/).filter(Boolean);
+  for (let i = segs.length - 1; i >= 0; i--) {
+    const seg = segs[i];
+    if (['道', '心', '意', '灵', '拙'].includes(seg)) return seg;
+  }
   for (const k of ['道', '心', '意', '灵', '拙']) {
-    if (s.includes(k)) return k;
+    if (cleaned.includes(k)) return k;
   }
   return '拙';
 }
@@ -376,6 +432,16 @@ function collectCompositeGearEntries(val) {
   return [];
 }
 
+function isCompositeGearDict(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+  const metaKeys = new Set(['ID', '品阶', '类别', '耐久', '特征', '描述', '效用', '数量', '名称', '$meta', '$__META_EXTENSIBLE__$']);
+  const keys = Object.keys(obj).filter((k) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$');
+  if (!keys.length) return false;
+  if (keys.some((k) => obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k]))) return true;
+  if (keys.some((k) => !metaKeys.has(k))) return true;
+  return false;
+}
+
 function coerceWeaponObj(val) {
   if (val == null) return null;
   if (typeof val === 'string') {
@@ -384,7 +450,7 @@ function coerceWeaponObj(val) {
     return { ID: 'wpn_auto', 名称: s, 品阶: coerceGearGrade('', s), 类别: inferWeaponCat(s), 耐久: 100 };
   }
   const validCats = ['刀', '剑', '枪棍', '短刃', '暗器', '奇门', '拳套'];
-  if (Array.isArray(val) || (typeof val === 'object' && !val.名称)) {
+  if (Array.isArray(val) || (typeof val === 'object' && !val.名称 && isCompositeGearDict(val))) {
     const parts = collectCompositeGearEntries(val).map(coerceWeaponObj).filter(Boolean);
     if (!parts.length) return null;
     const names = [...new Set(parts.map((x) => x.名称))];
@@ -401,7 +467,8 @@ function coerceWeaponObj(val) {
     };
   }
   if (typeof val === 'object') {
-    const name = String(val.名称 || '随身兵刃').trim() || '随身兵刃';
+    const name = String(val.名称 || '').trim();
+    if (!name || name === '无' || name === '赤手空拳') return null;
     const rawCat = String(val.类别 || '');
     return {
       ID: String(val.ID || 'wpn_auto'),
@@ -421,7 +488,7 @@ function coerceArmorObj(val) {
     if (!s || s === '无') return null;
     return { ID: 'arm_auto', 名称: s, 品阶: coerceGearGrade('', s), 特征: '' };
   }
-  if (Array.isArray(val) || (typeof val === 'object' && !val.名称)) {
+  if (Array.isArray(val) || (typeof val === 'object' && !val.名称 && isCompositeGearDict(val))) {
     const parts = collectCompositeGearEntries(val).map(coerceArmorObj).filter(Boolean);
     if (!parts.length) return null;
     const names = [...new Set(parts.map((x) => x.名称))];
@@ -438,7 +505,8 @@ function coerceArmorObj(val) {
     };
   }
   if (typeof val === 'object') {
-    const name = String(val.名称 || '寻常衣衫').trim() || '寻常衣衫';
+    const name = String(val.名称 || '').trim();
+    if (!name || name === '无') return null;
     const feat = String(val.特征 || val.描述 || '');
     return {
       ID: String(val.ID || 'arm_auto'),
@@ -492,7 +560,9 @@ function coercePossessionsMap(val) {
     const out = {};
     for (const [k, v] of Object.entries(val)) {
       if (k === '$meta' || k === '$__META_EXTENSIBLE__$') continue;
+      if (v === null || v === false || v === '') continue;
       if (v && typeof v === 'object' && !Array.isArray(v)) {
+        if (v.数量 != null && Number.isFinite(Number(v.数量)) && Number(v.数量) <= 0) continue;
         out[k] = coerceBagItem({ 名称: v.名称 || k, ...v });
       } else {
         out[k] = coerceBagItem(typeof v === 'string' && v.trim() ? { 名称: k, 效用: v.trim() } : k);
@@ -513,22 +583,28 @@ function inferStyleFromText(text) {
 }
 
 function coerceZhaoshi(val) {
+  if (typeof val === 'string') {
+    return { 流派: inferStyleFromText(val), 传承: coerceLineage(val), 领悟度: coerceProf(val), 耗气: 0, 路数: '稳健', 配套同源: false };
+  }
   if (!val || typeof val !== 'object' || Array.isArray(val)) {
     return { 流派: '拳脚', 传承: '馆传', 领悟度: '拙', 耗气: 0, 路数: '稳健', 配套同源: false };
   }
   const rawSty = String(val.流派 || val.类别 || val.名称 || '');
-  const sty = ['拳脚', '刀', '剑', '枪棍', '奇门'].includes(rawSty) ? rawSty : inferStyleFromText(rawSty);
+  const sty = ['拳脚', '刀', '剑', '枪棍', '奇门'].includes(rawSty) ? rawSty : (rawSty.trim() ? inferStyleFromText(rawSty) : '拳脚');
   return {
     流派: sty,
     传承: coerceLineage(val.传承 || val.阶位),
-    领悟度: coerceProf(val.领悟度),
+    领悟度: coerceProf(val.领悟度 ?? val.熟练度),
     耗气: Number.isFinite(Number(val.耗气)) ? Math.max(0, Math.round(Number(val.耗气))) : 0,
     路数: String(val.路数 || '稳健'),
-    配套同源: Boolean(val.配套同源),
+    配套同源: coerceBool(val.配套同源, false),
   };
 }
 
 function coerceShenfa(val) {
+  if (typeof val === 'string') {
+    return { 传承: coerceLineage(val), 领悟度: coerceProf(val), 耗气: 0, 专长: '脱身', 路数: '' };
+  }
   if (!val || typeof val !== 'object' || Array.isArray(val)) {
     return { 传承: '馆传', 领悟度: '拙', 耗气: 0, 专长: '脱身', 路数: '' };
   }
@@ -536,7 +612,7 @@ function coerceShenfa(val) {
   const sp = ['贴身', '脱身', '长途'].includes(rawSp) ? rawSp : (/贴身|近身/.test(rawSp) ? '贴身' : (/长途|赶路/.test(rawSp) ? '长途' : '脱身'));
   return {
     传承: coerceLineage(val.传承 || val.阶位),
-    领悟度: coerceProf(val.领悟度),
+    领悟度: coerceProf(val.领悟度 ?? val.熟练度),
     耗气: Number.isFinite(Number(val.耗气)) ? Math.max(0, Math.round(Number(val.耗气))) : 0,
     专长: sp,
     路数: String(val.路数 || val.描述 || '').trim(),
@@ -544,18 +620,24 @@ function coerceShenfa(val) {
 }
 
 function coerceYunjin(val) {
+  if (typeof val === 'string') {
+    return { 类别: val.includes('玄经') ? '玄经' : '运劲', 领悟度: coerceProf(val), 特质: '凝气行脉' };
+  }
   if (!val || typeof val !== 'object' || Array.isArray(val)) {
     return { 类别: '运劲', 领悟度: '拙', 特质: '凝气行脉' };
   }
   const rawCat = String(val.类别 || val.传承 || '');
   return {
     类别: rawCat.includes('玄经') ? '玄经' : '运劲',
-    领悟度: coerceProf(val.领悟度),
+    领悟度: coerceProf(val.领悟度 ?? val.熟练度),
     特质: String(val.特质 || val.描述 || '凝气行脉'),
   };
 }
 
 function coerceMiyi(val) {
+  if (typeof val === 'string') {
+    return { 类别: '暗器', 传承: coerceLineage(val), 领悟度: coerceProf(val), 耗气: 0, 消耗物: '', 路数: '' };
+  }
   if (!val || typeof val !== 'object' || Array.isArray(val)) {
     return { 类别: '暗器', 传承: '馆传', 领悟度: '拙', 耗气: 0, 消耗物: '', 路数: '' };
   }
@@ -571,7 +653,7 @@ function coerceMiyi(val) {
   return {
     类别: cat,
     传承: coerceLineage(val.传承 || val.阶位),
-    领悟度: coerceProf(val.领悟度),
+    领悟度: coerceProf(val.领悟度 ?? val.熟练度),
     耗气: Number.isFinite(Number(val.耗气)) ? Math.max(0, Math.round(Number(val.耗气))) : 0,
     消耗物: String(val.消耗物 || ''),
     路数: String(val.路数 || val.描述 || '').trim(),
@@ -606,7 +688,7 @@ function coerceInjury(val) {
       名称: String(val.名称 || '外伤').trim() || '外伤',
       类别: ['外伤', '内伤', '经脉', '毒蛊'].includes(val.类别) ? val.类别 : '外伤',
       严重度: ['轻伤', '中伤', '重伤', '暗疾'].includes(val.严重度) ? val.严重度 : '轻伤',
-      已处理: Boolean(val.已处理),
+      已处理: coerceBool(val.已处理, false),
     };
   }
   return { 名称: '外伤', 类别: '外伤', 严重度: '轻伤', 已处理: false };
@@ -692,11 +774,36 @@ function mergeNpcRecord(baseRaw, incRaw, revealed) {
   const base = (baseRaw && typeof baseRaw === 'object' && !Array.isArray(baseRaw)) ? baseRaw : {};
   const inc = (incRaw && typeof incRaw === 'object' && !Array.isArray(incRaw)) ? incRaw : {};
 
-  const rA = coerceRealmObj(base.境界);
-  const rB = coerceRealmObj(inc.境界);
-  const bestRealm = (rB.境 > rA.境 || (rB.境 === rA.境 && (NPC_STAGE_RANK[rB.阶段] || 0) > (NPC_STAGE_RANK[rA.阶段] || 0)))
-    ? rB
-    : rA;
+  const LIFE_RANK = { '存活': 0, '重伤垂危': 1, '已死': 2 };
+  const hasBaseRealm = base.境界 != null && base.境界 !== '';
+  const hasIncRealm = inc.境界 != null && inc.境界 !== '';
+  let bestRealm;
+  if (hasBaseRealm && hasIncRealm) {
+    const rA = coerceRealmObj(base.境界);
+    const rB = coerceRealmObj(inc.境界);
+    bestRealm = (rB.境 > rA.境 || (rB.境 === rA.境 && (NPC_STAGE_RANK[rB.阶段] || 0) > (NPC_STAGE_RANK[rA.阶段] || 0)))
+      ? rB
+      : rA;
+  } else if (hasBaseRealm) {
+    bestRealm = coerceRealmObj(base.境界);
+  } else if (hasIncRealm) {
+    bestRealm = coerceRealmObj(inc.境界);
+  } else {
+    bestRealm = coerceRealmObj(undefined);
+  }
+
+  const baseLife = base.生死 != null && base.生死 !== '' ? coerceLifeStatus(base.生死) : null;
+  const incLife = inc.生死 != null && inc.生死 !== '' ? coerceLifeStatus(inc.生死) : null;
+  let mergedLife = '存活';
+  if (baseLife && incLife) mergedLife = (LIFE_RANK[incLife] > LIFE_RANK[baseLife]) ? incLife : baseLife;
+  else mergedLife = baseLife || incLife || '存活';
+
+  const hasBaseAge = base.年龄 != null && base.年龄 !== '' && Number.isFinite(Number(base.年龄));
+  const hasIncAge = inc.年龄 != null && inc.年龄 !== '' && Number.isFinite(Number(inc.年龄));
+  let mergedAge = 20;
+  if (hasBaseAge && hasIncAge) mergedAge = Math.max(coerceInt(base.年龄, 20, 1, 999), coerceInt(inc.年龄, 20, 1, 999));
+  else if (hasBaseAge) mergedAge = coerceInt(base.年龄, 20, 1, 999);
+  else if (hasIncAge) mergedAge = coerceInt(inc.年龄, 20, 1, 999);
 
   const hpA = coerceVitalObj(base.气血);
   const hpB = coerceVitalObj(inc.气血);
@@ -737,10 +844,10 @@ function mergeNpcRecord(baseRaw, incRaw, revealed) {
   return {
     ...inc,
     ...base,
-    在场: Boolean(base.在场 === true || inc.在场 === true),
-    生死: (base.生死 === '已死' && inc.生死 === '已死') ? '已死' : '存活',
+    在场: (base.在场 !== undefined ? coerceBool(base.在场, false) : false) || (inc.在场 !== undefined ? coerceBool(inc.在场, false) : false),
+    生死: mergedLife,
     性别: sex,
-    年龄: Math.max(coerceInt(base.年龄, 20, 1, 999), coerceInt(inc.年龄, 20, 1, 999)),
+    年龄: mergedAge,
     境界: bestRealm,
     气血: { 当前: Math.min(hpA.当前, hpB.当前), 上限: Math.max(hpA.上限, hpB.上限, 100) },
     真气: { 当前: Math.min(qiA.当前, qiB.当前), 上限: Math.max(qiA.上限, qiB.上限, 100) },
@@ -794,13 +901,13 @@ function coerceNpcMap(val) {
 
     const sObj = hasS ? out[pair.surface] : null;
     const tObj = hasT ? out[pair.truth] : null;
-    let revealed = Boolean((sObj && sObj.身份已揭晓 === true) || (tObj && tObj.身份已揭晓 === true));
+    let revealed = Boolean((sObj && coerceBool(sObj.身份已揭晓, false)) || (tObj && coerceBool(tObj.身份已揭晓, false)));
     if (!revealed && !hasS && hasT) {
-      if (pair.preserveSoloTruth) revealed = true;
-      else if (pair.keepSoloTruthIfLegacyBond && ['倾心', '定情', '结发'].includes(coerceBond(tObj.情谊))) revealed = true;
+      if (pair.keepSoloTruthIfLegacyBond && ['倾心', '定情', '结发'].includes(coerceBond(tObj.情谊))) revealed = true;
     }
 
-    const targetKey = revealed ? pair.revealedKey : pair.unrevealedKey;
+    const soloKeepTruth = !revealed && !hasS && hasT && pair.preserveSoloTruth;
+    const targetKey = (revealed || soloKeepTruth) ? pair.revealedKey : pair.unrevealedKey;
     let merged;
     if (hasS && hasT) {
       merged = revealed ? mergeNpcRecord(tObj, sObj, true) : mergeNpcRecord(sObj, tObj, false);
@@ -825,10 +932,16 @@ function coerceNpcMap(val) {
     }
   }
 
-  // Pass 2: known jianghu nickname/title phantom merge back into canonical character key
+  // Pass 2: known jianghu nickname/title phantom merge back into canonical character key (and normalize solo nickname for strict anti-spoiler lookup)
   for (const [alias, canon] of Object.entries(NPC_NICKNAME_ALIAS_MAP)) {
     if (Object.prototype.hasOwnProperty.call(out, canon) && Object.prototype.hasOwnProperty.call(out, alias)) {
       out[canon] = mergeAliasPhantomIntoCanonical(out[canon], out[alias]);
+      delete out[alias];
+    } else if (!Object.prototype.hasOwnProperty.call(out, canon) && Object.prototype.hasOwnProperty.call(out, alias) && alias !== '阴散人') {
+      const moved = { ...out[alias] };
+      if (!moved.表层姓名) moved.表层姓名 = alias;
+      if (moved.身份已揭晓 === undefined) moved.身份已揭晓 = false;
+      out[canon] = moved;
       delete out[alias];
     }
   }
@@ -933,7 +1046,7 @@ function createStatDataSchema(z = getZod()) {
   }).nullable().default(null));
 
   const 人物档案 = z.object({
-    在场: z.preprocess((v) => (v === undefined ? true : Boolean(v)), z.boolean()).default(true),
+    在场: z.preprocess((v) => coerceBool(v, true), z.boolean()).default(true),
     性别: z.preprocess((v) => (v === '男性' ? '男' : v === '女性' ? '女' : (['男', '女', '未知'].includes(v) ? v : '未知')), z.enum(['男', '女', '未知'])).default('未知'),
     年龄: z.preprocess((v) => coerceInt(v, 20, 1, 999), z.number().int().min(1)).default(20),
     身份: z.string().default(''),
@@ -963,7 +1076,7 @@ function createStatDataSchema(z = getZod()) {
     表层姓名: z.string().default(''),
     表层身份: z.string().default(''),
     表层势力: z.string().default(''),
-    身份已揭晓: z.preprocess((v) => Boolean(v), z.boolean()).default(false),
+    身份已揭晓: z.preprocess((v) => coerceBool(v, false), z.boolean()).default(false),
   });
 
   const 目标条件项 = z.preprocess((v) => {
@@ -992,18 +1105,18 @@ function createStatDataSchema(z = getZod()) {
 
   return z.object({
     时序: z.object({
-      年: z.number().int().min(1).default(1),
-      月: z.number().int().min(1).max(12).default(1),
-      日: z.number().int().min(1).max(30).default(1),
+      年: z.preprocess((v) => coerceInt(v, 2, 1, 999), z.number().int().min(1)).default(1),
+      月: z.preprocess((v) => coerceInt(v, 1, 1, 12), z.number().int().min(1).max(12)).default(1),
+      日: z.preprocess((v) => coerceInt(v, 1, 1, 30), z.number().int().min(1).max(30)).default(1),
       时辰: 十二时辰.default('辰'),
       刻: z.preprocess(coerceKe, z.number().int().min(1).max(8)).default(1),
       节气: z.string().default('立春'),
-      出生月: z.number().int().min(1).max(12).default(1),
+      出生月: z.preprocess((v) => coerceInt(v, 1, 1, 12), z.number().int().min(1).max(12)).default(1),
     }),
 
     所在: z.object({
       州: 十二州,
-      具体地点: z.string().min(1),
+      具体地点: z.preprocess((v) => (String(v ?? '').trim() || '未知之地'), z.string().min(1)),
       环境: z.string().default(''),
       归属势力: z.string().default(''),
     }),
@@ -1026,26 +1139,40 @@ function createStatDataSchema(z = getZod()) {
         运劲与玄经: z.string().default(''),
         主修招式: z.string().default(''),
       })),
-      破境: z.object({
+      破境: z.preprocess((v) => {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+        const o = { ...v };
+        if (o.实绩计数 === undefined && Number(o.气脉积淀) > 0) {
+          o.实绩计数 = 0;
+        }
+        return o;
+      }, z.object({
         下一目标: z.string().default(''),
         目标条件: z.preprocess(stripMetaArr, z.array(目标条件项)).transform((arr) => arr.slice(0, 3)).default([]),
         气脉积淀: z.preprocess((v) => coerceInt(v, 0, 0, 100), z.number().int().min(0).max(100)).default(0),
         实绩计数: z.preprocess((v) => coerceInt(v, 0, 0, 99), z.number().int().min(0).max(99)).default(0),
         末次真战日: z.string().default(''),
-        立意叩关: z.boolean().default(false),
+        立意叩关: z.preprocess((v) => coerceBool(v, false), z.boolean()).default(false),
         虐菜累计: z.preprocess((v) => coerceInt(v, 0, 0, 30), z.number().int().min(0).max(30)).default(0),
         调息累计: z.preprocess((v) => coerceInt(v, 0, 0, 20), z.number().int().min(0).max(20)).default(0),
         待演破境: z.string().default(''),
-      }),
-      武学: z.object({
-        运劲与玄经: z.record(z.string(), 运劲与玄经条目).default({}),
-        招式: z.record(z.string(), 招式条目).default({}),
-        身法: z.record(z.string(), 身法条目).default({}),
-        秘艺: z.record(z.string(), 秘艺条目).default({}),
-      }),
+      })),
+      武学: z.preprocess((v) => {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+        const o = { ...v };
+        if (o.心法 && typeof o.心法 === 'object' && !Array.isArray(o.心法)) {
+          o.运劲与玄经 = { ...stripMetaRecord(o.心法), ...stripMetaRecord(o.运劲与玄经) };
+        }
+        return o;
+      }, z.object({
+        运劲与玄经: z.preprocess(stripMetaRecord, z.record(z.string(), 运劲与玄经条目)).default({}),
+        招式: z.preprocess(stripMetaRecord, z.record(z.string(), 招式条目)).default({}),
+        身法: z.preprocess(stripMetaRecord, z.record(z.string(), 身法条目)).default({}),
+        秘艺: z.preprocess(stripMetaRecord, z.record(z.string(), 秘艺条目)).default({}),
+      })),
       悟机: z.object({
-        当前: z.number().int().min(0).default(0),
-        保底计数: z.number().int().min(0).max(5).default(0),
+        当前: z.preprocess((v) => coerceInt(v, 0, 0, null), z.number().int().min(0)).default(0),
+        保底计数: z.preprocess((v) => coerceInt(v, 0, 0, 5), z.number().int().min(0).max(5)).default(0),
       }).default({ 当前: 0, 保底计数: 0 }),
       待报突破: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
       手持兵刃: 兵器对象.default(null),
@@ -1062,7 +1189,14 @@ function createStatDataSchema(z = getZod()) {
         特质: z.string().default(''),
       }).nullable()).default(null),
       经脉: z.object({
-        状态: z.enum(['通畅', '虚浮岔脉', '受损', '寸断']).default('通畅'),
+        状态: z.preprocess((v) => {
+          const s = String(v || '').trim();
+          if (['通畅', '虚浮岔脉', '受损', '寸断'].includes(s)) return s;
+          if (/虚浮|岔脉/.test(s)) return '虚浮岔脉';
+          if (/寸断|断脉|尽断/.test(s)) return '寸断';
+          if (/受损|脉损|伤脉|受创/.test(s)) return '受损';
+          return '通畅';
+        }, z.enum(['通畅', '虚浮岔脉', '受损', '寸断'])).default('通畅'),
         受损处: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
       }),
       伤势: z.preprocess(stripMetaArr, z.array(伤势项)).default([]),
@@ -1070,8 +1204,8 @@ function createStatDataSchema(z = getZod()) {
       名号与通缉: z.object({
         称号: z.string().default('无名之辈'),
         通缉: z.object({
-          等级: z.enum(['无', '县缉', '州捕', '海捕']).default('无'),
-          悬赏文钱: z.number().int().min(0).default(0),
+          等级: z.preprocess((v) => (['无', '县缉', '州捕', '海捕'].includes(String(v || '').trim()) ? String(v).trim() : '无'), z.enum(['无', '县缉', '州捕', '海捕'])).default('无'),
+          悬赏文钱: z.preprocess((v) => coerceInt(v, 0, 0, null), z.number().int().min(0)).default(0),
           发文官府: z.string().default(''),
         }),
       }),
@@ -1118,7 +1252,7 @@ function createStatDataSchema(z = getZod()) {
     行囊: z.preprocess(coercePossessionsMap, z.record(z.string(), 行囊物品)).default({}),
 
     交锋: z.object({
-      是否交锋: z.boolean().default(false),
+      是否交锋: z.preprocess((v) => coerceBool(v, false), z.boolean()).default(false),
       回合: z.preprocess((v) => coerceInt(v, 0, 0, null), z.number().int().min(0)).default(0),
       态势: z.preprocess((v) => (['贴身纠缠', '正常对招', '远程牵制'].includes(v) ? v : '正常对招'), z.enum(['贴身纠缠', '正常对招', '远程牵制'])).default('正常对招'),
       战术: z.preprocess((v) => (['常规交锋', '全力强攻', '游斗蓄势', '防守掩护', '动用底牌', '强行突围'].includes(v) ? v : '常规交锋'), z.enum(['常规交锋', '全力强攻', '游斗蓄势', '防守掩护', '动用底牌', '强行突围'])).default('常规交锋'),
@@ -1142,8 +1276,18 @@ function createStatDataSchema(z = getZod()) {
     人物: z.preprocess(coerceNpcMap, z.record(z.string(), 人物档案)).default({}),
 
     江湖: z.object({
-      天下大势: z.enum(['承平暗涌', '北疆告急', '烽火南燃', '暂定乾坤']).default('承平暗涌'),
-      日程: z.preprocess(stripMetaArr, z.array(z.object({
+      天下大势: z.preprocess((v) => {
+        const s = String(v || '').trim();
+        return ['承平暗涌', '北疆告急', '烽火南燃', '暂定乾坤'].includes(s) ? s : '承平暗涌';
+      }, z.enum(['承平暗涌', '北疆告急', '烽火南燃', '暂定乾坤'])).default('承平暗涌'),
+      日程: z.preprocess((v) => stripMetaArr(v).filter((x) => x && typeof x === 'object' && x.ID && x.名称).map((x) => ({
+        ID: String(x.ID),
+        名称: String(x.名称),
+        州: coerceProvince(x.州),
+        地点: String(x.地点 || '十二州'),
+        距今天数: coerceInt(x.距今天数, 0, -999, 999),
+        状态: ['未至', '进行中', '已过'].includes(x.状态) ? x.状态 : '未至',
+      })), z.array(z.object({
         ID: z.string().min(1),
         名称: z.string().min(1),
         州: 十二州,
@@ -1153,17 +1297,17 @@ function createStatDataSchema(z = getZod()) {
       }))).transform((arr) => arr.slice(0, 8)).default([]),
       剧情线: z.object({
         当前: z.string().default(''),
-        暂停自动接入: z.boolean().default(false),
-        空闲计数: z.number().int().min(0).default(0),
-        上次结线日: z.number().int().default(-999),
+        暂停自动接入: z.preprocess((v) => coerceBool(v, false), z.boolean()).default(false),
+        空闲计数: z.preprocess((v) => coerceInt(v, 0, 0, null), z.number().int().min(0)).default(0),
+        上次结线日: z.preprocess((v) => coerceInt(v, -999, null, null), z.number().int()).default(-999),
         已计冷却线: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
         已触发: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
         已完成: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
-        结局记录: z.record(z.string(), z.string()).default({}),
-        节点状态: z.record(z.string(), z.object({
+        结局记录: z.preprocess(stripMetaRecord, z.record(z.string(), z.string())).default({}),
+        节点状态: z.preprocess(stripMetaRecord, z.record(z.string(), z.object({
           当前幕: z.string().default('第一幕'),
-          关键选择: z.array(z.string()).default([]),
-        })).default({}),
+          关键选择: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
+        }))).default({}),
       }),
     }),
   });

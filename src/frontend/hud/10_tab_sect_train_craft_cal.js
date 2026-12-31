@@ -187,10 +187,28 @@
     const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
     if (cult && typeof cult.getRealmWujiProfile === 'function') return cult.getRealmWujiProfile(realmIdx);
     const r = Math.max(0, Math.min(12, Number(realmIdx) || 0));
-    if (r >= 9) return { label: '玄门通天', bonus: 0.22, pityLimit: 3, doubleChance: 0.30, maxChance: 0.95 };
-    if (r >= 8) return { label: '八生满溢', bonus: 0.15, pityLimit: 4, doubleChance: 0.20, maxChance: 0.92 };
-    if (r >= 6) return { label: '六七生出体', bonus: 0.08, pityLimit: 4, doubleChance: 0, maxChance: 0.90 };
+    if (r >= 9) return { label: '玄门通天', bonus: 0.22, pityLimit: 2, doubleChance: 0.35, maxChance: 0.95 };
+    if (r >= 8) return { label: '八生满溢', bonus: 0.15, pityLimit: 3, doubleChance: 0.45, maxChance: 0.92 };
+    if (r >= 6) return { label: '六七生出体', bonus: 0.08, pityLimit: 3, doubleChance: 0.25, maxChance: 0.90 };
     return { label: '凡躯筑基', bonus: 0, pityLimit: 5, doubleChance: 0, maxChance: 0.88 };
+  }
+
+  function getEffectivePityLimitLocal(hero, realmIdx) {
+    const base = getWujiProfileLocal(realmIdx).pityLimit || 5;
+    let pityCap = null;
+    let pityDelta = 0;
+    try {
+      const truth = hostWin.DJQLN_TRUTH || window.DJQLN_TRUTH;
+      const list = truth && typeof truth.resolveHeroTraits === 'function' ? truth.resolveHeroTraits(hero) : [];
+      for (const t of list) {
+        const fx = (t && t.fx) || {};
+        if (typeof fx.wujiPityCap === 'number') pityCap = pityCap === null ? fx.wujiPityCap : Math.min(pityCap, fx.wujiPityCap);
+        if (typeof fx.wujiPityDelta === 'number') pityDelta += fx.wujiPityDelta;
+      }
+    } catch (_) {}
+    let eff = Math.max(2, base + pityDelta);
+    if (pityCap !== null) eff = Math.min(eff, pityCap);
+    return eff;
   }
 
   function checkYunjinGateLocal(sd) {
@@ -243,7 +261,7 @@
     const wujiCount = Math.max(0, Number(wuji.当前) || 0);
     const realmIdx = Number((p.境界 && p.境界.境) || 0);
     const wProf = getWujiProfileLocal(realmIdx);
-    const pityLimit = wProf.pityLimit || 5;
+    const pityLimit = getEffectivePityLimitLocal(p, realmIdx);
     const pity = Math.max(0, Math.min(pityLimit, Number(wuji.保底计数) || 0));
     const arts = flattenArts(p.武学);
     const pending = Array.isArray(p.待报突破) ? p.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
@@ -406,7 +424,7 @@
     const wujiCount = Math.max(0, Number(wuji.当前) || 0);
     const realmIdx = Number((p.境界 && p.境界.境) || 0);
     const wProf = getWujiProfileLocal(realmIdx);
-    const pityLimit = wProf.pityLimit || 5;
+    const pityLimit = getEffectivePityLimitLocal(p, realmIdx);
     const pity = Math.max(0, Math.min(pityLimit, Number(wuji.保底计数) || 0));
     const pityDotsHtml = Array.from({ length: pityLimit }, (_, i) => `<i class="djh-pity-dot ${i < pity ? 'on' : ''}"></i>`).join('');
     const pending = Array.isArray(p.待报突破) ? p.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];

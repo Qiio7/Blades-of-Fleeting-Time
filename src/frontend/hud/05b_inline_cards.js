@@ -15,6 +15,20 @@
   const XC_CB_SLASH_SVG = '<svg class="dj-cb-slash" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="djCbG1" x1="0%" y1="0%" x2="90%" y2="85%"><stop offset="0%" stop-color="var(--dj-cb-me-bg,rgba(42,91,96,.13))"/><stop offset="78%" stop-color="var(--dj-cb-me-bg,rgba(42,91,96,.13))" stop-opacity=".18"/><stop offset="100%" stop-color="transparent"/></linearGradient><linearGradient id="djCbG2" x1="100%" y1="100%" x2="10%" y2="15%"><stop offset="0%" stop-color="var(--dj-cb-foe-bg,rgba(165,48,42,.12))"/><stop offset="78%" stop-color="var(--dj-cb-foe-bg,rgba(165,48,42,.12))" stop-opacity=".18"/><stop offset="100%" stop-color="transparent"/></linearGradient><linearGradient id="djCbBlade" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".12"/><stop offset="32%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".86"/><stop offset="50%" stop-color="var(--dj-card-gold,#ad8a4b)" stop-opacity="1"/><stop offset="68%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".86"/><stop offset="100%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".12"/></linearGradient><linearGradient id="djCbCross" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="transparent"/><stop offset="28%" stop-color="var(--dj-cb-cross-ink,rgba(34,43,49,.22))"/><stop offset="50%" stop-color="var(--dj-card-red,#a6342e)" stop-opacity=".52"/><stop offset="72%" stop-color="var(--dj-cb-cross-ink,rgba(34,43,49,.22))"/><stop offset="100%" stop-color="transparent"/></linearGradient></defs><polygon points="0,0 594,0 406,320 0,320" fill="url(#djCbG1)"/><polygon points="594,0 1000,0 1000,320 406,320" fill="url(#djCbG2)"/><polygon points="215,0 226,0 785,320 774,320" fill="url(#djCbCross)" opacity=".65"/><line x1="255" y1="0" x2="745" y2="320" stroke="var(--dj-cb-cross-ink,rgba(34,43,49,.22))" stroke-width="1.2" vector-effect="non-scaling-stroke"/><line x1="70" y1="176" x2="930" y2="144" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1" stroke-opacity=".26" vector-effect="non-scaling-stroke"/><polygon points="592,0 597,0 408,320 403,320" fill="url(#djCbBlade)"/><line x1="607" y1="0" x2="419" y2="320" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.2" stroke-opacity=".46" vector-effect="non-scaling-stroke"/><line x1="581" y1="0" x2="393" y2="320" stroke="var(--dj-cb-slash-ink,#222b31)" stroke-width="1" stroke-opacity=".34" vector-effect="non-scaling-stroke"/><line x1="452" y1="108" x2="548" y2="212" stroke="var(--dj-card-red,#a6342e)" stroke-width="1.4" stroke-opacity=".42" vector-effect="non-scaling-stroke"/><circle cx="446" cy="118" r="2.6" fill="var(--dj-card-red,#a6342e)" opacity=".55"/><circle cx="556" cy="204" r="2.2" fill="var(--dj-card-gold,#ad8a4b)" opacity=".65"/><circle cx="534" cy="108" r="1.8" fill="var(--dj-cb-slash-ink,#222b31)" opacity=".45"/><circle cx="468" cy="214" r="2" fill="var(--dj-cb-slash-ink,#222b31)" opacity=".4"/></svg>';
   const XC_CB_MED_SVG = '<svg class="dj-cb-med-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="var(--dj-cb-med-bg,#f6f1e6)" fill-opacity=".94"/><path d="M 19,27 A 39,39 0 0,1 67,15" fill="none" stroke="var(--dj-cb-slash-ink,#222b31)" stroke-width="3.6" stroke-linecap="round" opacity=".78"/><path d="M 81,73 A 39,39 0 0,1 33,85" fill="none" stroke="var(--dj-cb-slash-ink,#222b31)" stroke-width="3.2" stroke-linecap="round" opacity=".72"/><path d="M 76,22 A 44,44 0 0,1 85,68" fill="none" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.5" stroke-linecap="round" opacity=".88"/><path d="M 24,78 A 44,44 0 0,1 15,32" fill="none" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.5" stroke-linecap="round" opacity=".88"/><circle cx="50" cy="50" r="33" fill="none" stroke="var(--dj-card-red,#a6342e)" stroke-width=".9" stroke-dasharray="18 6 4 6" opacity=".48"/><line x1="10" y1="88" x2="90" y2="12" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.1" opacity=".42"/><line x1="16" y1="22" x2="84" y2="78" stroke="var(--dj-card-red,#a6342e)" stroke-width=".9" opacity=".32"/></svg>';
 
+  function isMessageCurrentlyGenerating(el) {
+    try {
+      const mes = el && el.closest ? el.closest('.mes') : null;
+      if (mes && (mes.classList.contains('is_generating') || mes.classList.contains('streaming'))) return true;
+      const stopBtn = hostDoc && hostDoc.getElementById ? hostDoc.getElementById('stop_but') : null;
+      const isStoppingVisible = Boolean(stopBtn && stopBtn.style && stopBtn.style.display && stopBtn.style.display !== 'none');
+      if (isStoppingVisible && mes) {
+        const allMes = hostDoc.querySelectorAll('#chat .mes');
+        if (allMes.length && allMes[allMes.length - 1] === mes) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function ensureInlineCardStyles() {
     try {
       if (!hostDoc || !hostDoc.head) return;
@@ -202,7 +216,7 @@
         if (bothHit && bothHit.val) {
           let splitParts = bothHit.val.split(/\s*(?:×|✕|✖|vs\.?|VS\.?|对阵|迎战)\s*/);
           if (splitParts.length < 2) {
-            splitParts = bothHit.val.split(/\s+对\s+|\s*对\s*/);
+            splitParts = bothHit.val.split(/\s+对\s+/);
           }
           if (splitParts.length >= 2) {
             if (!meVal) meVal = splitParts[0].trim();
@@ -245,8 +259,15 @@
         ? `${placeHit.val} · ${roundHit.val}`
         : (placeHit ? placeHit.val : (roundHit ? roundHit.val : ''));
 
+      const uniqueSlashSvg = (() => {
+        renderInlineCardHtml._svgSeq = (renderInlineCardHtml._svgSeq || 0) + 1;
+        const s = String(renderInlineCardHtml._svgSeq);
+        return XC_CB_SLASH_SVG
+          .replace(/id="(djCb(?:G1|G2|Blade|Cross))"/g, `id="$1_${s}"`)
+          .replace(/url\(#(djCb(?:G1|G2|Blade|Cross))\)/g, `url(#$1_${s})`);
+      })();
       const arenaHtml = (meVal || foeVal)
-        ? `<div class="dj-cb-arena">${XC_CB_SLASH_SVG}<div class="dj-cb-side me"><div class="dj-cb-tag"><strong>己方</strong><small>出招</small></div><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(meVal, false)}</div></div><div class="dj-cb-msep" aria-hidden="true"><span class="dj-cb-msep-ball">交锋</span></div><div class="dj-cb-side foe"><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(foeVal, true)}</div><div class="dj-cb-tag"><small>迎锋</small><strong>敌方</strong></div></div><div class="dj-cb-med" aria-hidden="true">${XC_CB_MED_SVG}<span class="dj-cb-med-txt"><i>交</i><i>锋</i></span></div></div>`
+        ? `<div class="dj-cb-arena">${uniqueSlashSvg}<div class="dj-cb-side me"><div class="dj-cb-tag"><strong>己方</strong><small>出招</small></div><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(meVal, false)}</div></div><div class="dj-cb-msep" aria-hidden="true"><span class="dj-cb-msep-ball">交锋</span></div><div class="dj-cb-side foe"><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(foeVal, true)}</div><div class="dj-cb-tag"><small>迎锋</small><strong>敌方</strong></div></div><div class="dj-cb-med" aria-hidden="true">${XC_CB_MED_SVG}<span class="dj-cb-med-txt"><i>交</i><i>锋</i></span></div></div>`
         : '';
 
       const notes = [];
@@ -387,6 +408,8 @@
       const nodes = Array.from(hostDoc.querySelectorAll('.dj-xc-raw, .custom-dj-xc-raw'));
       for (const el of nodes) {
         if (!el || !el.parentNode) continue;
+        // 流式输出期间暂缓消费，避免半截卡片被永久 replaceWith 销毁
+        if (isMessageCurrentlyGenerating(el)) continue;
         let kind = '';
         for (const cls of Array.from(el.classList || [])) {
           const m = cls.match(XC_KIND_RE);

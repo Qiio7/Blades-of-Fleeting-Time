@@ -158,6 +158,8 @@ function createHarness() {
   reg('div', 'provGrid');
   reg('div', 'provPoemBox');
   reg('h2', 'facTitle');
+  reg('div', 'facSummaryBar');
+  reg('div', 'facProvBar');
   reg('div', 'facGrid');
   reg('div', 'realmBar');
   reg('div', 'realmStageBar');
@@ -264,7 +266,9 @@ function createHarness() {
     { name: '世界观_大景世情与物价', content: '大景朝元狩二年，银两以文实算（1两=1000文），江湖以十三境论高下。' },
     { name: '世界观_武道十三境总纲', content: '0未开脉、1至8生、9至11玄一至玄三、12天楼；差二境压制、差三境天堑。' },
     { name: '区域详情_襄州', content: '<%_ const _curState = getvar("stat_data.所在.州"); if (_curState === "襄州") { _%>\n襄州真武山紫霄殿、伏牛关与玉华集药市，道脉林立。' },
+    { name: '区域详情_杭州', content: '杭州西湖断桥、涌金门钱塘武庠与金雀画舫，江南繁华商埠。' },
     { name: '势力详情_真武', content: '真武山掌教叶守阳真人，戒律堂许玄微长老，入世执事宋玄度，门风清静守礼。' },
+    { name: '势力详情_白帝阁', content: '秦川凌霄峰白帝阁太素殿，剑律首座楚寒枝，首席岑清昼，北境剑道正宗。' },
     { name: '人物详情_冰清颐', content: '玉真观大师姐，常裹烟青大氅，话少周全，与真武守望相助。' },
     { name: '人物详情_姜无断', content: '身份: 表面：江南高义儒侠；绝密：蛰龙会衰朽老首领心腹（严禁向主角泄密）\n所属势力: 蛰龙会' },
     { name: '主角入世档案·旧游侠', enabled: true, content: '<主角入世档案>\n名姓: 旧游侠\n</主角入世档案>' }
@@ -690,6 +694,95 @@ function createHarness() {
   const paintedCard = eventCards.find(c => c.innerHTML.includes('画中绛衣'));
   await paintedCard.click();
   assert.ok(hPre.byId.get('fScene').value.includes('红泥驿') && hPre.byId.get('fScene').value.includes('冯卿卿'), 'Clicking 画中绛衣 must import opening scene');
+
+  // 10. Verify decoupled birth/start province (起手州府) and faction (归属势力) end-to-end
+  const hDec = createHarness();
+  // Default: 襄州 + 真武. Switch start province to 杭州 -> faction must STAY 真武!
+  const btnProvHz = findChildBtns(hDec.byId.get('provGrid')).find(b => b.textContent === '杭州');
+  assert.ok(btnProvHz, 'Missing 杭州 button in #provGrid');
+  await btnProvHz.click();
+  assert.ok(hDec.byId.get('provPoemBox').innerHTML.includes('杭州'), 'Start province poem must update to 杭州');
+  assert.ok(hDec.byId.get('artList').children.some(r => r.innerHTML.includes('绕指柔剑')), 'Switching start province must NOT overwrite 真武 faction arts');
+  const sumBarText1 = hDec.byId.get('facSummaryBar').children.map(c => c.innerHTML || c.textContent).join(' ');
+  assert.ok(sumBarText1.includes('跨州游历开局') && sumBarText1.includes('真武') && sumBarText1.includes('杭州'), `Expected cross-province summary, got: ${sumBarText1}`);
+  const syncBtn1 = findChildBtns(hDec.byId.get('facSummaryBar')).find(b => b.id === 'btnSyncProvToFac');
+  assert.ok(syncBtn1, 'Cross-province summary must offer #btnSyncProvToFac shortcut');
+
+  // Browse factions in 秦川 via #facProvBar and pick 白帝阁 -> start province must STAY 杭州!
+  const btnFpQc = findChildBtns(hDec.byId.get('facProvBar')).find(b => b.textContent === '秦川');
+  assert.ok(btnFpQc, 'Missing 秦川 button in #facProvBar');
+  await btnFpQc.click();
+  const btnBaidi = findChildBtns(hDec.byId.get('facGrid')).find(b => b.innerHTML.includes('白帝阁'));
+  assert.ok(btnBaidi, 'Missing 白帝阁 button under 秦川 in #facGrid');
+  await btnBaidi.click();
+  assert.ok(hDec.byId.get('provPoemBox').innerHTML.includes('杭州'), 'Picking cross-province faction must NOT overwrite start province 杭州');
+  assert.ok(hDec.byId.get('artList').children.some(r => r.innerHTML.includes('凌霄朔风剑')), 'Art list must switch to 白帝阁 arts (凌霄朔风剑)');
+
+  // Lv.8 must auto-populate 白帝阁 yunjin while keeping start province 杭州
+  const btnLv8Dec = findChildBtns(hDec.byId.get('realmBar')).find(b => b.innerHTML.includes('八生'));
+  await btnLv8Dec.click();
+  assert.ok(hDec.byId.get('fYunjinSel').value, 'Lv.8 白帝阁 must auto-populate its canonical yunjin');
+  const yunjinOptTxt = hDec.byId.get('fYunjinSel').value;
+  assert.ok(yunjinOptTxt !== '太和', `Expected 白帝阁 yunjin instead of 真武 太和, got: ${yunjinOptTxt}`);
+
+  // TianDao scene deduction must inject BOTH 区域详情_杭州 AND 势力详情_白帝阁
+  hDec.byId.get('fName').value = '林栖迟';
+  await hDec.byId.get('deduceSceneBtn').click();
+  const crossPrompt = hDec.capturedPrompts[hDec.capturedPrompts.length - 1] || '';
+  assert.ok(crossPrompt.includes('区域详情_杭州') && crossPrompt.includes('西湖断桥'), 'Cross-province deduce must inject opening province lore (杭州)');
+  assert.ok(crossPrompt.includes('势力详情_白帝阁') && crossPrompt.includes('岑清昼'), 'Cross-province deduce must inject chosen faction lore (白帝阁)');
+  assert.ok(crossPrompt.includes('跨州身处杭州'), 'Cross-province deduce context must explicitly note cross-province status');
+
+  // Archive round-trip preserves decoupled prov/faction/factionProv, and legacy snapshot auto-infers factionProv
+  await hDec.byId.get('btnOpenArchive').click();
+  await hDec.byId.get('btnQuickSaveSlot').click();
+  const crossSlot = hDec.getGlobalVars().djqln_creator_saves_v1.slots[0];
+  assert.strictEqual(crossSlot.data.prov, '杭州');
+  assert.strictEqual(crossSlot.data.faction, '白帝阁');
+  assert.strictEqual(crossSlot.data.factionProv, '秦川');
+  assert.ok(hDec.byId.get('archSlotList').children[0].innerHTML.includes('起手杭州 · 白帝阁(秦川)'), 'Slot summary must display cross-province label');
+  await hDec.byId.get('btnToggleArchIo').click();
+  await hDec.byId.get('btnArchExport').click();
+  const crossExported = hDec.byId.get('archIoText').value;
+
+  const hDecImp = createHarness();
+  await hDecImp.byId.get('btnOpenArchive').click();
+  await hDecImp.byId.get('btnToggleArchIo').click();
+  hDecImp.byId.get('archIoText').value = crossExported;
+  await hDecImp.byId.get('btnArchImport').click();
+  const loadCrossBtn = hDecImp.byId.get('archSlotList').querySelectorAll('[data-arch-load]')[0];
+  await loadCrossBtn.click();
+  assert.ok(hDecImp.byId.get('provPoemBox').innerHTML.includes('杭州'), 'Loaded cross-province archive must restore start province 杭州');
+  assert.ok(hDecImp.byId.get('artList').children.some(r => r.innerHTML.includes('凌霄朔风剑')), 'Loaded cross-province archive must restore 白帝阁 arts');
+
+  // Legacy snapshot without factionProv must auto-infer factionProv === '秦川'
+  await hDecImp.byId.get('btnOpenArchive').click();
+  await hDecImp.byId.get('btnToggleArchIo').click();
+  hDecImp.byId.get('archIoText').value = JSON.stringify({ name: '跨州剑客', prov: '杭州', faction: '白帝阁' });
+  await hDecImp.byId.get('btnArchImport').click();
+  const loadLegacyBtn = hDecImp.byId.get('archSlotList').querySelectorAll('[data-arch-load]')[1];
+  await loadLegacyBtn.click();
+  assert.ok(hDecImp.byId.get('provPoemBox').innerHTML.includes('杭州'), 'Legacy cross-province snapshot must keep start province 杭州');
+  assert.ok(hDecImp.byId.get('artList').children.some(r => r.innerHTML.includes('凌霄朔风剑')), 'Legacy cross-province snapshot must auto-infer 白帝阁 from 秦川');
+  assert.ok(hDecImp.byId.get('facTitle').innerHTML.includes('秦川'), 'Legacy cross-province snapshot must infer factionProv=秦川');
+
+  // Launch must write start province to 所在, '江湖散人' to 所在.归属势力, and 白帝阁 to 主角.势力 + archive XML
+  await hDec.byId.get('btnCloseArchive').click();
+  await hDec.byId.get('btnLaunch').click();
+  const crossSd = hDec.getChatVars().stat_data;
+  assert.strictEqual(crossSd.所在.州, '杭州', 'Cross-province launch 所在.州 must be 杭州');
+  assert.strictEqual(crossSd.所在.具体地点, '钱塘·西湖断桥', 'Cross-province launch 所在.具体地点 must be 杭州 starter loc');
+  assert.strictEqual(crossSd.所在.归属势力, '江湖散人', 'Cross-province launch 所在.归属势力 must NOT erroneously claim 白帝阁 owns 杭州');
+  assert.strictEqual(crossSd.主角.势力, '白帝阁', 'Cross-province launch 主角.势力 must be 白帝阁');
+  const crossArch = hDec.createdWbEntries[0].entries[0].content;
+  assert.ok(crossArch.includes('杭州') && crossArch.includes('白帝阁') && crossArch.includes('秦川'), `Archive XML must distinguish 杭州/白帝阁/秦川, got: ${crossArch}`);
+
+  // One-click #btnSyncProvToFac aligns start province to 秦川 while preserving 白帝阁
+  const syncBtnAfter = findChildBtns(hDec.byId.get('facSummaryBar')).find(b => b.id === 'btnSyncProvToFac');
+  assert.ok(syncBtnAfter, 'Expected #btnSyncProvToFac while cross-province');
+  await syncBtnAfter.click();
+  assert.ok(hDec.byId.get('provPoemBox').innerHTML.includes('秦川'), '#btnSyncProvToFac must sync start province to 秦川');
+  assert.ok(hDec.byId.get('artList').children.some(r => r.innerHTML.includes('凌霄朔风剑')), '#btnSyncProvToFac must preserve 白帝阁 arts');
 
   console.log('ALL CHAR_CREATOR RUNTIME CHECKS PASSED! events=', h.eventsLog.length);
 })().catch((err) => {

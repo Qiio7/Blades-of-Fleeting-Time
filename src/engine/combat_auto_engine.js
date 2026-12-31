@@ -346,7 +346,7 @@
     if (bond < 40) return { bonus: 0, realmEq: 0, label: '' };
     const clampedR = Math.max(4, Math.min(11, Math.floor(realmEq || 4)));
     const base = BEAST_FLAT[clampedR] || 180;
-    const bonus = cond.includes('疲惫') ? Math.round(base * 0.5) : base;
+    const bonus = (cond.includes('疲惫') || cond.includes('受伤')) ? Math.round(base * 0.5) : base;
     return { bonus, realmEq: clampedR, label: `${m.名称}+${bonus}` };
   }
 
@@ -354,6 +354,7 @@
     const wx = (hero && hero.武学) || {};
     const pools = [wx.招式, wx.秘艺, wx.身法].filter(p => p && typeof p === 'object');
     let chosen = null;
+    let mainFallback = null;
     let bestScore = -1;
     const txt = String(userText || '');
 
@@ -362,7 +363,7 @@
       for (const [name, obj] of Object.entries(p)) {
         if (name === '$meta' || name === '$__META_EXTENSIBLE__$' || !obj || typeof obj !== 'object') continue;
         if (txt && txt.includes(name)) return { name, ...obj };
-        if (mainArt && name === mainArt) return { name, ...obj };
+        if (mainArt && name === mainArt) mainFallback = { name, ...obj };
         const sc = scoreSkillPct(obj.传承 || obj.阶位 || '馆传', obj.领悟度 || '拙');
         if (!chosen || sc > bestScore) {
           bestScore = sc;
@@ -370,7 +371,7 @@
         }
       }
     }
-    return chosen || { name: '基础拳脚', 传承: '馆传', 领悟度: '拙' };
+    return mainFallback || chosen || { name: '基础拳脚', 传承: '馆传', 领悟度: '拙' };
   }
 
   function pickBestNpcSkill(foe, userText) {
@@ -669,15 +670,25 @@
   function hasExplicitCombatAction(userText) {
     const text = String(userText || '').replace(/<[^>]*>/g, '').replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|"[^"\n]*(?:"|$)/g, ' ');
     const clauses = text.split(/[。！；!;\n]/).map(x => x.trim()).filter(Boolean);
-    const combatVerb = '(?:拔刀|拔剑|出剑|出刀|出枪|出掌|出拳|挥剑|挥刀|抽刀|递招|出招|刺向|刺去|劈向|劈落|斩向|斩去|拍向|砸向|扫向|挑向|攻向|袭向|杀向|扑向|迎战|交手|交锋|过招|动手|厮杀|搏杀|死斗|对决|比武|擂台|围攻|围杀|合围|混战|截杀|突围|偷袭|暗算|格挡|招架|反击|出手|持械|冲入.{0,8}(?:战阵|敌阵)|甩出.{0,6}(?:暗器|飞镖|毒针|铁蒺藜)|施展.{0,14}(?:剑|刀|枪|掌|拳|指|爪|步|阵|针|镖|招|式)|切磋(?!(?:一下|一番|下)?(?:琴|棋|书|画|医|药|毒|算|茶|诗|词)))';
-    const actionRe = new RegExp(combatVerb);
-    const nonActionRe = new RegExp(`(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说).{0,20}${combatVerb}|${combatVerb}.{0,20}(?:没|没有|未|并未|绝不|不|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说)`);
+    const combatVerb = '(?:拔刀|拔剑|出剑|出刀|出枪|出掌|出拳|挥剑|挥刀|抽刀|递招|出招|刺向|刺去|劈向|劈落|斩向|斩去|拍向|砸向|扫向|挑向|攻向|袭向|杀向|扑向|迎战|交手|交锋|过招|动手|厮杀|搏杀|死斗|对决|比武|登擂|上擂台比武|围攻|围杀|合围|混战|截杀|突围|偷袭|暗算|格挡|招架|反击|出手(?:攻向|招架|截击|偷袭|相搏)|悍然出手|率先出手|持械|冲入.{0,8}(?:战阵|敌阵)|甩出.{0,6}(?:暗器|飞镖|毒针|铁蒺藜)|施展.{0,14}(?:剑|刀|枪|掌|拳|指|爪|步|阵|针|镖|招|式)|切磋(?!(?:一下|一番|下)?(?:琴|棋|书|画|医|药|毒|算|茶|诗|词)))';
+    const actionRe = new RegExp(combatVerb, 'g');
+    const negPrefixRe = /(?:没|没有|未|并未|绝不|不想|不愿|不去|不敢|不要|别|勿|莫|假如|如果|倘若|设想|回忆|梦见|想象|提起|谈起|只说|只是说|不)[\u4e00-\u9fa5]{0,2}$/;
+    const positiveAdvRe = /(?:毫不|不顾|不再|不退|不留|不容|不敢迟疑|不敢怠慢|不管不顾)$/;
     const unreal = /[？?]|打算|准备|计划|想要|想去|想与|明日|明天|改日|待会|等到|^若|届时|约定|回想|曾经|听说|说道|说[：:]|要不要/;
     return clauses.some(clause => {
       if (/[？?]/.test(clause)) return false;
-      return clause.split(/[，,]\s*(?=(?:我)?(?:随即|随后|继而|接着|当即|转身|顺势|反手))/).some(actionClause =>
-        actionRe.test(actionClause) && !nonActionRe.test(actionClause) && !unreal.test(actionClause)
-        && !/(?:是否|问我|问道|能否|可否|要不要)/.test(actionClause));
+      return clause.split(/[，,]\s*/).some(actionClause => {
+        if (unreal.test(actionClause) || /(?:是否|问我|问道|能否|可否|要不要)/.test(actionClause)) return false;
+        actionRe.lastIndex = 0;
+        let m;
+        while ((m = actionRe.exec(actionClause)) !== null) {
+          const before = actionClause.slice(Math.max(0, m.index - 8), m.index);
+          const isNegated = negPrefixRe.test(before) && !positiveAdvRe.test(before);
+          if (!isNegated) return true;
+          if (m.index === actionRe.lastIndex) actionRe.lastIndex++;
+        }
+        return false;
+      });
     });
   }
 
@@ -789,7 +800,7 @@
       const dimBody = Math.round(basePow.realmPower * (1 + mainPct + subPct) * coreFactor);
       const mount = actor && actor.坐骑与伴兽;
       const mountSpeed = (mount && typeof mount === 'object' && mount.名称 && !/重伤|死亡/.test(String(mount.体况 || '')))
-        ? Math.round((Number(mount.脚力减免) || 0) * 5) : 0;
+        ? Math.round((Number(mount.脚力减免) || 0) * 5 * (String(mount.体况 || '').includes('受伤') ? 0.5 : 1)) : 0;
       const escBonus = (basePow.traitFx && basePow.traitFx.escapeRollBonus) ? basePow.traitFx.escapeRollBonus * 60 : 0;
       const selfTotal = Math.max(1, Math.round((dimBody + mountSpeed + escBonus) * (basePow.traitPowerMult || 1) * (1 - basePow.penaltyPct)));
       return {
@@ -900,17 +911,30 @@
 
     const donePlots = (statData.江湖 && statData.江湖.剧情线 && Array.isArray(statData.江湖.剧情线.已完成)) ? statData.江湖.剧情线.已完成 : [];
     const dualPairs = [
-      { surface: '小雀', truth: '涂山小雀', revealPlots: ['青灯醉狐录'] },
-      { surface: '沈知白', truth: '戚梦洲', revealPlots: [] },
-      { surface: '七时', truth: '绯夜玥', revealPlots: ['金雀错牌'] },
-      { surface: '公子阙', truth: '李空厌', revealPlots: ['龙首开面局'] },
-      { surface: '长夜欢', truth: '温瓷', revealPlots: [] },
+      { surface: '小雀', truth: '涂山小雀', revealPlots: ['青灯醉狐录'], surfRealm: { 境: 0, 阶段: '无' } },
+      { surface: '沈知白', truth: '戚梦洲', revealPlots: [], surfRealm: { 境: 8, 阶段: '稳固' } },
+      { surface: '七时', truth: '绯夜玥', revealPlots: ['金雀错牌'], surfRealm: { 境: 3, 阶段: '稳固' } },
+      { surface: '公子阙', truth: '李空厌', revealPlots: ['龙首开面局'], surfRealm: { 境: 6, 阶段: '稳固' } },
+      { surface: '长夜欢', truth: '温瓷', revealPlots: [], surfRealm: { 境: 4, 阶段: '稳固' } },
     ];
+    const SOLO_HIDDEN_SURFACE = {
+      '曹寂': { surfRealm: { 境: 2, 阶段: '稳固' }, label: '曹寂' },
+      '陆离': { surfRealm: { 境: 0, 阶段: '无' }, label: '陆离' },
+      '涂山小雀': { surfRealm: { 境: 0, 阶段: '无' }, label: '小雀' },
+      '戚梦洲': { surfRealm: { 境: 8, 阶段: '稳固' }, label: '沈知白' },
+      '绯夜玥': { surfRealm: { 境: 3, 阶段: '稳固' }, label: '七时' },
+      '李空厌': { surfRealm: { 境: 6, 阶段: '稳固' }, label: '公子阙' },
+      '温瓷': { surfRealm: { 境: 4, 阶段: '稳固' }, label: '长夜欢' },
+      '雾岛萤': { surfRealm: { 境: 3, 阶段: '稳固' }, label: '雾岛萤' },
+      '阿依古丽': { surfRealm: { 境: 2, 阶段: '稳固' }, label: '阿依古丽' },
+      '厉声': { surfRealm: { 境: 3, 阶段: '稳固' }, label: '厉声' },
+    };
     const npcs = {};
     for (const [k, v] of Object.entries(statData.人物 || {})) {
       if (k === '$meta' || !v || typeof v !== 'object') continue;
       npcs[k] = v;
     }
+    const maskedNoteByName = {};
     for (const pair of dualPairs) {
       if (!Object.prototype.hasOwnProperty.call(npcs, pair.surface) || !Object.prototype.hasOwnProperty.call(npcs, pair.truth)) continue;
       const sObj = npcs[pair.surface];
@@ -923,20 +947,41 @@
       const tR = Number((tObj.境界 && tObj.境界.境) || 0);
       const stronger = tR >= sR ? tObj : sObj;
       const disp = revealed ? pair.truth : pair.surface;
+      const keepLife = (sObj.生死 === '重伤垂危' || tObj.生死 === '重伤垂危') ? '重伤垂危' : '存活';
       delete npcs[pair.surface];
       delete npcs[pair.truth];
-      npcs[disp] = { ...stronger, 在场: true, 生死: '存活' };
+      npcs[disp] = { ...stronger, 在场: true, 生死: keepLife, 身份已揭晓: revealed };
+      if (!revealed) maskedNoteByName[disp] = pair.surfRealm;
+    }
+    // 同步遮罩单键未揭晓角色与单名藏境高人，避免 <engine_combat_dice> 泄露绝密真名与真实高境
+    for (const [name, obj] of Object.entries(npcs)) {
+      if (name === '$meta' || !obj || typeof obj !== 'object') continue;
+      if (obj.生死 === '已死' || obj.在场 !== true) continue;
+      if (obj.身份已揭晓 === true) continue;
+      if (maskedNoteByName[name]) continue;
+      const rule = SOLO_HIDDEN_SURFACE[name];
+      if (rule) {
+        const pairMatch = dualPairs.find(p => p.truth === name || p.surface === name);
+        if (pairMatch && pairMatch.revealPlots.some(p => donePlots.includes(p))) continue;
+        maskedNoteByName[name] = { ...rule.surfRealm, dispName: rule.label };
+      } else if (obj.表层姓名 && String(obj.表层姓名).trim() && String(obj.表层姓名).trim() !== name) {
+        maskedNoteByName[name] = { dispName: String(obj.表层姓名).trim() };
+      }
     }
     const presentNpcSpecs = [];
     for (const [name, obj] of Object.entries(npcs)) {
       if (name === '$meta' || !obj || typeof obj !== 'object') continue;
       if (obj.生死 === '已死' || obj.在场 !== true) continue;
-      const nr = Number((obj.境界 && obj.境界.境) || 0);
-      const ns = (obj.境界 && obj.境界.阶段) || (nr >= 1 ? '稳固' : '无');
+      const mask = maskedNoteByName[name] || null;
+      const dispName = (mask && mask.dispName) || name;
+      const showSurfRealm = Boolean(mask && mask.境 != null && !inCombat);
+      const nr = showSurfRealm ? Number(mask.境) : Number((obj.境界 && obj.境界.境) || 0);
+      const ns = showSurfRealm ? (mask.阶段 || '无') : ((obj.境界 && obj.境界.阶段) || (nr >= 1 ? '稳固' : '无'));
       const nLbl = ns && ns !== '无' ? `${realmLabel(nr)}·${ns}` : realmLabel(nr);
       const nSkill = pickBestNpcSkill(obj, userText);
-      const nPow = computeCombatPower(obj, nSkill, { dim });
-      const nDim = computeDimensionPower(obj, nPow, dim);
+      const effActorForPow = showSurfRealm ? { ...obj, 境界: { 境: nr, 阶段: ns }, 运劲与玄经: {}, 常用招式: {} } : obj;
+      const nPow = computeCombatPower(effActorForPow, nSkill, { dim });
+      const nDim = computeDimensionPower(effActorForPow, nPow, dim);
       const heroPair = applyPairSuppression(
         { realm: heroR, selfTotal: heroSelfTactic, beastBonus: heroDim.beastBonus, beastRealmEq: heroDim.beastRealmEq },
         nr,
@@ -962,6 +1007,7 @@
       const suppN = npcPair.supp;
       const suppNote = suppH.label ? `·主角受${suppH.label}${envCtx.xuanSuppHalved && suppH.label.includes('玄气压制') ? '(皇城减半)' : ''}` : (suppN.label ? `·对方受${suppN.label}` : '');
       const dimTag = dim !== '正面硬撼' ? `｜${dim}:${nDim.total}` : '';
+      const hiddenHint = showSurfRealm ? '·表层深藏' : '';
       let nHp = '';
       if (obj.气血 != null) {
         if (typeof obj.气血 === 'object') {
@@ -973,7 +1019,7 @@
         }
       }
       presentNpcSpecs.push(
-        `${name}（${nLbl}${nHp}｜有效战力${nPow.total}${dimTag}｜主角相对Δ${dPct >= 0 ? '+' : ''}${dPct}%｜含①骰Δ${rolledDelta >= 0 ? '+' : ''}${rolledDelta}%${suppNote} → ${verdictText}）`
+        `${dispName}（${nLbl}${hiddenHint}${nHp}｜有效战力${nPow.total}${dimTag}｜主角相对Δ${dPct >= 0 ? '+' : ''}${dPct}%｜含①骰Δ${rolledDelta >= 0 ? '+' : ''}${rolledDelta}%${suppNote} → ${verdictText}）`
       );
     }
 
@@ -1029,12 +1075,17 @@
     };
 
     const evBeforeGen = resolveTavernEvent('GENERATION_AFTER_COMMANDS', 'generation_after_commands');
+    const evMsgRecv = resolveTavernEvent('MESSAGE_RECEIVED', 'message_received');
+    const evGenStopped = resolveTavernEvent('GENERATION_STOPPED', 'generation_stopped');
     const evChatChanged = resolveTavernEvent('CHAT_CHANGED', 'chat_changed');
-    subEvent(evChatChanged, async () => {
+    const clearDice = async () => {
       try {
         if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
       } catch (_) {}
-    });
+    };
+    subEvent(evChatChanged, clearDice);
+    subEvent(evMsgRecv, clearDice);
+    subEvent(evGenStopped, clearDice);
     const isExtraAnalysis = () => {
       try {
         const mvu = (typeof Mvu !== 'undefined' && Mvu) || rootScope.Mvu || (rootScope.parent && rootScope.parent.Mvu);
@@ -1044,8 +1095,11 @@
 
     subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
-        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
-        if (typeof uninject === 'function') await uninject(['djqln_combat_dice', 'djqln_combat_verdict']);
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) {
+          await clearDice();
+          return;
+        }
+        await clearDice();
         const vars = await readLatestVars();
         if (!vars || !vars.stat_data) return;
         let userText = '';
@@ -1053,15 +1107,19 @@
           const rows = await getMsgs(-1);
           if (Array.isArray(rows) && rows.length) {
             const last = rows[rows.length - 1];
-            userText = String(last?.message || last?.mes || '');
-            // 若最后一条不是用户消息（如重摇/续写），向前找最近一条用户消息
-            if (last && last.role && last.role !== 'user') {
+            const lastIsNotUser = Boolean(last && (last.is_system === true || last.is_user === false || (last.role && last.role !== 'user')));
+            if (!lastIsNotUser) {
+              userText = String(last?.message || last?.mes || '');
+            } else {
+              // 若最后一条明确不是用户消息（如重摇/续写），重置为空并向前找最近一条用户消息
+              userText = '';
               try {
                 const recent = await getMsgs('0-{{lastMessageId}}');
                 if (Array.isArray(recent)) {
                   for (let i = recent.length - 1; i >= 0; i--) {
-                    if (recent[i] && (recent[i].role === 'user' || recent[i].is_user === true)) {
-                      userText = String(recent[i].message || recent[i].mes || '');
+                    const r = recent[i];
+                    if (r && r.is_system !== true && (r.role === 'user' || r.is_user === true)) {
+                      userText = String(r.message || r.mes || '');
                       break;
                     }
                   }

@@ -177,9 +177,9 @@
 
   function isTownScene(statData) {
     const loc = `${(statData && statData.所在 && statData.所在.具体地点) || ''} ${(statData && statData.所在 && statData.所在.环境) || ''}`;
-    const isWild = /(?:荒山|深山|雪洞|古墓|荒野|山林|峡谷|绝壁|密林|荒漠|毒谷|官道行途|海上)/.test(loc);
-    const isTown = /(?:城|府|镇|集|坊|市|街|瓦市|赌坊|酒楼|客栈|茶肆|港口|码头|画舫|医庐|书院|寺|观)/.test(loc);
-    return isTown || !isWild;
+    const isPrivateOrWild = /(?:荒山|深山|雪洞|古墓|荒野|山林|峡谷|绝壁|密林|荒漠|毒谷|官道行途|海上|皇宫|寝殿|内寝|地牢|天牢|密室|船舱|水牢|山洞|石窟|溶洞|冰渊)/.test(loc);
+    if (isPrivateOrWild) return false;
+    return /(?:城|府|镇|集|坊|市|街|瓦市|赌坊|酒楼|酒肆|客栈|茶肆|茶楼|茶棚|港口|码头|画舫|医庐|书院|寺|观|驿站)/.test(loc);
   }
 
   /**
@@ -246,9 +246,33 @@
     return true;
   }
 
-  function restoreFloorSnapshot(floorId, chatId) {
+  const RUMOR_SURFACE_ALIAS = {
+    '涂山小雀': '小雀',
+    '戚梦洲': '沈知白',
+    '绯夜玥': '七时',
+    '李空厌': '公子阙',
+    '温瓷': '长夜欢',
+    '阴重华': '阴散人',
+  };
+
+  function resolveRumorNpcState(npcs, name) {
+    if (!npcs || typeof npcs !== 'object') return null;
+    if (npcs[name] && typeof npcs[name] === 'object') return npcs[name];
+    const alias = RUMOR_SURFACE_ALIAS[name];
+    if (alias && npcs[alias] && typeof npcs[alias] === 'object') return npcs[alias];
+    return null;
+  }
+
+  function restoreFloorSnapshot(floorId, chatId, opts = {}) {
     const hist = getChatHistory(chatId);
-    const found = hist.find(x => x.floorId === floorId);
+    let found = hist.find(x => x.floorId === floorId);
+    if (!found && opts && opts.mode === 'before') {
+      const prior = hist.filter(x => typeof x.floorId === 'number' && x.floorId < floorId).sort((a, b) => b.floorId - a.floorId);
+      found = prior[0] || null;
+    } else if (!found && opts && opts.mode === 'lte') {
+      const lte = hist.filter(x => typeof x.floorId === 'number' && x.floorId <= floorId).sort((a, b) => b.floorId - a.floorId);
+      found = lte[0] || null;
+    }
     if (!found) return null;
     return JSON.parse(JSON.stringify(found.statData));
   }
@@ -296,14 +320,15 @@
     // Pool A: 【芳闻 · 人物行踪】 (alive, off-scene, current province, anti-spoiler!)
     for (const c of (pool.chars || [])) {
       if (c.prov !== curProv) continue;
-      const npcState = npcs[c.name];
+      const npcState = resolveRumorNpcState(npcs, c.name);
       if (npcState && (npcState.生死 === '已死' || npcState.在场 === true)) continue;
       const rid = `char_${c.name}`;
       if (snapshotStore.seenRumorIds.has(rid)) continue;
+      const dispName = RUMOR_SURFACE_ALIAS[c.name] || c.name;
       candidates.push({
         id: rid,
         kind: '芳闻',
-        title: `${c.name}近况`,
+        title: `${dispName}近况`,
         place: `${c.prov}·${c.spot || c.faction}`,
         text: c.text,
       });
@@ -489,28 +514,68 @@
 
     let pendingTurnActive = false;
     let settling = false;
+    let pendingRumorCommit = null;
+
+    const patchChatVars = async (updater) => {
+      const uv = typeof updateVariablesWith === 'function'
+        ? updateVariablesWith
+        : (rootScope.updateVariablesWith || (rootScope.parent && rootScope.parent.updateVariablesWith));
+      if (typeof uv === 'function') {
+        try {
+          await uv((v) => {
+            const o = (v && typeof v === 'object') ? v : {};
+            updater(o);
+            return o;
+          }, { type: 'chat' });
+          return;
+        } catch (_) {}
+      }
+      if (typeof gv === 'function' && typeof rv === 'function') {
+        const cv = await gv({ type: 'chat' });
+        const nextCv = (cv && typeof cv === 'object') ? { ...cv } : {};
+        updater(nextCv);
+        await rv(nextCv, { type: 'chat' });
+      }
+    };
 
     subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
-        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) {
+          if (typeof uninject === 'function') await uninject(['djqln_rumor_fact']);
+          return;
+        }
         pendingTurnActive = true;
+        pendingRumorCommit = null;
         if (typeof uninject === 'function') await uninject(['djqln_rumor_fact']);
         const slot = await readLatest();
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
         let leanMode = false;
-        if (typeof getMsgs === 'function') {
-          const allMsgs = await getMsgs('0-{{lastMessageId}}');
-          const budget = evaluateContextBudget(allMsgs);
-          leanMode = budget.leanMode;
-        }
+        try {
+          const st = (typeof SillyTavern !== 'undefined' && SillyTavern)
+            || rootScope.SillyTavern
+            || (rootScope.parent && rootScope.parent.SillyTavern);
+          const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+          if (ctx && Array.isArray(ctx.chat)) {
+            let totalChars = 0;
+            for (const m of ctx.chat) {
+              if (!m) continue;
+              totalChars += String(m.mes || m.message || '').length;
+              if (totalChars >= BUDGET_LEAN_CHARS) { leanMode = true; break; }
+            }
+          } else if (typeof getMsgs === 'function') {
+            const allMsgs = await getMsgs('0-{{lastMessageId}}');
+            const budget = evaluateContextBudget(allMsgs);
+            leanMode = budget.leanMode;
+          }
+        } catch (_) {}
         let chatPauseAutoPlot = null;
         try {
           const cv = await gv({ type: 'chat' });
           if (cv && (cv.djqln_pause_auto_plot === true || cv.djqln_pause_auto_plot === false)) {
             chatPauseAutoPlot = cv.djqln_pause_auto_plot;
           }
-          // 防先天命格因重摇或额外模型误删而丢失：楼层为空而 chat 备份有值时自动回填；楼层有值而备份为空时自动补备
+          // 防先天命格因重摇或额外模型误删而丢失：尊重跳过标记 djqln_traits_skipped
           const backedTraits = cv && Array.isArray(cv.djqln_backfilled_traits)
             ? cv.djqln_backfilled_traits.map((x) => String(x || '').trim()).filter((x) => x && x !== '$__META_EXTENSIBLE__$').slice(0, 12)
             : [];
@@ -518,20 +583,21 @@
             const curTraits = Array.isArray(vars.stat_data.主角.先天特质)
               ? vars.stat_data.主角.先天特质.filter((x) => x && x !== '$__META_EXTENSIBLE__$')
               : [];
-            if (backedTraits.length && !curTraits.length) {
+            if (backedTraits.length && !curTraits.length && cv.djqln_traits_skipped !== true) {
               vars.stat_data.主角.先天特质 = backedTraits.slice();
               await slot.save();
-            } else if (curTraits.length && !backedTraits.length && typeof rv === 'function') {
-              const nextCv = (cv && typeof cv === 'object') ? cv : {};
-              nextCv.djqln_traits_locked = true;
-              nextCv.djqln_traits_skipped = false;
-              nextCv.djqln_backfilled_traits = curTraits.slice();
-              await rv(nextCv, { type: 'chat' });
+            } else if (curTraits.length && !backedTraits.length) {
+              await patchChatVars((nextCv) => {
+                nextCv.djqln_traits_locked = true;
+                nextCv.djqln_traits_skipped = false;
+                nextCv.djqln_backfilled_traits = curTraits.slice();
+              });
             }
           }
         } catch (_) {}
         const fact = buildPreTurnRumorFact(vars.stat_data, { leanMode, chatPauseAutoPlot });
         if (fact && typeof inject === 'function') {
+          pendingRumorCommit = snapshotStore.rumorLog[0] || null;
           await inject([{ id: 'djqln_rumor_fact', position: 'in_chat', depth: 1, role: 'system', content: fact }]);
         }
       } catch (e) {}
@@ -562,7 +628,7 @@
       } catch (e) {}
     }
 
-    async function restoreLatestFloorIfNonMvu() {
+    async function restoreLatestFloorIfNonMvu(mode = 'exact') {
       try {
         // MVU stores independent stat_data natively on every floor AND every swipe;
         // never clobber an active MVU message's own stat_data with an in-memory snapshot!
@@ -577,8 +643,14 @@
         const rows = await getMsgs(-1);
         const floorId = Array.isArray(rows) && rows.length ? rows[rows.length - 1]?.message_id : null;
         if (floorId == null) return;
-        const snap = restoreFloorSnapshot(floorId);
+        const snap = restoreFloorSnapshot(floorId, undefined, { mode });
         if (!snap) return;
+        if (mode === 'lte' && typeof floorId === 'number') {
+          const hist = getChatHistory();
+          for (let i = hist.length - 1; i >= 0; i--) {
+            if (typeof hist[i].floorId === 'number' && hist[i].floorId > floorId) hist.splice(i, 1);
+          }
+        }
         const slot = await readLatest();
         if (!slot || !slot.vars) return;
         slot.vars.stat_data = snap;
@@ -616,16 +688,33 @@
       }
     }
 
+    const evGenStopped = resolveTavernEvent('GENERATION_STOPPED', 'generation_stopped');
+    subEvent(evGenStopped, async () => {
+      if (pendingRumorCommit) {
+        snapshotStore.seenRumorIds.delete(pendingRumorCommit.id);
+        snapshotStore.rumorLog = snapshotStore.rumorLog.filter(x => x.id !== pendingRumorCommit.id);
+        snapshotStore.idleTurnsSinceRumor = COOLDOWN_TURNS;
+        pendingRumorCommit = null;
+      }
+      try {
+        if (typeof uninject === 'function') await uninject(['djqln_rumor_fact']);
+      } catch (_) {}
+    });
+
     subEvent(evMsgRecv, () => {
       if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+      pendingRumorCommit = null;
+      try {
+        if (typeof uninject === 'function') uninject(['djqln_rumor_fact']);
+      } catch (_) {}
       if (!isExtraAnalysis()) pendingTurnActive = true;
       if (hasTimeCoordinator()) return;
       if (tryBindMvu()) return;
       pendingTurnActive = false;
       return captureLatestFloorSnapshot();
     });
-    subEvent(evMsgSwiped, restoreLatestFloorIfNonMvu);
-    subEvent(evMsgDeleted, restoreLatestFloorIfNonMvu);
+    subEvent(evMsgSwiped, () => restoreLatestFloorIfNonMvu('before'));
+    subEvent(evMsgDeleted, () => restoreLatestFloorIfNonMvu('lte'));
     subEvent(evChatChanged, async () => {
       if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
       pendingTurnActive = false;

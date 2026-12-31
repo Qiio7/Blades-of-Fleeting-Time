@@ -383,6 +383,18 @@
           }
         } else {
           if (hits.length !== 1) {
+            if (hits.length === 0 && conflictMode === 'force' && op.value && typeof op.value === 'object' && (op.value.comment || op.value.scriptName || op.value.name)) {
+              const fresh = clone(op.value);
+              if (Array.isArray(list)) {
+                list.push(fresh);
+              } else if (isWorld) {
+                const maxUid = Object.values(list).reduce((m, x) => Math.max(m, Number.isFinite(Number(x && x.uid)) ? Number(x.uid) : -1), -1);
+                const nextUid = maxUid + 1;
+                fresh.uid = nextUid;
+                list[String(nextUid)] = fresh;
+              }
+              continue;
+            }
             if (conflictMode === 'skip' || conflictMode === 'force') continue;
             conflicts.push(targetKey);
             continue;
@@ -584,16 +596,23 @@
           setProg(1, 30, '正在读取浏览器本地备份并核对角色归属…');
           const prior = await idbBackup(sess.backupKey);
           need(prior && prior.old && prior.old.avatar === original.avatar && prior.old.w === original.w, '未找到当前角色卡可用的本地回退备份。');
-          // 保留用户更新后可能新增/修改的「主角入世档案」，只恢复官方内容
+          // 保留用户更新后可能新增/修改的「主角入世档案」（外部世界书与内嵌 character_book 均保护）
           target = clone(prior.old);
-          if (original.book && original.book.entries && target.book && target.book.entries) {
-            Object.entries(original.book.entries).forEach(([uid, row]) => {
+          const preserveArchiveEntries = (srcMap, dstMap) => {
+            if (!srcMap || !dstMap) return;
+            Object.entries(srcMap).forEach(([uid, row]) => {
               if (row && isProtectedArchive(row.comment)) {
-                const existingKey = Object.keys(target.book.entries).find(k => target.book.entries[k] && target.book.entries[k].comment === row.comment);
-                if (existingKey) target.book.entries[existingKey] = clone(row);
-                else target.book.entries[uid] = clone(row);
+                const existingKey = Object.keys(dstMap).find(k => dstMap[k] && dstMap[k].comment === row.comment);
+                if (existingKey) dstMap[existingKey] = clone(row);
+                else dstMap[uid] = clone(row);
               }
             });
+          };
+          if (original.book && original.book.entries && target.book && target.book.entries) {
+            preserveArchiveEntries(original.book.entries, target.book.entries);
+          }
+          if (original.card && original.card.character_book && original.card.character_book.entries && target.card && target.card.character_book && target.card.character_book.entries) {
+            preserveArchiveEntries(original.card.character_book.entries, target.card.character_book.entries);
           }
           setProg(2, 55, '备份校验通过，准备写回旧版内容…');
         } else {

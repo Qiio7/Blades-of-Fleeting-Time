@@ -41,12 +41,13 @@ const PROF_BONUS = Object.fromEntries(
 );
 
 function getRealmSpec(realmNum) {
-  const found = REALM_TABLE.realms.find((r) => r.realm === realmNum);
+  const n = Number.isFinite(Number(realmNum)) ? Math.max(0, Math.round(Number(realmNum))) : 0;
+  const found = REALM_TABLE.realms.find((r) => r.realm === n);
   if (found) return found;
   const last = REALM_TABLE.realms[REALM_TABLE.realms.length - 1];
-  const extra = Math.max(1, realmNum - 12);
+  const extra = Math.max(1, n - 12);
   return {
-    realm: realmNum,
+    realm: n,
     name: REALM_TABLE.unlisted_above_12?.display_name || '天楼之上',
     combat_base: last.combat_base + extra * (REALM_TABLE.unlisted_above_12?.base_step_per_realm || 2500),
     has_barrier_qi: true,
@@ -114,7 +115,7 @@ function getMeridianPenaltyPct(actor) {
 function isHeavyWounded(combatant) {
   if ((combatant.生死 || '存活') === '重伤垂危') return true;
   if (combatant.气血 && combatant.气血.当前 <= 30) return true;
-  return (combatant.伤势 || []).some((i) => (i.严重度 === '重伤' || i.轻重 === '重伤') && !i.已处理);
+  return Array.isArray(combatant.伤势) && combatant.伤势.some((i) => i && typeof i === 'object' && (i.严重度 === '重伤' || i.轻重 === '重伤') && !i.已处理);
 }
 
 function isQiExhausted(combatant) {
@@ -241,7 +242,7 @@ function resolveBeastAssist(actor) {
 
   const clampedR = Math.max(4, Math.min(11, Math.floor(realmEq || 4)));
   const base = BEAST_FLAT[clampedR] || 180;
-  const bonus = cond.includes('疲惫') ? Math.round(base * 0.5) : base;
+  const bonus = (cond.includes('疲惫') || cond.includes('受伤')) ? Math.round(base * 0.5) : base;
   return { bonus, realmEq: clampedR, label: `${m.名称}+${bonus}` };
 }
 
@@ -261,7 +262,8 @@ function computeQiCost(atkRealm, skill = {}, tactic = '常规交锋') {
  * 注意：伴兽独立后置加算（不受主人伤势/岔脉/气竭拖累）；装备受 35% 武道本体承托锁限制。
  */
 function computeEffectivePower(actor, skill = {}, posture = '正常对招', options = {}) {
-  const realm = Math.max(0, Number(actor?.境界?.境 ?? 1));
+  const rawRealm = Number(actor?.境界?.境);
+  const realm = Number.isFinite(rawRealm) ? Math.max(0, Math.round(rawRealm)) : 1;
   const spec = getRealmSpec(realm);
   const stage = realm >= 1 ? (actor?.境界?.阶段 || '初入') : '无';
   const stageMult = realm >= 1 ? (STAGE_MULT[stage] || 1.0) : 1.0;
@@ -270,8 +272,9 @@ function computeEffectivePower(actor, skill = {}, posture = '正常对招', opti
   const core = resolveCoreMethod(actor);
   const lineage = skill.传承 || skill.阶位 || '馆传';
   const prof = skill.领悟度 || '拙';
-  const qiCost = computeQiCost(realm, skill);
-  const currentQi = actor?.真气?.当前 ?? 100;
+  const qiCost = computeQiCost(realm, skill, options.tactic || '常规交锋');
+  const rawQi = Number(actor?.真气?.当前);
+  const currentQi = Number.isFinite(rawQi) ? Math.max(0, rawQi) : 100;
   const qiLow = currentQi < 15;
   const canCast = !qiLow && currentQi >= qiCost;
 

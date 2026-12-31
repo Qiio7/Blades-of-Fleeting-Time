@@ -48,7 +48,7 @@
     if (k == null) {
       return `${pad(baseH)}:00～${pad((baseH + 2) % 24)}:00`;
     }
-    const mins = (baseH * 60 + k * 15) % 1440;
+    const mins = (baseH * 60 + (k - 1) * 15) % 1440;
     return `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
   }
 
@@ -182,7 +182,7 @@
     const datePart = parts[0] || '';
     const locPart = parts[4] || '';
 
-    const dm = datePart.match(/元狩([一二三四五六七八九十\d]+)年([正冬腊一二三四五六七八九十\d]+)月(初?[一二三四五六七八九十廿卅\d]+)日?(?:[·・\s]*([子丑寅卯辰巳午未申酉戌亥])(?:时?(?:([一二两三四五六七八1-8])刻|([初正末]))|时)?)?/);
+    const dm = datePart.match(/元狩([元一二三四五六七八九十\d]+)年([正冬腊一二三四五六七八九十\d]+)月(初?[一二三四五六七八九十廿卅\d]+)日?(?:[·・\s]*([子丑寅卯辰巳午未申酉戌亥])(?:时?(?:([一二两三四五六七八1-8])刻|([初正末]))|时)?)?/);
     if (!dm) return null;
     const year = parseCnOrNum(dm[1]);
     const month = parseCnOrNum(dm[2]);
@@ -310,12 +310,18 @@
     let txt = '';
     for (const clause of text.split(/[。！!；;\n]/)) {
       if (/[？?]/.test(clause)) continue;
-      txt = clause.trim().split(/[，,]/)[0];
-      if (deferred.test(txt)) continue;
-      const match = action.exec(txt);
-      if (!match) continue;
-      const place = provinces.exec(txt.slice(match[0].length))?.[1];
-      target = place && (truth.PROVINCES[place] ? place : '汴京');
+      for (const seg of clause.split(/[，,]/)) {
+        const cand = seg.trim();
+        if (!cand || deferred.test(cand)) continue;
+        const match = action.exec(cand);
+        if (!match) continue;
+        const place = provinces.exec(cand.slice(match[0].length))?.[1];
+        if (place) {
+          txt = cand;
+          target = truth.PROVINCES[place] ? place : '汴京';
+          break;
+        }
+      }
       if (target) break;
     }
     if (!target || target === curProv) return null;
@@ -493,9 +499,11 @@
     return blocks.join('\n');
   }
 
-  function settleTurnTime(statData, aiMessageText) {
+  function settleTurnTime(statData, aiMessageText, opts = {}) {
     if (!statData || typeof statData !== 'object') return { deltaShichen: 0, deltaDays: 0, agedUp: 0 };
-    const cur = statData.时序 || { 年: 2, 月: 3, 日: 1, 时辰: '辰', 节气: '惊蛰', 出生月: 3 };
+    const cur = (opts && opts.prevTime && typeof opts.prevTime === 'object')
+      ? opts.prevTime
+      : (statData.时序 || { 年: 2, 月: 3, 日: 1, 时辰: '辰', 节气: '惊蛰', 出生月: 3 });
     const parsed = parseSceneCard(aiMessageText);
     const truth = getTruth();
 
@@ -574,7 +582,9 @@
     statData.江湖 = statData.江湖 || {};
     statData.江湖.日程 = cal.scheduleIndex;
 
-    const restRecovery = settleRestRecovery(statData, aiMessageText, deltaShichen);
+    const restRecovery = (opts && opts.deferRestRecovery)
+      ? ''
+      : settleRestRecovery(statData, aiMessageText, deltaShichen);
 
     return {
       deltaShichen,
@@ -594,10 +604,12 @@
   function settleRestRecovery(statData, aiMessageText, deltaShichen) {
     if (!statData || !statData.主角 || deltaShichen < 2) return '';
     if (statData.交锋 && statData.交锋.是否交锋 === true) return '';
-    const story = String(aiMessageText || '').replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi, '');
+    const story = String(aiMessageText || '')
+      .replace(/<erii_draft\b[^>]*>[\s\S]*?<\/erii_draft\s*>/gi, '')
+      .replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi, '');
     const restRe = /(?:安睡|入睡|熟睡|就寝|合眼|一觉睡|客栈过夜|投宿歇息|打坐调息|运功疗伤|运功调息|闭目调息|敷药包扎|静养|休养|医庐诊治|小憩|歇了一夜|睡至天明|睡到天亮)/;
-    const negRe = /(?:一夜未眠|彻夜未眠|未能合眼|不敢合眼|没睡|通宵激战|连夜赶路|整夜未歇)/;
-    if (!restRe.test(story) || negRe.test(story)) return '';
+    const hardNegRe = /(?:一夜未眠|彻夜未眠|未能合眼|不敢合眼|没合眼|未合眼|一宿没睡|一夜没睡|通宵激战|整夜未歇)/;
+    if (hardNegRe.test(story) || !hasPositiveMatch(story, restRe)) return '';
 
     const hero = statData.主角;
     const hpObj = hero.气血 && typeof hero.气血 === 'object' ? hero.气血 : (hero.气血 = { 当前: 100, 上限: 100 });
@@ -774,9 +786,48 @@
       } catch (_) {}
     }
 
+    let prevTimeSnap = null;
+    let prevRealmSnap = null;
+    let prevRealmStep = 0;
+    let initExemptTurn = false;
+    let verifyEpoch = 0;
+    let activeCombatAcc = null;
+
+    const getCult = () => rootScope.DJQLN_CULTIVATION || (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION) || null;
+    const ensureCombatAcc = () => {
+      const cult = getCult();
+      if (!activeCombatAcc && cult && typeof cult.createCombatAcc === 'function') {
+        activeCombatAcc = cult.createCombatAcc();
+      }
+      return activeCombatAcc;
+    };
+    const isInitOrOpeningChat = async (sd) => {
+      const heroName = String((sd && sd.主角 && sd.主角.姓名) || '').trim();
+      if (!heroName || heroName === '未定') return true;
+      try {
+        const st = (typeof SillyTavern !== 'undefined' && SillyTavern) || rootScope.SillyTavern || (rootScope.parent && rootScope.parent.SillyTavern);
+        const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+        if (ctx && Array.isArray(ctx.chat) && ctx.chat.length <= 3) return true;
+      } catch (_) {}
+      try {
+        if (typeof getMsgs === 'function') {
+          const rows = await getMsgs(-1);
+          const last = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+          if (last && typeof last.message_id === 'number' && last.message_id <= 2) return true;
+        }
+      } catch (_) {}
+      return false;
+    };
+
+    const cloneObj = (v) => (v == null ? null : JSON.parse(JSON.stringify(v)));
+
     subEvent(evBeforeGen, async (type, options, dryRun) => {
       try {
-        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) return;
+        if (dryRun === true || (options && options.dryRun === true) || isExtraAnalysis()) {
+          if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
+          return;
+        }
+        clearVerify();
         abortedTurnGuard = null;
         pendingEchoKeys = [];
         pendingTurnActive = true;
@@ -785,6 +836,16 @@
         const vars = slot && slot.vars;
         if (!vars || !vars.stat_data) return;
         prevDonePlotNames = listDonePlots(vars.stat_data);
+        prevTimeSnap = cloneObj(vars.stat_data.时序);
+        initExemptTurn = await isInitOrOpeningChat(vars.stat_data);
+        const cult = getCult();
+        if (cult && typeof cult.captureRealmTurnSnapshot === 'function') {
+          prevRealmSnap = initExemptTurn ? null : cult.captureRealmTurnSnapshot(vars.stat_data);
+          prevRealmStep = initExemptTurn ? 0 : (typeof cult.realmStepOf === 'function' ? cult.realmStepOf(vars.stat_data.主角 && vars.stat_data.主角.境界) : 0);
+        } else {
+          prevRealmSnap = null;
+          prevRealmStep = 0;
+        }
         let userText = '';
         if (typeof getMsgs === 'function') {
           const rows = await getMsgs(-1);
@@ -823,11 +884,13 @@
       }
     }
     function clearVerify() {
+      verifyEpoch += 1;
       if (verifyTimer) {
         clearTimeout(verifyTimer);
         verifyTimer = null;
       }
     }
+    API_CANCEL_VERIFY = clearVerify;
 
     function readLatestAiRowSync() {
       try {
@@ -890,8 +953,10 @@
       } catch (_) {}
     }
 
-    function applyAllPostTurnMutations(statData, aiText) {
-      const tRes = settleTurnTime(statData, aiText);
+    function applyAllPostTurnMutations(statData, aiText, opts = {}) {
+      const prevTimeArg = (opts && opts.prevTime) || prevTimeSnap || null;
+      // Step 1: 先推进日历/节气/跨州（延后休养回血，以免抹平战后 hpDrop/qiDrop 实绩判定）
+      const tRes = settleTurnTime(statData, aiText, { prevTime: prevTimeArg, deferRestRecovery: true });
       const curDonePlots = listDonePlots(statData);
       let newlyDonePlots = [];
       if (Array.isArray(prevDonePlotNames)) {
@@ -899,19 +964,41 @@
         newlyDonePlots = curDonePlots.filter(nm => !prevSet.has(nm));
       }
       prevDonePlotNames = curDonePlots;
-      const cult = rootScope.DJQLN_CULTIVATION || (rootScope.parent && rootScope.parent.DJQLN_CULTIVATION);
+
+      const cult = getCult();
+      const isExempt = Boolean(opts && opts.initExempt !== undefined ? opts.initExempt : initExemptTurn)
+        || !statData.主角 || !String(statData.主角.姓名 || '').trim() || statData.主角.姓名 === '未定';
+      // Step 2: 在单一同步 MVU 事务内统一执行连破虚浮防呆 + 实绩计桩/小阶静默晋升/破境归零自愈
+      if (!isExempt && cult) {
+        if (typeof cult.enforceChainBreakthroughBrittle === 'function' && prevRealmStep >= 0) {
+          cult.enforceChainBreakthroughBrittle(prevRealmStep, statData);
+        }
+        if (typeof cult.settleTurnHuohou === 'function') {
+          cult.settleTurnHuohou(prevRealmSnap, statData, aiText, ensureCombatAcc());
+        }
+      }
+      // Step 3: 悟机契机与待报突破清理
       if (cult && typeof cult.settleTurnCultivation === 'function') {
         cult.settleTurnCultivation(statData, aiText, {
           forceGuaranteed: newlyDonePlots.length > 0,
           newlyDonePlots,
         });
       }
+      // Step 4: 休养回血回气与化虚浮
+      const restNote = settleRestRecovery(statData, aiText, tRes.deltaShichen) || '';
+      // Step 5: 天下大势与收尾巡检
       const worldSit = rootScope.DJQLN_WORLD_SITUATION || (rootScope.parent && rootScope.parent.DJQLN_WORLD_SITUATION);
       if (worldSit && typeof worldSit.settleTurnSituation === 'function') {
         worldSit.settleTurnSituation(statData);
       }
       const auditWarns = auditTurnConsistency(statData, aiText);
-      const restNote = (tRes && tRes.restRecovery) || '';
+      // 刷新本轮后的快照供下次无 evBeforeGen 的 swipe/续写兜底
+      prevTimeSnap = cloneObj(statData.时序);
+      initExemptTurn = false;
+      if (cult && typeof cult.captureRealmTurnSnapshot === 'function') {
+        prevRealmSnap = cult.captureRealmTurnSnapshot(statData);
+        prevRealmStep = typeof cult.realmStepOf === 'function' ? cult.realmStepOf(statData.主角 && statData.主角.境界) : 0;
+      }
       return { restNote, auditWarns };
     }
 
@@ -923,8 +1010,12 @@
         气血: sd.主角 ? clone(sd.主角.气血) : undefined,
         真气: sd.主角 ? clone(sd.主角.真气) : undefined,
         经脉: sd.主角 ? clone(sd.主角.经脉) : undefined,
+        境界: sd.主角 ? clone(sd.主角.境界) : undefined,
+        破境: sd.主角 ? clone(sd.主角.破境) : undefined,
         悟机: sd.主角 ? clone(sd.主角.悟机) : undefined,
         待报突破: sd.主角 ? clone(sd.主角.待报突破) : undefined,
+        坐骑与伴兽: sd.主角 ? clone(sd.主角.坐骑与伴兽) : undefined,
+        交锋口径: sd.交锋 ? sd.交锋.伤害口径 : undefined,
         所在州: sd.所在 ? sd.所在.州 : undefined,
         所在地点: sd.所在 ? sd.所在.具体地点 : undefined,
         日程: sd.江湖 ? clone(sd.江湖.日程) : undefined,
@@ -946,8 +1037,15 @@
       if (exp.气血 !== undefined && (!sd.主角 || !sameJson(sd.主角.气血, exp.气血))) return false;
       if (exp.真气 !== undefined && (!sd.主角 || !sameJson(sd.主角.真气, exp.真气))) return false;
       if (exp.经脉 !== undefined && (!sd.主角 || (!isMeridianProtectedFromRollback(sd.主角.经脉, exp.经脉) && !sameJson(sd.主角.经脉, exp.经脉)))) return false;
+      if (exp.境界 !== undefined && (!sd.主角 || !sameJson(sd.主角.境界, exp.境界))) return false;
+      if (exp.破境 !== undefined && (!sd.主角 || !sameJson(sd.主角.破境, exp.破境))) return false;
       if (exp.悟机 !== undefined && (!sd.主角 || !sameJson(sd.主角.悟机, exp.悟机))) return false;
       if (exp.待报突破 !== undefined && (!sd.主角 || !sameJson(sd.主角.待报突破, exp.待报突破))) return false;
+      if (exp.坐骑与伴兽 !== undefined && (!sd.主角 || !sameJson(sd.主角.坐骑与伴兽, exp.坐骑与伴兽))) return false;
+      if (exp.交锋口径 !== undefined && (!sd.交锋 || sd.交锋.伤害口径 !== exp.交锋口径)) return false;
+      if (exp.所在州 !== undefined && (!sd.所在 || sd.所在.州 !== exp.所在州)) return false;
+      if (exp.所在地点 !== undefined && (!sd.所在 || sd.所在.具体地点 !== exp.所在地点)) return false;
+      if (exp.日程 !== undefined && (!sd.江湖 || !sameJson(sd.江湖.日程, exp.日程))) return false;
       if (exp.天下大势 !== undefined && (!sd.江湖 || sd.江湖.天下大势 !== exp.天下大势)) return false;
       return true;
     }
@@ -962,8 +1060,14 @@
         if (exp.经脉 !== undefined && !isMeridianProtectedFromRollback(sd.主角.经脉, exp.经脉)) {
           sd.主角.经脉 = exp.经脉;
         }
+        if (exp.境界 !== undefined) sd.主角.境界 = exp.境界;
+        if (exp.破境 !== undefined) sd.主角.破境 = exp.破境;
         if (exp.悟机 !== undefined) sd.主角.悟机 = exp.悟机;
         if (exp.待报突破 !== undefined) sd.主角.待报突破 = exp.待报突破;
+        if (exp.坐骑与伴兽 !== undefined) sd.主角.坐骑与伴兽 = exp.坐骑与伴兽;
+      }
+      if (sd.交锋 && exp.交锋口径 !== undefined) {
+        sd.交锋.伤害口径 = exp.交锋口径;
       }
       if (sd.所在) {
         if (exp.所在州 !== undefined) sd.所在.州 = exp.所在州;
@@ -1003,8 +1107,9 @@
         lastSettledKey = key;
         const vars = slot.vars;
         const floorId = lastRow.message_id != null ? lastRow.message_id : 'last';
+        const isInit = await isInitOrOpeningChat(vars.stat_data);
 
-        const postMeta = applyAllPostTurnMutations(vars.stat_data, aiText);
+        const postMeta = applyAllPostTurnMutations(vars.stat_data, aiText, { initExempt: isInit });
         const echoKeysToPersist = pendingEchoKeys.slice();
         pendingEchoKeys = [];
         if (/<jianghu_gazette>/i.test(aiText)) {
@@ -1030,24 +1135,31 @@
       return p;
     }
 
-    function handleMvuUpdateEnded(mvuVars) {
-      if (settling || isExtraAnalysis() || !pendingTurnActive) return;
-      pendingTurnActive = false;
+    function handleMvuUpdateEnded(mvuVars, oldMvuVars) {
+      if (settling) return;
       settling = true;
       clearFallback();
       clearVerify();
 
       try {
-        // Timeline 1 (MagVarUpdate emits VARIABLE_UPDATE_ENDED(variables) BEFORE replaceMvuData(variables)):
-        // Mutate mvuVars.stat_data SYNCHRONOUSLY in-place so MVU's own immediate save persists our time/wuji/situation with zero race!
+        // Timeline 1 (MagVarUpdate emits VARIABLE_UPDATE_ENDED(variables, oldVariables) BEFORE replaceMvuData(variables)):
+        // Mutate mvuVars.stat_data SYNCHRONOUSLY in-place so MVU's own immediate save persists time/huohou/wuji/situation with zero race!
         const syncRow = readLatestAiRowSync();
         if (isAbortedTurn(syncRow)) return;
         if (mvuVars && mvuVars.stat_data && syncRow && syncRow.message && !syncRow.is_user) {
           const key = makeTurnKey(syncRow);
           if (key === lastSettledKey) return;
+          pendingTurnActive = false;
           lastSettledKey = key;
           const floorId = syncRow.message_id != null ? syncRow.message_id : 'last';
-          const postMeta = applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message);
+          const oldSd = oldMvuVars && oldMvuVars.stat_data;
+          const heroName = String((mvuVars.stat_data.主角 && mvuVars.stat_data.主角.姓名) || '').trim();
+          const isOpening = initExemptTurn
+            || !heroName || heroName === '未定'
+            || (typeof syncRow.message_id === 'number' && syncRow.message_id <= 2)
+            || Boolean(oldSd && oldSd.主角 && String(oldSd.主角.姓名 || '').trim() === '未定');
+          const oldTime = prevTimeSnap || (oldSd && oldSd.时序 ? cloneObj(oldSd.时序) : null);
+          const postMeta = applyAllPostTurnMutations(mvuVars.stat_data, syncRow.message, { prevTime: oldTime, initExempt: isOpening });
           const echoKeysToPersist = pendingEchoKeys.slice();
           pendingEchoKeys = [];
           if (/<jianghu_gazette>/i.test(syncRow.message)) {
@@ -1055,13 +1167,16 @@
             if (fyNow) echoKeysToPersist.push(`fy:${Math.max(1, Number((mvuVars.stat_data.时序 || {}).年) || 2)}:${fyNow.month}`);
           }
           const expected = snapshotSettledFields(mvuVars.stat_data);
+          const myEpoch = verifyEpoch;
 
           // Timeline 2 safety net (if this MVU version emitted VARIABLE_UPDATE_ENDED AFTER replaceMvuData):
-          // Verify storage 180ms later; if our in-place mutations weren't saved by MVU, persist the EXACT already-rolled values once (no re-roll!).
+          // Verify storage 180ms later; if canceled by HUD write (verifyEpoch mismatch), NEVER rollback player actions!
           verifyTimer = setTimeout(async () => {
             verifyTimer = null;
+            if (myEpoch !== verifyEpoch) return;
             try {
               const slot = await readLatest();
+              if (myEpoch !== verifyEpoch) return;
               if (!slot || !slot.vars || !slot.vars.stat_data) return;
               if (!fieldsAlreadyPersisted(slot.vars.stat_data, expected)) {
                 applySettledFieldsDeterministic(slot.vars.stat_data, expected);
@@ -1075,10 +1190,48 @@
           return;
         }
 
+        // Even when host chat cache (SillyTavern.getContext().chat) isn't exposed (e.g., cross-origin/mobile/TT),
+        // still run non-text realm safety guards synchronously on mvuVars so MVU's immediate save persists them!
+        if (mvuVars && mvuVars.stat_data && !syncRow) {
+          const oldSd = oldMvuVars && oldMvuVars.stat_data;
+          const heroName = String((mvuVars.stat_data.主角 && mvuVars.stat_data.主角.姓名) || '').trim();
+          const isOpening = initExemptTurn
+            || !heroName || heroName === '未定'
+            || Boolean(oldSd && oldSd.主角 && String(oldSd.主角.姓名 || '').trim() === '未定');
+          const cultSync = getCult();
+          if (!isOpening && cultSync) {
+            const oldStep = oldSd && oldSd.主角 && oldSd.主角.境界 && typeof cultSync.realmStepOf === 'function'
+              ? cultSync.realmStepOf(oldSd.主角.境界)
+              : prevRealmStep;
+            if (typeof cultSync.enforceChainBreakthroughBrittle === 'function' && oldStep >= 0) {
+              cultSync.enforceChainBreakthroughBrittle(oldStep, mvuVars.stat_data);
+            }
+            if (typeof cultSync.settleTurnHuohou === 'function') {
+              const oldSnap = (oldSd && typeof cultSync.captureRealmTurnSnapshot === 'function')
+                ? cultSync.captureRealmTurnSnapshot(oldSd)
+                : prevRealmSnap;
+              cultSync.settleTurnHuohou(oldSnap, mvuVars.stat_data, '', ensureCombatAcc());
+            }
+            if (typeof cultSync.captureRealmTurnSnapshot === 'function') {
+              prevRealmSnap = cultSync.captureRealmTurnSnapshot(mvuVars.stat_data);
+              prevRealmStep = typeof cultSync.realmStepOf === 'function' ? cultSync.realmStepOf(mvuVars.stat_data.主角 && mvuVars.stat_data.境界) : 0;
+            }
+            initExemptTurn = false;
+          } else if (isOpening && cultSync && typeof cultSync.captureRealmTurnSnapshot === 'function') {
+            prevRealmSnap = cultSync.captureRealmTurnSnapshot(mvuVars.stat_data);
+            prevRealmStep = typeof cultSync.realmStepOf === 'function' ? cultSync.realmStepOf(mvuVars.stat_data.主角 && mvuVars.stat_data.境界) : 0;
+            initExemptTurn = false;
+          }
+        }
+
+        if (!pendingTurnActive) return;
+        pendingTurnActive = false;
         // Fallback when MVU emitted VARIABLE_UPDATE_ENDED without passing mvuVars or before row cache populated:
         // Wait 180ms so MVU finishes its own replaceMvuData first, then settle cleanly.
+        const myEpoch = verifyEpoch;
         verifyTimer = setTimeout(() => {
           verifyTimer = null;
+          if (myEpoch !== verifyEpoch) return;
           settleLatestTurn();
         }, 180);
       } finally {
@@ -1098,7 +1251,7 @@
             clearFallback();
           });
         }
-        subEvent(evEnd, (mvuVars) => handleMvuUpdateEnded(mvuVars));
+        subEvent(evEnd, (mvuVars, oldMvuVars) => handleMvuUpdateEnded(mvuVars, oldMvuVars));
       }
       return mvuBound;
     }
@@ -1127,9 +1280,18 @@
       }
     });
 
+    const evGenStarted = resolveTavernEvent('GENERATION_STARTED', 'generation_started');
+    subEvent(evGenStarted, () => {
+      abortedTurnGuard = null;
+    });
+
     subEvent(evMsgRecv, async () => {
       clearFallback();
-      let lastRow = readLatestAiRowSync();
+      const syncFirst = readLatestAiRowSync();
+      if (syncFirst && syncFirst.message && !syncFirst.is_user && !isAbortedTurn(syncFirst)) {
+        pendingTurnActive = true;
+      }
+      let lastRow = syncFirst;
       try {
         if (typeof getMsgs === 'function') {
           const rows = await getMsgs(-1);
@@ -1141,7 +1303,7 @@
         }
       } catch (_) {}
       if (isAbortedTurn(lastRow)) return;
-      if (!isExtraAnalysis() && lastRow && lastRow.message) {
+      if (lastRow && lastRow.message) {
         pendingTurnActive = true;
       }
 
@@ -1164,6 +1326,15 @@
       abortedTurnGuard = null;
       pendingEchoKeys = [];
       prevDonePlotNames = null;
+      prevTimeSnap = null;
+      prevRealmSnap = null;
+      prevRealmStep = 0;
+      initExemptTurn = false;
+      const cultReset = getCult();
+      if (activeCombatAcc && cultReset && typeof cultReset.resetCombatAcc === 'function') {
+        cultReset.resetCombatAcc(activeCombatAcc);
+      }
+      activeCombatAcc = null;
       try {
         if (typeof uninject === 'function') await uninject(['djqln_time_route_fact']);
       } catch (_) {}
@@ -1172,10 +1343,15 @@
     const cleanup = () => {
       clearFallback();
       clearVerify();
+      API_CANCEL_VERIFY = null;
       while (disposers.length) {
         const fn = disposers.pop();
         try { fn(); } catch (_) {}
       }
+      try {
+        if (rootScope.DJQLN_TIME === API) delete rootScope.DJQLN_TIME;
+        if (rootScope.parent && rootScope.parent.DJQLN_TIME === API) delete rootScope.parent.DJQLN_TIME;
+      } catch (_) {}
     };
     try {
       if (typeof rootScope.addEventListener === 'function') {
@@ -1186,8 +1362,13 @@
     } catch (_) {}
   }
 
+  let API_CANCEL_VERIFY = null;
+  function cancelPendingVerify() {
+    if (typeof API_CANCEL_VERIFY === 'function') API_CANCEL_VERIFY();
+  }
+
   const API = Object.freeze({
-    VERSION: '2.5.0',
+    VERSION: '2.6.0',
     KE_CN,
     parseCnOrNum,
     parseKe,
@@ -1207,6 +1388,7 @@
     settleTurnTime,
     settleRestRecovery,
     auditTurnConsistency,
+    cancelPendingVerify,
     bindTavernHelper,
   });
 

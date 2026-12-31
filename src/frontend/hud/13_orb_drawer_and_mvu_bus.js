@@ -376,11 +376,16 @@
       });
       subEvent(te.CHAT_CHANGED || 'chat_changed', () => { ui.bagMsg = ''; ui.marketMsg = ''; ui.beastMsg = ''; lastRenderSig = ''; render(); scheduleAuto([300, 1000]); });
       subEvent('mag_variable_updated', () => scheduleAuto([150, 900]));
-      // MVU 会先发“更新结束”事件、后写存储：先直接用事件带来的新变量上屏，再延迟补读校准
+      // MVU 会先发“更新结束”事件、后写存储：先保留已缓存的暂停与特质锁，避免约 200ms 闪回
       const onMvuVars = (vars) => {
         try {
           const st = vars && vars.stat_data;
-          if (st && typeof st === 'object' && Object.keys(st).length) renderCore(st, true);
+          if (st && typeof st === 'object' && Object.keys(st).length) {
+            const viewSt = (ui.stat && ui.stat.江湖 && ui.stat.江湖.剧情线 && ui.stat.江湖.剧情线.暂停自动接入 === true)
+              ? { ...st, 江湖: { ...(st.江湖 || {}), 剧情线: { ...((st.江湖 && st.江湖.剧情线) || {}), 暂停自动接入: true } } }
+              : st;
+            renderCore(viewSt, true);
+          }
         } catch (_) {}
         scheduleAuto([200, 900]);
       };

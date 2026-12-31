@@ -101,13 +101,13 @@
         realms: realmsRaw.realms || [],
         provinces: roadRaw.provinces || {},
         traits: traitsRaw.traits || [],
-        traitRules: traitsRaw.rules || { basePoints: 3, maxTotal: 3, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 },
+        traitRules: traitsRaw.rules || { basePoints: 7, maxTotal: 4, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 },
         traitTiers: traitsRaw.tiers || {},
         factions: {},
         publicChars: {},
       };
     }
-    return { realms: [], provinces: {}, traits: [], traitRules: { basePoints: 3, maxTotal: 3, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 }, traitTiers: {}, factions: {}, publicChars: {} };
+    return { realms: [], provinces: {}, traits: [], traitRules: { basePoints: 7, maxTotal: 4, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 }, traitTiers: {}, factions: {}, publicChars: {} };
   }
 
   const DATA = loadTruthData();
@@ -182,7 +182,7 @@
 
   const FALLBACK_REALM_BASES = [100, 180, 240, 310, 410, 530, 680, 960, 1240, 1920, 2750, 3950, 6800];
   function getRealmInfo(realmNum) {
-    const n = Math.max(0, Math.min(12, Number(realmNum) || 0));
+    const n = Math.max(0, Math.min(12, Math.round(Number(realmNum) || 0)));
     const found = (DATA.realms || []).find(r => Number(r.realm) === n);
     return found || { realm: n, name: n === 0 ? '未开脉' : `${n}境`, combat_base: FALLBACK_REALM_BASES[n] || 100, has_barrier_qi: n >= 7 };
   }
@@ -195,7 +195,7 @@
   }
 
   const TRAITS = Array.isArray(DATA.traits) ? DATA.traits : [];
-  const TRAIT_RULES = DATA.traitRules || { basePoints: 3, maxTotal: 3, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 };
+  const TRAIT_RULES = DATA.traitRules || { basePoints: 7, maxTotal: 4, maxFlaws: 1, drawCount: 6, pityRedEvery: 5 };
   const TRAIT_TIERS = DATA.traitTiers || {};
   const TRAIT_BY_NAME = {};
   TRAITS.forEach(t => {

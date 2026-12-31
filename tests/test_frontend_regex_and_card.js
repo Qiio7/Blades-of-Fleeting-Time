@@ -545,9 +545,13 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
     const runRenderSpar = new Function(
       'esc',
       'ui',
+      'getDedupedNpcEntries',
+      'maskNpcForHud',
       `${realmInfoMatch[0]}\n${renderSparSrc}\nreturn renderSpar;`
     );
     const mockEsc = (v) => String(v == null ? '' : v);
+    const mockDedup = (sd) => Object.entries((sd && sd.人物) || {}).filter(([k, v]) => k !== '$meta' && v && typeof v === 'object');
+    const mockMask = (nm, obj) => ({ dispName: nm, realmObj: obj && obj.境界, masked: false });
     const mockUi = {
       spar: {
         mode: 'duel',
@@ -561,7 +565,7 @@ for (const s of card.data.extensions.tavern_helper.scripts) {
         teamB: [],
       },
     };
-    const sparHtml = runRenderSpar(mockEsc, mockUi)({ 人物: {} });
+    const sparHtml = runRenderSpar(mockEsc, mockUi, mockDedup, mockMask)({ 人物: {} });
     assert.ok(
       sparHtml.includes('己方设定') && sparHtml.includes('馆传') && sparHtml.includes('心传') && sparHtml.includes('djhSparLoadHero'),
       'renderSpar runtime smoke test failed to render expected controls'
@@ -590,6 +594,9 @@ assert.ok(wbByComment['剧情线_玉华血药劫'] && wbByComment['剧情线_玉
 const hudScriptEntry = card.data.extensions.tavern_helper.scripts.find(s => s.name && s.name.includes('流年匣'));
 assert.ok(hudScriptEntry && hudScriptEntry.content.includes('.custom-dj-sc-card .custom-dj-sc-date') && hudScriptEntry.content.includes('is-tablet'), 'HUD must support ST .custom- scene_card 24h decoration and is-tablet header breakpoint');
 assert.ok(hudScriptEntry.content.includes('HUD_HIDDEN_ID_MAP') && hudScriptEntry.content.includes('maskNpcForHud') && hudScriptEntry.content.includes('李衡岳') && hudScriptEntry.content.includes('HUD_NICKNAME_ALIAS_MAP') && hudScriptEntry.content.includes('BUILTIN_PORTRAIT_ALIASES'), 'HUD must mask unrevealed dual-identity NPCs and include nickname/portrait alias healing');
+assert.ok(hudScriptEntry.content.includes('function resolveUiNpcView(') && hudScriptEntry.content.includes('const uiView = resolveUiNpcView(name, sd)') && hudScriptEntry.content.includes('const dispName = (mv && mv.dispName) || name;'), 'CG modal and fan dock must route through masked resolveUiNpcView/maskNpcForHud');
+assert.strictEqual(hudScriptEntry.content.includes('<span class="dj-dlg-debut-chop">初逢</span>'), false, 'Misfiring 初逢 debut badge must be removed from dialogue portraits');
+assert.strictEqual(hudScriptEntry.content.includes('<span class="dj-dlg-sigil"'), false, 'Bottom-right corner sigil badge must be removed from dialogue portraits');
 assert.ok(wbByComment['规则_反全知与隐匿'] && wbByComment['规则_反全知与隐匿'].includes('涂山小雀'), 'Anti-omniscience rule must include 涂山小雀/小雀');
 // Extra-model parsing guards: 01 · mvu must skip if global Mvu exists; [config_override] must exist disabled; non-[mvu_update] entries must NOT contain <JSONPatch>
 const mvuLoaderScript = card.data.extensions.tavern_helper.scripts.find(s => s.name === '01 · mvu');
@@ -845,5 +852,30 @@ assert.ok(deliveryScript, 'Preset missing djqln-delivery-autocont-v21 script');
 assert.ok(deliveryScript.content.includes("liveCtx.generate('continue'"), 'Auto-continue must call liveCtx.generate("continue", ...)');
 assert.ok(!deliveryScript.content.includes('liveCtx.Generate('), 'Auto-continue must not call invalid liveCtx.Generate(');
 assert.ok(!deliveryScript.content.includes('liveCtx.triggerSlash('), 'Auto-continue must not call invalid liveCtx.triggerSlash(');
+
+// 6. v4.0.5 regression checks (anti-spoiler spar/fw, PRE block tag, non-greedy quotes, beast '充盈', unique SVG IDs)
+{
+  const m11 = fs.readFileSync(path.join(ROOT, 'src', 'frontend', 'hud', '11_tab_npcs_map_beasts_play_spar.js'), 'utf8');
+  const m12 = fs.readFileSync(path.join(ROOT, 'src', 'frontend', 'hud', '12_render_and_events.js'), 'utf8');
+  const m14 = fs.readFileSync(path.join(ROOT, 'src', 'frontend', 'hud', '14_fengwuzhi_and_boot.js'), 'utf8');
+  const m08 = fs.readFileSync(path.join(ROOT, 'src', 'frontend', 'hud', '08_onboard_traits_dialogue.js'), 'utf8');
+  const m04 = fs.readFileSync(path.join(ROOT, 'src', 'frontend', 'hud', '04_portraits_and_cg.js'), 'utf8');
+  const m05b = fs.readFileSync(path.join(ROOT, 'src', 'frontend', 'hud', '05b_inline_cards.js'), 'utf8');
+  assert.ok(m11.includes("cond === '充盈' || cond === '健旺'"), 'Beasts condition bar must treat 充盈 as 100%');
+  assert.ok(m11.includes('getCareCosts(mt, sd)'), 'Beasts care costs must pass sd for trait discount');
+  assert.ok(m11.includes("生死 !== '已死'") && m12.includes("生死 === '已死'"), 'Spar must use 已死 enum instead of 死亡');
+  assert.ok(m12.includes('makeMaskedSparProxy'), 'Spar loader must mask hidden-identity NPCs');
+  assert.ok(m14.includes('function maskFwChar('), 'Fengwuzhi must mask hidden-identity characters');
+  assert.ok(m08.includes("'PRE'"), 'STORY_BLOCK_TAGS must include PRE to protect inline cards');
+  assert.ok(m04.includes('function matchExplicitDialogue('), 'Dialogue matcher must use balanced quote scanner');
+  const fnMatch = m04.match(/function matchExplicitDialogue\(rawTxt\) \{[\s\S]*?\n  \}/);
+  assert.ok(fnMatch, 'Could not extract matchExplicitDialogue');
+  const matchDlg = new Function(`${fnMatch[0]}\nreturn matchExplicitDialogue;`)();
+  const dlgRes = matchDlg('{陆离}「这药先喝下。」她指了指桌上的「断魂散」瓷瓶。');
+  assert.ok(dlgRes && dlgRes[1] === '陆离' && dlgRes[2] === '「这药先喝下。」' && dlgRes[3].includes('断魂散'), 'Dialogue quote scanner must not swallow narration quotes');
+  assert.ok(m05b.includes('isMessageCurrentlyGenerating'), 'Inline card renderer must defer during streaming');
+  assert.ok(!m05b.includes("|\\s*对\\s*"), 'Inline card splitter must not split single char 对');
+  assert.ok(m05b.includes('renderInlineCardHtml._svgSeq'), 'Inline combat SVG must generate unique gradient IDs');
+}
 
 console.log(`[PASS] Card v${VERSION} + 26 Regexes + 10 TH Scripts + Shadow HUD + Sealed Scroll + Expandable NPCs + 绘绘遣流年_v${PRESET_FILE_VERSION} Preset all verified!`);

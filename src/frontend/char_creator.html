@@ -432,6 +432,37 @@
     margin-right: 10px; letter-spacing: 0.18em; font-size: 11.5px;
   }
 
+  .cr-fac-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 9px 0 11px; margin: 0 0 12px;
+    border-bottom: 1px dashed var(--c-line);
+    font-size: 12px; color: var(--c-soft); line-height: 1.65;
+  }
+  .cr-fac-summary-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .cr-fac-summary strong { color: var(--c-ink); font-weight: 600; }
+  .cr-cross-tag {
+    display: inline-block; padding: 0 6px; line-height: 1.5;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em;
+    border: 1px solid var(--c-gold); color: var(--c-gold); border-radius: 2px;
+  }
+  .cr-fac-prov-bar {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px;
+    margin-bottom: 14px;
+  }
+  .cr-fac-prov-btn {
+    position: relative; cursor: pointer; padding: 6px 4px; text-align: center;
+    border: 1px solid var(--c-line); border-radius: 2px; background: transparent;
+    color: var(--c-mute); font-family: var(--c-serif); font-size: 12px;
+    letter-spacing: 0.14em; text-indent: 0.14em; transition: all .16s;
+  }
+  .cr-fac-prov-btn:hover { border-color: var(--c-gold-line); color: var(--c-ink); }
+  .cr-fac-prov-btn.sel {
+    border-color: var(--c-cel); background: var(--c-cel-bg); color: var(--c-cel); font-weight: 600;
+  }
+  .cr-fac-prov-btn.has-sel::after {
+    content: ""; position: absolute; top: 4px; right: 4px;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--c-red);
+  }
   .cr-fac-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-bottom: 24px; }
   .cr-fac {
     cursor: pointer; text-align: left; padding: 14px 16px;
@@ -685,6 +716,7 @@
     .cr-pov-btn { border-left: none; border-top: 1px solid var(--c-line); padding: 14px 4px; }
     .cr-pov-btn:first-child { border-top: none; }
     .cr-prov-grid, .cr-realm-grid { grid-template-columns: repeat(3, 1fr); }
+    .cr-fac-prov-bar { grid-template-columns: repeat(4, 1fr); }
     .cr-start-month-grid { grid-template-columns: repeat(3, 1fr); }
     .cr-sealed-inner { max-width: 100%; padding: 22px 20px 16px; }
     .cr-sealed-foot { padding: 10px 20px 14px; }
@@ -1058,11 +1090,13 @@
         </div>
       </div>
 
-      <h2 class="cr-h">起手州府 <span class="cr-sub">择定州府后，下方即显题诗与本州公开势力</span></h2>
+      <h2 class="cr-h">起手州府（出生地 / 开局所在） <span class="cr-sub">已与归属势力解绑，可任选十二州起手而不改所选宗门</span></h2>
       <div class="cr-prov-grid" id="provGrid"></div>
       <div class="cr-poem-box" id="provPoemBox"></div>
 
-      <h2 class="cr-h" id="facTitle">襄州 · 可选势力与归属</h2>
+      <h2 class="cr-h" id="facTitle">归属势力与出身 <span class="cr-sub">可跨州任选十二州公开宗门或江湖散人，不影响上方起手州府</span></h2>
+      <div class="cr-fac-summary" id="facSummaryBar"></div>
+      <div class="cr-fac-prov-bar" id="facProvBar"></div>
       <div class="cr-fac-grid" id="facGrid"></div>
 
       <h2 class="cr-h">势力身份与来历 <span class="cr-sub">可自填或点「✦ 天道推演」生成后再改，留空则由首幕临场补全</span></h2>
@@ -1913,6 +1947,7 @@
     customLocFaction: null,
     step: 1,
     prov: '襄州',
+    factionProv: '襄州',
     faction: '真武',
     startMonth: 3,
     realm: 1,
@@ -1965,20 +2000,43 @@
     applyCreatorTheme(next.key, true);
   });
 
-  function getFactionList(prov) {
-    const raw = (WORLD_FACTIONS && WORLD_FACTIONS[prov]) || [];
-    const list = raw.slice();
-    list.push({
+  function buildSanxiuFaction(prov) {
+    return {
       name: '江湖散人', loc: PROV_STARTER_LOC[prov] || prov,
       desc: '无门无派，自在行游十二州，习常见馆传架势，全凭机缘拜师或闯荡。',
       arts: SANXIU_ARTS
-    });
+    };
+  }
+
+  function getFactionList(prov) {
+    const raw = (WORLD_FACTIONS && WORLD_FACTIONS[prov]) || [];
+    const list = raw.slice();
+    list.push(buildSanxiuFaction(prov));
     return list;
   }
 
+  function findFactionGlobal(factionName, preferProv) {
+    const nm = String(factionName || '').trim();
+    const fallbackProv = PROVINCES.includes(preferProv) ? preferProv : (PROVINCES.includes(st.prov) ? st.prov : '襄州');
+    if (!nm || nm === '江湖散人') {
+      return { prov: fallbackProv, faction: buildSanxiuFaction(fallbackProv) };
+    }
+    const order = [fallbackProv, ...PROVINCES.filter(p => p !== fallbackProv)];
+    for (const pv of order) {
+      const raw = (WORLD_FACTIONS && WORLD_FACTIONS[pv]) || [];
+      const hit = raw.find(f => f && f.name === nm);
+      if (hit) return { prov: pv, faction: hit };
+    }
+    return { prov: fallbackProv, faction: buildSanxiuFaction(fallbackProv) };
+  }
+
+  function getCurFactionHomeProv() {
+    if (!st.faction || st.faction === '江湖散人') return st.customProv || st.prov;
+    return findFactionGlobal(st.faction, st.factionProv).prov;
+  }
+
   function getCurFactionObj() {
-    const list = getFactionList(st.prov);
-    return list.find(f => f.name === st.faction) || list[0];
+    return findFactionGlobal(st.faction, st.factionProv).faction;
   }
 
   function classifyArtCategory(a) {
@@ -2225,6 +2283,7 @@
 
     if (pre.sceneOnly) {
       // Event-only opening: pin opening location & full sceneTpl, keep player's faction/realm/arts/background completely free!
+      st.prov = pre.prov || st.prov;
       st.customProv = pre.prov || null;
       st.customLoc = pre.loc || null;
       st.customLocFaction = pre.locFaction || null;
@@ -2236,6 +2295,7 @@
       st.customLoc = pre.loc || null;
       st.customLocFaction = pre.locFaction || null;
       st.faction = pre.faction;
+      st.factionProv = findFactionGlobal(pre.faction, pre.prov).prov;
       st.realm = pre.realm;
       st.realmStage = pre.realm > 0 ? (pre.realmStage || '初入') : '无';
       st.yunjin = '';
@@ -2570,18 +2630,12 @@
       b.textContent = p;
       b.addEventListener('click', () => {
         st.prov = p;
-        if (!st.appliedSceneOnly) {
+        if ((st.customProv && st.customProv !== p) || !st.appliedSceneOnly) {
           st.customProv = null;
           st.customLoc = null;
           st.customLocFaction = null;
         }
-        st.presetExtraArts = [];
-        const fl = getFactionList(p);
-        st.faction = fl[0].name;
-        if (!st.yunjinCustomized) st.yunjin = '';
-        st.pickedArts = {};
-        ensureDefaultArt();
-        renderProvs(); renderFactions(); renderRealms(); renderArts(); updatePreview();
+        renderProvs(); renderFactions(); updatePreview(); scheduleDraftSave();
       });
       g.appendChild(b);
     });
@@ -2593,19 +2647,79 @@
   }
 
   function renderFactions() {
-    document.getElementById('facTitle').innerHTML = `${st.prov} · 可选势力与归属 <span class="cr-sub">选定后即在下一卷展示本派可习招式</span>`;
+    if (!PROVINCES.includes(st.factionProv)) {
+      st.factionProv = getCurFactionHomeProv();
+    }
+    const openProv = st.customProv || st.prov;
+    const homeProv = getCurFactionHomeProv();
+    const isCross = Boolean(st.faction && st.faction !== '江湖散人' && homeProv && homeProv !== openProv);
+
+    const facTitleEl = document.getElementById('facTitle');
+    if (facTitleEl) {
+      facTitleEl.innerHTML = `归属势力与出身 <span class="cr-sub">当前浏览「${st.factionProv}」公开势力 · 跨州选派不改起手州府</span>`;
+    }
+
+    const sumBar = document.getElementById('facSummaryBar');
+    if (sumBar) {
+      sumBar.innerHTML = '';
+      const main = document.createElement('div');
+      main.className = 'cr-fac-summary-main';
+      if (isCross) {
+        main.innerHTML = `<span class="cr-cross-tag">跨州游历开局</span><span>当前归属：<strong>${esc(st.faction)}</strong>（宗门驻地 ${esc(homeProv)}）｜ 起手身处：<strong>${esc(openProv)}</strong></span>`;
+      } else {
+        const homeNote = st.faction === '江湖散人' ? '自在行游' : `驻地 ${esc(homeProv)}`;
+        main.innerHTML = `<span>当前归属：<strong>${esc(st.faction)}</strong>（${homeNote}）｜ 起手身处：<strong>${esc(openProv)}</strong></span>`;
+      }
+      sumBar.appendChild(main);
+      if (isCross) {
+        const syncBtn = document.createElement('button');
+        syncBtn.type = 'button';
+        syncBtn.id = 'btnSyncProvToFac';
+        syncBtn.className = 'cr-clear-btn';
+        syncBtn.textContent = `起手地同步至${homeProv}`;
+        syncBtn.addEventListener('click', () => {
+          st.prov = homeProv;
+          st.customProv = null;
+          st.customLoc = null;
+          st.customLocFaction = null;
+          renderProvs(); renderFactions(); updatePreview(); scheduleDraftSave();
+        });
+        sumBar.appendChild(syncBtn);
+      }
+    }
+
+    const fpBar = document.getElementById('facProvBar');
+    if (fpBar) {
+      fpBar.innerHTML = '';
+      PROVINCES.forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const hasSel = Boolean(st.faction && st.faction !== '江湖散人' && homeProv === p);
+        b.className = 'cr-fac-prov-btn' + (st.factionProv === p ? ' sel' : '') + (hasSel ? ' has-sel' : '');
+        b.dataset.facProv = p;
+        b.textContent = p;
+        if (hasSel) b.title = `当前归属「${st.faction}」位于${p}`;
+        b.addEventListener('click', () => {
+          st.factionProv = p;
+          renderFactions();
+          scheduleDraftSave();
+        });
+        fpBar.appendChild(b);
+      });
+    }
+
     const g = document.getElementById('facGrid');
     g.innerHTML = '';
-    getFactionList(st.prov).forEach(f => {
+    getFactionList(st.factionProv).forEach(f => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'cr-fac' + (st.faction === f.name ? ' sel' : '');
       const artCnt = (f.arts && f.arts.length) || 0;
-      b.innerHTML = `<div class="cr-fac-top"><span class="cr-fac-name">${f.name}</span><span class="cr-fac-loc">${f.loc || st.prov} · ${artCnt}门可习</span></div><p class="cr-fac-desc">${f.desc || ''}</p>`;
+      const locLbl = f.name === '江湖散人' ? openProv : (f.loc || st.factionProv);
+      b.innerHTML = `<div class="cr-fac-top"><span class="cr-fac-name">${f.name}</span><span class="cr-fac-loc">${locLbl} · ${artCnt}门可习</span></div><p class="cr-fac-desc">${f.desc || ''}</p>`;
       b.addEventListener('click', () => {
         st.faction = f.name;
         if (!st.appliedSceneOnly) {
-          st.customProv = null;
           st.customLoc = null;
           st.customLocFaction = null;
         }
@@ -2613,7 +2727,7 @@
         if (!st.yunjinCustomized) st.yunjin = '';
         st.pickedArts = {};
         ensureDefaultArt();
-        renderFactions(); renderRealms(); renderArts(); updatePreview();
+        renderProvs(); renderFactions(); renderRealms(); renderArts(); updatePreview(); scheduleDraftSave();
       });
       g.appendChild(b);
     });
@@ -2808,6 +2922,8 @@
     if (!weapon) aiFields.push({ label: '随身兵刃', path: '/主角/手持兵刃' });
     if (!scene) aiFields.push({ label: '第一幕完整开场', path: '首幕正文(≥600字)' });
     const openProv = st.customProv || st.prov;
+    const facHomeProv = getCurFactionHomeProv();
+    const isCrossProv = Boolean(st.faction && st.faction !== '江湖散人' && facHomeProv && facHomeProv !== openProv);
     const smInfo = getStartMonthInfo(st.startMonth);
     const fameMode = st.realm >= 5 ? (st.fameMode === 'hidden' ? 'hidden' : 'public') : 'unlisted';
     const pickedTraits = calcTraitBudget(st.traitPickedIds).objs.map(t => getTraitDisplayName(t));
@@ -2820,9 +2936,10 @@
       startSolarTerm: smInfo.term,
       startDateLabel: formatStartDateLabel(smInfo.m),
       prov: openProv,
-      factionProv: st.prov,
+      factionProv: facHomeProv,
+      isCrossProv,
       loc: st.customLoc || PROV_STARTER_LOC[openProv] || openProv,
-      locFaction: st.customLocFaction || '',
+      locFaction: st.customLocFaction || (isCrossProv ? '江湖散人' : ''),
       faction: st.faction, role, bg, realm: st.realm,
       realmStage: st.realm > 0 ? (['初入', '稳固', '圆满'].includes(st.realmStage) ? st.realmStage : '初入') : '无',
       realmName: formatRealmLabel(st.realm, st.realmStage),
@@ -2859,7 +2976,7 @@
       `入世时令：${p.startDateLabel}（元狩二年${p.startMonthName}初一）`,
       `首幕开场人称：${p.povLabel}（仅规范本轮开场白视角；后续正文人称交由预设负责）`,
       `名姓：${p.name || '【天道推演：依身世州府拟定名姓并写入 /主角/姓名】'}${p.alias ? '（字号：' + p.alias + '）' : ''}｜${p.gender}｜${p.age}岁（${p.birthMonth}月生）`,
-      `起手州府与势力：${p.prov}·${p.loc}｜归属：${p.faction}｜身份：${p.role || '【天道推演：拟定并写入 /主角/职阶】'}`,
+      `起手州府与势力：${p.isCrossProv ? `起手身处 ${p.prov}·${p.loc}｜归属：${p.faction}（宗门位于${p.factionProv}，当前跨州身处${p.prov}）` : `${p.prov}·${p.loc}｜归属：${p.faction}`}｜身份：${p.role || '【天道推演：拟定并写入 /主角/职阶】'}`,
       `修为与武学：${p.realmName}（境${p.realm}）｜已习：${artStr}${yjStr}`,
       ...(fameLine ? [fameLine] : []),
       ...(p.traits && p.traits.length ? [`先天命格：${p.traits.join('、')}（已落账写入 /主角/先天特质，数值由后台引擎实算，正文与人际自然体现）`] : []),
@@ -3284,7 +3401,10 @@
       const artClause = p.realm === 0
         ? '至今尚未开脉，只凭一股韧劲打熬筋骨，正盼着寻得良师机缘正式踏入武道'
         : `历经数载苦修，已稳步踏入${p.realmName}，将${artNames || '入门架势'}练得颇为顺手`;
-      return `${pronoun}生于${p.prov}寻常人家，少时走惯州府街巷与近郊山道。机缘巧合之下，${pronoun}以“${roleStr}”之身立足${facName === '江湖散人' ? p.prov + '江湖' : facName}，${artClause}。平日里与街坊旧识、同门师长多有日常往来；元狩二年${p.startMonthName || '三月'}${p.startSolarTerm ? '（' + p.startSolarTerm + '）' : ''}，大景风云与各州岁时将至，${p.prov}地界风声渐紧，${pronoun}也迎来了真正踏入江湖深水的一步。`;
+      const originClause = p.isCrossProv
+        ? `出身${p.factionProv}·${facName}，以“${roleStr}”之身出门游历，此番行至${p.prov}·${p.loc}`
+        : `以“${roleStr}”之身立足${facName === '江湖散人' ? p.prov + '江湖' : facName}`;
+      return `${pronoun}少时走惯州府街巷与近郊山道。机缘巧合之下，${pronoun}${originClause}，${artClause}。平日里与街坊旧识、同门师长多有日常往来；元狩二年${p.startMonthName || '三月'}${p.startSolarTerm ? '（' + p.startSolarTerm + '）' : ''}，大景风云与各州岁时将至，${p.prov}地界风声渐紧，${pronoun}也迎来了真正踏入江湖深水的一步。`;
     }
     if (field === 'scene') {
       const roleStr = p.role || localDeduceField('role', p);
@@ -3294,15 +3414,20 @@
         ? '虽然尚未正式开脉，早间仍在院角扎了半个时辰马步，额角渗出一层薄汗。'
         : `清早刚借着寒气走完一趟${artNames || '晨课招架'}，气息收归丹田，虎口仍残留着练武后的温热。`;
       const dwProv = (typeof DEDUCE_WORLD === 'object' && DEDUCE_WORLD && DEDUCE_WORLD[p.prov]) || null;
+      const dwFacProv = (p.isCrossProv && typeof DEDUCE_WORLD === 'object' && DEDUCE_WORLD && DEDUCE_WORLD[p.factionProv]) || dwProv;
       const dwRoster = (dwProv && Array.isArray(dwProv.roster)) ? dwProv.roster : [];
+      const dwFacRoster = (dwFacProv && Array.isArray(dwFacProv.roster)) ? dwFacProv.roster : [];
       const facChars = (p.faction && p.faction !== '江湖散人')
-        ? dwRoster.filter(c => c.f === p.faction || (c.f && p.faction && c.f.includes(p.faction)))
+        ? dwFacRoster.filter(c => c.f === p.faction || (c.f && p.faction && c.f.includes(p.faction)))
         : [];
-      const refChar = facChars[0] || dwRoster[0] || null;
+      const refChar = (p.isCrossProv ? dwRoster[0] : (facChars[0] || dwRoster[0])) || null;
       const dwHooks = (dwProv && Array.isArray(dwProv.hooks)) ? dwProv.hooks : [];
       const refHook = dwHooks[0] || null;
       const smName = p.startMonthName || '三月';
       const smTerm = p.startSolarTerm || '清明';
+      const whoClause = facName === '江湖散人'
+        ? '行游此地的江湖散人'
+        : (p.isCrossProv ? `出身${p.factionProv}·${facName}、此刻行至${p.prov}的${roleStr}` : `${facName}的${roleStr}`);
       const hookPara = refHook
         ? `临街茶棚里三五江湖客正压低嗓门议论本州近闻：${refHook.h}人群里不时有人朝巷口张望，神色各异。`
         : `今日正是${smName}初一（${smTerm}），各州岁时风声一早便在茶楼酒肆间传开。临街茶棚里三五江湖客正压低嗓门议论近况动静，人群里不时有人朝巷口张望，神色各异。`;
@@ -3311,7 +3436,7 @@
         : `就在${pronoun}刚落座抿了一口粗陶热茶之际，街口忽传来一阵急促的马蹄与脚步声，一名熟面孔穿过雾气径直朝这边赶来，袖中似乎揣着一封沾了泥点的急信。${smTerm}的微风掠过檐角铜铃，${p.loc}暂歇多日的清晨，便在这一刻悄然掀开了序幕。`;
       return [
         `元狩二年${smName}初一，${smTerm}时节的晨雾还未从${p.prov}地界散尽。${p.loc}青石街巷泛着清润微光，早点摊揭开木笼，米粥与茶汤的暖香混着风气漫过屋檐。`,
-        `${pronoun}作为${facName === '江湖散人' ? '行游此地的江湖散人' : facName + '的' + roleStr}，${wpnStr}，${artClause}${poem ? `远望街外山川烟色，恰应了本地人常念的那句「${poem.split('。')[0]}」。` : ''}`,
+        `${pronoun}作为${whoClause}，${wpnStr}，${artClause}${poem ? `远望街外山川烟色，恰应了本地人常念的那句「${poem.split('。')[0]}」。` : ''}`,
         hookPara,
         meetPara
       ].join('\n\n');
@@ -3463,11 +3588,14 @@
       matchedNames.push(`州府_${p.prov}`);
     }
 
-    // 2. 所选势力详情 + 本州势力人名（无论散人或入宗门，一律带上本州人名表！）
+    // 2. 所选势力详情 + 本州势力人名（跨州时同时补充宗门所在州人名）
     if (p.faction && p.faction !== '江湖散人') {
       addEntry(`势力详情_${p.faction}`, isLong ? 1200 : 780);
     }
     addEntry(`势力人名_${p.prov}`, isLong ? 700 : 480);
+    if (isLong && p.isCrossProv && p.factionProv && p.factionProv !== p.prov) {
+      addEntry(`势力人名_${p.factionProv}`, 420);
+    }
     if (isLong && p.locFaction && p.locFaction !== p.faction && p.locFaction !== '江湖散人' && p.locFaction !== '大景皇室') {
       addEntry(`势力详情_${p.locFaction}`, 520);
     }
@@ -3476,16 +3604,29 @@
       addEntry('世界观_大景朝廷与官场', 460);
     }
 
-    // 3. 必带内置防剧透【本派/本州既有公开人物表】（即使酒馆 getWorldbook 失败或留白开局，也 100% 给足真人物！）
+    // 3. 必带内置防剧透【本派/本州既有公开人物表】（跨州时合并宗门所在州同派人物与起手州本地人物）
     const dwRoster = (dwProv && Array.isArray(dwProv.roster)) ? dwProv.roster : [];
-    const sameFacChars = (p.faction && p.faction !== '江湖散人')
-      ? dwRoster.filter(c => c.f === p.faction || (c.f && p.faction && (c.f.includes(p.faction) || p.faction.includes(c.f))))
-      : [];
-    const otherProvChars = dwRoster.filter(c => !sameFacChars.includes(c));
+    const dwFacProv = (p.isCrossProv && typeof DEDUCE_WORLD === 'object' && DEDUCE_WORLD && DEDUCE_WORLD[p.factionProv]) || null;
+    const dwFacRoster = (dwFacProv && Array.isArray(dwFacProv.roster)) ? dwFacProv.roster : [];
+    const isSameFac = (c) => c && (c.f === p.faction || (c.f && p.faction && (c.f.includes(p.faction) || p.faction.includes(c.f))));
+    const sameFacSeen = new Set();
+    const sameFacChars = [];
+    if (p.faction && p.faction !== '江湖散人') {
+      for (const c of [...dwFacRoster, ...dwRoster]) {
+        if (isSameFac(c) && !sameFacSeen.has(c.n)) {
+          sameFacSeen.add(c.n);
+          sameFacChars.push(c);
+        }
+      }
+    }
+    const otherProvChars = dwRoster.filter(c => c && !sameFacSeen.has(c.n));
     const pickedRoster = [...sameFacChars.slice(0, 10), ...otherProvChars.slice(0, isLong ? 10 : 6)];
     if (pickedRoster.length) {
+      const rosterHead = p.isCrossProv
+        ? `${p.prov}（起手地）与${p.factionProv}·${p.faction}（归属宗门）`
+        : `${p.prov}${p.faction && p.faction !== '江湖散人' ? '·' + p.faction : ''}`;
       const lines = pickedRoster.map(c => `- ${c.n}（${c.g || '未知'}｜${c.a ? c.a + '岁｜' : ''}${c.f || '散人'}｜${c.r || ''}）：${c.id || ''}`);
-      chunks.push(`【${p.prov}${p.faction && p.faction !== '江湖散人' ? '·' + p.faction : ''}既有公开人物名录（具名出场人物必须严格从此表选用，严禁自创书外掌门/长老/同门）】\n${lines.join('\n')}`);
+      chunks.push(`【${rosterHead}既有公开人物名录（具名出场人物必须严格从此表选用，严禁自创书外掌门/长老/同门）】\n${lines.join('\n')}`);
       matchedNames.push(`真源人物表(${pickedRoster.length}人)`);
     }
 
@@ -3584,7 +3725,7 @@
       const contextLines = [
         `世界观：大景朝${p.startDateLabel}，纯古风武侠江湖。`,
         `开场人称：${p.povLabel}`,
-        `主角基础：性别=${p.gender}，年龄=${p.age}岁，生辰=${p.birthMonth}月，州府=${p.prov}（起手地：${p.loc}），归属势力=${p.faction}（${(fac && fac.desc) || ''}），修为=${p.realmName}（境${p.realm}），已习武学=${artStr}，营生=${p.livelihood}`,
+        `主角基础：性别=${p.gender}，年龄=${p.age}岁，生辰=${p.birthMonth}月，起手州府=${p.prov}（开局身处：${p.loc}），归属势力=${p.isCrossProv ? `${p.faction}（宗门位于${p.factionProv}，当前跨州身处${p.prov}）` : p.faction}（${(fac && fac.desc) || ''}），修为=${p.realmName}（境${p.realm}），已习武学=${artStr}，营生=${p.livelihood}`,
         p.realm >= 5 ? `江湖扬名口径：${p.fameMode === 'hidden' ? '藏拙匿迹（未入《流年鉴》公榜，旁人仅视作寻常江湖客）' : '已显锋名世（按年龄境界入《虬榜》《鸷榜》或《龑榜》）'}` : '',
         p.yunjin ? `运劲法门=${p.yunjin}（${p.yunjinProf || '灵'}）` : '',
         p.name ? `已填姓名：${p.name}` : '',
@@ -3822,7 +3963,7 @@
       '系统指令: 本文仅锚定主角经「入世卷」封卷定下的既成身世、外貌穿戴、起手身份与入世前过往交集，纵使开场楼层滚出上下文亦须记住这些事实，严禁吃身世设定。但须严格区分“入世前起点”与“当下发展”：主角临场性情由玩家当下言行决定，与开局旧交的亲疏、态度与情感随剧情自然演变，绝不把开局状态锁死为永久关系；所有 NPC 的外貌、脾性与言行一律以其独立《骨相》/《人物详情》与《心相》/《人物性情》为准。',
       `名姓: ${p.name || '（由首幕天道推演补全，以当前变量为准）'}${p.alias ? '（字号：' + p.alias + '）' : ''}`,
       `性别与岁数: ${p.gender}｜开局 ${p.age} 岁（${p.birthMonth} 月生）｜入世时令：${p.startDateLabel}`,
-      `起手州府与势力: ${p.prov} · ${p.loc}｜归属：${p.faction}｜身份：${p.role || '（以当前变量为准）'}`,
+      `起手州府与势力: ${p.isCrossProv ? `起手身处 ${p.prov} · ${p.loc}｜归属势力：${p.faction}（宗门位于${p.factionProv}，当前跨州身处${p.prov}）` : `${p.prov} · ${p.loc}｜归属：${p.faction}`}｜身份：${p.role || '（以当前变量为准）'}`,
       `起手武道与兵刃: ${p.realmName}（境${p.realm}）｜起手武学：${artStr}${yjPart}${p.realm >= 5 ? (p.fameMode === 'hidden' ? '｜江湖扬名：藏拙匿迹（未入公榜）' : '｜江湖扬名：已显锋名世（入当期公榜梯次）') : ''}｜起手兵刃：${wpnStr}${p.livelihood && p.livelihood !== '暂不涉足' ? '｜起手营生：' + p.livelihood : ''}`,
     ];
     if (p.look) lines.push(`形貌气度: ${p.look}`);
@@ -4163,6 +4304,7 @@
     return {
       pov: st.pov,
       prov: st.prov,
+      factionProv: st.factionProv,
       faction: st.faction,
       startMonth: normalizeStartMonth(st.startMonth),
       realm: st.realm,
@@ -4202,6 +4344,9 @@
     st.pov = snap.pov || 'second';
     st.prov = snap.prov || '襄州';
     st.faction = snap.faction || '真武';
+    st.factionProv = (snap.factionProv && PROVINCES.includes(snap.factionProv))
+      ? snap.factionProv
+      : findFactionGlobal(st.faction, st.prov).prov;
     st.startMonth = normalizeStartMonth(snap.startMonth);
     st.realm = Number.isFinite(Number(snap.realm)) ? Number(snap.realm) : 1;
     st.realmStage = st.realm > 0 ? (['初入', '稳固', '圆满'].includes(snap.realmStage) ? snap.realmStage : '初入') : '无';
@@ -4408,7 +4553,15 @@
     const trTag = traitNames.length
       ? ` ｜ 命格：${traitNames.slice(0, 4).join('、')}${traitNames.length > 4 ? '…' : ''}`
       : '';
-    return `${data.customProv || data.prov || '襄州'} · ${data.faction || '江湖散人'} · ${rLabel}${smTag}${yj}${trTag}${arts ? ' ｜ ' + arts : ''}`;
+    const openProv = data.customProv || data.prov || '襄州';
+    const facName = data.faction || '江湖散人';
+    const facHome = (facName && facName !== '江湖散人')
+      ? ((data.factionProv && PROVINCES.includes(data.factionProv)) ? data.factionProv : findFactionGlobal(facName, openProv).prov)
+      : openProv;
+    const locFacTag = (facName !== '江湖散人' && facHome !== openProv)
+      ? `起手${openProv} · ${facName}(${facHome})`
+      : `${openProv} · ${facName}`;
+    return `${locFacTag} · ${rLabel}${smTag}${yj}${trTag}${arts ? ' ｜ ' + arts : ''}`;
   }
 
   function saveToArchSlot(idx, customTitle) {

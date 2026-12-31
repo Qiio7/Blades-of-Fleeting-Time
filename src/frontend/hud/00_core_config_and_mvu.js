@@ -489,88 +489,123 @@
     }, chatPause);
   }
 
-  async function mirrorStatToChat(updatedStat, gv, rv) {
-    if (!updatedStat || typeof gv !== 'function' || typeof rv !== 'function') return;
+  let _hudMutateQueue = Promise.resolve();
+  let _hudChatQueue = Promise.resolve();
+
+  function cancelTimeVerify() {
     try {
-      const cv = (await gv({ type: 'chat' })) || {};
+      const te = hostWin.DJQLN_TIME || window.DJQLN_TIME;
+      if (te && typeof te.cancelPendingVerify === 'function') te.cancelPendingVerify();
+    } catch (_) {}
+  }
+
+  async function patchChatVarsAtomic(updater) {
+    const run = async () => {
+      try {
+        const uv = typeof updateVariablesWith === 'function' ? updateVariablesWith : hostWin.updateVariablesWith;
+        if (typeof uv === 'function') {
+          await uv((v) => {
+            const o = (v && typeof v === 'object') ? v : {};
+            updater(o);
+            return o;
+          }, { type: 'chat' });
+          return true;
+        }
+        const { gv, rv } = resolveVarApis();
+        if (typeof gv === 'function' && typeof rv === 'function') {
+          const cv = (await gv({ type: 'chat' })) || {};
+          updater(cv);
+          await rv(cv, { type: 'chat' });
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    };
+    const p = _hudChatQueue.then(run, run);
+    _hudChatQueue = p.catch(() => {});
+    return p;
+  }
+
+  async function mirrorStatToChat(updatedStat, gv, rv) {
+    if (!updatedStat) return;
+    await patchChatVarsAtomic((cv) => {
       cv.stat_data = JSON.parse(JSON.stringify(updatedStat));
       if (updatedStat.江湖 && updatedStat.江湖.剧情线 && typeof updatedStat.江湖.剧情线.暂停自动接入 === 'boolean') {
         cv.djqln_pause_auto_plot = updatedStat.江湖.剧情线.暂停自动接入;
       }
-      await rv(cv, { type: 'chat' });
-    } catch (_) {}
+    });
   }
 
-  async function mutateStat(mutator) {
-    const { mvu, gv, rv } = resolveVarApis();
-    const floor = findLatestStatFloor();
-    const targetMsgOpt = floor ? { type: 'message', message_id: floor.id } : { type: 'message', message_id: 'latest' };
-    // 1. 优先读写精准锚定的最新有效 MVU 楼层，并同步双写到 chat 作用域（防 getvar 回退读旧值与重摇丢状态）
-    if (mvu && typeof mvu.getMvuData === 'function' && typeof mvu.replaceMvuData === 'function') {
-      for (const opt of (floor ? [targetMsgOpt, { type: 'message', message_id: 'latest' }] : [targetMsgOpt])) {
-        try {
-          const data = await mvu.getMvuData(opt);
-          if (data && data.stat_data) {
-            const res = mutator(data.stat_data);
-            await mvu.replaceMvuData(data, opt);
-            await mirrorStatToChat(data.stat_data, gv, rv);
-            return res;
-          }
-        } catch (_) {}
+  function mutateStat(mutator) {
+    const run = async () => {
+      cancelTimeVerify();
+      const { mvu, gv, rv } = resolveVarApis();
+      const floor = findLatestStatFloor();
+      const targetMsgOpt = floor ? { type: 'message', message_id: floor.id } : { type: 'message', message_id: 'latest' };
+      // 1. 优先读写精准锚定的最新有效 MVU 楼层，并同步原子双写到 chat 作用域（防并发覆盖与 180ms verify 回滚）
+      if (mvu && typeof mvu.getMvuData === 'function' && typeof mvu.replaceMvuData === 'function') {
+        for (const opt of (floor ? [targetMsgOpt, { type: 'message', message_id: 'latest' }] : [targetMsgOpt])) {
+          try {
+            const data = await mvu.getMvuData(opt);
+            if (data && data.stat_data) {
+              const res = mutator(data.stat_data);
+              cancelTimeVerify();
+              await mvu.replaceMvuData(data, opt);
+              await mirrorStatToChat(data.stat_data, gv, rv);
+              return res;
+            }
+          } catch (_) {}
+        }
       }
-    }
-    // 2. 其次走 TavernHelper 精准楼层 -> message:latest -> chat 作用域，并补齐双写
-    if (typeof gv === 'function' && typeof rv === 'function') {
-      const tryOpts = floor
-        ? [targetMsgOpt, { type: 'message', message_id: 'latest' }, { type: 'chat' }]
-        : [{ type: 'message', message_id: 'latest' }, { type: 'chat' }];
-      for (const opt of tryOpts) {
-        try {
-          const v = await gv(opt);
-          if (v && v.stat_data) {
-            const res = mutator(v.stat_data);
-            await rv(v, opt);
-            if (opt.type !== 'chat') await mirrorStatToChat(v.stat_data, gv, rv);
-            return res;
-          }
-        } catch (_) {}
+      // 2. 其次走 TavernHelper 精准楼层 -> message:latest -> chat 作用域，并补齐双写
+      if (typeof gv === 'function' && typeof rv === 'function') {
+        const tryOpts = floor
+          ? [targetMsgOpt, { type: 'message', message_id: 'latest' }, { type: 'chat' }]
+          : [{ type: 'message', message_id: 'latest' }, { type: 'chat' }];
+        for (const opt of tryOpts) {
+          try {
+            const v = await gv(opt);
+            if (v && v.stat_data) {
+              const res = mutator(v.stat_data);
+              cancelTimeVerify();
+              await rv(v, opt);
+              if (opt.type !== 'chat') await mirrorStatToChat(v.stat_data, gv, rv);
+              return res;
+            }
+          } catch (_) {}
+        }
       }
-    }
-    const demo = hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__;
-    if (demo) return mutator(demo);
-    return null;
+      const demo = hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__;
+      if (demo) return mutator(demo);
+      return null;
+    };
+    const p = _hudMutateQueue.then(run, run);
+    _hudMutateQueue = p.catch(() => {});
+    return p;
   }
 
   async function recordHudAction(summary) {
     const clean = String(summary || '').trim();
     if (!clean) return '';
-    try {
-      const { gv, rv } = resolveVarApis();
-      if (typeof gv !== 'function' || typeof rv !== 'function') return '';
-      const v = (await gv({ type: 'chat' })) || {};
+    const id = hostWin.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const floor = Math.max(0, getCurrentChatLen() - 1);
+    const ok = await patchChatVarsAtomic((v) => {
       const arr = Array.isArray(v.djqln_hud_pending_actions) ? v.djqln_hud_pending_actions.filter(Boolean) : [];
-      const id = hostWin.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const floor = Math.max(0, getCurrentChatLen() - 1);
       arr.push({ id, summary: clean, floor });
       v.djqln_hud_pending_actions = arr;
-      await rv(v, { type: 'chat' });
-      return id;
-    } catch (_) { return ''; }
+    });
+    return ok ? id : '';
   }
 
   async function removeHudAction(actionId) {
     if (!actionId) return;
-    try {
-      const { gv, rv } = resolveVarApis();
-      if (typeof gv !== 'function' || typeof rv !== 'function') return;
-      const v = (await gv({ type: 'chat' })) || {};
+    await patchChatVarsAtomic((v) => {
       if (!Array.isArray(v.djqln_hud_pending_actions)) return;
       const next = v.djqln_hud_pending_actions.filter(x => !(x && typeof x === 'object' && x.id === actionId));
       if (next.length !== v.djqln_hud_pending_actions.length) {
         v.djqln_hud_pending_actions = next;
-        await rv(v, { type: 'chat' });
       }
-    } catch (_) {}
+    });
   }
 
   function getCurrentChatLen() {

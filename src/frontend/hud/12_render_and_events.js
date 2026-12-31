@@ -218,17 +218,22 @@
     root.querySelectorAll('[data-mj-breakthrough]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+        let errMsg = '';
         await mutateStat((sd) => {
           sd.主角 = sd.主角 || {};
           sd.主角.破境 = sd.主角.破境 || { 下一目标: '', 目标条件: [] };
           const nextArmed = !Boolean(sd.主角.破境.立意叩关);
           if (cult && typeof cult.armMajorBreakthrough === 'function') {
             const res = cult.armMajorBreakthrough(sd, nextArmed);
-            if (!res || !res.ok) return;
+            if (!res || !res.ok) {
+              errMsg = (res && res.reason) || '眼下尚不可立意叩关';
+              return;
+            }
           } else {
             sd.主角.破境.立意叩关 = nextArmed;
           }
         });
+        if (errMsg && typeof setTrainReceipt === 'function') setTrainReceipt('【叩关未成】' + errMsg, { sendable: false });
         render();
       });
     });
@@ -505,7 +510,6 @@
         });
         if (res && res.ok) {
           setTrainReceipt(res.record, { sendable: true });
-          recordHudAction(res.record);
           ui.yjName = ''; ui.yjMethod = '';
         } else if (res && res.reason) {
           setTrainReceipt('【创运劲未成】' + res.reason, { sendable: false });
@@ -588,7 +592,6 @@
         });
         if (res && res.ok) {
           setTrainReceipt(res.record, { sendable: true });
-          recordHudAction(res.record);
           ui.xjName = ''; ui.xjPhenom = ''; ui.xjFlaw = '';
         } else if (res && res.reason) {
           setTrainReceipt('【证经未成】' + res.reason, { sendable: false });
@@ -611,19 +614,22 @@
             if (!aGate.profOk) { res = { ok: false, reason: aGate.items[1].text }; return; }
             const clean = ui.cName.trim().replace(/[<>《》〈〉]/g, '');
             if (!clean || clean.length < 2) { res = { ok: false, reason: '招式名须至少 2 字' }; return; }
+            const validCat = ['招式', '身法', '秘艺'].includes(ui.cCat) ? ui.cCat : '招式';
+            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+            sd.主角.武学[validCat] = sd.主角.武学[validCat] || { $meta: { extensible: true } };
+            if (Object.prototype.hasOwnProperty.call(sd.主角.武学[validCat], clean)) { res = { ok: false, reason: `已习得同名武学〈${clean}〉` }; return; }
             sd.主角.悟机 = sd.主角.悟机 || { 当前: 0, 保底计数: 0 };
             if ((Number(sd.主角.悟机.当前) || 0) < tier.cost) { res = { ok: false, reason: '悟机不足' }; return; }
             sd.主角.悟机.当前 -= tier.cost;
-            const validCat = ['招式', '身法', '秘艺'].includes(ui.cCat) ? ui.cCat : '招式';
+            const qiMap = { '馆传': 4, '山传': 7, '脉传': 12, '朝传': 12, '蕴意': 22, '心传': 30 };
+            const qiCost = qiMap[ui.cLineage] || 12;
             const cleanEss = String(ui.cEssence || '自创独门路数').trim().slice(0, 120);
-            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
-            sd.主角.武学[validCat] = sd.主角.武学[validCat] || { $meta: { extensible: true } };
             if (validCat === '身法') {
-              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 专长: ui.cStyle || '脱身', 路数: cleanEss };
+              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: qiCost, 专长: ui.cStyle || '脱身', 路数: cleanEss };
             } else if (validCat === '秘艺') {
-              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 消耗物: '', 路数: cleanEss };
+              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: qiCost, 消耗物: '', 路数: cleanEss };
             } else {
-              sd.主角.武学.招式[clean] = { 流派: ui.cStyle || '剑', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 路数: cleanEss, 配套同源: true };
+              sd.主角.武学.招式[clean] = { 流派: ui.cStyle || '剑', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: qiCost, 路数: cleanEss, 配套同源: true };
             }
             const pend = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
             const rec = `【自创武学】〈${clean}〉（${ui.cLineage}·${validCat}｜初成即入「${tier.initProf}」｜消耗 ${tier.cost} 份悟机｜路数：${cleanEss}）`;
@@ -851,37 +857,54 @@
         ui.openNpcs.add(k);
         refreshNpcListOnly();
       }));
+      const getPairGroupKeys = (all, targetName) => {
+        const res = [];
+        if (targetName in all) res.push(targetName);
+        if (Array.isArray(HUD_DUAL_PAIRS)) {
+          for (const pr of HUD_DUAL_PAIRS) {
+            if (pr.surface === targetName || pr.truth === targetName) {
+              if (pr.surface in all && !res.includes(pr.surface)) res.push(pr.surface);
+              if (pr.truth in all && !res.includes(pr.truth)) res.push(pr.truth);
+            }
+          }
+        }
+        return res;
+      };
       scope.querySelectorAll('[data-npc-move]').forEach(el => el.addEventListener('click', async (e) => {
         e.stopPropagation();
         const name = el.dataset.npcName, dir = el.dataset.npcMove;
         ui.npcDelPending = null;
         await mutateStat(sd => {
           const all = sd.人物;
-          if (!all || typeof all !== 'object' || !(name in all)) return;
+          if (!all || typeof all !== 'object') return;
+          const groupKeys = getPairGroupKeys(all, name);
+          if (!groupKeys.length) return;
           const keys = Object.keys(all);
-          // 按当前筛选后看得见的相邻人物换位，不受搜索/筛选影响
+          // 按当前脱敏筛选后看得见的相邻人物换位
           const q = String(ui.npcQuery || '').trim();
-          const vis = keys.filter(k => {
-            const n = all[k];
-            if (k === '$meta' || !n || typeof n !== 'object') return false;
+          const visEntries = getDedupedNpcEntries(sd).filter(([k, n]) => {
+            if (!n || typeof n !== 'object') return false;
             if (ui.npcFilter === 'here' && !n.在场) return false;
             if (ui.npcFilter === 'dead' && n.生死 !== '已死') return false;
             if (ui.npcFilter === 'alive' && n.生死 === '已死') return false;
-            if (q && !(`${k}${n.身份 || ''}${n.势力 || ''}${n.位置 || ''}`).includes(q)) return false;
+            const mv = maskNpcForHud(k, n, sd);
+            if (q && !(`${mv.dispName}${mv.role}${mv.sect}${n.位置 || ''}`).includes(q)) return false;
             return true;
           });
+          const vis = visEntries.map(([k]) => k);
           const vi = vis.indexOf(name);
           if (vi < 0) return;
           let order = keys.slice();
           if (dir === 'top') {
             if (vi === 0) return;
-            order = order.filter(k => k !== name);
+            order = order.filter(k => !groupKeys.includes(k));
             const ref = order.indexOf(vis[0]);
-            order.splice(ref, 0, name);
+            order.splice(Math.max(0, ref), 0, ...groupKeys);
           } else {
             const other = vis[dir === 'up' ? vi - 1 : vi + 1];
             if (!other) return;
             const a = order.indexOf(name), b = order.indexOf(other);
+            if (a < 0 || b < 0) return;
             order[a] = other; order[b] = name;
           }
           const rebuilt = {};
@@ -898,18 +921,24 @@
           // 第一次点击只进入待确认，3 秒内再点才真删，防误触
           ui.npcDelPending = name;
           refreshNpcListOnly();
-          setTimeout(() => { if (ui.npcDelPending === name) { ui.npcDelPending = null; refreshNpcListOnly(); } }, 3000);
+          const t = setTimeout(() => { if (!destroyed && ui.npcDelPending === name) { ui.npcDelPending = null; refreshNpcListOnly(); } }, 3000);
+          addDisposer(() => clearTimeout(t));
           return;
         }
         ui.npcDelPending = null;
+        let dispLabel = name;
         await mutateStat(sd => {
-          if (sd.人物 && typeof sd.人物 === 'object') delete sd.人物[name];
+          if (sd.人物 && typeof sd.人物 === 'object') {
+            const mv = maskNpcForHud(name, sd.人物[name], sd);
+            dispLabel = mv.dispName || name;
+            for (const dk of getPairGroupKeys(sd.人物, name)) delete sd.人物[dk];
+          }
         });
         ui.openNpcs.delete(name);
         ui.revealedThoughts.delete(name);
         ui.stat = await readStatData();
         refreshNpcListOnly();
-        recordHudAction(`玩家在人物志中删除了人物「${name}」，其档案已不再保留。`);
+        await recordHudAction(`玩家在人物志中删除了人物「${dispLabel}」，其档案已不再保留。`);
       }));
       scope.querySelectorAll('[data-npc-thought]').forEach(el => el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1174,16 +1203,31 @@
         render();
       }
     });
+    const makeMaskedSparProxy = (nm, obj, sd) => {
+      const mv = maskNpcForHud(nm, obj, sd);
+      if (!mv.masked) return { actor: obj, label: mv.dispName || nm };
+      return {
+        label: mv.dispName || nm,
+        actor: {
+          ...obj,
+          境界: (mv.realmObj && typeof mv.realmObj === 'object') ? mv.realmObj : { 境: 1, 阶段: '稳固' },
+          运劲与玄经: mv.hideArts ? {} : obj.运劲与玄经,
+          常用招式: mv.hideArts ? {} : obj.常用招式,
+          手持兵刃: mv.hideArts ? null : obj.手持兵刃,
+        },
+      };
+    };
     const loadSceneBtn = $id('djhSparLoadScene');
     if (loadSceneBtn) loadSceneBtn.addEventListener('click', () => {
       if (!ui.stat) return;
       const allies = [];
       const foes = [];
       if (ui.stat.主角) allies.push(extractSparFromActor(ui.stat.主角, '主角'));
-      Object.entries(ui.stat.人物 || {}).forEach(([nm, obj]) => {
-        if (nm === '$meta' || !obj || typeof obj !== 'object' || !obj.在场 || obj.生死 === '死亡') return;
-        const f = extractSparFromActor(obj, nm);
-        f.label = nm;
+      getDedupedNpcEntries(ui.stat).forEach(([nm, obj]) => {
+        if (!obj || typeof obj !== 'object' || !obj.在场 || obj.生死 === '已死') return;
+        const px = makeMaskedSparProxy(nm, obj, ui.stat);
+        const f = extractSparFromActor(px.actor, px.label);
+        f.label = px.label;
         const fav = Number(obj.好感 || 0);
         if (fav < 0 && foes.length < 5) foes.push(f);
         else if (allies.length < 5) allies.push(f);
@@ -1198,8 +1242,9 @@
         const nm = selEl.value;
         const sideKey = selEl.dataset.sparPickNpc;
         if (!nm || !ui.stat || !ui.stat.人物 || !ui.stat.人物[nm]) return;
-        const f = extractSparFromActor(ui.stat.人物[nm], nm);
-        f.label = nm;
+        const px = makeMaskedSparProxy(nm, ui.stat.人物[nm], ui.stat);
+        const f = extractSparFromActor(px.actor, px.label);
+        f.label = px.label;
         const arr = sideKey === 'a' ? ui.spar.teamA : ui.spar.teamB;
         if (ui.spar.mode === 'group') {
           if (arr.length < 5) {
@@ -1315,21 +1360,24 @@
 
     root.querySelectorAll('[data-sect-fund]').forEach(b => b.addEventListener('click', async () => {
       const amt = Number(b.dataset.sectFund || 0);
+      let actionNote = '';
       await mutateStat(sd => {
         if (!sd.主角 || !sd.主角.自建宗门) return;
         const cur = Number(sd.主角.银两 || 0);
         if (cur < amt) { ui.sectReceipt = `个人盘缠不足 ${formatSilver(amt)}。`; return; }
         sd.主角.银两 = cur - amt;
         sd.主角.自建宗门.资金 = Number(sd.主角.自建宗门.资金 || 0) + amt;
-        ui.sectReceipt = `已从个人盘缠划拨 ${formatSilver(amt)} 注入「${sd.主角.自建宗门.名称}」公账，当前堂口资金 ${formatSilver(sd.主角.自建宗门.资金)}。`;
-        recordHudAction(ui.sectReceipt);
+        actionNote = `已从个人盘缠划拨 ${formatSilver(amt)} 注入「${sd.主角.自建宗门.名称}」公账，当前堂口资金 ${formatSilver(sd.主角.自建宗门.资金)}。`;
+        ui.sectReceipt = actionNote;
       });
+      if (actionNote) await recordHudAction(actionNote);
       render();
     }));
 
     root.querySelectorAll('[data-sect-build]').forEach(b => b.addEventListener('click', async () => {
       const fName = b.dataset.sectBuild;
       const fCost = Number(b.dataset.sectCost || 0);
+      let actionNote = '';
       await mutateStat(sd => {
         if (!sd.主角 || !sd.主角.自建宗门) return;
         const funds = Number(sd.主角.自建宗门.资金 || 0);
@@ -1339,14 +1387,16 @@
         if (!arr.includes(fName)) arr.push(fName);
         sd.主角.自建宗门.设施 = arr;
         sd.主角.自建宗门.声望 = Number(sd.主角.自建宗门.声望 || 0) + 10;
-        ui.sectReceipt = `【宗门扩建】已动用堂口资金 ${formatSilver(fCost)} 修建成「${fName}」，宗门声望 +10。请于剧情中自然带出新堂口落成气象。`;
-        recordHudAction(ui.sectReceipt);
+        actionNote = `【宗门扩建】已动用堂口资金 ${formatSilver(fCost)} 修建成「${fName}」，宗门声望 +10。请于剧情中自然带出新堂口落成气象。`;
+        ui.sectReceipt = actionNote;
       });
+      if (actionNote) await recordHudAction(actionNote);
       render();
     }));
 
     const sUp = $id('djhSectUpgrade');
     if (sUp) sUp.addEventListener('click', async () => {
+      let actionNote = '';
       await mutateStat(sd => {
         const sc = sd.主角 && sd.主角.自建宗门;
         if (!sc) return;
@@ -1355,9 +1405,10 @@
         sc.资金 = Number(sc.资金 || 0) - info.cost;
         sc.规模 = info.next;
         sc.声望 = Number(sc.声望 || 0) + 30;
-        ui.sectReceipt = `【宗门晋升】「${sc.名称}」耗资 ${formatSilver(info.cost)} 正式晋升为「${info.next}」规模，名传本州！请续写宗门扩编与江湖各方反应。`;
-        recordHudAction(ui.sectReceipt);
+        actionNote = `【宗门晋升】「${sc.名称}」耗资 ${formatSilver(info.cost)} 正式晋升为「${info.next}」规模，名传本州！请续写宗门扩编与江湖各方反应。`;
+        ui.sectReceipt = actionNote;
       });
+      if (actionNote) await recordHudAction(actionNote);
       render();
     });
 

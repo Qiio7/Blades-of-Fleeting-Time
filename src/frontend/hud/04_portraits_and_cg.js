@@ -434,41 +434,109 @@
     return false;
   }
 
+  function resolveUiNpcView(rawName, sd) {
+    const nm = String(rawName || '').trim();
+    const empty = { hasNpc: false, key: nm, npc: {}, mv: { dispName: nm, age: null, role: '', sect: '独行', realmObj: null, thought: '', masked: false, hideArts: false, secretRe: null } };
+    if (!nm) return empty;
+    const state = (sd && typeof sd === 'object') ? sd : {};
+    const entries = (typeof getDedupedNpcEntries === 'function') ? getDedupedNpcEntries(state) : [];
+    const safeMask = (k, o) => (typeof maskNpcForHud === 'function')
+      ? maskNpcForHud(k, o, state)
+      : { dispName: k, age: o && o.年龄, role: (o && o.身份) || '', sect: (o && o.势力) || '独行', realmObj: o && o.境界, thought: (o && o.心声) || '', masked: false, hideArts: false, secretRe: null };
+    const hiddenMap = (typeof HUD_HIDDEN_ID_MAP === 'object' && HUD_HIDDEN_ID_MAP) ? HUD_HIDDEN_ID_MAP : {};
+    const doneArr = (state.江湖 && state.江湖.剧情线 && Array.isArray(state.江湖.剧情线.已完成)) ? state.江湖.剧情线.已完成 : [];
+
+    let matchedKey = '';
+    let matchedObj = null;
+    for (const [k, v] of entries) {
+      if (k === nm) { matchedKey = k; matchedObj = v; break; }
+    }
+    if (!matchedObj) {
+      for (const [k, v] of entries) {
+        const mvTmp = safeMask(k, v);
+        if (mvTmp.dispName === nm || (v && String(v.表层姓名 || '').trim() === nm)) {
+          matchedKey = k; matchedObj = v; break;
+        }
+      }
+    }
+    if (!matchedObj) {
+      const target = BUILTIN_PORTRAIT_ALIASES[nm];
+      if (target) {
+        for (const [k, v] of entries) {
+          if (k === target) { matchedKey = k; matchedObj = v; break; }
+        }
+      }
+    }
+    if (matchedObj) {
+      const rawRule = hiddenMap[nm];
+      const matchedRule = hiddenMap[matchedKey];
+      const revealed = Boolean(
+        matchedObj.身份已揭晓 === true
+        || (matchedRule && Array.isArray(matchedRule.revealPlots) && matchedRule.revealPlots.some(p => doneArr.includes(p)))
+        || (rawRule && Array.isArray(rawRule.revealPlots) && rawRule.revealPlots.some(p => doneArr.includes(p)))
+      );
+      let mv;
+      if (!revealed && nm !== matchedKey && rawRule) {
+        mv = safeMask(nm, Object.assign({}, matchedObj, { 表层姓名: nm }));
+      } else {
+        mv = safeMask(matchedKey, matchedObj);
+      }
+      return { hasNpc: true, key: matchedKey, npc: matchedObj, mv };
+    }
+    const mv = safeMask(nm, {});
+    return { hasNpc: false, key: nm, npc: {}, mv };
+  }
+
   function renderCgModal() {
     const modal = $id('djhCgModal');
     const back = $id('djhCgBack');
     if (!modal || !back) return;
     const name = ui.cgOpenName;
     const sd = ui.stat || {};
-    const spec = resolvePortraitSpec(name, { allowNsfw: true, sd });
+    const uiView = resolveUiNpcView(name, sd);
+    const npc = uiView.npc;
+    const mv = uiView.mv;
+    const hasNpc = uiView.hasNpc;
+    const dispName = mv.dispName || name;
+    const spec = resolvePortraitSpec(dispName, { allowNsfw: !mv.masked, sd })
+      || resolvePortraitSpec(uiView.key, { allowNsfw: !mv.masked, sd })
+      || resolvePortraitSpec(name, { allowNsfw: !mv.masked, sd });
     if (!spec) {
       back.classList.remove('open');
       return;
     }
     modal.classList.toggle('pure', !!ui.cgPure);
-    const npc = (sd.人物 && sd.人物[name]) || {};
-    const realmText = npc.境界 && typeof npc.境界 === 'object' ? getRealmName(npc.境界) : (typeof npc.境界 === 'string' ? npc.境界 : '');
+    const realmText = mv.realmObj && typeof mv.realmObj === 'object' ? getRealmName(mv.realmObj) : (typeof mv.realmObj === 'string' ? mv.realmObj : '');
     const fav = Number(npc.好感 || 0);
     const pct = Math.max(2, Math.min(98, ((fav + 200) / 400) * 100));
-    const thought = (npc.心声 && String(npc.心声).trim()) || '';
-    const showThought = ui.revealedThoughts.has(name);
-    const hasNpc = Boolean(sd.人物 && sd.人物[name]);
+    const thought = mv.thought || '';
+    const showThought = ui.revealedThoughts.has(dispName) || ui.revealedThoughts.has(name);
+    const filterSecretKeys = (raw) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+      if (mv.hideArts) return {};
+      if (!mv.secretRe) return raw;
+      const out = {};
+      Object.entries(raw).forEach(([k, v]) => { if (!mv.secretRe.test(String(k))) out[k] = v; });
+      return out;
+    };
     const formatNpcYunjin = (raw, brief) => {
       if (!raw) return '';
       if (typeof raw === 'string') {
         const s = raw.trim();
-        return s && s !== '无' ? s : '';
+        if (!s || s === '无') return '';
+        return (mv.hideArts || (mv.secretRe && mv.secretRe.test(s))) ? '' : s;
       }
       if (Array.isArray(raw)) {
-        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无').join('、');
+        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || ''))
+          .filter(s => s && s !== '无' && !mv.hideArts && !(mv.secretRe && mv.secretRe.test(s))).join('、');
       }
       if (typeof raw === 'object') {
         if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '类别', '领悟度', '特质', '$meta'].includes(k))) {
           const nm = raw.名称.trim();
-          if (!nm || nm === '无') return '';
+          if (!nm || nm === '无' || mv.hideArts || (mv.secretRe && mv.secretRe.test(nm))) return '';
           return brief ? nm : `${nm}（${raw.类别 || '运劲'}·${raw.领悟度 || '拙'}）`;
         }
-        return Object.entries(raw)
+        return Object.entries(filterSecretKeys(raw))
           .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
           .map(([k, v]) => brief ? k : (typeof v === 'object' ? `${k}（${v.类别 || '运劲'}·${v.领悟度 || '拙'}）` : k))
           .join('、');
@@ -479,33 +547,39 @@
       if (!raw) return '';
       if (typeof raw === 'string') {
         const s = raw.trim();
-        return s && s !== '无' ? s : '';
+        if (!s || s === '无') return '';
+        return (mv.hideArts || (mv.secretRe && mv.secretRe.test(s))) ? '' : s;
       }
       if (Array.isArray(raw)) {
-        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无').join('、');
+        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || ''))
+          .filter(s => s && s !== '无' && !mv.hideArts && !(mv.secretRe && mv.secretRe.test(s))).join('、');
       }
       if (typeof raw === 'object') {
         if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '流派', '类别', '传承', '阶位', '领悟度', '耗气', '路数', '配套同源', '$meta'].includes(k))) {
           const nm = raw.名称.trim();
-          if (!nm || nm === '无') return '';
+          if (!nm || nm === '无' || mv.hideArts || (mv.secretRe && mv.secretRe.test(nm))) return '';
           return brief ? nm : `${nm}（${raw.传承 || '馆传'}·${raw.流派 || '拳脚'}·${raw.领悟度 || '拙'}）`;
         }
-        return Object.entries(raw)
+        return Object.entries(filterSecretKeys(raw))
           .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
           .map(([k, v]) => brief ? k : (typeof v === 'object' ? `${k}（${v.传承 || '馆传'}·${v.流派 || '拳脚'}·${v.领悟度 || '拙'}）` : k))
           .join('、');
       }
       return '';
     };
-    const wpn = npc.手持兵刃 ? (typeof npc.手持兵刃 === 'string' ? npc.手持兵刃 : npc.手持兵刃.名称) : '';
+    const rawWpn = npc.手持兵刃 ? (typeof npc.手持兵刃 === 'string' ? npc.手持兵刃 : npc.手持兵刃.名称) : '';
+    const wpn = (mv.masked && (mv.hideArts || (mv.secretRe && mv.secretRe.test(String(rawWpn || ''))))) ? '' : rawWpn;
     const zhaoshi = formatNpcSkills(npc.常用招式, true);
     const yunjinBrief = formatNpcYunjin(npc.运劲与玄经, true);
-    const mainImgHtml = portraitImgTag(spec, name, 'object-position:50% 18%;').replace('<img ', '<img class="djh-cg-main-img" ');
+    const safeCap = mv.masked
+      ? (!hasNpc && (mv.sect || mv.role) ? [mv.sect, mv.role].filter(Boolean).join(' · ') : '')
+      : (spec.caption || '');
+    const mainImgHtml = portraitImgTag(spec, dispName, 'object-position:50% 18%;').replace('<img ', '<img class="djh-cg-main-img" ');
     const ambImgHtml = portraitImgTag(spec, '', 'object-position:50% 25%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ');
 
     modal.innerHTML = `
       ${!ui.cgPure ? ambImgHtml : ''}
-      <div class="djh-cg-art ${spec.total > 1 ? 'can-cycle' : ''}" id="djhCgArtArea" title="${spec.total > 1 ? '点击画卷切换下一幅立绘' : esc(name)}">
+      <div class="djh-cg-art ${spec.total > 1 ? 'can-cycle' : ''}" id="djhCgArtArea" title="${spec.total > 1 ? '点击画卷切换下一幅立绘' : esc(dispName)}">
         ${mainImgHtml}
         <div class="djh-cg-art-top">
           <div>${spec.nsfwUnlocked ? `<button type="button" class="djh-cg-pill" id="djhCgNsfwBtn" style="${spec.isNsfw ? 'border-color:var(--f-red);color:#fff;background:var(--f-red);' : 'border-color:var(--f-red);color:var(--f-red);'}">${spec.isNsfw ? `常卷 ${spec.sfwTotal}` : `秘卷 ${spec.nsfwTotal}`}</button>` : ''}</div>
@@ -528,7 +602,7 @@
       <div class="djh-cg-side">
         <div class="djh-npc-ed-head">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <h3 class="djh-npc-ed-name">${esc(name)}</h3>
+            <h3 class="djh-npc-ed-name">${esc(dispName)}</h3>
             ${!ui.cgPure ? `<button type="button" class="djh-cg-pill subtle" id="djhCgCloseBtn">× 合画</button>` : ''}
           </div>
           <div class="djh-npc-ed-sub">
@@ -537,10 +611,10 @@
               ${npc.在场 ? '<span class="djh-mini-seal cel">在场</span>' : ''}
               ${npc.生死 === '已死' ? '<span class="djh-mini-seal">已逝</span>' : ''}
             </div>
-            <div class="djh-npc-ed-id">${esc([npc.势力 || '独行', npc.身份 || '', npc.年龄 ? npc.年龄 + '岁' : ''].filter(Boolean).join(' · '))}</div>
+            <div class="djh-npc-ed-id">${esc([mv.sect || '独行', mv.role || '', mv.age ? mv.age + '岁' : ''].filter(Boolean).join(' · '))}</div>
           </div>
         </div>
-        ${spec.caption ? `<div class="djh-cg-cap">${esc(spec.caption)}</div>` : ''}
+        ${safeCap ? `<div class="djh-cg-cap">${esc(safeCap)}</div>` : ''}
         ${hasNpc ? `
           <div class="djh-npc-tl">
             <div class="djh-tl-node">
@@ -595,22 +669,24 @@
     const eraBtn = $id('djhCgEraBtn');
     if (eraBtn) eraBtn.addEventListener('click', (e) => { e.stopPropagation(); switchPortraitPack(); });
     const avaBtn = $id('djhCgAvaBtn');
-    if (avaBtn) avaBtn.addEventListener('click', (e) => { e.stopPropagation(); openAvatarModal({ key: name, label: name, isPlayer: false }); });
+    if (avaBtn) avaBtn.addEventListener('click', (e) => { e.stopPropagation(); openAvatarModal({ key: dispName, label: dispName, isPlayer: false }); });
     const pBtn = $id('djhCgPureBtn');
     if (pBtn) pBtn.addEventListener('click', () => { ui.cgPure = !ui.cgPure; renderCgModal(); syncOverlaysViewport(); });
     const cBtn = $id('djhCgCloseBtn');
     if (cBtn) cBtn.addEventListener('click', () => { back.classList.remove('open'); });
     const tBtn = $id('djhCgThoughtBtn');
     if (tBtn) tBtn.addEventListener('click', () => {
-      if (ui.revealedThoughts.has(name)) ui.revealedThoughts.delete(name); else ui.revealedThoughts.add(name);
+      if (ui.revealedThoughts.has(dispName)) ui.revealedThoughts.delete(dispName); else ui.revealedThoughts.add(dispName);
       renderCgModal();
     });
   }
 
   function openCgModal(name) {
     if (destroyed) return;
-    if (!resolvePortraitSpec(name)) return;
-    ui.cgOpenName = name;
+    const uiView = resolveUiNpcView(name, ui.stat || {});
+    const dispName = (uiView && uiView.mv && uiView.mv.dispName) || name;
+    if (!resolvePortraitSpec(dispName) && !resolvePortraitSpec(uiView.key) && !resolvePortraitSpec(name)) return;
+    ui.cgOpenName = dispName;
     ui.cgPure = false;
     renderCgModal();
     syncOverlaysViewport();
@@ -644,12 +720,16 @@
       dock.classList.remove('has-items');
       return;
     }
-    const npcs = sd && sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : [];
+    const npcs = (typeof getDedupedNpcEntries === 'function')
+      ? getDedupedNpcEntries(sd)
+      : (sd && sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : []);
     const present = [];
     for (const [name, n] of npcs) {
       if (!n || typeof n !== 'object' || !n.在场 || n.生死 === '已死') continue;
-      const spec = resolvePortraitSpec(name, { slot: 'avatar' });
-      if (spec) present.push({ name, spec });
+      const mv = (typeof maskNpcForHud === 'function') ? maskNpcForHud(name, n, sd) : { dispName: name };
+      const dispName = (mv && mv.dispName) || name;
+      const spec = resolvePortraitSpec(dispName, { slot: 'avatar' }) || resolvePortraitSpec(name, { slot: 'avatar' });
+      if (spec) present.push({ name: dispName, spec });
       if (present.length >= 4) break;
     }
     if (!present.length) {
@@ -682,8 +762,10 @@
   }
 
   function resolveCharTheme(name, caption) {
-    const npc = (ui.stat && ui.stat.人物 && ui.stat.人物[name]) || {};
-    const text = `${name || ''} ${npc.势力 || ''} ${npc.身份 || ''} ${caption || ''}`;
+    const uiView = resolveUiNpcView(name, ui.stat || {});
+    const mv = uiView.mv || {};
+    const disp = mv.dispName || name || '';
+    const text = `${disp} ${mv.sect || ''} ${mv.role || ''} ${caption || ''}`;
     if (/玉真|白帝|凌霄|寒|雪|霜|冰/.test(text)) {
       return { day: '#265c66', night: '#7ec8ce', sigil: /雪|白帝|凌霄/.test(text) ? '雪' : '玉' };
     }
@@ -708,7 +790,28 @@
     return { day: '#44575e', night: '#9db4bc', sigil: (name && name[0]) || '侠' };
   }
 
-  const EXPLICIT_DLG_RE = /^[\{｛]\s*([^\{｝\}\n\r]{1,16})\s*[\}｝]\s*[:：]?\s*([「『“][\s\S]*[」』”])([\s\S]*)$/;
+  function matchExplicitDialogue(rawTxt) {
+    const m = String(rawTxt || '').match(/^[\{｛]\s*([^\{｝\}\n\r]{1,16})\s*[\}｝]\s*[:：]?\s*([「『“])([\s\S]*)$/);
+    if (!m) return null;
+    const rawName = (m[1] || '').trim();
+    const openCh = m[2];
+    const closeCh = openCh === '「' ? '」' : (openCh === '『' ? '』' : '”');
+    const rest = m[3];
+    // 栈平衡扫描找到首段完整闭合引号，绝不贪婪吞吃动作旁白里的二次引号
+    let depth = 1;
+    let endIdx = -1;
+    for (let i = 0; i < rest.length; i++) {
+      const ch = rest[i];
+      if (ch === openCh) depth += 1;
+      else if (ch === closeCh) {
+        depth -= 1;
+        if (depth === 0) { endIdx = i; break; }
+      }
+    }
+    if (endIdx < 0) return null;
+    return [rawTxt, rawName, openCh + rest.slice(0, endIdx + 1), rest.slice(endIdx + 1)];
+  }
+  const EXPLICIT_DLG_RE = /^[\{｛]\s*([^\{｝\}\n\r]{1,16})\s*[\}｝]\s*[:：]?\s*([「『“][\s\S]*?[」』”])([\s\S]*)$/;
   const EXPLICIT_DLG_INLINE_RE = /[\{｛]\s*[^\{｝\}\n\r]{1,16}\s*[\}｝]\s*[:：]?\s*[「『“]/;
   const CUSTOM_AVATAR_KEY = 'djqln_custom_avatars_v1';
   const PLAYER_AVATAR_KEY = '__player__';

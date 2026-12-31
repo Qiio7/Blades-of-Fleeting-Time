@@ -489,88 +489,123 @@
     }, chatPause);
   }
 
-  async function mirrorStatToChat(updatedStat, gv, rv) {
-    if (!updatedStat || typeof gv !== 'function' || typeof rv !== 'function') return;
+  let _hudMutateQueue = Promise.resolve();
+  let _hudChatQueue = Promise.resolve();
+
+  function cancelTimeVerify() {
     try {
-      const cv = (await gv({ type: 'chat' })) || {};
+      const te = hostWin.DJQLN_TIME || window.DJQLN_TIME;
+      if (te && typeof te.cancelPendingVerify === 'function') te.cancelPendingVerify();
+    } catch (_) {}
+  }
+
+  async function patchChatVarsAtomic(updater) {
+    const run = async () => {
+      try {
+        const uv = typeof updateVariablesWith === 'function' ? updateVariablesWith : hostWin.updateVariablesWith;
+        if (typeof uv === 'function') {
+          await uv((v) => {
+            const o = (v && typeof v === 'object') ? v : {};
+            updater(o);
+            return o;
+          }, { type: 'chat' });
+          return true;
+        }
+        const { gv, rv } = resolveVarApis();
+        if (typeof gv === 'function' && typeof rv === 'function') {
+          const cv = (await gv({ type: 'chat' })) || {};
+          updater(cv);
+          await rv(cv, { type: 'chat' });
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    };
+    const p = _hudChatQueue.then(run, run);
+    _hudChatQueue = p.catch(() => {});
+    return p;
+  }
+
+  async function mirrorStatToChat(updatedStat, gv, rv) {
+    if (!updatedStat) return;
+    await patchChatVarsAtomic((cv) => {
       cv.stat_data = JSON.parse(JSON.stringify(updatedStat));
       if (updatedStat.江湖 && updatedStat.江湖.剧情线 && typeof updatedStat.江湖.剧情线.暂停自动接入 === 'boolean') {
         cv.djqln_pause_auto_plot = updatedStat.江湖.剧情线.暂停自动接入;
       }
-      await rv(cv, { type: 'chat' });
-    } catch (_) {}
+    });
   }
 
-  async function mutateStat(mutator) {
-    const { mvu, gv, rv } = resolveVarApis();
-    const floor = findLatestStatFloor();
-    const targetMsgOpt = floor ? { type: 'message', message_id: floor.id } : { type: 'message', message_id: 'latest' };
-    // 1. 优先读写精准锚定的最新有效 MVU 楼层，并同步双写到 chat 作用域（防 getvar 回退读旧值与重摇丢状态）
-    if (mvu && typeof mvu.getMvuData === 'function' && typeof mvu.replaceMvuData === 'function') {
-      for (const opt of (floor ? [targetMsgOpt, { type: 'message', message_id: 'latest' }] : [targetMsgOpt])) {
-        try {
-          const data = await mvu.getMvuData(opt);
-          if (data && data.stat_data) {
-            const res = mutator(data.stat_data);
-            await mvu.replaceMvuData(data, opt);
-            await mirrorStatToChat(data.stat_data, gv, rv);
-            return res;
-          }
-        } catch (_) {}
+  function mutateStat(mutator) {
+    const run = async () => {
+      cancelTimeVerify();
+      const { mvu, gv, rv } = resolveVarApis();
+      const floor = findLatestStatFloor();
+      const targetMsgOpt = floor ? { type: 'message', message_id: floor.id } : { type: 'message', message_id: 'latest' };
+      // 1. 优先读写精准锚定的最新有效 MVU 楼层，并同步原子双写到 chat 作用域（防并发覆盖与 180ms verify 回滚）
+      if (mvu && typeof mvu.getMvuData === 'function' && typeof mvu.replaceMvuData === 'function') {
+        for (const opt of (floor ? [targetMsgOpt, { type: 'message', message_id: 'latest' }] : [targetMsgOpt])) {
+          try {
+            const data = await mvu.getMvuData(opt);
+            if (data && data.stat_data) {
+              const res = mutator(data.stat_data);
+              cancelTimeVerify();
+              await mvu.replaceMvuData(data, opt);
+              await mirrorStatToChat(data.stat_data, gv, rv);
+              return res;
+            }
+          } catch (_) {}
+        }
       }
-    }
-    // 2. 其次走 TavernHelper 精准楼层 -> message:latest -> chat 作用域，并补齐双写
-    if (typeof gv === 'function' && typeof rv === 'function') {
-      const tryOpts = floor
-        ? [targetMsgOpt, { type: 'message', message_id: 'latest' }, { type: 'chat' }]
-        : [{ type: 'message', message_id: 'latest' }, { type: 'chat' }];
-      for (const opt of tryOpts) {
-        try {
-          const v = await gv(opt);
-          if (v && v.stat_data) {
-            const res = mutator(v.stat_data);
-            await rv(v, opt);
-            if (opt.type !== 'chat') await mirrorStatToChat(v.stat_data, gv, rv);
-            return res;
-          }
-        } catch (_) {}
+      // 2. 其次走 TavernHelper 精准楼层 -> message:latest -> chat 作用域，并补齐双写
+      if (typeof gv === 'function' && typeof rv === 'function') {
+        const tryOpts = floor
+          ? [targetMsgOpt, { type: 'message', message_id: 'latest' }, { type: 'chat' }]
+          : [{ type: 'message', message_id: 'latest' }, { type: 'chat' }];
+        for (const opt of tryOpts) {
+          try {
+            const v = await gv(opt);
+            if (v && v.stat_data) {
+              const res = mutator(v.stat_data);
+              cancelTimeVerify();
+              await rv(v, opt);
+              if (opt.type !== 'chat') await mirrorStatToChat(v.stat_data, gv, rv);
+              return res;
+            }
+          } catch (_) {}
+        }
       }
-    }
-    const demo = hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__;
-    if (demo) return mutator(demo);
-    return null;
+      const demo = hostWin.__DJQLN_DEMO_STATE__ || window.__DJQLN_DEMO_STATE__;
+      if (demo) return mutator(demo);
+      return null;
+    };
+    const p = _hudMutateQueue.then(run, run);
+    _hudMutateQueue = p.catch(() => {});
+    return p;
   }
 
   async function recordHudAction(summary) {
     const clean = String(summary || '').trim();
     if (!clean) return '';
-    try {
-      const { gv, rv } = resolveVarApis();
-      if (typeof gv !== 'function' || typeof rv !== 'function') return '';
-      const v = (await gv({ type: 'chat' })) || {};
+    const id = hostWin.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const floor = Math.max(0, getCurrentChatLen() - 1);
+    const ok = await patchChatVarsAtomic((v) => {
       const arr = Array.isArray(v.djqln_hud_pending_actions) ? v.djqln_hud_pending_actions.filter(Boolean) : [];
-      const id = hostWin.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const floor = Math.max(0, getCurrentChatLen() - 1);
       arr.push({ id, summary: clean, floor });
       v.djqln_hud_pending_actions = arr;
-      await rv(v, { type: 'chat' });
-      return id;
-    } catch (_) { return ''; }
+    });
+    return ok ? id : '';
   }
 
   async function removeHudAction(actionId) {
     if (!actionId) return;
-    try {
-      const { gv, rv } = resolveVarApis();
-      if (typeof gv !== 'function' || typeof rv !== 'function') return;
-      const v = (await gv({ type: 'chat' })) || {};
+    await patchChatVarsAtomic((v) => {
       if (!Array.isArray(v.djqln_hud_pending_actions)) return;
       const next = v.djqln_hud_pending_actions.filter(x => !(x && typeof x === 'object' && x.id === actionId));
       if (next.length !== v.djqln_hud_pending_actions.length) {
         v.djqln_hud_pending_actions = next;
-        await rv(v, { type: 'chat' });
       }
-    } catch (_) {}
+    });
   }
 
   function getCurrentChatLen() {
@@ -5204,41 +5239,109 @@
     return false;
   }
 
+  function resolveUiNpcView(rawName, sd) {
+    const nm = String(rawName || '').trim();
+    const empty = { hasNpc: false, key: nm, npc: {}, mv: { dispName: nm, age: null, role: '', sect: '独行', realmObj: null, thought: '', masked: false, hideArts: false, secretRe: null } };
+    if (!nm) return empty;
+    const state = (sd && typeof sd === 'object') ? sd : {};
+    const entries = (typeof getDedupedNpcEntries === 'function') ? getDedupedNpcEntries(state) : [];
+    const safeMask = (k, o) => (typeof maskNpcForHud === 'function')
+      ? maskNpcForHud(k, o, state)
+      : { dispName: k, age: o && o.年龄, role: (o && o.身份) || '', sect: (o && o.势力) || '独行', realmObj: o && o.境界, thought: (o && o.心声) || '', masked: false, hideArts: false, secretRe: null };
+    const hiddenMap = (typeof HUD_HIDDEN_ID_MAP === 'object' && HUD_HIDDEN_ID_MAP) ? HUD_HIDDEN_ID_MAP : {};
+    const doneArr = (state.江湖 && state.江湖.剧情线 && Array.isArray(state.江湖.剧情线.已完成)) ? state.江湖.剧情线.已完成 : [];
+
+    let matchedKey = '';
+    let matchedObj = null;
+    for (const [k, v] of entries) {
+      if (k === nm) { matchedKey = k; matchedObj = v; break; }
+    }
+    if (!matchedObj) {
+      for (const [k, v] of entries) {
+        const mvTmp = safeMask(k, v);
+        if (mvTmp.dispName === nm || (v && String(v.表层姓名 || '').trim() === nm)) {
+          matchedKey = k; matchedObj = v; break;
+        }
+      }
+    }
+    if (!matchedObj) {
+      const target = BUILTIN_PORTRAIT_ALIASES[nm];
+      if (target) {
+        for (const [k, v] of entries) {
+          if (k === target) { matchedKey = k; matchedObj = v; break; }
+        }
+      }
+    }
+    if (matchedObj) {
+      const rawRule = hiddenMap[nm];
+      const matchedRule = hiddenMap[matchedKey];
+      const revealed = Boolean(
+        matchedObj.身份已揭晓 === true
+        || (matchedRule && Array.isArray(matchedRule.revealPlots) && matchedRule.revealPlots.some(p => doneArr.includes(p)))
+        || (rawRule && Array.isArray(rawRule.revealPlots) && rawRule.revealPlots.some(p => doneArr.includes(p)))
+      );
+      let mv;
+      if (!revealed && nm !== matchedKey && rawRule) {
+        mv = safeMask(nm, Object.assign({}, matchedObj, { 表层姓名: nm }));
+      } else {
+        mv = safeMask(matchedKey, matchedObj);
+      }
+      return { hasNpc: true, key: matchedKey, npc: matchedObj, mv };
+    }
+    const mv = safeMask(nm, {});
+    return { hasNpc: false, key: nm, npc: {}, mv };
+  }
+
   function renderCgModal() {
     const modal = $id('djhCgModal');
     const back = $id('djhCgBack');
     if (!modal || !back) return;
     const name = ui.cgOpenName;
     const sd = ui.stat || {};
-    const spec = resolvePortraitSpec(name, { allowNsfw: true, sd });
+    const uiView = resolveUiNpcView(name, sd);
+    const npc = uiView.npc;
+    const mv = uiView.mv;
+    const hasNpc = uiView.hasNpc;
+    const dispName = mv.dispName || name;
+    const spec = resolvePortraitSpec(dispName, { allowNsfw: !mv.masked, sd })
+      || resolvePortraitSpec(uiView.key, { allowNsfw: !mv.masked, sd })
+      || resolvePortraitSpec(name, { allowNsfw: !mv.masked, sd });
     if (!spec) {
       back.classList.remove('open');
       return;
     }
     modal.classList.toggle('pure', !!ui.cgPure);
-    const npc = (sd.人物 && sd.人物[name]) || {};
-    const realmText = npc.境界 && typeof npc.境界 === 'object' ? getRealmName(npc.境界) : (typeof npc.境界 === 'string' ? npc.境界 : '');
+    const realmText = mv.realmObj && typeof mv.realmObj === 'object' ? getRealmName(mv.realmObj) : (typeof mv.realmObj === 'string' ? mv.realmObj : '');
     const fav = Number(npc.好感 || 0);
     const pct = Math.max(2, Math.min(98, ((fav + 200) / 400) * 100));
-    const thought = (npc.心声 && String(npc.心声).trim()) || '';
-    const showThought = ui.revealedThoughts.has(name);
-    const hasNpc = Boolean(sd.人物 && sd.人物[name]);
+    const thought = mv.thought || '';
+    const showThought = ui.revealedThoughts.has(dispName) || ui.revealedThoughts.has(name);
+    const filterSecretKeys = (raw) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+      if (mv.hideArts) return {};
+      if (!mv.secretRe) return raw;
+      const out = {};
+      Object.entries(raw).forEach(([k, v]) => { if (!mv.secretRe.test(String(k))) out[k] = v; });
+      return out;
+    };
     const formatNpcYunjin = (raw, brief) => {
       if (!raw) return '';
       if (typeof raw === 'string') {
         const s = raw.trim();
-        return s && s !== '无' ? s : '';
+        if (!s || s === '无') return '';
+        return (mv.hideArts || (mv.secretRe && mv.secretRe.test(s))) ? '' : s;
       }
       if (Array.isArray(raw)) {
-        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无').join('、');
+        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || ''))
+          .filter(s => s && s !== '无' && !mv.hideArts && !(mv.secretRe && mv.secretRe.test(s))).join('、');
       }
       if (typeof raw === 'object') {
         if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '类别', '领悟度', '特质', '$meta'].includes(k))) {
           const nm = raw.名称.trim();
-          if (!nm || nm === '无') return '';
+          if (!nm || nm === '无' || mv.hideArts || (mv.secretRe && mv.secretRe.test(nm))) return '';
           return brief ? nm : `${nm}（${raw.类别 || '运劲'}·${raw.领悟度 || '拙'}）`;
         }
-        return Object.entries(raw)
+        return Object.entries(filterSecretKeys(raw))
           .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
           .map(([k, v]) => brief ? k : (typeof v === 'object' ? `${k}（${v.类别 || '运劲'}·${v.领悟度 || '拙'}）` : k))
           .join('、');
@@ -5249,33 +5352,39 @@
       if (!raw) return '';
       if (typeof raw === 'string') {
         const s = raw.trim();
-        return s && s !== '无' ? s : '';
+        if (!s || s === '无') return '';
+        return (mv.hideArts || (mv.secretRe && mv.secretRe.test(s))) ? '' : s;
       }
       if (Array.isArray(raw)) {
-        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || '')).filter(s => s && s !== '无').join('、');
+        return raw.map(x => (typeof x === 'string' ? x.trim() : (x && x.名称) || ''))
+          .filter(s => s && s !== '无' && !mv.hideArts && !(mv.secretRe && mv.secretRe.test(s))).join('、');
       }
       if (typeof raw === 'object') {
         if (typeof raw.名称 === 'string' && !Object.keys(raw).some(k => !['名称', '流派', '类别', '传承', '阶位', '领悟度', '耗气', '路数', '配套同源', '$meta'].includes(k))) {
           const nm = raw.名称.trim();
-          if (!nm || nm === '无') return '';
+          if (!nm || nm === '无' || mv.hideArts || (mv.secretRe && mv.secretRe.test(nm))) return '';
           return brief ? nm : `${nm}（${raw.传承 || '馆传'}·${raw.流派 || '拳脚'}·${raw.领悟度 || '拙'}）`;
         }
-        return Object.entries(raw)
+        return Object.entries(filterSecretKeys(raw))
           .filter(([k, v]) => k !== '$meta' && k !== '$__META_EXTENSIBLE__$' && k && k !== '无' && v)
           .map(([k, v]) => brief ? k : (typeof v === 'object' ? `${k}（${v.传承 || '馆传'}·${v.流派 || '拳脚'}·${v.领悟度 || '拙'}）` : k))
           .join('、');
       }
       return '';
     };
-    const wpn = npc.手持兵刃 ? (typeof npc.手持兵刃 === 'string' ? npc.手持兵刃 : npc.手持兵刃.名称) : '';
+    const rawWpn = npc.手持兵刃 ? (typeof npc.手持兵刃 === 'string' ? npc.手持兵刃 : npc.手持兵刃.名称) : '';
+    const wpn = (mv.masked && (mv.hideArts || (mv.secretRe && mv.secretRe.test(String(rawWpn || ''))))) ? '' : rawWpn;
     const zhaoshi = formatNpcSkills(npc.常用招式, true);
     const yunjinBrief = formatNpcYunjin(npc.运劲与玄经, true);
-    const mainImgHtml = portraitImgTag(spec, name, 'object-position:50% 18%;').replace('<img ', '<img class="djh-cg-main-img" ');
+    const safeCap = mv.masked
+      ? (!hasNpc && (mv.sect || mv.role) ? [mv.sect, mv.role].filter(Boolean).join(' · ') : '')
+      : (spec.caption || '');
+    const mainImgHtml = portraitImgTag(spec, dispName, 'object-position:50% 18%;').replace('<img ', '<img class="djh-cg-main-img" ');
     const ambImgHtml = portraitImgTag(spec, '', 'object-position:50% 25%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ');
 
     modal.innerHTML = `
       ${!ui.cgPure ? ambImgHtml : ''}
-      <div class="djh-cg-art ${spec.total > 1 ? 'can-cycle' : ''}" id="djhCgArtArea" title="${spec.total > 1 ? '点击画卷切换下一幅立绘' : esc(name)}">
+      <div class="djh-cg-art ${spec.total > 1 ? 'can-cycle' : ''}" id="djhCgArtArea" title="${spec.total > 1 ? '点击画卷切换下一幅立绘' : esc(dispName)}">
         ${mainImgHtml}
         <div class="djh-cg-art-top">
           <div>${spec.nsfwUnlocked ? `<button type="button" class="djh-cg-pill" id="djhCgNsfwBtn" style="${spec.isNsfw ? 'border-color:var(--f-red);color:#fff;background:var(--f-red);' : 'border-color:var(--f-red);color:var(--f-red);'}">${spec.isNsfw ? `常卷 ${spec.sfwTotal}` : `秘卷 ${spec.nsfwTotal}`}</button>` : ''}</div>
@@ -5298,7 +5407,7 @@
       <div class="djh-cg-side">
         <div class="djh-npc-ed-head">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <h3 class="djh-npc-ed-name">${esc(name)}</h3>
+            <h3 class="djh-npc-ed-name">${esc(dispName)}</h3>
             ${!ui.cgPure ? `<button type="button" class="djh-cg-pill subtle" id="djhCgCloseBtn">× 合画</button>` : ''}
           </div>
           <div class="djh-npc-ed-sub">
@@ -5307,10 +5416,10 @@
               ${npc.在场 ? '<span class="djh-mini-seal cel">在场</span>' : ''}
               ${npc.生死 === '已死' ? '<span class="djh-mini-seal">已逝</span>' : ''}
             </div>
-            <div class="djh-npc-ed-id">${esc([npc.势力 || '独行', npc.身份 || '', npc.年龄 ? npc.年龄 + '岁' : ''].filter(Boolean).join(' · '))}</div>
+            <div class="djh-npc-ed-id">${esc([mv.sect || '独行', mv.role || '', mv.age ? mv.age + '岁' : ''].filter(Boolean).join(' · '))}</div>
           </div>
         </div>
-        ${spec.caption ? `<div class="djh-cg-cap">${esc(spec.caption)}</div>` : ''}
+        ${safeCap ? `<div class="djh-cg-cap">${esc(safeCap)}</div>` : ''}
         ${hasNpc ? `
           <div class="djh-npc-tl">
             <div class="djh-tl-node">
@@ -5365,22 +5474,24 @@
     const eraBtn = $id('djhCgEraBtn');
     if (eraBtn) eraBtn.addEventListener('click', (e) => { e.stopPropagation(); switchPortraitPack(); });
     const avaBtn = $id('djhCgAvaBtn');
-    if (avaBtn) avaBtn.addEventListener('click', (e) => { e.stopPropagation(); openAvatarModal({ key: name, label: name, isPlayer: false }); });
+    if (avaBtn) avaBtn.addEventListener('click', (e) => { e.stopPropagation(); openAvatarModal({ key: dispName, label: dispName, isPlayer: false }); });
     const pBtn = $id('djhCgPureBtn');
     if (pBtn) pBtn.addEventListener('click', () => { ui.cgPure = !ui.cgPure; renderCgModal(); syncOverlaysViewport(); });
     const cBtn = $id('djhCgCloseBtn');
     if (cBtn) cBtn.addEventListener('click', () => { back.classList.remove('open'); });
     const tBtn = $id('djhCgThoughtBtn');
     if (tBtn) tBtn.addEventListener('click', () => {
-      if (ui.revealedThoughts.has(name)) ui.revealedThoughts.delete(name); else ui.revealedThoughts.add(name);
+      if (ui.revealedThoughts.has(dispName)) ui.revealedThoughts.delete(dispName); else ui.revealedThoughts.add(dispName);
       renderCgModal();
     });
   }
 
   function openCgModal(name) {
     if (destroyed) return;
-    if (!resolvePortraitSpec(name)) return;
-    ui.cgOpenName = name;
+    const uiView = resolveUiNpcView(name, ui.stat || {});
+    const dispName = (uiView && uiView.mv && uiView.mv.dispName) || name;
+    if (!resolvePortraitSpec(dispName) && !resolvePortraitSpec(uiView.key) && !resolvePortraitSpec(name)) return;
+    ui.cgOpenName = dispName;
     ui.cgPure = false;
     renderCgModal();
     syncOverlaysViewport();
@@ -5414,12 +5525,16 @@
       dock.classList.remove('has-items');
       return;
     }
-    const npcs = sd && sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : [];
+    const npcs = (typeof getDedupedNpcEntries === 'function')
+      ? getDedupedNpcEntries(sd)
+      : (sd && sd.人物 && typeof sd.人物 === 'object' ? Object.entries(sd.人物).filter(([k]) => k !== '$meta') : []);
     const present = [];
     for (const [name, n] of npcs) {
       if (!n || typeof n !== 'object' || !n.在场 || n.生死 === '已死') continue;
-      const spec = resolvePortraitSpec(name, { slot: 'avatar' });
-      if (spec) present.push({ name, spec });
+      const mv = (typeof maskNpcForHud === 'function') ? maskNpcForHud(name, n, sd) : { dispName: name };
+      const dispName = (mv && mv.dispName) || name;
+      const spec = resolvePortraitSpec(dispName, { slot: 'avatar' }) || resolvePortraitSpec(name, { slot: 'avatar' });
+      if (spec) present.push({ name: dispName, spec });
       if (present.length >= 4) break;
     }
     if (!present.length) {
@@ -5452,8 +5567,10 @@
   }
 
   function resolveCharTheme(name, caption) {
-    const npc = (ui.stat && ui.stat.人物 && ui.stat.人物[name]) || {};
-    const text = `${name || ''} ${npc.势力 || ''} ${npc.身份 || ''} ${caption || ''}`;
+    const uiView = resolveUiNpcView(name, ui.stat || {});
+    const mv = uiView.mv || {};
+    const disp = mv.dispName || name || '';
+    const text = `${disp} ${mv.sect || ''} ${mv.role || ''} ${caption || ''}`;
     if (/玉真|白帝|凌霄|寒|雪|霜|冰/.test(text)) {
       return { day: '#265c66', night: '#7ec8ce', sigil: /雪|白帝|凌霄/.test(text) ? '雪' : '玉' };
     }
@@ -5478,7 +5595,28 @@
     return { day: '#44575e', night: '#9db4bc', sigil: (name && name[0]) || '侠' };
   }
 
-  const EXPLICIT_DLG_RE = /^[\{｛]\s*([^\{｝\}\n\r]{1,16})\s*[\}｝]\s*[:：]?\s*([「『“][\s\S]*[」』”])([\s\S]*)$/;
+  function matchExplicitDialogue(rawTxt) {
+    const m = String(rawTxt || '').match(/^[\{｛]\s*([^\{｝\}\n\r]{1,16})\s*[\}｝]\s*[:：]?\s*([「『“])([\s\S]*)$/);
+    if (!m) return null;
+    const rawName = (m[1] || '').trim();
+    const openCh = m[2];
+    const closeCh = openCh === '「' ? '」' : (openCh === '『' ? '』' : '”');
+    const rest = m[3];
+    // 栈平衡扫描找到首段完整闭合引号，绝不贪婪吞吃动作旁白里的二次引号
+    let depth = 1;
+    let endIdx = -1;
+    for (let i = 0; i < rest.length; i++) {
+      const ch = rest[i];
+      if (ch === openCh) depth += 1;
+      else if (ch === closeCh) {
+        depth -= 1;
+        if (depth === 0) { endIdx = i; break; }
+      }
+    }
+    if (endIdx < 0) return null;
+    return [rawTxt, rawName, openCh + rest.slice(0, endIdx + 1), rest.slice(endIdx + 1)];
+  }
+  const EXPLICIT_DLG_RE = /^[\{｛]\s*([^\{｝\}\n\r]{1,16})\s*[\}｝]\s*[:：]?\s*([「『“][\s\S]*?[」』”])([\s\S]*)$/;
   const EXPLICIT_DLG_INLINE_RE = /[\{｛]\s*[^\{｝\}\n\r]{1,16}\s*[\}｝]\s*[:：]?\s*[「『“]/;
   const CUSTOM_AVATAR_KEY = 'djqln_custom_avatars_v1';
   const PLAYER_AVATAR_KEY = '__player__';
@@ -5862,12 +6000,12 @@
             const canon = tokenMap.get(tok);
             if (canon && !seen.has(canon)) {
               seen.add(canon);
-              hits.push({ name: canon, pos });
+              hits.push({ tok, canon, pos });
             }
           }
         }
         hits.sort((a, b) => a.pos - b.pos);
-        return limit ? hits.slice(0, limit).map(x => x.name) : hits.map(x => x.name);
+        return limit ? hits.slice(0, limit) : hits;
       };
 
       // 严格显式模式：仅解析 {角色名}「对白内容」（彻底杜绝关键词误判串台）
@@ -5875,7 +6013,7 @@
         if (!el || (el.tagName !== 'P' && el.tagName !== 'BLOCKQUOTE')) return null;
         const rawTxt = (el.textContent || '').trim();
         if (!rawTxt) return null;
-        const m = rawTxt.match(EXPLICIT_DLG_RE);
+        const m = typeof matchExplicitDialogue === 'function' ? matchExplicitDialogue(rawTxt) : rawTxt.match(EXPLICIT_DLG_RE);
         if (!m) return null;
         const rawName = (m[1] || '').trim();
         const quote = (m[2] || '').trim();
@@ -5903,7 +6041,6 @@
       };
 
       const frames = Array.from(hostDoc.querySelectorAll('#chat .dj-story-frame, #chat .custom-dj-story-frame, .dj-story-frame, .custom-dj-story-frame'));
-      const seenDebuts = new Set();
 
       frames.forEach(frame => {
         const body = frame.querySelector('.dj-story-body, .custom-dj-story-body');
@@ -5912,9 +6049,23 @@
         const bodyTxt = getCleanBodyText(body);
         if (!bodyTxt) return;
 
-        const sig = `v6|${mode}|${playerName}|${customAvatarRev}|${bodyTxt.length}|${cfg.r2BaseUrl || cfg.branch || ''}|${seenDebuts.size}`;
+        const revealSig = (() => {
+          const sd = ui.stat || {};
+          const npcs = (sd && sd.人物) || {};
+          const done = (sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成.length : 0;
+          let rev = 0;
+          for (const k of Object.keys(npcs)) {
+            if (npcs[k] && npcs[k].身份已揭晓 === true) rev += 1;
+          }
+          return `${rev}:${done}`;
+        })();
+        let h = 2166136261;
+        for (let i = 0; i < bodyTxt.length; i++) {
+          h ^= bodyTxt.charCodeAt(i);
+          h = (h * 16777619) >>> 0;
+        }
+        const sig = `v8|${mode}|${playerName}|${customAvatarRev}|${bodyTxt.length}|${h.toString(36)}|${revealSig}|${cfg.r2BaseUrl || cfg.branch || ''}`;
         if (!force && frame.getAttribute('data-dj-art-sig') === sig) {
-          findMentioned(bodyTxt, 8).forEach(nm => seenDebuts.add(nm));
           return;
         }
         frame.setAttribute('data-dj-art-sig', sig);
@@ -5930,13 +6081,15 @@
 
         const mentioned = findMentioned(bodyTxt, 6);
 
-        // 1. 卷首极简「本回出场」无框墨签栏（三档均保留；关闭档切为更大号卷首小像方便随时赏画；始终使用新版精裁方像）
+        // 1. 卷首极简「本回出场」无框墨签栏（三档均保留；关闭档切为更大号卷首小像方便随时赏画；始终使用新版精裁方像，且严格防剧透）
         if (mentioned.length) {
-          const ribbonItems = mentioned.map(nm => {
-            const sp = resolvePortraitSpec(nm, { slot: 'avatar', forceV2: true });
+          const ribbonItems = mentioned.map(hit => {
+            const sp = resolvePortraitSpec(hit.tok, { slot: 'avatar', forceV2: true }) || resolvePortraitSpec(hit.canon, { slot: 'avatar', forceV2: true });
             if (!sp) return '';
-            const pal = resolveCharTheme(nm, sp.caption);
-            return `<button type="button" class="dj-rib-chip" data-dj-cg-open="${esc(nm)}" style="--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};" title="点击赏鉴「${esc(nm)}」丹青立绘"><span class="dj-rib-ava">${portraitImgTag(sp, nm, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}</span><span class="dj-rib-nm">${esc(nm)}</span></button>`;
+            const uiView = (typeof resolveUiNpcView === 'function') ? resolveUiNpcView(hit.tok, ui.stat || {}) : null;
+            const chipName = (uiView && uiView.mv && uiView.mv.dispName) ? uiView.mv.dispName : hit.tok;
+            const pal = resolveCharTheme(chipName, (uiView && uiView.mv && uiView.mv.masked) ? (uiView.mv.role || '') : sp.caption);
+            return `<button type="button" class="dj-rib-chip" data-dj-cg-open="${esc(chipName)}" style="--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};" title="点击赏鉴「${esc(chipName)}」丹青立绘"><span class="dj-rib-ava">${portraitImgTag(sp, chipName, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}</span><span class="dj-rib-nm">${esc(chipName)}</span></button>`;
           }).filter(Boolean);
           if (ribbonItems.length) {
             const ribbon = hostDoc.createElement('div');
@@ -5960,7 +6113,6 @@
             ch.setAttribute('data-dj-dlg-orig', '1');
             body.insertBefore(plain, ch.nextSibling);
           });
-          mentioned.forEach(nm => seenDebuts.add(nm));
           return;
         }
 
@@ -5995,26 +6147,28 @@
           const isPlayer = grp.isPlayer;
           const sp = isPlayer ? null : resolvePortraitSpec(grp.canonName, { slot: 'avatar', forceV2: true });
           const hasPortrait = Boolean(sp);
-          const customAva = resolveCustomAvatar(grp.displayName, grp.canonName, isPlayer);
+          const uiView = (!isPlayer && typeof resolveUiNpcView === 'function') ? resolveUiNpcView(grp.displayName, ui.stat || {}) : null;
+          const isMasked = Boolean(uiView && uiView.mv && uiView.mv.masked);
+          const openName = (uiView && uiView.mv && uiView.mv.dispName) ? uiView.mv.dispName : grp.displayName;
+          const customAva = resolveCustomAvatar(openName, grp.canonName, isPlayer);
           const customSrc = customAva.src || '';
           const isFirstInFloor = !shownInFloor.has(grp.speakerKey);
           const showAvatar = mode === 'full' || isFirstInFloor;
-          const isDebut = Boolean(!isPlayer && hasPortrait && !seenDebuts.has(grp.canonName));
           shownInFloor.add(grp.speakerKey);
-          if (!isPlayer && hasPortrait) seenDebuts.add(grp.canonName);
 
           const pal = isPlayer
             ? { day: '#2a5b60', night: '#d6b676', sigil: '己' }
-            : (hasPortrait ? resolveCharTheme(grp.canonName, sp.caption) : resolveUnportraitedTheme(grp.displayName));
-          const shortCap = (hasPortrait && sp.caption) ? sp.caption.replace(/^[^·]+·\s*/, '') : '';
+            : (hasPortrait ? resolveCharTheme(openName, isMasked ? (uiView.mv.role || '') : sp.caption) : resolveUnportraitedTheme(grp.displayName));
+          const shortCap = isMasked
+            ? ((uiView && uiView.mv && uiView.mv.role) ? String(uiView.mv.role).replace(/^[^·]+·\s*/, '') : '')
+            : ((hasPortrait && sp.caption) ? sp.caption.replace(/^[^·]+·\s*/, '') : '');
           const glyph = extractFallbackGlyph(grp.displayName);
 
           const stage = hostDoc.createElement('article');
           const cls = [
             'dj-dlg-stage',
             showAvatar ? 'is-hero' : 'is-repeat',
-            isPlayer ? 'is-player' : (hasPortrait ? 'is-portraited' : 'is-unportraited'),
-            isDebut ? 'is-debut' : ''
+            isPlayer ? 'is-player' : (hasPortrait ? 'is-portraited' : 'is-unportraited')
           ].filter(Boolean).join(' ');
           stage.className = cls;
           stage.setAttribute('style', `--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};`);
@@ -6028,27 +6182,23 @@
                     <span class="dj-dlg-ava-frame">
                       <img src="${esc(customSrc)}" alt="${esc(grp.displayName)}" loading="lazy" style="object-position:50% 25%;">
                     </span>
-                    <span class="dj-dlg-sigil" aria-hidden="true">己</span>
                   </button>
                 `;
               } else {
                 avaHtml = `
                   <button type="button" class="dj-dlg-stage-ava is-monogram is-player-seal" data-dj-ava-edit="${PLAYER_AVATAR_KEY}" data-dj-ava-label="${esc(grp.displayName)}" title="点击自定义主角头像（支持本地上传或图床链接）">
                     <span class="dj-dlg-ava-mono-in"><span class="dj-dlg-ava-glyph">${esc(glyph)}</span></span>
-                    <span class="dj-dlg-sigil" aria-hidden="true">己</span>
                   </button>
                 `;
               }
             } else if (hasPortrait) {
               avaHtml = `
-                <button type="button" class="dj-dlg-stage-ava" data-dj-cg-open="${esc(grp.canonName)}" title="赏鉴「${esc(grp.canonName)}」完整丹青（画窗内可自定义头像）">
+                <button type="button" class="dj-dlg-stage-ava" data-dj-cg-open="${esc(openName)}" title="赏鉴「${esc(openName)}」完整丹青（画窗内可自定义头像）">
                   <span class="dj-dlg-ava-frame">
                     ${customSrc
-                      ? `<img src="${esc(customSrc)}" alt="${esc(grp.canonName)}" loading="lazy" style="object-position:50% 25%;">`
-                      : portraitImgTag(sp, grp.canonName, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}
+                      ? `<img src="${esc(customSrc)}" alt="${esc(openName)}" loading="lazy" style="object-position:50% 25%;">`
+                      : portraitImgTag(sp, openName, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}
                   </span>
-                  ${isDebut ? '<span class="dj-dlg-debut-chop">初逢</span>' : ''}
-                  <span class="dj-dlg-sigil" aria-hidden="true">${esc(pal.sigil)}</span>
                 </button>
               `;
             } else if (customSrc) {
@@ -6073,7 +6223,7 @@
           const nameHtml = isPlayer
             ? `<button type="button" class="dj-dlg-stage-name" data-dj-ava-edit="${PLAYER_AVATAR_KEY}" data-dj-ava-label="${esc(grp.displayName)}" title="点击自定义主角头像">${esc(grp.displayName)}</button>`
             : (hasPortrait
-              ? `<button type="button" class="dj-dlg-stage-name" data-dj-cg-open="${esc(grp.canonName)}" title="赏鉴「${esc(grp.canonName)}」丹青立绘">${esc(grp.displayName)}</button>`
+              ? `<button type="button" class="dj-dlg-stage-name" data-dj-cg-open="${esc(openName)}" title="赏鉴「${esc(openName)}」丹青立绘">${esc(grp.displayName)}</button>`
               : `<button type="button" class="dj-dlg-stage-name" data-dj-ava-edit="${esc(grp.displayName)}" data-dj-ava-label="${esc(grp.displayName)}" title="点击为「${esc(grp.displayName)}」自定义头像">${esc(grp.displayName)}</button>`);
 
           const linesHtml = grp.items.map(it =>
@@ -6099,8 +6249,6 @@
           body.insertBefore(stage, anchor.nextSibling);
           if (hasPortrait) bindPortraitImgFallback(stage);
         });
-
-        mentioned.forEach(nm => seenDebuts.add(nm));
       });
 
       // 演武笺：不插头像，但将「人名｜境界｜兵刃招式」智能分层为主将名号 + 战阶签 + 出招细述
@@ -6115,7 +6263,7 @@
         const namePart = parts[0];
         const realmPart = parts[1];
         const restPart = parts.slice(2).join(' · ');
-        const isFoe = Boolean(valEl.closest('.foe'));
+        const isFoe = Boolean(valEl.closest('.foe, .custom-foe'));
         const headHtml = isFoe
           ? `<div class="dj-cb-who"><span class="dj-cb-realm">${esc(realmPart)}</span><strong class="dj-cb-name">${esc(namePart)}</strong></div>`
           : `<div class="dj-cb-who"><strong class="dj-cb-name">${esc(namePart)}</strong><span class="dj-cb-realm">${esc(realmPart)}</span></div>`;
@@ -6129,27 +6277,35 @@
     if (destroyed) return;
     try {
       renderInlineCards();
-      const cfg = getPortraitRuntimeCfg();
-      const knownNames = Object.keys(cfg.characters || {});
-      if (!knownNames.length) return;
+      const cfg = getPortraitRuntimeCfg({ forceV2: true });
+      const tokenMap = new Map();
+      Object.keys(cfg.characters || {}).forEach(nm => { if (nm && nm.length >= 2) tokenMap.set(nm, nm); });
+      Object.entries(cfg.aliases || {}).forEach(([al, target]) => {
+        if (al && al.length >= 2 && cfg.characters && cfg.characters[target]) tokenMap.set(al, target);
+      });
+      const sortedToks = Array.from(tokenMap.keys()).sort((a, b) => b.length - a.length);
+      if (!sortedToks.length) return;
       const cards = hostDoc.querySelectorAll('#chat .dj-bd-card, #chat .custom-dj-bd-card, .dj-bd-card, .custom-dj-bd-card');
       cards.forEach(card => {
         if (card.querySelector('.dj-bd-cg-medallion')) return;
         const titleEl = card.querySelector('.dj-bd-names, .custom-dj-bd-names, .dj-bd-title, .custom-dj-bd-title');
         const searchTxt = (titleEl ? titleEl.textContent : '') + ' ' + (card.textContent || '').slice(0, 120);
         let matched = '';
-        for (const nm of knownNames) {
-          if (nm && searchTxt.includes(nm)) { matched = nm; break; }
+        for (const tok of sortedToks) {
+          if (tok && searchTxt.includes(tok)) { matched = tokenMap.get(tok) || tok; break; }
         }
         if (!matched) return;
-        const spec = resolvePortraitSpec(matched, { slot: 'closeup' });
+        const uiView = resolveUiNpcView(matched, ui.stat || {});
+        const disp = (uiView.mv && uiView.mv.dispName) || matched;
+        const spec = resolvePortraitSpec(disp, { slot: 'closeup', allowNsfw: !(uiView.mv && uiView.mv.masked), sd: ui.stat || {} })
+          || resolvePortraitSpec(matched, { slot: 'closeup', allowNsfw: !(uiView.mv && uiView.mv.masked), sd: ui.stat || {} });
         if (!spec) return;
         const btn = hostDoc.createElement('button');
         btn.type = 'button';
         btn.className = 'dj-bd-cg-medallion';
-        btn.setAttribute('data-dj-cg-open', matched);
-        btn.title = `点击赏鉴「${matched}」丹青立绘`;
-        btn.innerHTML = portraitImgTag(spec, matched, 'object-position:50% ' + spec.focusY + '%;');
+        btn.setAttribute('data-dj-cg-open', disp);
+        btn.title = `点击赏鉴「${disp}」丹青立绘`;
+        btn.innerHTML = portraitImgTag(spec, disp, 'object-position:50% ' + spec.focusY + '%;');
         card.classList.add('dj-bd-has-cg');
         card.appendChild(btn);
         bindPortraitImgFallback(btn);
@@ -6391,28 +6547,28 @@
             line-height: 1.25 !important;
             min-height: 26px !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) {
             font-family: var(--dj-story-font, "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif) !important;
             text-shadow: none !important;
             -webkit-text-stroke: 0 transparent !important;
             box-sizing: border-box !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) * {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) * {
             text-shadow: none !important;
             -webkit-text-stroke: 0 transparent !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) q {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) q {
             background: transparent !important;
             border: none !important;
             padding: 0 !important;
             color: inherit !important;
             font-family: inherit !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) p {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) p {
             text-indent: 0 !important;
             font-family: inherit !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) img {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) img {
             max-width: none !important;
             margin: 0 !important;
             border: none !important;
@@ -7101,6 +7257,20 @@
   const XC_CB_SLASH_SVG = '<svg class="dj-cb-slash" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="djCbG1" x1="0%" y1="0%" x2="90%" y2="85%"><stop offset="0%" stop-color="var(--dj-cb-me-bg,rgba(42,91,96,.13))"/><stop offset="78%" stop-color="var(--dj-cb-me-bg,rgba(42,91,96,.13))" stop-opacity=".18"/><stop offset="100%" stop-color="transparent"/></linearGradient><linearGradient id="djCbG2" x1="100%" y1="100%" x2="10%" y2="15%"><stop offset="0%" stop-color="var(--dj-cb-foe-bg,rgba(165,48,42,.12))"/><stop offset="78%" stop-color="var(--dj-cb-foe-bg,rgba(165,48,42,.12))" stop-opacity=".18"/><stop offset="100%" stop-color="transparent"/></linearGradient><linearGradient id="djCbBlade" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".12"/><stop offset="32%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".86"/><stop offset="50%" stop-color="var(--dj-card-gold,#ad8a4b)" stop-opacity="1"/><stop offset="68%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".86"/><stop offset="100%" stop-color="var(--dj-cb-slash-ink,#222b31)" stop-opacity=".12"/></linearGradient><linearGradient id="djCbCross" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="transparent"/><stop offset="28%" stop-color="var(--dj-cb-cross-ink,rgba(34,43,49,.22))"/><stop offset="50%" stop-color="var(--dj-card-red,#a6342e)" stop-opacity=".52"/><stop offset="72%" stop-color="var(--dj-cb-cross-ink,rgba(34,43,49,.22))"/><stop offset="100%" stop-color="transparent"/></linearGradient></defs><polygon points="0,0 594,0 406,320 0,320" fill="url(#djCbG1)"/><polygon points="594,0 1000,0 1000,320 406,320" fill="url(#djCbG2)"/><polygon points="215,0 226,0 785,320 774,320" fill="url(#djCbCross)" opacity=".65"/><line x1="255" y1="0" x2="745" y2="320" stroke="var(--dj-cb-cross-ink,rgba(34,43,49,.22))" stroke-width="1.2" vector-effect="non-scaling-stroke"/><line x1="70" y1="176" x2="930" y2="144" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1" stroke-opacity=".26" vector-effect="non-scaling-stroke"/><polygon points="592,0 597,0 408,320 403,320" fill="url(#djCbBlade)"/><line x1="607" y1="0" x2="419" y2="320" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.2" stroke-opacity=".46" vector-effect="non-scaling-stroke"/><line x1="581" y1="0" x2="393" y2="320" stroke="var(--dj-cb-slash-ink,#222b31)" stroke-width="1" stroke-opacity=".34" vector-effect="non-scaling-stroke"/><line x1="452" y1="108" x2="548" y2="212" stroke="var(--dj-card-red,#a6342e)" stroke-width="1.4" stroke-opacity=".42" vector-effect="non-scaling-stroke"/><circle cx="446" cy="118" r="2.6" fill="var(--dj-card-red,#a6342e)" opacity=".55"/><circle cx="556" cy="204" r="2.2" fill="var(--dj-card-gold,#ad8a4b)" opacity=".65"/><circle cx="534" cy="108" r="1.8" fill="var(--dj-cb-slash-ink,#222b31)" opacity=".45"/><circle cx="468" cy="214" r="2" fill="var(--dj-cb-slash-ink,#222b31)" opacity=".4"/></svg>';
   const XC_CB_MED_SVG = '<svg class="dj-cb-med-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="var(--dj-cb-med-bg,#f6f1e6)" fill-opacity=".94"/><path d="M 19,27 A 39,39 0 0,1 67,15" fill="none" stroke="var(--dj-cb-slash-ink,#222b31)" stroke-width="3.6" stroke-linecap="round" opacity=".78"/><path d="M 81,73 A 39,39 0 0,1 33,85" fill="none" stroke="var(--dj-cb-slash-ink,#222b31)" stroke-width="3.2" stroke-linecap="round" opacity=".72"/><path d="M 76,22 A 44,44 0 0,1 85,68" fill="none" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.5" stroke-linecap="round" opacity=".88"/><path d="M 24,78 A 44,44 0 0,1 15,32" fill="none" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.5" stroke-linecap="round" opacity=".88"/><circle cx="50" cy="50" r="33" fill="none" stroke="var(--dj-card-red,#a6342e)" stroke-width=".9" stroke-dasharray="18 6 4 6" opacity=".48"/><line x1="10" y1="88" x2="90" y2="12" stroke="var(--dj-card-gold,#ad8a4b)" stroke-width="1.1" opacity=".42"/><line x1="16" y1="22" x2="84" y2="78" stroke="var(--dj-card-red,#a6342e)" stroke-width=".9" opacity=".32"/></svg>';
 
+  function isMessageCurrentlyGenerating(el) {
+    try {
+      const mes = el && el.closest ? el.closest('.mes') : null;
+      if (mes && (mes.classList.contains('is_generating') || mes.classList.contains('streaming'))) return true;
+      const stopBtn = hostDoc && hostDoc.getElementById ? hostDoc.getElementById('stop_but') : null;
+      const isStoppingVisible = Boolean(stopBtn && stopBtn.style && stopBtn.style.display && stopBtn.style.display !== 'none');
+      if (isStoppingVisible && mes) {
+        const allMes = hostDoc.querySelectorAll('#chat .mes');
+        if (allMes.length && allMes[allMes.length - 1] === mes) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function ensureInlineCardStyles() {
     try {
       if (!hostDoc || !hostDoc.head) return;
@@ -7288,7 +7458,7 @@
         if (bothHit && bothHit.val) {
           let splitParts = bothHit.val.split(/\s*(?:×|✕|✖|vs\.?|VS\.?|对阵|迎战)\s*/);
           if (splitParts.length < 2) {
-            splitParts = bothHit.val.split(/\s+对\s+|\s*对\s*/);
+            splitParts = bothHit.val.split(/\s+对\s+/);
           }
           if (splitParts.length >= 2) {
             if (!meVal) meVal = splitParts[0].trim();
@@ -7331,8 +7501,15 @@
         ? `${placeHit.val} · ${roundHit.val}`
         : (placeHit ? placeHit.val : (roundHit ? roundHit.val : ''));
 
+      const uniqueSlashSvg = (() => {
+        renderInlineCardHtml._svgSeq = (renderInlineCardHtml._svgSeq || 0) + 1;
+        const s = String(renderInlineCardHtml._svgSeq);
+        return XC_CB_SLASH_SVG
+          .replace(/id="(djCb(?:G1|G2|Blade|Cross))"/g, `id="$1_${s}"`)
+          .replace(/url\(#(djCb(?:G1|G2|Blade|Cross))\)/g, `url(#$1_${s})`);
+      })();
       const arenaHtml = (meVal || foeVal)
-        ? `<div class="dj-cb-arena">${XC_CB_SLASH_SVG}<div class="dj-cb-side me"><div class="dj-cb-tag"><strong>己方</strong><small>出招</small></div><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(meVal, false)}</div></div><div class="dj-cb-msep" aria-hidden="true"><span class="dj-cb-msep-ball">交锋</span></div><div class="dj-cb-side foe"><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(foeVal, true)}</div><div class="dj-cb-tag"><small>迎锋</small><strong>敌方</strong></div></div><div class="dj-cb-med" aria-hidden="true">${XC_CB_MED_SVG}<span class="dj-cb-med-txt"><i>交</i><i>锋</i></span></div></div>`
+        ? `<div class="dj-cb-arena">${uniqueSlashSvg}<div class="dj-cb-side me"><div class="dj-cb-tag"><strong>己方</strong><small>出招</small></div><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(meVal, false)}</div></div><div class="dj-cb-msep" aria-hidden="true"><span class="dj-cb-msep-ball">交锋</span></div><div class="dj-cb-side foe"><div class="dj-cb-val" data-dj-cb-fmt="1">${fmtSide(foeVal, true)}</div><div class="dj-cb-tag"><small>迎锋</small><strong>敌方</strong></div></div><div class="dj-cb-med" aria-hidden="true">${XC_CB_MED_SVG}<span class="dj-cb-med-txt"><i>交</i><i>锋</i></span></div></div>`
         : '';
 
       const notes = [];
@@ -7473,6 +7650,8 @@
       const nodes = Array.from(hostDoc.querySelectorAll('.dj-xc-raw, .custom-dj-xc-raw'));
       for (const el of nodes) {
         if (!el || !el.parentNode) continue;
+        // 流式输出期间暂缓消费，避免半截卡片被永久 replaceWith 销毁
+        if (isMessageCurrentlyGenerating(el)) continue;
         let kind = '';
         for (const cls of Array.from(el.classList || [])) {
           const m = cls.match(XC_KIND_RE);
@@ -7907,6 +8086,7 @@
   } catch (_) {}
 
   function renderReaderSheet() {
+    if (destroyed) return;
     const sheet = $id('djhReaderSheet');
     if (!sheet) return;
     const curFsNum = Math.max(13, Math.min(22, Math.round((parseFloat(ui.storyFs) || 16) * 2) / 2));
@@ -8606,6 +8786,18 @@
           }
         } else {
           if (hits.length !== 1) {
+            if (hits.length === 0 && conflictMode === 'force' && op.value && typeof op.value === 'object' && (op.value.comment || op.value.scriptName || op.value.name)) {
+              const fresh = clone(op.value);
+              if (Array.isArray(list)) {
+                list.push(fresh);
+              } else if (isWorld) {
+                const maxUid = Object.values(list).reduce((m, x) => Math.max(m, Number.isFinite(Number(x && x.uid)) ? Number(x.uid) : -1), -1);
+                const nextUid = maxUid + 1;
+                fresh.uid = nextUid;
+                list[String(nextUid)] = fresh;
+              }
+              continue;
+            }
             if (conflictMode === 'skip' || conflictMode === 'force') continue;
             conflicts.push(targetKey);
             continue;
@@ -8807,16 +8999,23 @@
           setProg(1, 30, '正在读取浏览器本地备份并核对角色归属…');
           const prior = await idbBackup(sess.backupKey);
           need(prior && prior.old && prior.old.avatar === original.avatar && prior.old.w === original.w, '未找到当前角色卡可用的本地回退备份。');
-          // 保留用户更新后可能新增/修改的「主角入世档案」，只恢复官方内容
+          // 保留用户更新后可能新增/修改的「主角入世档案」（外部世界书与内嵌 character_book 均保护）
           target = clone(prior.old);
-          if (original.book && original.book.entries && target.book && target.book.entries) {
-            Object.entries(original.book.entries).forEach(([uid, row]) => {
+          const preserveArchiveEntries = (srcMap, dstMap) => {
+            if (!srcMap || !dstMap) return;
+            Object.entries(srcMap).forEach(([uid, row]) => {
               if (row && isProtectedArchive(row.comment)) {
-                const existingKey = Object.keys(target.book.entries).find(k => target.book.entries[k] && target.book.entries[k].comment === row.comment);
-                if (existingKey) target.book.entries[existingKey] = clone(row);
-                else target.book.entries[uid] = clone(row);
+                const existingKey = Object.keys(dstMap).find(k => dstMap[k] && dstMap[k].comment === row.comment);
+                if (existingKey) dstMap[existingKey] = clone(row);
+                else dstMap[uid] = clone(row);
               }
             });
+          };
+          if (original.book && original.book.entries && target.book && target.book.entries) {
+            preserveArchiveEntries(original.book.entries, target.book.entries);
+          }
+          if (original.card && original.card.character_book && original.card.character_book.entries && target.card && target.card.character_book && target.card.character_book.entries) {
+            preserveArchiveEntries(original.card.character_book.entries, target.card.character_book.entries);
           }
           setProg(2, 55, '备份校验通过，准备写回旧版内容…');
         } else {
@@ -9301,28 +9500,39 @@
         renderTraitBackfillSheet();
       });
     });
+    let backfillBusy = false;
     const finishBackfill = async (names) => {
-      const clean = cleanTraitArr(names);
-      await mutateStat(s => {
-        s.主角 = s.主角 || {};
-        s.主角.先天特质 = clean.slice(0, 12);
-      });
-      await writeChatTraitState({ locked: true, skipped: clean.length === 0, traits: clean });
-      if (clean.length) {
-        await appendTraitsToProtagonistArchive(clean);
+      if (backfillBusy) return;
+      backfillBusy = true;
+      const okB = $id('djhTraitConfirm');
+      const skB = $id('djhTraitSkip');
+      if (okB) okB.disabled = true;
+      if (skB) skB.disabled = true;
+      try {
+        const clean = cleanTraitArr(names);
+        await mutateStat(s => {
+          s.主角 = s.主角 || {};
+          s.主角.先天特质 = clean.slice(0, 12);
+        });
+        await writeChatTraitState({ locked: true, skipped: clean.length === 0, traits: clean });
+        if (clean.length) {
+          await appendTraitsToProtagonistArchive(clean);
+        }
+        ui.traitsLocked = true;
+        ui.traitPickedIds = [];
+        ui.traitLockedIds = [];
+        ui.traitWarn = '';
+        ui.traitCheat = false;
+        ui.traitShowAll = false;
+        if (clean.length) {
+          await recordHudAction(`玩家在岁录完成了先天命格补录：${clean.join('、')}（已落账写入 /主角/先天特质 与《主角入世档案》，战斗/悟机/坊市数值由后台实算，严禁清空或改写）。`);
+        }
+        const b = $id('djhTraitBack');
+        if (b) b.classList.remove('open');
+        render();
+      } finally {
+        backfillBusy = false;
       }
-      ui.traitsLocked = true;
-      ui.traitPickedIds = [];
-      ui.traitLockedIds = [];
-      ui.traitWarn = '';
-      ui.traitCheat = false;
-      ui.traitShowAll = false;
-      if (clean.length) {
-        recordHudAction(`玩家在岁录完成了先天命格补录：${clean.join('、')}（已落账写入 /主角/先天特质 与《主角入世档案》，战斗/悟机/坊市数值由后台实算，严禁清空或改写）。`);
-      }
-      const b = $id('djhTraitBack');
-      if (b) b.classList.remove('open');
-      render();
     };
     const skipBtn = $id('djhTraitSkip');
     if (skipBtn) skipBtn.addEventListener('click', () => finishBackfill([]));
@@ -9360,7 +9570,7 @@
       }
     };
     hostWin.__DJQLN_KONAMI_HANDLER__ = onKonami;
-    hostDoc.addEventListener('keydown', onKonami, true);
+    onTarget(hostDoc, 'keydown', onKonami, true);
   })();
   function openTraitBackfillModal() {
     if (destroyed || ui.traitsLocked) return;
@@ -9474,7 +9684,7 @@
     });
   }
 
-  const STORY_BLOCK_TAGS = new Set(['DIV', 'P', 'BLOCKQUOTE', 'ARTICLE', 'SECTION', 'HEADER', 'FOOTER', 'UL', 'OL', 'LI', 'TABLE', 'HR', 'STYLE', 'SCRIPT', 'DETAILS', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+  const STORY_BLOCK_TAGS = new Set(['DIV', 'P', 'PRE', 'BLOCKQUOTE', 'ARTICLE', 'SECTION', 'HEADER', 'FOOTER', 'UL', 'OL', 'LI', 'TABLE', 'HR', 'STYLE', 'SCRIPT', 'DETAILS', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
 
   // 兼容酒馆真实 DOM：marked.js / DOMPurify 常把 .custom-dj-story-body 内的正文输出为散落文本节点 + \n\n 或 <br>（或单 <p> 内含多个 <br>），统一规范为语义 <p> 后再执行对白与丹青剧场渲染
   function normalizeStoryBodyParagraphs(body) {
@@ -9576,6 +9786,7 @@
     try {
       const bodies = hostDoc.querySelectorAll('#chat .dj-story-body, #chat .custom-dj-story-body, .dj-story-body, .custom-dj-story-body');
       bodies.forEach((body) => {
+        if (typeof isMessageCurrentlyGenerating === 'function' && isMessageCurrentlyGenerating(body)) return;
         normalizeStoryBodyParagraphs(body);
         const ps = body.querySelectorAll('p');
         ps.forEach((p) => {
@@ -9963,10 +10174,13 @@
       }
       if (goals.length && rIdx !== 6 && rIdx !== 8 && rIdx !== 9 && rIdx !== 10 && rIdx !== 11) {
         checks.splice(1, checks.length - 1);
+        let allGoalsDone = true;
         goals.slice(0, 2).forEach((g) => {
           const done = g.状态 === '已完成';
+          if (!done) allGoalsDone = false;
           checks.push({ ok: done, text: `${g.类型 || '关隘'} · ${g.内容 || g.项 || g}（${done ? '既成' : '未竟'}）` });
         });
+        if (!allGoalsDone) majorGatesMet = false;
       }
     }
 
@@ -10597,10 +10811,28 @@
     const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
     if (cult && typeof cult.getRealmWujiProfile === 'function') return cult.getRealmWujiProfile(realmIdx);
     const r = Math.max(0, Math.min(12, Number(realmIdx) || 0));
-    if (r >= 9) return { label: '玄门通天', bonus: 0.22, pityLimit: 3, doubleChance: 0.30, maxChance: 0.95 };
-    if (r >= 8) return { label: '八生满溢', bonus: 0.15, pityLimit: 4, doubleChance: 0.20, maxChance: 0.92 };
-    if (r >= 6) return { label: '六七生出体', bonus: 0.08, pityLimit: 4, doubleChance: 0, maxChance: 0.90 };
+    if (r >= 9) return { label: '玄门通天', bonus: 0.22, pityLimit: 2, doubleChance: 0.35, maxChance: 0.95 };
+    if (r >= 8) return { label: '八生满溢', bonus: 0.15, pityLimit: 3, doubleChance: 0.45, maxChance: 0.92 };
+    if (r >= 6) return { label: '六七生出体', bonus: 0.08, pityLimit: 3, doubleChance: 0.25, maxChance: 0.90 };
     return { label: '凡躯筑基', bonus: 0, pityLimit: 5, doubleChance: 0, maxChance: 0.88 };
+  }
+
+  function getEffectivePityLimitLocal(hero, realmIdx) {
+    const base = getWujiProfileLocal(realmIdx).pityLimit || 5;
+    let pityCap = null;
+    let pityDelta = 0;
+    try {
+      const truth = hostWin.DJQLN_TRUTH || window.DJQLN_TRUTH;
+      const list = truth && typeof truth.resolveHeroTraits === 'function' ? truth.resolveHeroTraits(hero) : [];
+      for (const t of list) {
+        const fx = (t && t.fx) || {};
+        if (typeof fx.wujiPityCap === 'number') pityCap = pityCap === null ? fx.wujiPityCap : Math.min(pityCap, fx.wujiPityCap);
+        if (typeof fx.wujiPityDelta === 'number') pityDelta += fx.wujiPityDelta;
+      }
+    } catch (_) {}
+    let eff = Math.max(2, base + pityDelta);
+    if (pityCap !== null) eff = Math.min(eff, pityCap);
+    return eff;
   }
 
   function checkYunjinGateLocal(sd) {
@@ -10653,7 +10885,7 @@
     const wujiCount = Math.max(0, Number(wuji.当前) || 0);
     const realmIdx = Number((p.境界 && p.境界.境) || 0);
     const wProf = getWujiProfileLocal(realmIdx);
-    const pityLimit = wProf.pityLimit || 5;
+    const pityLimit = getEffectivePityLimitLocal(p, realmIdx);
     const pity = Math.max(0, Math.min(pityLimit, Number(wuji.保底计数) || 0));
     const arts = flattenArts(p.武学);
     const pending = Array.isArray(p.待报突破) ? p.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
@@ -10816,7 +11048,7 @@
     const wujiCount = Math.max(0, Number(wuji.当前) || 0);
     const realmIdx = Number((p.境界 && p.境界.境) || 0);
     const wProf = getWujiProfileLocal(realmIdx);
-    const pityLimit = wProf.pityLimit || 5;
+    const pityLimit = getEffectivePityLimitLocal(p, realmIdx);
     const pity = Math.max(0, Math.min(pityLimit, Number(wuji.保底计数) || 0));
     const pityDotsHtml = Array.from({ length: pityLimit }, (_, i) => `<i class="djh-pity-dot ${i < pity ? 'on' : ''}"></i>`).join('');
     const pending = Array.isArray(p.待报突破) ? p.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
@@ -11445,8 +11677,12 @@
     let sect = (n && n.表层势力) || (n && n.势力) || '';
     if (!(n && n.表层势力) && rule && rule.sect && (!sect || (rule.secretRe && rule.secretRe.test(String(sect))))) sect = rule.sect;
     let realmObj = n && n.境界;
-    if (rule && rule.realm && realmObj && typeof realmObj === 'object' && Number(realmObj.境 || 0) > rule.realm.境) {
-      realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段 };
+    if (rule && rule.realm && realmObj) {
+      if (typeof realmObj === 'object' && Number(realmObj.境 || 0) > rule.realm.境) {
+        realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段 };
+      } else if (typeof realmObj === 'string') {
+        realmObj = { 境: rule.realm.境, 阶段: rule.realm.阶段 };
+      }
     }
     const age = (rule && rule.age && Number(n && n.年龄 || 0) > 40) ? rule.age : (n && n.年龄);
     let thought = (n && n.心声 && String(n.心声).trim()) || '';
@@ -11533,7 +11769,11 @@
       return '无';
     };
     const filterSecretMap = (raw, re) => {
-      if (!raw || !re || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+      if (!raw) return raw;
+      if (typeof raw === 'string') return re && re.test(raw) ? '' : raw;
+      if (Array.isArray(raw)) return raw.filter(x => !re || !re.test(String(typeof x === 'string' ? x : (x && x.名称) || '')));
+      if (!re || typeof raw !== 'object') return raw;
+      if (typeof raw.名称 === 'string' && re.test(raw.名称)) return '';
       const out = {};
       for (const [k, v] of Object.entries(raw)) {
         if (!re.test(String(k))) out[k] = v;
@@ -11542,18 +11782,19 @@
     };
     const yunjin = (mv.masked && mv.hideArts) ? '无' : fmtYunjin(mv.masked && mv.secretRe ? filterSecretMap(rawYunjin, mv.secretRe) : rawYunjin);
     const zhaoshi = (mv.masked && mv.hideArts) ? '无' : fmtZhaoshi(mv.masked && mv.secretRe ? filterSecretMap(n.常用招式, mv.secretRe) : n.常用招式);
-    const wpn = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
+    const rawWpnStr = n.手持兵刃 ? (typeof n.手持兵刃 === 'string' ? (n.手持兵刃 === '无' ? '无' : n.手持兵刃) : `${n.手持兵刃.名称}（${n.手持兵刃.品阶 || '寻常'}）`) : '无';
+    const wpn = (mv.masked && (mv.hideArts || (mv.secretRe && mv.secretRe.test(String(rawWpnStr))))) ? '无' : rawWpnStr;
     const items = n.随身物 && typeof n.随身物 === 'object' && !Array.isArray(n.随身物)
       ? Object.entries(n.随身物).filter(([k, v]) => k !== '$meta' && !(mv.masked && mv.secretRe && mv.secretRe.test(String((v && v.名称) || k))))
       : [];
     const itemText = typeof n.随身物 === 'string'
-      ? (n.随身物.trim() && n.随身物.trim() !== '无' ? n.随身物.trim() : '无')
+      ? ((n.随身物.trim() && n.随身物.trim() !== '无' && !(mv.masked && mv.secretRe && mv.secretRe.test(n.随身物))) ? n.随身物.trim() : '无')
       : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
     const injs = Array.isArray(n.伤势) ? n.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
     const thought = mv.thought;
-    const cgSpecDisp = resolvePortraitSpec(dispName, { allowNsfw: true, sd: ui.stat || {} });
+    const cgSpecDisp = resolvePortraitSpec(dispName, { allowNsfw: !mv.masked, sd: ui.stat || {} });
     const portraitKey = cgSpecDisp ? dispName : name;
-    const cgSpec = cgSpecDisp || resolvePortraitSpec(name, { allowNsfw: true, sd: ui.stat || {} });
+    const cgSpec = cgSpecDisp || resolvePortraitSpec(name, { allowNsfw: !mv.masked, sd: ui.stat || {} });
     const ambImgHtml = cgSpec ? portraitImgTag(cgSpec, '', 'object-position:50% 22%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ') : '';
 
     return `
@@ -11788,7 +12029,7 @@
     const mt = p.坐骑与伴兽 && typeof p.坐骑与伴兽 === 'object' && p.坐骑与伴兽.名称 ? p.坐骑与伴兽 : null;
     const inCombat = !!(sd.交锋 && sd.交锋.是否交锋);
     const codex = (econ && econ.SHANHAI_BEAST_CODEX) || [];
-    const costs = econ ? econ.getCareCosts(mt) : { feed: 500, feast: 2000, heal: 2000, armor: 35000 };
+    const costs = econ ? econ.getCareCosts(mt, sd) : { feed: 500, feast: 2000, heal: 2000, armor: 35000 };
     const matchedCodex = mt ? codex.find(x => mt.名称.includes(x.name)) : null;
     const mtSeal = matchedCodex ? matchedCodex.seal : (mt && mt.类别 === '异兽' ? '兽' : '驹');
     const undoBtn = renderUndoButtonHtml();
@@ -11803,7 +12044,7 @@
       const bondInfo = (mt.类别 === '异兽' && econ && typeof econ.getBeastBondTier === 'function')
         ? econ.getBeastBondTier(aff)
         : null;
-      const condPct = cond === '健旺' ? 100 : (cond === '寻常' ? 78 : (cond === '疲惫' ? 42 : 20));
+      const condPct = (cond === '充盈' || cond === '健旺') ? 100 : (cond === '寻常' ? 78 : (cond === '疲惫' ? 42 : 20));
       bodyHtml = `
         <div class="djh-beast-showcase">
           <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
@@ -12282,9 +12523,13 @@
       else { verdictTag = '正面落败'; verdict = '劲势悬殊硬接不住，遭重手轰退宜早觅退路。'; verdictTone = 'red'; dmgEst = '己损约 34 ｜ 敌损 0'; }
     }
 
-    const npcsAll = Object.entries(sd.人物 || {})
-      .filter(([k, v]) => k !== '$meta' && v && typeof v === 'object' && v.生死 !== '死亡')
-      .sort(([, a], [, b]) => (b.在场 ? 1 : 0) - (a.在场 ? 1 : 0));
+    const npcsAll = getDedupedNpcEntries(sd)
+      .filter(([, v]) => v && typeof v === 'object' && v.生死 !== '已死')
+      .map(([nm, obj]) => {
+        const mv = maskNpcForHud(nm, obj, sd);
+        return { key: nm, dispName: mv.dispName, realmObj: mv.realmObj, inScene: Boolean(obj.在场) };
+      })
+      .sort((a, b) => (b.inScene ? 1 : 0) - (a.inScene ? 1 : 0));
 
     const renderCampBox = (sideKey, title, teamArr, evalRes) => {
       const idx = isGroup ? Math.max(0, Math.min(teamArr.length - 1, (sp.selIdx && sp.selIdx[sideKey]) || 0)) : 0;
@@ -12309,9 +12554,9 @@
             </div>
             <select class="djh-select" ${sideKey === 'b' && !isGroup ? 'id="djhSparPickNpc"' : ''} data-spar-pick-npc="${sideKey}" style="width:auto;max-width:162px;padding:2px 4px;font-size:11.5px;">
               <option value="">${isGroup ? '+ 从档案添人…' : '载入已入档人物…'}</option>
-              ${npcsAll.map(([nm, obj]) => {
-                const nr = Number((obj.境界 && obj.境界.境) ?? 1);
-                return `<option value="${esc(nm)}" ${!isGroup && sideKey === 'b' && sp.pickNpc === nm ? 'selected' : ''}>${obj.在场 ? '[在场] ' : ''}${esc(nm)} · ${esc((REALM_INFO[nr] || REALM_INFO[0])[0])}</option>`;
+              ${npcsAll.map((it) => {
+                const nr = Number((it.realmObj && typeof it.realmObj === 'object' ? it.realmObj.境 : 1) ?? 1);
+                return `<option value="${esc(it.key)}" ${!isGroup && sideKey === 'b' && sp.pickNpc === it.key ? 'selected' : ''}>${it.inScene ? '[在场] ' : ''}${esc(it.dispName)} · ${esc((REALM_INFO[nr] || REALM_INFO[0])[0])}</option>`;
               }).join('')}
             </select>
           </div>
@@ -12735,17 +12980,22 @@
     root.querySelectorAll('[data-mj-breakthrough]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const cult = hostWin.DJQLN_CULTIVATION || window.DJQLN_CULTIVATION;
+        let errMsg = '';
         await mutateStat((sd) => {
           sd.主角 = sd.主角 || {};
           sd.主角.破境 = sd.主角.破境 || { 下一目标: '', 目标条件: [] };
           const nextArmed = !Boolean(sd.主角.破境.立意叩关);
           if (cult && typeof cult.armMajorBreakthrough === 'function') {
             const res = cult.armMajorBreakthrough(sd, nextArmed);
-            if (!res || !res.ok) return;
+            if (!res || !res.ok) {
+              errMsg = (res && res.reason) || '眼下尚不可立意叩关';
+              return;
+            }
           } else {
             sd.主角.破境.立意叩关 = nextArmed;
           }
         });
+        if (errMsg && typeof setTrainReceipt === 'function') setTrainReceipt('【叩关未成】' + errMsg, { sendable: false });
         render();
       });
     });
@@ -13022,7 +13272,6 @@
         });
         if (res && res.ok) {
           setTrainReceipt(res.record, { sendable: true });
-          recordHudAction(res.record);
           ui.yjName = ''; ui.yjMethod = '';
         } else if (res && res.reason) {
           setTrainReceipt('【创运劲未成】' + res.reason, { sendable: false });
@@ -13105,7 +13354,6 @@
         });
         if (res && res.ok) {
           setTrainReceipt(res.record, { sendable: true });
-          recordHudAction(res.record);
           ui.xjName = ''; ui.xjPhenom = ''; ui.xjFlaw = '';
         } else if (res && res.reason) {
           setTrainReceipt('【证经未成】' + res.reason, { sendable: false });
@@ -13128,19 +13376,22 @@
             if (!aGate.profOk) { res = { ok: false, reason: aGate.items[1].text }; return; }
             const clean = ui.cName.trim().replace(/[<>《》〈〉]/g, '');
             if (!clean || clean.length < 2) { res = { ok: false, reason: '招式名须至少 2 字' }; return; }
+            const validCat = ['招式', '身法', '秘艺'].includes(ui.cCat) ? ui.cCat : '招式';
+            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
+            sd.主角.武学[validCat] = sd.主角.武学[validCat] || { $meta: { extensible: true } };
+            if (Object.prototype.hasOwnProperty.call(sd.主角.武学[validCat], clean)) { res = { ok: false, reason: `已习得同名武学〈${clean}〉` }; return; }
             sd.主角.悟机 = sd.主角.悟机 || { 当前: 0, 保底计数: 0 };
             if ((Number(sd.主角.悟机.当前) || 0) < tier.cost) { res = { ok: false, reason: '悟机不足' }; return; }
             sd.主角.悟机.当前 -= tier.cost;
-            const validCat = ['招式', '身法', '秘艺'].includes(ui.cCat) ? ui.cCat : '招式';
+            const qiMap = { '馆传': 4, '山传': 7, '脉传': 12, '朝传': 12, '蕴意': 22, '心传': 30 };
+            const qiCost = qiMap[ui.cLineage] || 12;
             const cleanEss = String(ui.cEssence || '自创独门路数').trim().slice(0, 120);
-            sd.主角.武学 = sd.主角.武学 || { 运劲与玄经: { $meta: { extensible: true } }, 招式: { $meta: { extensible: true } }, 身法: { $meta: { extensible: true } }, 秘艺: { $meta: { extensible: true } } };
-            sd.主角.武学[validCat] = sd.主角.武学[validCat] || { $meta: { extensible: true } };
             if (validCat === '身法') {
-              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 专长: ui.cStyle || '脱身', 路数: cleanEss };
+              sd.主角.武学.身法[clean] = { 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: qiCost, 专长: ui.cStyle || '脱身', 路数: cleanEss };
             } else if (validCat === '秘艺') {
-              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 消耗物: '', 路数: cleanEss };
+              sd.主角.武学.秘艺[clean] = { 类别: ui.cStyle || '暗器', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: qiCost, 消耗物: '', 路数: cleanEss };
             } else {
-              sd.主角.武学.招式[clean] = { 流派: ui.cStyle || '剑', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: 14, 路数: cleanEss, 配套同源: true };
+              sd.主角.武学.招式[clean] = { 流派: ui.cStyle || '剑', 传承: ui.cLineage, 领悟度: tier.initProf, 耗气: qiCost, 路数: cleanEss, 配套同源: true };
             }
             const pend = Array.isArray(sd.主角.待报突破) ? sd.主角.待报突破.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
             const rec = `【自创武学】〈${clean}〉（${ui.cLineage}·${validCat}｜初成即入「${tier.initProf}」｜消耗 ${tier.cost} 份悟机｜路数：${cleanEss}）`;
@@ -13368,37 +13619,54 @@
         ui.openNpcs.add(k);
         refreshNpcListOnly();
       }));
+      const getPairGroupKeys = (all, targetName) => {
+        const res = [];
+        if (targetName in all) res.push(targetName);
+        if (Array.isArray(HUD_DUAL_PAIRS)) {
+          for (const pr of HUD_DUAL_PAIRS) {
+            if (pr.surface === targetName || pr.truth === targetName) {
+              if (pr.surface in all && !res.includes(pr.surface)) res.push(pr.surface);
+              if (pr.truth in all && !res.includes(pr.truth)) res.push(pr.truth);
+            }
+          }
+        }
+        return res;
+      };
       scope.querySelectorAll('[data-npc-move]').forEach(el => el.addEventListener('click', async (e) => {
         e.stopPropagation();
         const name = el.dataset.npcName, dir = el.dataset.npcMove;
         ui.npcDelPending = null;
         await mutateStat(sd => {
           const all = sd.人物;
-          if (!all || typeof all !== 'object' || !(name in all)) return;
+          if (!all || typeof all !== 'object') return;
+          const groupKeys = getPairGroupKeys(all, name);
+          if (!groupKeys.length) return;
           const keys = Object.keys(all);
-          // 按当前筛选后看得见的相邻人物换位，不受搜索/筛选影响
+          // 按当前脱敏筛选后看得见的相邻人物换位
           const q = String(ui.npcQuery || '').trim();
-          const vis = keys.filter(k => {
-            const n = all[k];
-            if (k === '$meta' || !n || typeof n !== 'object') return false;
+          const visEntries = getDedupedNpcEntries(sd).filter(([k, n]) => {
+            if (!n || typeof n !== 'object') return false;
             if (ui.npcFilter === 'here' && !n.在场) return false;
             if (ui.npcFilter === 'dead' && n.生死 !== '已死') return false;
             if (ui.npcFilter === 'alive' && n.生死 === '已死') return false;
-            if (q && !(`${k}${n.身份 || ''}${n.势力 || ''}${n.位置 || ''}`).includes(q)) return false;
+            const mv = maskNpcForHud(k, n, sd);
+            if (q && !(`${mv.dispName}${mv.role}${mv.sect}${n.位置 || ''}`).includes(q)) return false;
             return true;
           });
+          const vis = visEntries.map(([k]) => k);
           const vi = vis.indexOf(name);
           if (vi < 0) return;
           let order = keys.slice();
           if (dir === 'top') {
             if (vi === 0) return;
-            order = order.filter(k => k !== name);
+            order = order.filter(k => !groupKeys.includes(k));
             const ref = order.indexOf(vis[0]);
-            order.splice(ref, 0, name);
+            order.splice(Math.max(0, ref), 0, ...groupKeys);
           } else {
             const other = vis[dir === 'up' ? vi - 1 : vi + 1];
             if (!other) return;
             const a = order.indexOf(name), b = order.indexOf(other);
+            if (a < 0 || b < 0) return;
             order[a] = other; order[b] = name;
           }
           const rebuilt = {};
@@ -13415,18 +13683,24 @@
           // 第一次点击只进入待确认，3 秒内再点才真删，防误触
           ui.npcDelPending = name;
           refreshNpcListOnly();
-          setTimeout(() => { if (ui.npcDelPending === name) { ui.npcDelPending = null; refreshNpcListOnly(); } }, 3000);
+          const t = setTimeout(() => { if (!destroyed && ui.npcDelPending === name) { ui.npcDelPending = null; refreshNpcListOnly(); } }, 3000);
+          addDisposer(() => clearTimeout(t));
           return;
         }
         ui.npcDelPending = null;
+        let dispLabel = name;
         await mutateStat(sd => {
-          if (sd.人物 && typeof sd.人物 === 'object') delete sd.人物[name];
+          if (sd.人物 && typeof sd.人物 === 'object') {
+            const mv = maskNpcForHud(name, sd.人物[name], sd);
+            dispLabel = mv.dispName || name;
+            for (const dk of getPairGroupKeys(sd.人物, name)) delete sd.人物[dk];
+          }
         });
         ui.openNpcs.delete(name);
         ui.revealedThoughts.delete(name);
         ui.stat = await readStatData();
         refreshNpcListOnly();
-        recordHudAction(`玩家在人物志中删除了人物「${name}」，其档案已不再保留。`);
+        await recordHudAction(`玩家在人物志中删除了人物「${dispLabel}」，其档案已不再保留。`);
       }));
       scope.querySelectorAll('[data-npc-thought]').forEach(el => el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -13691,16 +13965,31 @@
         render();
       }
     });
+    const makeMaskedSparProxy = (nm, obj, sd) => {
+      const mv = maskNpcForHud(nm, obj, sd);
+      if (!mv.masked) return { actor: obj, label: mv.dispName || nm };
+      return {
+        label: mv.dispName || nm,
+        actor: {
+          ...obj,
+          境界: (mv.realmObj && typeof mv.realmObj === 'object') ? mv.realmObj : { 境: 1, 阶段: '稳固' },
+          运劲与玄经: mv.hideArts ? {} : obj.运劲与玄经,
+          常用招式: mv.hideArts ? {} : obj.常用招式,
+          手持兵刃: mv.hideArts ? null : obj.手持兵刃,
+        },
+      };
+    };
     const loadSceneBtn = $id('djhSparLoadScene');
     if (loadSceneBtn) loadSceneBtn.addEventListener('click', () => {
       if (!ui.stat) return;
       const allies = [];
       const foes = [];
       if (ui.stat.主角) allies.push(extractSparFromActor(ui.stat.主角, '主角'));
-      Object.entries(ui.stat.人物 || {}).forEach(([nm, obj]) => {
-        if (nm === '$meta' || !obj || typeof obj !== 'object' || !obj.在场 || obj.生死 === '死亡') return;
-        const f = extractSparFromActor(obj, nm);
-        f.label = nm;
+      getDedupedNpcEntries(ui.stat).forEach(([nm, obj]) => {
+        if (!obj || typeof obj !== 'object' || !obj.在场 || obj.生死 === '已死') return;
+        const px = makeMaskedSparProxy(nm, obj, ui.stat);
+        const f = extractSparFromActor(px.actor, px.label);
+        f.label = px.label;
         const fav = Number(obj.好感 || 0);
         if (fav < 0 && foes.length < 5) foes.push(f);
         else if (allies.length < 5) allies.push(f);
@@ -13715,8 +14004,9 @@
         const nm = selEl.value;
         const sideKey = selEl.dataset.sparPickNpc;
         if (!nm || !ui.stat || !ui.stat.人物 || !ui.stat.人物[nm]) return;
-        const f = extractSparFromActor(ui.stat.人物[nm], nm);
-        f.label = nm;
+        const px = makeMaskedSparProxy(nm, ui.stat.人物[nm], ui.stat);
+        const f = extractSparFromActor(px.actor, px.label);
+        f.label = px.label;
         const arr = sideKey === 'a' ? ui.spar.teamA : ui.spar.teamB;
         if (ui.spar.mode === 'group') {
           if (arr.length < 5) {
@@ -13832,21 +14122,24 @@
 
     root.querySelectorAll('[data-sect-fund]').forEach(b => b.addEventListener('click', async () => {
       const amt = Number(b.dataset.sectFund || 0);
+      let actionNote = '';
       await mutateStat(sd => {
         if (!sd.主角 || !sd.主角.自建宗门) return;
         const cur = Number(sd.主角.银两 || 0);
         if (cur < amt) { ui.sectReceipt = `个人盘缠不足 ${formatSilver(amt)}。`; return; }
         sd.主角.银两 = cur - amt;
         sd.主角.自建宗门.资金 = Number(sd.主角.自建宗门.资金 || 0) + amt;
-        ui.sectReceipt = `已从个人盘缠划拨 ${formatSilver(amt)} 注入「${sd.主角.自建宗门.名称}」公账，当前堂口资金 ${formatSilver(sd.主角.自建宗门.资金)}。`;
-        recordHudAction(ui.sectReceipt);
+        actionNote = `已从个人盘缠划拨 ${formatSilver(amt)} 注入「${sd.主角.自建宗门.名称}」公账，当前堂口资金 ${formatSilver(sd.主角.自建宗门.资金)}。`;
+        ui.sectReceipt = actionNote;
       });
+      if (actionNote) await recordHudAction(actionNote);
       render();
     }));
 
     root.querySelectorAll('[data-sect-build]').forEach(b => b.addEventListener('click', async () => {
       const fName = b.dataset.sectBuild;
       const fCost = Number(b.dataset.sectCost || 0);
+      let actionNote = '';
       await mutateStat(sd => {
         if (!sd.主角 || !sd.主角.自建宗门) return;
         const funds = Number(sd.主角.自建宗门.资金 || 0);
@@ -13856,14 +14149,16 @@
         if (!arr.includes(fName)) arr.push(fName);
         sd.主角.自建宗门.设施 = arr;
         sd.主角.自建宗门.声望 = Number(sd.主角.自建宗门.声望 || 0) + 10;
-        ui.sectReceipt = `【宗门扩建】已动用堂口资金 ${formatSilver(fCost)} 修建成「${fName}」，宗门声望 +10。请于剧情中自然带出新堂口落成气象。`;
-        recordHudAction(ui.sectReceipt);
+        actionNote = `【宗门扩建】已动用堂口资金 ${formatSilver(fCost)} 修建成「${fName}」，宗门声望 +10。请于剧情中自然带出新堂口落成气象。`;
+        ui.sectReceipt = actionNote;
       });
+      if (actionNote) await recordHudAction(actionNote);
       render();
     }));
 
     const sUp = $id('djhSectUpgrade');
     if (sUp) sUp.addEventListener('click', async () => {
+      let actionNote = '';
       await mutateStat(sd => {
         const sc = sd.主角 && sd.主角.自建宗门;
         if (!sc) return;
@@ -13872,9 +14167,10 @@
         sc.资金 = Number(sc.资金 || 0) - info.cost;
         sc.规模 = info.next;
         sc.声望 = Number(sc.声望 || 0) + 30;
-        ui.sectReceipt = `【宗门晋升】「${sc.名称}」耗资 ${formatSilver(info.cost)} 正式晋升为「${info.next}」规模，名传本州！请续写宗门扩编与江湖各方反应。`;
-        recordHudAction(ui.sectReceipt);
+        actionNote = `【宗门晋升】「${sc.名称}」耗资 ${formatSilver(info.cost)} 正式晋升为「${info.next}」规模，名传本州！请续写宗门扩编与江湖各方反应。`;
+        ui.sectReceipt = actionNote;
       });
+      if (actionNote) await recordHudAction(actionNote);
       render();
     });
 
@@ -14273,11 +14569,16 @@
       });
       subEvent(te.CHAT_CHANGED || 'chat_changed', () => { ui.bagMsg = ''; ui.marketMsg = ''; ui.beastMsg = ''; lastRenderSig = ''; render(); scheduleAuto([300, 1000]); });
       subEvent('mag_variable_updated', () => scheduleAuto([150, 900]));
-      // MVU 会先发“更新结束”事件、后写存储：先直接用事件带来的新变量上屏，再延迟补读校准
+      // MVU 会先发“更新结束”事件、后写存储：先保留已缓存的暂停与特质锁，避免约 200ms 闪回
       const onMvuVars = (vars) => {
         try {
           const st = vars && vars.stat_data;
-          if (st && typeof st === 'object' && Object.keys(st).length) renderCore(st, true);
+          if (st && typeof st === 'object' && Object.keys(st).length) {
+            const viewSt = (ui.stat && ui.stat.江湖 && ui.stat.江湖.剧情线 && ui.stat.江湖.剧情线.暂停自动接入 === true)
+              ? { ...st, 江湖: { ...(st.江湖 || {}), 剧情线: { ...((st.江湖 && st.江湖.剧情线) || {}), 暂停自动接入: true } } }
+              : st;
+            renderCore(viewSt, true);
+          }
         } catch (_) {}
         scheduleAuto([200, 900]);
       };
@@ -14422,17 +14723,44 @@
     return JSON.stringify(obj).toLowerCase().includes(q.toLowerCase());
   }
 
+  function maskFwChar(ch) {
+    if (!ch || typeof ch !== 'object') return ch;
+    const sd = ui.stat || {};
+    const liveNpc = (sd.人物 && sd.人物[ch.name]) || null;
+    const uiView = resolveUiNpcView(ch.name, sd);
+    const mv = uiView.mv || {};
+    const rule = typeof HUD_HIDDEN_ID_MAP === 'object' && HUD_HIDDEN_ID_MAP ? HUD_HIDDEN_ID_MAP[ch.name] : null;
+    const doneArr = (sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成 : [];
+    const revealed = Boolean((liveNpc && liveNpc.身份已揭晓 === true) || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some(p => doneArr.includes(p))));
+    if (revealed || (!mv.masked && !rule)) return ch;
+    const dispName = (mv.masked && mv.dispName) || (rule && rule.alias) || ch.name;
+    const realmStr = (rule && rule.realm) ? getRealmName(rule.realm) : (mv.realmObj && typeof mv.realmObj === 'object' ? getRealmName(mv.realmObj) : ch.realm);
+    const sectStr = (rule && rule.sect) || (mv.masked ? mv.sect : ch.faction) || ch.faction;
+    const roleStr = (rule && rule.role) || (mv.masked ? mv.role : ch.identity) || ch.identity;
+    return {
+      ...ch,
+      _origName: ch.name,
+      name: dispName,
+      faction: sectStr,
+      realm: realmStr,
+      identity: roleStr,
+      public_skills: (rule && rule.hideArts) ? [] : (ch.public_skills || []),
+    };
+  }
+
   function fwTabHits(data, q) {
     if (!q) return null;
     const provHits = (data.provinces || []).filter(p => fwMatch(p, q)).length + (data.factions || []).filter(f => fwMatch(f, q)).length;
-    const charHits = (data.characters || []).filter(c => fwMatch(c, q)).length;
+    const charHits = (data.characters || []).map(maskFwChar).filter(c => fwMatch(c, q)).length;
     const storyHits = (data.storylines || []).filter(s => fwMatch(s, q)).length;
     const almHits = (data.rankings || []).filter(r => fwMatch(r, q)).length
       + (data.livelihoods || []).filter(l => fwMatch(l, q)).length
       + (data.festivals || []).filter(f => fwMatch(f, q)).length
       + (data.secret_realms || []).filter(sr => fwMatch(sr, q)).length;
+    const econ = getEconEngine();
+    const beastHits = ((econ && econ.SHANHAI_BEAST_CODEX) || []).filter(b => `${b.name}${b.owner}${b.prov}${b.role}${b.realmEq}${b.brief}`.toLowerCase().includes(q.toLowerCase())).length;
     const ovHits = (data.overview || []).filter(o => fwMatch(o, q)).length;
-    return { provinces: provHits, characters: charHits, storylines: storyHits, almanac: almHits, overview: ovHits };
+    return { provinces: provHits, characters: charHits, storylines: storyHits, almanac: almHits, beasts: beastHits, overview: ovHits };
   }
 
   function fwCloudHint(label) {
@@ -14547,10 +14875,10 @@
 
   function renderFwCharacters(data, q) {
     const provs = data.provinces || [];
-    const chars = data.characters || [];
+    const chars = (data.characters || []).map(maskFwChar);
     let portraitTotal = 0;
     const withSpec = chars.map(ch => {
-      const spec = resolvePortraitSpec(ch.name, { slot: 'scene' });
+      const spec = resolvePortraitSpec(ch.name, { slot: 'scene', allowNsfw: false, sd: ui.stat || {} });
       if (spec) portraitTotal++;
       return { ch, spec };
     });
@@ -14600,8 +14928,9 @@
     `;
   }
 
-  function renderFwCharDetail(ch) {
-    const spec = resolvePortraitSpec(ch.name);
+  function renderFwCharDetail(rawCh) {
+    const ch = maskFwChar(rawCh);
+    const spec = resolvePortraitSpec(ch.name, { allowNsfw: false, sd: ui.stat || {} });
     const hasArt = Boolean(spec);
     const pure = fwState.detailPure && hasArt;
     const artInner = hasArt
@@ -14898,7 +15227,16 @@
     if (!body) return;
     const data = getFwData();
     const q = fwState.q.trim();
-    const charMap = new Map((data.characters || []).map(c => [c.name, c]));
+    const charMap = new Map();
+    (data.characters || []).forEach(c => {
+      const mc = maskFwChar(c);
+      charMap.set(c.name, mc);
+      if (mc && mc.name && mc.name !== c.name) charMap.set(mc.name, mc);
+    });
+    if (fwState.detailChar && !charMap.has(fwState.detailChar)) {
+      fwState.detailChar = '';
+      fwState.detailPure = false;
+    }
 
     if (fwState.detailChar && charMap.has(fwState.detailChar)) {
       body.innerHTML = renderFwCharDetail(charMap.get(fwState.detailChar));
@@ -14989,7 +15327,9 @@
       renderFwBody();
     }));
     body.querySelectorAll('[data-fw-char]').forEach(b => b.addEventListener('click', () => {
-      fwState.detailChar = b.dataset.fwChar;
+      const nm = b.dataset.fwChar;
+      if (!charMap.has(nm)) return;
+      fwState.detailChar = nm;
       fwState.detailPure = false;
       updateFwChrome();
       renderFwBody();
@@ -15197,6 +15537,7 @@
     try {
       if (hostWin.__DJQLN_DLG_OBSERVER__) delete hostWin.__DJQLN_DLG_OBSERVER__;
       if (hostWin.__DJQLN_GEAR_HANDLER__) delete hostWin.__DJQLN_GEAR_HANDLER__;
+      if (hostWin.__DJQLN_KONAMI_HANDLER__) delete hostWin.__DJQLN_KONAMI_HANDLER__;
     } catch (_) {}
   }
 

@@ -24,12 +24,12 @@
             const canon = tokenMap.get(tok);
             if (canon && !seen.has(canon)) {
               seen.add(canon);
-              hits.push({ name: canon, pos });
+              hits.push({ tok, canon, pos });
             }
           }
         }
         hits.sort((a, b) => a.pos - b.pos);
-        return limit ? hits.slice(0, limit).map(x => x.name) : hits.map(x => x.name);
+        return limit ? hits.slice(0, limit) : hits;
       };
 
       // 严格显式模式：仅解析 {角色名}「对白内容」（彻底杜绝关键词误判串台）
@@ -37,7 +37,7 @@
         if (!el || (el.tagName !== 'P' && el.tagName !== 'BLOCKQUOTE')) return null;
         const rawTxt = (el.textContent || '').trim();
         if (!rawTxt) return null;
-        const m = rawTxt.match(EXPLICIT_DLG_RE);
+        const m = typeof matchExplicitDialogue === 'function' ? matchExplicitDialogue(rawTxt) : rawTxt.match(EXPLICIT_DLG_RE);
         if (!m) return null;
         const rawName = (m[1] || '').trim();
         const quote = (m[2] || '').trim();
@@ -65,7 +65,6 @@
       };
 
       const frames = Array.from(hostDoc.querySelectorAll('#chat .dj-story-frame, #chat .custom-dj-story-frame, .dj-story-frame, .custom-dj-story-frame'));
-      const seenDebuts = new Set();
 
       frames.forEach(frame => {
         const body = frame.querySelector('.dj-story-body, .custom-dj-story-body');
@@ -74,9 +73,23 @@
         const bodyTxt = getCleanBodyText(body);
         if (!bodyTxt) return;
 
-        const sig = `v6|${mode}|${playerName}|${customAvatarRev}|${bodyTxt.length}|${cfg.r2BaseUrl || cfg.branch || ''}|${seenDebuts.size}`;
+        const revealSig = (() => {
+          const sd = ui.stat || {};
+          const npcs = (sd && sd.人物) || {};
+          const done = (sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成.length : 0;
+          let rev = 0;
+          for (const k of Object.keys(npcs)) {
+            if (npcs[k] && npcs[k].身份已揭晓 === true) rev += 1;
+          }
+          return `${rev}:${done}`;
+        })();
+        let h = 2166136261;
+        for (let i = 0; i < bodyTxt.length; i++) {
+          h ^= bodyTxt.charCodeAt(i);
+          h = (h * 16777619) >>> 0;
+        }
+        const sig = `v8|${mode}|${playerName}|${customAvatarRev}|${bodyTxt.length}|${h.toString(36)}|${revealSig}|${cfg.r2BaseUrl || cfg.branch || ''}`;
         if (!force && frame.getAttribute('data-dj-art-sig') === sig) {
-          findMentioned(bodyTxt, 8).forEach(nm => seenDebuts.add(nm));
           return;
         }
         frame.setAttribute('data-dj-art-sig', sig);
@@ -92,13 +105,15 @@
 
         const mentioned = findMentioned(bodyTxt, 6);
 
-        // 1. 卷首极简「本回出场」无框墨签栏（三档均保留；关闭档切为更大号卷首小像方便随时赏画；始终使用新版精裁方像）
+        // 1. 卷首极简「本回出场」无框墨签栏（三档均保留；关闭档切为更大号卷首小像方便随时赏画；始终使用新版精裁方像，且严格防剧透）
         if (mentioned.length) {
-          const ribbonItems = mentioned.map(nm => {
-            const sp = resolvePortraitSpec(nm, { slot: 'avatar', forceV2: true });
+          const ribbonItems = mentioned.map(hit => {
+            const sp = resolvePortraitSpec(hit.tok, { slot: 'avatar', forceV2: true }) || resolvePortraitSpec(hit.canon, { slot: 'avatar', forceV2: true });
             if (!sp) return '';
-            const pal = resolveCharTheme(nm, sp.caption);
-            return `<button type="button" class="dj-rib-chip" data-dj-cg-open="${esc(nm)}" style="--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};" title="点击赏鉴「${esc(nm)}」丹青立绘"><span class="dj-rib-ava">${portraitImgTag(sp, nm, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}</span><span class="dj-rib-nm">${esc(nm)}</span></button>`;
+            const uiView = (typeof resolveUiNpcView === 'function') ? resolveUiNpcView(hit.tok, ui.stat || {}) : null;
+            const chipName = (uiView && uiView.mv && uiView.mv.dispName) ? uiView.mv.dispName : hit.tok;
+            const pal = resolveCharTheme(chipName, (uiView && uiView.mv && uiView.mv.masked) ? (uiView.mv.role || '') : sp.caption);
+            return `<button type="button" class="dj-rib-chip" data-dj-cg-open="${esc(chipName)}" style="--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};" title="点击赏鉴「${esc(chipName)}」丹青立绘"><span class="dj-rib-ava">${portraitImgTag(sp, chipName, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}</span><span class="dj-rib-nm">${esc(chipName)}</span></button>`;
           }).filter(Boolean);
           if (ribbonItems.length) {
             const ribbon = hostDoc.createElement('div');
@@ -122,7 +137,6 @@
             ch.setAttribute('data-dj-dlg-orig', '1');
             body.insertBefore(plain, ch.nextSibling);
           });
-          mentioned.forEach(nm => seenDebuts.add(nm));
           return;
         }
 
@@ -157,26 +171,28 @@
           const isPlayer = grp.isPlayer;
           const sp = isPlayer ? null : resolvePortraitSpec(grp.canonName, { slot: 'avatar', forceV2: true });
           const hasPortrait = Boolean(sp);
-          const customAva = resolveCustomAvatar(grp.displayName, grp.canonName, isPlayer);
+          const uiView = (!isPlayer && typeof resolveUiNpcView === 'function') ? resolveUiNpcView(grp.displayName, ui.stat || {}) : null;
+          const isMasked = Boolean(uiView && uiView.mv && uiView.mv.masked);
+          const openName = (uiView && uiView.mv && uiView.mv.dispName) ? uiView.mv.dispName : grp.displayName;
+          const customAva = resolveCustomAvatar(openName, grp.canonName, isPlayer);
           const customSrc = customAva.src || '';
           const isFirstInFloor = !shownInFloor.has(grp.speakerKey);
           const showAvatar = mode === 'full' || isFirstInFloor;
-          const isDebut = Boolean(!isPlayer && hasPortrait && !seenDebuts.has(grp.canonName));
           shownInFloor.add(grp.speakerKey);
-          if (!isPlayer && hasPortrait) seenDebuts.add(grp.canonName);
 
           const pal = isPlayer
             ? { day: '#2a5b60', night: '#d6b676', sigil: '己' }
-            : (hasPortrait ? resolveCharTheme(grp.canonName, sp.caption) : resolveUnportraitedTheme(grp.displayName));
-          const shortCap = (hasPortrait && sp.caption) ? sp.caption.replace(/^[^·]+·\s*/, '') : '';
+            : (hasPortrait ? resolveCharTheme(openName, isMasked ? (uiView.mv.role || '') : sp.caption) : resolveUnportraitedTheme(grp.displayName));
+          const shortCap = isMasked
+            ? ((uiView && uiView.mv && uiView.mv.role) ? String(uiView.mv.role).replace(/^[^·]+·\s*/, '') : '')
+            : ((hasPortrait && sp.caption) ? sp.caption.replace(/^[^·]+·\s*/, '') : '');
           const glyph = extractFallbackGlyph(grp.displayName);
 
           const stage = hostDoc.createElement('article');
           const cls = [
             'dj-dlg-stage',
             showAvatar ? 'is-hero' : 'is-repeat',
-            isPlayer ? 'is-player' : (hasPortrait ? 'is-portraited' : 'is-unportraited'),
-            isDebut ? 'is-debut' : ''
+            isPlayer ? 'is-player' : (hasPortrait ? 'is-portraited' : 'is-unportraited')
           ].filter(Boolean).join(' ');
           stage.className = cls;
           stage.setAttribute('style', `--dj-ch-day:${pal.day};--dj-ch-night:${pal.night};`);
@@ -190,27 +206,23 @@
                     <span class="dj-dlg-ava-frame">
                       <img src="${esc(customSrc)}" alt="${esc(grp.displayName)}" loading="lazy" style="object-position:50% 25%;">
                     </span>
-                    <span class="dj-dlg-sigil" aria-hidden="true">己</span>
                   </button>
                 `;
               } else {
                 avaHtml = `
                   <button type="button" class="dj-dlg-stage-ava is-monogram is-player-seal" data-dj-ava-edit="${PLAYER_AVATAR_KEY}" data-dj-ava-label="${esc(grp.displayName)}" title="点击自定义主角头像（支持本地上传或图床链接）">
                     <span class="dj-dlg-ava-mono-in"><span class="dj-dlg-ava-glyph">${esc(glyph)}</span></span>
-                    <span class="dj-dlg-sigil" aria-hidden="true">己</span>
                   </button>
                 `;
               }
             } else if (hasPortrait) {
               avaHtml = `
-                <button type="button" class="dj-dlg-stage-ava" data-dj-cg-open="${esc(grp.canonName)}" title="赏鉴「${esc(grp.canonName)}」完整丹青（画窗内可自定义头像）">
+                <button type="button" class="dj-dlg-stage-ava" data-dj-cg-open="${esc(openName)}" title="赏鉴「${esc(openName)}」完整丹青（画窗内可自定义头像）">
                   <span class="dj-dlg-ava-frame">
                     ${customSrc
-                      ? `<img src="${esc(customSrc)}" alt="${esc(grp.canonName)}" loading="lazy" style="object-position:50% 25%;">`
-                      : portraitImgTag(sp, grp.canonName, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}
+                      ? `<img src="${esc(customSrc)}" alt="${esc(openName)}" loading="lazy" style="object-position:50% 25%;">`
+                      : portraitImgTag(sp, openName, 'object-position:50% ' + (sp.isAvatar ? 50 : 12) + '%;')}
                   </span>
-                  ${isDebut ? '<span class="dj-dlg-debut-chop">初逢</span>' : ''}
-                  <span class="dj-dlg-sigil" aria-hidden="true">${esc(pal.sigil)}</span>
                 </button>
               `;
             } else if (customSrc) {
@@ -235,7 +247,7 @@
           const nameHtml = isPlayer
             ? `<button type="button" class="dj-dlg-stage-name" data-dj-ava-edit="${PLAYER_AVATAR_KEY}" data-dj-ava-label="${esc(grp.displayName)}" title="点击自定义主角头像">${esc(grp.displayName)}</button>`
             : (hasPortrait
-              ? `<button type="button" class="dj-dlg-stage-name" data-dj-cg-open="${esc(grp.canonName)}" title="赏鉴「${esc(grp.canonName)}」丹青立绘">${esc(grp.displayName)}</button>`
+              ? `<button type="button" class="dj-dlg-stage-name" data-dj-cg-open="${esc(openName)}" title="赏鉴「${esc(openName)}」丹青立绘">${esc(grp.displayName)}</button>`
               : `<button type="button" class="dj-dlg-stage-name" data-dj-ava-edit="${esc(grp.displayName)}" data-dj-ava-label="${esc(grp.displayName)}" title="点击为「${esc(grp.displayName)}」自定义头像">${esc(grp.displayName)}</button>`);
 
           const linesHtml = grp.items.map(it =>
@@ -261,8 +273,6 @@
           body.insertBefore(stage, anchor.nextSibling);
           if (hasPortrait) bindPortraitImgFallback(stage);
         });
-
-        mentioned.forEach(nm => seenDebuts.add(nm));
       });
 
       // 演武笺：不插头像，但将「人名｜境界｜兵刃招式」智能分层为主将名号 + 战阶签 + 出招细述
@@ -277,7 +287,7 @@
         const namePart = parts[0];
         const realmPart = parts[1];
         const restPart = parts.slice(2).join(' · ');
-        const isFoe = Boolean(valEl.closest('.foe'));
+        const isFoe = Boolean(valEl.closest('.foe, .custom-foe'));
         const headHtml = isFoe
           ? `<div class="dj-cb-who"><span class="dj-cb-realm">${esc(realmPart)}</span><strong class="dj-cb-name">${esc(namePart)}</strong></div>`
           : `<div class="dj-cb-who"><strong class="dj-cb-name">${esc(namePart)}</strong><span class="dj-cb-realm">${esc(realmPart)}</span></div>`;
@@ -291,27 +301,35 @@
     if (destroyed) return;
     try {
       renderInlineCards();
-      const cfg = getPortraitRuntimeCfg();
-      const knownNames = Object.keys(cfg.characters || {});
-      if (!knownNames.length) return;
+      const cfg = getPortraitRuntimeCfg({ forceV2: true });
+      const tokenMap = new Map();
+      Object.keys(cfg.characters || {}).forEach(nm => { if (nm && nm.length >= 2) tokenMap.set(nm, nm); });
+      Object.entries(cfg.aliases || {}).forEach(([al, target]) => {
+        if (al && al.length >= 2 && cfg.characters && cfg.characters[target]) tokenMap.set(al, target);
+      });
+      const sortedToks = Array.from(tokenMap.keys()).sort((a, b) => b.length - a.length);
+      if (!sortedToks.length) return;
       const cards = hostDoc.querySelectorAll('#chat .dj-bd-card, #chat .custom-dj-bd-card, .dj-bd-card, .custom-dj-bd-card');
       cards.forEach(card => {
         if (card.querySelector('.dj-bd-cg-medallion')) return;
         const titleEl = card.querySelector('.dj-bd-names, .custom-dj-bd-names, .dj-bd-title, .custom-dj-bd-title');
         const searchTxt = (titleEl ? titleEl.textContent : '') + ' ' + (card.textContent || '').slice(0, 120);
         let matched = '';
-        for (const nm of knownNames) {
-          if (nm && searchTxt.includes(nm)) { matched = nm; break; }
+        for (const tok of sortedToks) {
+          if (tok && searchTxt.includes(tok)) { matched = tokenMap.get(tok) || tok; break; }
         }
         if (!matched) return;
-        const spec = resolvePortraitSpec(matched, { slot: 'closeup' });
+        const uiView = resolveUiNpcView(matched, ui.stat || {});
+        const disp = (uiView.mv && uiView.mv.dispName) || matched;
+        const spec = resolvePortraitSpec(disp, { slot: 'closeup', allowNsfw: !(uiView.mv && uiView.mv.masked), sd: ui.stat || {} })
+          || resolvePortraitSpec(matched, { slot: 'closeup', allowNsfw: !(uiView.mv && uiView.mv.masked), sd: ui.stat || {} });
         if (!spec) return;
         const btn = hostDoc.createElement('button');
         btn.type = 'button';
         btn.className = 'dj-bd-cg-medallion';
-        btn.setAttribute('data-dj-cg-open', matched);
-        btn.title = `点击赏鉴「${matched}」丹青立绘`;
-        btn.innerHTML = portraitImgTag(spec, matched, 'object-position:50% ' + spec.focusY + '%;');
+        btn.setAttribute('data-dj-cg-open', disp);
+        btn.title = `点击赏鉴「${disp}」丹青立绘`;
+        btn.innerHTML = portraitImgTag(spec, disp, 'object-position:50% ' + spec.focusY + '%;');
         card.classList.add('dj-bd-has-cg');
         card.appendChild(btn);
         bindPortraitImgFallback(btn);
@@ -553,28 +571,28 @@
             line-height: 1.25 !important;
             min-height: 26px !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) {
             font-family: var(--dj-story-font, "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif) !important;
             text-shadow: none !important;
             -webkit-text-stroke: 0 transparent !important;
             box-sizing: border-box !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) * {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.custom-dj-vu-done,.custom-dj-vu-root,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap,.dj-vu-done,.dj-vu-root) * {
             text-shadow: none !important;
             -webkit-text-stroke: 0 transparent !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) q {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) q {
             background: transparent !important;
             border: none !important;
             padding: 0 !important;
             color: inherit !important;
             font-family: inherit !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) p {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) p {
             text-indent: 0 !important;
             font-family: inherit !important;
           }
-          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) img {
+          #chat .mes .mes_text :is(.custom-dj-sc-wrap,.custom-dj-sl-wrap,.custom-dj-fs-wrap,.custom-dj-nb-wrap,.custom-dj-sa-wrap,.custom-dj-lv-wrap,.custom-dj-bd-wrap,.custom-dj-bt-card,.custom-dj-pf-card,.custom-dj-cb-card,.custom-dj-gz-wrap,.custom-dj-rm-wrap,.custom-dj-wuji-wrap,.custom-dj-mg-wrap,.custom-dj-ac-wrap,.dj-sc-wrap,.dj-sl-wrap,.dj-fs-wrap,.dj-nb-wrap,.dj-sa-wrap,.dj-lv-wrap,.dj-bd-wrap,.dj-bt-card,.dj-pf-card,.dj-cb-card,.dj-gz-wrap,.dj-rm-wrap,.dj-wuji-wrap,.dj-mg-wrap,.dj-ac-wrap) img {
             max-width: none !important;
             margin: 0 !important;
             border: none !important;

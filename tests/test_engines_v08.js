@@ -71,4 +71,28 @@ const digest = wsEng.getPublicDigest(peaceStat);
 assert.strictEqual(digest.trend, '暂定乾坤');
 assert.strictEqual(digest.shadowLabel, '阴霾渐散');
 
-console.log('[PASS] engines v0.8.0: Engine 10 World Situation (North War / Court Balance / Anti-Spoiler Shadow / Auto-Trend & Gazette) all passed!');
+// 4. v4.0.5 regression: ratchet unlocked! Previously 北疆告急 MUST recover back to 暂定乾坤 after heroic stabilization!
+wsEng.resetRuntimeState();
+const ratchetStat = {
+  时序: { 年: 2, 月: 5, 日: 12, 时辰: '巳' },
+  所在: { 州: '汴京', 具体地点: '开封府·相国寺' },
+  江湖: {
+    天下大势: '北疆告急',
+    剧情线: {
+      当前: '',
+      已完成: ['赤草狼烟', '御街弹藩录', '慈宁丹案', '龙首开面局'],
+      结局记录: {
+        '赤草狼烟': '守住外堡',
+        '御街弹藩录': '血谏削藩',
+        '慈宁丹案': '水落石出',
+        '龙首开面局': '雪夜斩龙',
+      },
+    },
+  },
+  人物: { '李空厌': { 生死: '已死' } },
+};
+const recoverRes = wsEng.settleTurnSituation(ratchetStat);
+assert.strictEqual(recoverRes.shifted, true, '北疆告急 must recover after war/court/shadow are resolved');
+assert.strictEqual(ratchetStat.江湖.天下大势, '暂定乾坤');
+
+console.log('[PASS] engines v0.8.0: Engine 10 World Situation (North War / Court Balance / Anti-Spoiler Shadow / Ratchet Unlock / Auto-Trend & Gazette) all passed!');
