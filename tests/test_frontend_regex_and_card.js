@@ -810,6 +810,16 @@ assert.ok(cenBio && cenBio.includes('背负霜白长剑《太白》') && moBio &
   }
   const keep3Rx = card.data.extensions.regex_scripts.find(r => r.scriptName === '只发送最新3楼的变量更新');
   assert.ok(keep3Rx && keep3Rx.minDepth === 6, '只发送最新3楼的变量更新 must use minDepth=6 (3 user + 3 AI)');
+  // Verify EJS projection promotes single-key 小雀 -> 涂山小雀 after 青灯醉狐录 completes
+  const revStat = JSON.parse(JSON.stringify(mockStatData));
+  revStat.人物 = { 小雀: { 在场: true, 年龄: 300, 身份: '涂山狐妖', 势力: '独行', 境界: { 境: 7, 阶段: '圆满' }, 好感: 45, 身份已揭晓: false } };
+  revStat.江湖.剧情线 = { 当前: '', 已完成: ['青灯醉狐录'], 结局记录: {}, 节点状态: {} };
+  const revGetvar = (p, o) => (p === 'stat_data' ? revStat : getvar(p, o));
+  pending.push(
+    compileEjsToAsyncFn(String(varListEnt.content || ''))(revGetvar, getChatMessages, activewi, getwi, '你好').then((out) => {
+      assert.ok(out.includes('涂山小雀'), 'EJS projection must promote solo 小雀 to 涂山小雀 after 青灯醉狐录');
+    })
+  );
   // Synchronously block via Promise verification at module exit (Node exits non-zero on unhandledRejection)
   Promise.all(pending).then(() => {
     console.log(`[PASS] Executed ${ejsEntries.length} EJS worldbook entries cleanly with ZERO ReferenceError/SyntaxError!`);
@@ -876,6 +886,18 @@ assert.ok(!deliveryScript.content.includes('liveCtx.triggerSlash('), 'Auto-conti
   assert.ok(m05b.includes('isMessageCurrentlyGenerating'), 'Inline card renderer must defer during streaming');
   assert.ok(!m05b.includes("|\\s*对\\s*"), 'Inline card splitter must not split single char 对');
   assert.ok(m05b.includes('renderInlineCardHtml._svgSeq'), 'Inline combat SVG must generate unique gradient IDs');
+
+  // v4.0.6 regression checks: NSFW >=150 & maskNsfw split, dual-identity single-key reveal, fw dual-pair check
+  const m06 = fs.readFileSync(path.join(ROOT, 'src', 'frontend', 'hud', '06_reader_and_theme.js'), 'utf8');
+  assert.ok(m04.includes('fav >= 150') && m06.includes('好感 ≥ 150'), 'NSFW affection threshold must be >= 150 across code & UI copy');
+  assert.ok(m04.includes('allowNsfw: !mv.maskNsfw') && m11.includes('allowNsfw: !mv.maskNsfw'), 'NSFW gating must use mv.maskNsfw instead of mv.masked');
+  assert.ok(/HUD_XIAOQUE_RULE[\s\S]*maskNsfw:\s*true/.test(m11), 'HUD_XIAOQUE_RULE must set maskNsfw: true');
+  assert.ok(/HUD_QISHI_RULE[\s\S]*maskNsfw:\s*true/.test(m11), 'HUD_QISHI_RULE must set maskNsfw: true');
+  assert.ok(/'沈知白':[\s\S]*maskNsfw:\s*true/.test(m11), '沈知白 must set maskNsfw: true');
+  assert.ok(!/'阴重华':[^\n]*maskNsfw/.test(m11), '阴重华 (no disguise, only hidden sect) must NOT lock NSFW via maskNsfw');
+  assert.ok(m11.includes('else if (hasS && !hasT && revealed && pair.surface !== pair.revealedKey)'), 'HUD dedupe must promote single-key surface NPC when revealed');
+  assert.ok(m14.includes('pairNpc && pairNpc.身份已揭晓 === true'), 'Fengwuzhi must check dual-identity pair key for revealed state');
+  assert.ok(m04.includes('HUD_DUAL_PAIRS'), 'resolveUiNpcView must fall back to HUD_DUAL_PAIRS bidirectional lookup');
 }
 
 console.log(`[PASS] Card v${VERSION} + 26 Regexes + 10 TH Scripts + Shadow HUD + Sealed Scroll + Expandable NPCs + 绘绘遣流年_v${PRESET_FILE_VERSION} Preset all verified!`);

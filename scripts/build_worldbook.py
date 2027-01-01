@@ -612,10 +612,20 @@ def build_dispatcher_storylines_schedules_festivals(
     gates_json = json.dumps(STORY_GATES, ensure_ascii=False, separators=(",", ":"))
     sched_json = json.dumps(schedules, ensure_ascii=False, separators=(",", ":"))
     fest_json = json.dumps(festivals, ensure_ascii=False, separators=(",", ":"))
+    official_plots = sorted({p for lst in story_by_prov.values() for p in lst} | set(STORY_GATES.keys()))
+    official_json = json.dumps(official_plots, ensure_ascii=False, separators=(",", ":"))
     return f"""@@generate_before
 <%_
-{{ /* 叶调度_剧情日程与节日：41 线硬境界门禁 + 结线后 {STORY_COOLDOWN_DAYS} 日冷却 + 单线互斥锁 + 暂停自动接入总闸 + 未起线不盲开条目，本条自身不出一个字 */
-  let _curPlot = String(getvar('stat_data.江湖.剧情线.当前', {{ defaults: '' }}) || '').trim();
+{{ /* 叶调度_剧情日程与节日：45 线官方白名单 + 硬境界门禁 + 结线后 {STORY_COOLDOWN_DAYS} 日冷却 + 单线互斥锁 + 暂停自动接入总闸 + 未起线不盲开条目，本条自身不出一个字 */
+  const _officialPlots = new Set({official_json});
+  const _normPlot = (raw) => {{
+    let s = String(raw || '').trim();
+    if (!s || s === '$__META_EXTENSIBLE__$') return '';
+    s = s.replace(/^[《「『【]+|[》」』】]+$/g, '').trim().replace(/^剧情线_/, '').trim();
+    return _officialPlots.has(s) ? s : '';
+  }};
+  const _rawCurPlot = String(getvar('stat_data.江湖.剧情线.当前', {{ defaults: '' }}) || '').trim();
+  let _curPlot = _normPlot(_rawCurPlot);
   const _chatPauseRaw = getvar('djqln_pause_auto_plot', {{ defaults: null }});
   const _statPauseRaw = !!getvar('stat_data.江湖.剧情线.暂停自动接入', {{ defaults: false }});
   const _pauseAutoPlot = (_chatPauseRaw === true || _chatPauseRaw === false) ? _chatPauseRaw : _statPauseRaw;
@@ -643,6 +653,11 @@ def build_dispatcher_storylines_schedules_festivals(
   const _festivals = {fest_json};
   const _on = async (name) => {{ try {{ await activewi(name, true); }} catch (e) {{}} }};
   const _set = (k, v) => {{ try {{ setvar('stat_data.' + k, v); }} catch (e) {{}} }};
+
+  // 防 AI 瞎编假线名锁死官方调度器：非 45 条官方剧情线立即静默归空
+  if (_rawCurPlot && _rawCurPlot !== _curPlot) {{
+    _set('江湖.剧情线.当前', _curPlot);
+  }}
 
   // 重摇自愈：若 chat 级防重摇开关与楼层 stat_data 不一致，先同步回 stat_data
   if ((_chatPauseRaw === true || _chatPauseRaw === false) && _statPauseRaw !== _pauseAutoPlot) {{

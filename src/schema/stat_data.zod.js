@@ -733,12 +733,61 @@ function coerceMountObj(val) {
   return null;
 }
 
+const OFFICIAL_STORYLINES = new Set([
+  // 趣味线（6）
+  '秋坪会剑趣', '樊楼微服趣', '素月看诊趣', '锦官火锅局', '凌霄偷雪酿', '万花洁癖劫',
+  // 低境常规线（9）
+  '玉华血药劫', '陈仓雪镖劫', '聚贤楚风会', '金雀错牌', '雨夜空戏楼', '红轿冥婚夜',
+  '青灯醉狐录', '画中绛衣魅', '无头驼铃驿',
+  // 四生中段线（16）
+  '潜龙清修辩', '巴丘夜航录', '青螺净污局', '楚泽山鬼谣', '惊雷残图', '烟柳叠翠劫',
+  '沧海焚舶_上', '潮生沉珠录', '断魄夜账', '盘虬茶马劫', '悬棺古僵录', '断丝画眉',
+  '武成秋闱大比', '孤剑折沙', '鬼啸断粮案', '凌霄问梅',
+  // 六生及以上 S 级大主线（14）
+  '嵊溪残碑', '百花琴劫', '沧海焚舶_下', '绝壁僧楼案', '毒蛊天心', '瘴海花影录',
+  '天门千机试', '残剑问天', '赤草狼烟', '御街弹藩录', '慈宁丹案', '龙首开面局',
+  '瀚海焚香劫', '冻蛟开匣',
+]);
+
+function normalizeOfficialPlotName(raw) {
+  let s = String(raw || '').trim();
+  if (!s || s === '$__META_EXTENSIBLE__$') return '';
+  s = s.replace(/^[《「『【]+|[》」』】]+$/g, '').trim();
+  s = s.replace(/^剧情线_/, '').trim();
+  return OFFICIAL_STORYLINES.has(s) ? s : '';
+}
+
+function filterOfficialPlotArr(raw) {
+  const arr = stripMetaArr(raw);
+  const out = [];
+  const seen = new Set();
+  for (const item of arr) {
+    const nm = normalizeOfficialPlotName(item);
+    if (nm && !seen.has(nm)) {
+      seen.add(nm);
+      out.push(nm);
+    }
+  }
+  return out;
+}
+
+function filterOfficialPlotRecord(raw) {
+  const rec = stripMetaRecord(raw);
+  const out = {};
+  if (!rec || typeof rec !== 'object') return out;
+  for (const [k, v] of Object.entries(rec)) {
+    const nm = normalizeOfficialPlotName(k);
+    if (nm) out[nm] = v;
+  }
+  return out;
+}
+
 const DUAL_IDENTITY_PAIRS = [
-  { surface: '小雀', truth: '涂山小雀', unrevealedKey: '小雀', revealedKey: '涂山小雀', keepSoloTruthIfLegacyBond: true },
-  { surface: '沈知白', truth: '戚梦洲', unrevealedKey: '沈知白', revealedKey: '戚梦洲', preserveSoloTruth: true },
-  { surface: '七时', truth: '绯夜玥', unrevealedKey: '七时', revealedKey: '七时', preserveSoloTruth: false },
-  { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', keepSoloTruthIfLegacyBond: true },
-  { surface: '长夜欢', truth: '温瓷', unrevealedKey: '长夜欢', revealedKey: '长夜欢', preserveSoloTruth: false },
+  { surface: '小雀', truth: '涂山小雀', unrevealedKey: '小雀', revealedKey: '涂山小雀', revealPlots: ['青灯醉狐录'], keepSoloTruthIfLegacyBond: true },
+  { surface: '沈知白', truth: '戚梦洲', unrevealedKey: '沈知白', revealedKey: '戚梦洲', revealPlots: [], preserveSoloTruth: true },
+  { surface: '七时', truth: '绯夜玥', unrevealedKey: '七时', revealedKey: '七时', revealPlots: ['金雀错牌'], preserveSoloTruth: false },
+  { surface: '公子阙', truth: '李空厌', unrevealedKey: '公子阙', revealedKey: '李空厌', revealPlots: ['龙首开面局'], keepSoloTruthIfLegacyBond: true },
+  { surface: '长夜欢', truth: '温瓷', unrevealedKey: '长夜欢', revealedKey: '长夜欢', revealPlots: [], preserveSoloTruth: false },
 ];
 
 const NPC_NICKNAME_ALIAS_MAP = {
@@ -903,7 +952,11 @@ function coerceNpcMap(val) {
     const tObj = hasT ? out[pair.truth] : null;
     let revealed = Boolean((sObj && coerceBool(sObj.身份已揭晓, false)) || (tObj && coerceBool(tObj.身份已揭晓, false)));
     if (!revealed && !hasS && hasT) {
-      if (pair.keepSoloTruthIfLegacyBond && ['倾心', '定情', '结发'].includes(coerceBond(tObj.情谊))) revealed = true;
+      const explicitUnrev = tObj.身份已揭晓 === false || String(tObj.身份已揭晓 || '').trim().toLowerCase() === 'false';
+      const legacyBond = ['倾心', '定情', '结发'].includes(coerceBond(tObj.情谊));
+      const legacySoftReveal = tObj.身份已揭晓 === undefined
+        && (['萌芽', '倾心', '定情', '结发'].includes(coerceBond(tObj.情谊)) || Number(tObj.好感 || 0) >= 40);
+      if (pair.keepSoloTruthIfLegacyBond && (legacyBond || (!explicitUnrev && legacySoftReveal))) revealed = true;
     }
 
     const soloKeepTruth = !revealed && !hasS && hasT && pair.preserveSoloTruth;
@@ -1296,20 +1349,41 @@ function createStatDataSchema(z = getZod()) {
         状态: z.enum(['未至', '进行中', '已过']),
       }))).transform((arr) => arr.slice(0, 8)).default([]),
       剧情线: z.object({
-        当前: z.string().default(''),
+        当前: z.preprocess((v) => normalizeOfficialPlotName(v), z.string()).default(''),
         暂停自动接入: z.preprocess((v) => coerceBool(v, false), z.boolean()).default(false),
         空闲计数: z.preprocess((v) => coerceInt(v, 0, 0, null), z.number().int().min(0)).default(0),
         上次结线日: z.preprocess((v) => coerceInt(v, -999, null, null), z.number().int()).default(-999),
-        已计冷却线: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
-        已触发: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
-        已完成: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
-        结局记录: z.preprocess(stripMetaRecord, z.record(z.string(), z.string())).default({}),
-        节点状态: z.preprocess(stripMetaRecord, z.record(z.string(), z.object({
+        已计冷却线: z.preprocess(filterOfficialPlotArr, z.array(z.string())).default([]),
+        已触发: z.preprocess(filterOfficialPlotArr, z.array(z.string())).default([]),
+        已完成: z.preprocess(filterOfficialPlotArr, z.array(z.string())).default([]),
+        结局记录: z.preprocess(filterOfficialPlotRecord, z.record(z.string(), z.string())).default({}),
+        节点状态: z.preprocess(filterOfficialPlotRecord, z.record(z.string(), z.object({
           当前幕: z.string().default('第一幕'),
           关键选择: z.preprocess(stripMetaArr, z.array(z.string())).default([]),
         }))).default({}),
       }),
     }),
+  }).transform((data) => {
+    const donePlots = new Set((data && data.江湖 && data.江湖.剧情线 && Array.isArray(data.江湖.剧情线.已完成)) ? data.江湖.剧情线.已完成 : []);
+    if (!donePlots.size || !data || !data.人物 || typeof data.人物 !== 'object') return data;
+    for (const pair of DUAL_IDENTITY_PAIRS) {
+      if (!Array.isArray(pair.revealPlots) || !pair.revealPlots.some((p) => donePlots.has(p))) continue;
+      const hasS = Object.prototype.hasOwnProperty.call(data.人物, pair.surface);
+      const hasT = Object.prototype.hasOwnProperty.call(data.人物, pair.truth);
+      if (hasS && pair.surface !== pair.revealedKey) {
+        const sObj = data.人物[pair.surface];
+        if (Object.prototype.hasOwnProperty.call(data.人物, pair.revealedKey)) {
+          data.人物[pair.revealedKey] = mergeNpcRecord(data.人物[pair.revealedKey], sObj, true);
+        } else {
+          data.人物[pair.revealedKey] = { ...sObj, 身份已揭晓: true };
+        }
+        delete data.人物[pair.surface];
+      }
+      if (hasT && Object.prototype.hasOwnProperty.call(data.人物, pair.truth)) {
+        data.人物[pair.truth].身份已揭晓 = true;
+      }
+    }
+    return data;
   });
 }
 
@@ -1338,5 +1412,7 @@ if (typeof module !== 'undefined' && module.exports) {
     coerceLifeStatus,
     coerceNpcMap,
     DUAL_IDENTITY_PAIRS,
+    OFFICIAL_STORYLINES,
+    normalizeOfficialPlotName,
   };
 }

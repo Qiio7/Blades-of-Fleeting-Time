@@ -560,7 +560,7 @@
         <div class="djh-rd-item">
           <div class="djh-rd-item-meta">
             <div class="djh-rd-item-title">私密秘卷（18+）</div>
-            <div class="djh-rd-item-sub">默认开启：达到「定情 / 结发」或好感 ≥ 151 后，点人物赏画即可切看秘卷</div>
+            <div class="djh-rd-item-sub">默认开启：达到「定情 / 结发」或好感 ≥ 150 后，点人物赏画即可切看秘卷</div>
           </div>
           <button type="button" class="djh-rd-switch red ${ui.nsfwEnabled ? 'on' : ''}" id="djhSwNsfw" aria-label="切换私密秘卷"></button>
         </div>

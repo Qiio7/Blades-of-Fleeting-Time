@@ -228,6 +228,11 @@ _%>
         delete view.人物[pair.surface];
         delete view.人物[pair.truth];
         view.人物[tgt] = merged;
+      } else if (hasS && !hasT && revealed && pair.surface !== pair.revealedKey) {
+        view.人物[pair.revealedKey] = Object.assign({}, sObj, { 身份已揭晓: true });
+        delete view.人物[pair.surface];
+      } else if (!hasS && hasT && revealed) {
+        view.人物[pair.truth].身份已揭晓 = true;
       }
     }
     // 自愈归并 A：若某人物带有 表层姓名 且旧档里已同时分裂出同名分身键，先合并回本档键再投影

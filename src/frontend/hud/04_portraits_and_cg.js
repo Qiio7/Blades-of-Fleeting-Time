@@ -172,11 +172,15 @@
     const nsfwFiles = extractPortraitNsfwFiles(entry);
     const hasNsfw = nsfwFiles.length > 0;
     const stat = sd || ui.stat || {};
-    const npc = (stat && stat.人物 && (stat.人物[name] || stat.人物[key])) || null;
+    let npc = (stat && stat.人物 && (stat.人物[name] || stat.人物[key])) || null;
+    if (!npc && typeof getDedupedNpcEntries === 'function') {
+      const hit = getDedupedNpcEntries(stat).find(([k]) => k === name || k === key);
+      if (hit) npc = hit[1];
+    }
     const bond = npc && typeof npc.情谊 === 'string' ? npc.情谊.trim() : '';
     const fav = npc ? Number(npc.好感 || 0) : 0;
-    // 纯情缘 / 高好感解锁：定情、结发 或 好感 ≥ 151（且全局私密画卷总开关已开启）
-    const qualified = Boolean(npc && (bond === '定情' || bond === '结发' || fav >= 151));
+    // 纯情缘 / 高好感解锁：定情、结发 或 好感 ≥ 150（且全局私密画卷总开关已开启）
+    const qualified = Boolean(npc && (bond === '定情' || bond === '结发' || fav >= 150));
     const unlocked = Boolean(ui.nsfwEnabled && hasNsfw && qualified);
     const active = Boolean(unlocked && cgState.nsfwMode.has(key));
     return { hasNsfw, count: nsfwFiles.length, unlocked, active, key };
@@ -467,6 +471,17 @@
         }
       }
     }
+    if (!matchedObj && typeof HUD_DUAL_PAIRS !== 'undefined' && Array.isArray(HUD_DUAL_PAIRS)) {
+      for (const pair of HUD_DUAL_PAIRS) {
+        if (nm === pair.surface || nm === pair.truth) {
+          const alt = nm === pair.surface ? pair.truth : pair.surface;
+          for (const [k, v] of entries) {
+            if (k === alt) { matchedKey = k; matchedObj = v; break; }
+          }
+          if (matchedObj) break;
+        }
+      }
+    }
     if (matchedObj) {
       const rawRule = hiddenMap[nm];
       const matchedRule = hiddenMap[matchedKey];
@@ -498,9 +513,9 @@
     const mv = uiView.mv;
     const hasNpc = uiView.hasNpc;
     const dispName = mv.dispName || name;
-    const spec = resolvePortraitSpec(dispName, { allowNsfw: !mv.masked, sd })
-      || resolvePortraitSpec(uiView.key, { allowNsfw: !mv.masked, sd })
-      || resolvePortraitSpec(name, { allowNsfw: !mv.masked, sd });
+    const spec = resolvePortraitSpec(dispName, { allowNsfw: !mv.maskNsfw, sd })
+      || resolvePortraitSpec(uiView.key, { allowNsfw: !mv.maskNsfw, sd })
+      || resolvePortraitSpec(name, { allowNsfw: !mv.maskNsfw, sd });
     if (!spec) {
       back.classList.remove('open');
       return;

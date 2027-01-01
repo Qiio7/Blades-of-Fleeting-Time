@@ -129,7 +129,16 @@
     const mv = uiView.mv || {};
     const rule = typeof HUD_HIDDEN_ID_MAP === 'object' && HUD_HIDDEN_ID_MAP ? HUD_HIDDEN_ID_MAP[ch.name] : null;
     const doneArr = (sd && sd.江湖 && sd.江湖.剧情线 && Array.isArray(sd.江湖.剧情线.已完成)) ? sd.江湖.剧情线.已完成 : [];
-    const revealed = Boolean((liveNpc && liveNpc.身份已揭晓 === true) || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some(p => doneArr.includes(p))));
+    const dualPairs = (typeof HUD_DUAL_PAIRS !== 'undefined' && Array.isArray(HUD_DUAL_PAIRS)) ? HUD_DUAL_PAIRS : [];
+    const matchedPair = dualPairs.find(p => p.surface === ch.name || p.truth === ch.name);
+    const pairAlt = matchedPair ? (matchedPair.surface === ch.name ? matchedPair.truth : matchedPair.surface) : '';
+    const pairNpc = (sd.人物 && pairAlt && sd.人物[pairAlt]) || null;
+    const revealed = Boolean(
+      (liveNpc && liveNpc.身份已揭晓 === true)
+      || (pairNpc && pairNpc.身份已揭晓 === true)
+      || (uiView.hasNpc && !mv.masked)
+      || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some(p => doneArr.includes(p)))
+    );
     if (revealed || (!mv.masked && !rule)) return ch;
     const dispName = (mv.masked && mv.dispName) || (rule && rule.alias) || ch.name;
     const realmStr = (rule && rule.realm) ? getRealmName(rule.realm) : (mv.realmObj && typeof mv.realmObj === 'object' ? getRealmName(mv.realmObj) : ch.realm);

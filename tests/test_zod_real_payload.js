@@ -563,4 +563,48 @@ assert.strictEqual(v405Check.人物['李雾月'].年龄, 18, 'Under-20 NPC merge
 assert.strictEqual(v405Check.人物['李雾月'].境界.境, 0, 'Realm-0 NPC merged with realm-less phantom must NOT bump to 1');
 assert.strictEqual(v405Check.人物['李雾月'].身份已揭晓, false, 'String "false" must coerce to boolean false');
 
-console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + dual-identity merge & alias phantom healing + v4.0.5 $meta/dead-guard/bool/prof/bag regressions + combat dedup + combat engines) validated cleanly with ZERO ZOD errors!');
+// === v4.0.6 专项回归：45 条官方剧情线白名单 + 双名揭晓升真身 ===
+assert.strictEqual(zodMod.OFFICIAL_STORYLINES.size, 45, 'OFFICIAL_STORYLINES must contain exactly 45 canonical storylines');
+const plotAndReveal = schema.parse({
+  ...JSON.parse(JSON.stringify(artDescParsed)),
+  人物: {
+    小雀: { 在场: true, 性别: '女', 年龄: 16, 身份: '九华山野酒鬼丫头', 势力: '独行', 生死: '存活', 境界: { 境: 0, 阶段: '无' }, 好感: 20, 身份已揭晓: false },
+    公子阙: { 在场: false, 性别: '男', 年龄: 32, 身份: '面具名士', 势力: '独行', 生死: '存活', 境界: { 境: 6, 阶段: '稳固' }, 好感: 15, 身份已揭晓: false },
+  },
+  江湖: {
+    天下大势: '承平暗涌',
+    日程: [],
+    剧情线: {
+      当前: '云帆血夜',
+      已触发: ['云帆血夜', '《玉华血药劫》', '剧情线_毒蛊天心', '玉华血药劫'],
+      已完成: ['青灯醉狐录', '云帆血夜'],
+      已计冷却线: ['云帆血夜', '青灯醉狐录'],
+      结局记录: { 云帆血夜: '胡编结局', 玉华血药劫: '查明' },
+      节点状态: { 云帆血夜: { 当前幕: '第一幕' }, 毒蛊天心: { 当前幕: '第二幕' } },
+    },
+  },
+});
+assert.strictEqual(plotAndReveal.江湖.剧情线.当前, '', 'Fabricated plot 云帆血夜 must silently wash to ""');
+assert.deepStrictEqual(plotAndReveal.江湖.剧情线.已触发, ['玉华血药劫', '毒蛊天心'], '已触发 must normalize 《》/剧情线_ prefix, dedupe & drop fake plots');
+assert.deepStrictEqual(plotAndReveal.江湖.剧情线.已完成, ['青灯醉狐录'], '已完成 must drop fake plots');
+assert.deepStrictEqual(plotAndReveal.江湖.剧情线.已计冷却线, ['青灯醉狐录']);
+assert.strictEqual(plotAndReveal.江湖.剧情线.结局记录['云帆血夜'], undefined);
+assert.strictEqual(plotAndReveal.江湖.剧情线.结局记录['玉华血药劫'], '查明');
+assert.strictEqual(plotAndReveal.江湖.剧情线.节点状态['云帆血夜'], undefined);
+assert.ok(plotAndReveal.江湖.剧情线.节点状态['毒蛊天心']);
+assert.strictEqual(Object.prototype.hasOwnProperty.call(plotAndReveal.人物, '小雀'), false, 'Single-key 小雀 must promote to 涂山小雀 after 青灯醉狐录 completes');
+assert.strictEqual(plotAndReveal.人物['涂山小雀'].身份已揭晓, true);
+assert.ok(Object.prototype.hasOwnProperty.call(plotAndReveal.人物, '公子阙'), 'Unfinished 龙首开面局 must keep 公子阙 masked');
+
+// Legacy solo 涂山小雀 (no explicit 身份已揭晓 field, 好感>=40) must NOT downgrade back to 小雀
+const legacySoloTushan = schema.parse({
+  ...JSON.parse(JSON.stringify(artDescParsed)),
+  人物: {
+    涂山小雀: { 在场: true, 性别: '女', 年龄: 300, 身份: '涂山狐妖', 势力: '独行', 生死: '存活', 境界: { 境: 7, 阶段: '圆满' }, 好感: 50, 情谊: '无' },
+  },
+});
+assert.ok(legacySoloTushan.人物['涂山小雀'], 'Legacy solo 涂山小雀 (好感>=40, missing 身份已揭晓) must stay 涂山小雀');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(legacySoloTushan.人物, '小雀'), false);
+assert.strictEqual(legacySoloTushan.人物['涂山小雀'].身份已揭晓, true);
+
+console.log('[PASS] test_zod_real_payload.js: full live-playtest <JSONPatch> (Zod v4 strict 2-arg z.record + multi-entry NPC 运劲与玄经/常用招式 dict + legacy single-object migration + composite gear guard + custom 身法/秘艺 路数 + dual-identity merge & alias phantom healing + v4.0.5 $meta/dead-guard/bool/prof/bag regressions + v4.0.6 official plot whitelist & dual-identity reveal + combat dedup + combat engines) validated cleanly with ZERO ZOD errors!');

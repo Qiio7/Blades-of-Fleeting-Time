@@ -20,13 +20,13 @@
     '鬼新娘': '苏绛雪',
     '八袋女龙头': '辛小满',
   };
-  const HUD_XIAOQUE_RULE = { alias: '小雀', age: 16, role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, hideArts: true, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精|妖狐|狐火|青灯幻障|赤尾/ };
-  const HUD_QISHI_RULE = { alias: '七时', role: '市井滑头女贼', sect: '江湖散人', realm: { 境: 4, 阶段: '稳固' }, revealPlots: ['金雀错牌'], secretRe: /赤血|魔门|玄二|玄三|玄门|清心戒|绯夜玥|绯夜/ };
+  const HUD_XIAOQUE_RULE = { alias: '小雀', age: 16, role: '九华山野酒鬼丫头', sect: '独行', realm: { 境: 0, 阶段: '无' }, hideArts: true, maskNsfw: true, revealPlots: ['青灯醉狐录'], secretRe: /涂山|狐妖|狐仙|山精|妖狐|狐火|青灯幻障|赤尾/ };
+  const HUD_QISHI_RULE = { alias: '七时', role: '市井滑头女贼', sect: '江湖散人', realm: { 境: 4, 阶段: '稳固' }, maskNsfw: true, revealPlots: ['金雀错牌'], secretRe: /赤血|魔门|玄二|玄三|玄门|清心戒|绯夜玥|绯夜/ };
   const HUD_LIKY_RULE = { alias: '公子阙', role: '神秘面具名士', sect: '独行', revealPlots: ['龙首开面局'], secretRe: /蛰龙会|龙首|李空厌/ };
-  const HUD_CHANGYEHUAN_RULE = { alias: '长夜欢', role: '金雀画舫隔雨轩贵客', sect: '金雀画舫', realm: { 境: 3, 阶段: '稳固' }, revealPlots: [], secretRe: /蛰龙会|暗眼|温瓷|余杭温氏|无相迷踪/ };
+  const HUD_CHANGYEHUAN_RULE = { alias: '长夜欢', role: '金雀画舫隔雨轩贵客', sect: '金雀画舫', realm: { 境: 3, 阶段: '稳固' }, maskNsfw: true, revealPlots: [], secretRe: /蛰龙会|暗眼|温瓷|余杭温氏|无相迷踪/ };
   const HUD_HIDDEN_ID_MAP = {
-    '沈知白': { role: '大景武成监少监兼实权掌院', sect: '大景武成监', revealPlots: [], secretRe: /永宁|长公主|戚梦洲|女扮男装/ },
-    '戚梦洲': { role: '大景永宁长公主', sect: '大景皇室', revealPlots: [], secretRe: /沈知白|武成监掌院/ },
+    '沈知白': { role: '大景武成监少监兼实权掌院', sect: '大景武成监', maskNsfw: true, revealPlots: [], secretRe: /永宁|长公主|戚梦洲|女扮男装/ },
+    '戚梦洲': { role: '大景永宁长公主', sect: '大景皇室', maskNsfw: true, revealPlots: [], secretRe: /沈知白|武成监掌院/ },
     '七时': HUD_QISHI_RULE,
     '绯夜玥': HUD_QISHI_RULE,
     '小雀': HUD_XIAOQUE_RULE,
@@ -103,16 +103,23 @@
     for (const pair of HUD_DUAL_PAIRS) {
       const hasS = Object.prototype.hasOwnProperty.call(raw, pair.surface);
       const hasT = Object.prototype.hasOwnProperty.call(raw, pair.truth);
-      if (!hasS || !hasT) continue;
-      const sObj = raw[pair.surface];
-      const tObj = raw[pair.truth];
+      if (!hasS && !hasT) continue;
+      const sObj = hasS ? raw[pair.surface] : null;
+      const tObj = hasT ? raw[pair.truth] : null;
       const rule = HUD_HIDDEN_ID_MAP[pair.truth] || HUD_HIDDEN_ID_MAP[pair.surface];
       const revealed = Boolean((sObj && sObj.身份已揭晓 === true) || (tObj && tObj.身份已揭晓 === true) || (rule && Array.isArray(rule.revealPlots) && rule.revealPlots.some(p => doneArr.includes(p))));
-      const tgt = revealed ? pair.revealedKey : pair.unrevealedKey;
-      const merged = revealed ? mergeNpcForHud(tObj, sObj, true) : mergeNpcForHud(sObj, tObj, false);
-      delete raw[pair.surface];
-      delete raw[pair.truth];
-      raw[tgt] = merged;
+      if (hasS && hasT) {
+        const tgt = revealed ? pair.revealedKey : pair.unrevealedKey;
+        const merged = revealed ? mergeNpcForHud(tObj, sObj, true) : mergeNpcForHud(sObj, tObj, false);
+        delete raw[pair.surface];
+        delete raw[pair.truth];
+        raw[tgt] = merged;
+      } else if (hasS && !hasT && revealed && pair.surface !== pair.revealedKey) {
+        raw[pair.revealedKey] = Object.assign({}, sObj, { 身份已揭晓: true });
+        delete raw[pair.surface];
+      } else if (!hasS && hasT && revealed) {
+        raw[pair.truth] = Object.assign({}, tObj, { 身份已揭晓: true });
+      }
     }
     for (const k of Object.keys(raw)) {
       if (!Object.prototype.hasOwnProperty.call(raw, k)) continue;
@@ -147,6 +154,7 @@
         realmObj: n && n.境界,
         thought: (n && n.心声 && String(n.心声).trim()) || '',
         masked: false,
+        maskNsfw: false,
         hideArts: false,
         secretRe: null,
       };
@@ -177,6 +185,7 @@
       realmObj,
       thought,
       masked: true,
+      maskNsfw: Boolean(rule && rule.maskNsfw),
       hideArts: Boolean(rule && rule.hideArts),
       secretRe: (rule && rule.secretRe) || null,
     };
@@ -272,9 +281,9 @@
       : (items.length ? items.map(([k, v]) => `${(v && v.名称) || k}${(v && Number(v.数量) > 1) ? '×' + v.数量 : ''}`).join('、') : '无');
     const injs = Array.isArray(n.伤势) ? n.伤势.filter(x => x && x !== '$__META_EXTENSIBLE__$') : [];
     const thought = mv.thought;
-    const cgSpecDisp = resolvePortraitSpec(dispName, { allowNsfw: !mv.masked, sd: ui.stat || {} });
+    const cgSpecDisp = resolvePortraitSpec(dispName, { allowNsfw: !mv.maskNsfw, sd: ui.stat || {} });
     const portraitKey = cgSpecDisp ? dispName : name;
-    const cgSpec = cgSpecDisp || resolvePortraitSpec(name, { allowNsfw: !mv.masked, sd: ui.stat || {} });
+    const cgSpec = cgSpecDisp || resolvePortraitSpec(name, { allowNsfw: !mv.maskNsfw, sd: ui.stat || {} });
     const ambImgHtml = cgSpec ? portraitImgTag(cgSpec, '', 'object-position:50% 22%;').replace('<img ', '<img class="djh-npc-ambient" aria-hidden="true" ') : '';
 
     return `
